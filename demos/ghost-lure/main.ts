@@ -1,6 +1,13 @@
 /** Draws snapshots and passes player input to the run controller. Holds no rules. */
 import type { GameSnapshot } from '../../src/gamespec/simulation';
-import { ARENA, DECOY_RANGE, QUICK_FEET_SPEED, WISP_SPEED } from './game';
+import {
+    ARENA,
+    DECOY_RANGE,
+    NEEDED,
+    QUICK_FEET_SPEED,
+    WISP_SPEED,
+    YARD_TICKS,
+} from './game';
 import { type Choice, RunController } from './run';
 
 const TICK_MS = 1000 / 12;
@@ -102,21 +109,33 @@ function draw(alpha: number) {
 function describe(): string {
     const snap = ctrl.snapshot;
     const caught = snap ? snap.counters.caught : 0;
+    const tick = snap?.tick ?? 0;
+    const left = (ticks: number) => Math.max(0, (ticks - tick) / 12).toFixed(1);
     switch (ctrl.phase) {
         case 'ready':
-            return 'Press Start. Yard one begins.';
+            return `Press Start. Catch ${NEEDED.one} ghosts in yard one.`;
         case 'yard-one':
-            return `Yard one · caught ${caught} · tick ${snap?.tick ?? 0}`;
+            return `Yard one · caught ${caught}/${NEEDED.one} · ${left(
+                YARD_TICKS.one,
+            )} s left`;
         case 'choice':
             return 'Yard one cleared. Pick one upgrade for yard two.';
         case 'yard-two':
             return `Yard two · ${
-                ctrl.upgrade === 'none' ? 'no upgrade' : ctrl.upgrade
-            } · caught ${caught} · tick ${snap?.tick ?? 0}`;
+                ctrl.upgrade === 'quick' ? 'Quick Feet' : 'Decoy Lantern'
+            } · caught ${caught}/${NEEDED.two} · ${left(
+                YARD_TICKS.two,
+            )} s left`;
         case 'won':
             return 'You won. The second salt circle is unlocked for later runs in this page session.';
         case 'lost':
-            return `Lost at tick ${snap?.tick ?? 0}. Start a new run.`;
+            return `Lost: ${
+                snap && snap.counters.touched > 0
+                    ? 'a ghost touched you'
+                    : 'time ran out'
+            }. Caught ${caught}/${
+                ctrl.upgrade === 'none' ? NEEDED.one : NEEDED.two
+            }. Start a new run.`;
     }
 }
 
@@ -131,8 +150,9 @@ function render() {
         ctrl.phase === 'ready' ? 'Start run' : 'Restart run';
     instructions.textContent =
         'Drag or tap the arena to set where your wisp drifts; it keeps going to the last point. ' +
-        'Ghosts always drift toward your wisp. Touching a ghost or a salt circle ends the run. ' +
-        'Lure ghosts across the salt circles to catch them. Win yard two to win the run.';
+        'Ghosts always drift toward your wisp. Touching a ghost ends the run. ' +
+        'You can pass through salt safely. Lead a ghost into a salt circle to catch it; ' +
+        'each circle is used up by one catch. Catch the needed number before time runs out, in both yards.';
     $('quick-text').textContent =
         `Quick Feet: your wisp moves about ${Math.round(
             (QUICK_FEET_SPEED / WISP_SPEED - 1) * 100,

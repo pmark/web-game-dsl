@@ -1,9 +1,10 @@
 # Ghost Lure
 
-A wisp of light sits in a 20 by 20 arena. Ghosts always drift toward it.
-Touching a ghost, or a salt circle, ends the run. Ghosts that cross a salt
-circle are caught. Win yard one, choose one upgrade, then win yard two.
-Winning yard two unlocks a second salt circle for later runs in the same page session.
+A wisp of light sits in a 20 by 20 arena. Ghosts always drift toward it, and touching one ends the run.
+The wisp passes through salt safely. A ghost that crosses a salt circle is caught, and that circle is used up.
+Each yard is won only by catching enough ghosts: two in yard one and two in yard two, shown as caught/needed.
+Running out of time is a loss. Win yard one, choose Quick Feet or Decoy Lantern, then win yard two.
+Winning a run unlocks a third salt circle in yard two for later runs in the same page session.
 
 ## Run
 
@@ -14,19 +15,17 @@ Winning yard two unlocks a second salt circle for later runs in the same page se
 
 ## Browser QA
 
-Coordinates are percentages of the square arena, measured from its top-left corner.
-Each tap or drag sets a destination. The wisp keeps moving toward the last one.
-Ticks run at 12 per second, so tick 24 is about two seconds after Start.
+Coordinates are percentages of the square arena from its top-left corner. A tap or drag sets a destination;
+the wisp keeps moving to the last one. The game runs at 12 ticks per second. Wait for the status line, not the clock.
 
-1. Press Start run. Tap (50%, 50%) and do nothing else. The run should end as lost within about one second, because the wisp drifts into the salt circle.
-2. Press Start run again and play yard one with these taps, in order:
-   (60%, 5%) at once; (76%, 19%) at 0.6 s; (93%, 82%) at 2 s; (43%, 71%) at 3.5 s;
-   (27%, 69%) at 3.9 s; (30%, 93%) at 4.1 s; (21%, 34%) at 4.7 s; (5%, 11%) at 4.7 s;
-   (93%, 57%) at 6.8 s; (33%, 17%) at 7.4 s; (14%, 16%) at 7.5 s; (92%, 66%) at 7.7 s.
-   The run should reach the choice screen at about 8 s with the status "Yard one cleared".
-3. Tap Take Quick Feet. Its explanation should read "about 57% faster". Yard two starts at tick 0.
-4. Verify the unlock line says "Win once to unlock" before any win, and "Unlocked" after yard two is won.
-   A loss in either yard leaves the unlock unchanged.
-5. Phone check: at 390 px width, the arena, buttons (44 px or more) and text should fit without horizontal scrolling.
+1. Press Start run. Do nothing. Within about three seconds the status reads "Lost: a ghost touched you. Caught 0/2".
+2. Press Start run. Tap (10%, 25%). Wait for "caught 1/2" (about two seconds). Tap (87.5%, 80%).
+   The status should read "Yard one cleared" with the two upgrade buttons, each at least 44 px tall.
+3. Tap Take Quick Feet. The status reads "Yard two · Quick Feet · caught 0/2". Tap (92.5%, 40%), wait for "caught 1/2", then tap (90%, 80%). The status reads "You won".
+4. The unlock line changes from "Win once to unlock" to "Unlocked". Press Restart run and repeat step 2, then Take Quick Feet:
+   a third salt circle now sits at the centre of the arena, at (55%, 50%). Tap (90%, 80%) once: you win in about a second.
+5. On a fresh page load (no unlock), the same single tap at (90%, 80%) in yard two loses, because the extra circle is missing.
+6. Take Decoy Lantern instead in a fresh page: a yellow lantern appears near (65%, 20%). Tap (90%, 80%) once and you win.
+7. Phone check at 390 px wide: no horizontal scroll, buttons at least 44 px.
 
-Touch steering and the frame-by-frame look were not exercised by automated tests. Verify them by hand.
+An automated version of these steps ran in headless Chrome with touch input; its result is in RECORD.md.

@@ -1,70 +1,75 @@
 # Ghost Lure: record of the three-loop reuse pass
 
+## What went wrong in the first build, and the repair
+
+The first build passed all of its tests while its central rule did nothing. A yard was won by surviving to the clock,
+so the caught counter never affected the outcome, and touching salt killed the wisp so ghosts could not be led through a circle.
+The routes had been found by random search: up to 16 erratic waypoints that win with one loadout and lose with another.
+Nothing in the tests asked whether luring was needed.
+
+This pass makes catching the win condition. The test that now catches that failure is "a yard with no ghosts is lost at the clock, not won".
+It removes every ghost and requires a loss with zero catches. Next to it, a test requires each winning route to end with at least the needed catches.
+
 ## What changed in the spec
 
-Each yard is a separate GameSpec simulation. Yard one has ghosts, the wisp and one salt circle.
-Yard two adds a second set of ghosts, and its wisp speed and ghost movement follow the chosen upgrade.
-Quick Feet raises the wisp speed. Decoy Lantern adds a lantern kind and a first movement rule that
-sends ghosts within six units of it toward it. The second salt circle appears in yard two only when unlocked.
+- Yard one and yard two are won when caught reaches two. Touching a ghost loses. Reaching the clock loses. The screen shows caught/needed.
+- Salt no longer hurts the wisp. A ghost touching salt is caught, and the circle is removed with it, so each circle serves one catch.
+  Standing on a circle can win at most one catch, so no held point wins yard one (0 of 400).
+- Yard one has two circles and three ghosts. Yard two has two circles, three ghosts and a lantern for the Decoy choice.
+  The unlock adds a third circle on the middle diagonal. Yard two lasts 96 ticks, the same as yard one.
+- Layout reasoning, not search. The upper circle sits where the lantern pulls the top ghost across it. The lower circle catches the ghost
+  that follows the wisp to the far side of it. A third ghost drops in from the top left. Quick Feet outruns it on the way under it.
+  The slower wisp is caught. The spawn tick and position of that ghost were chosen by scanning the spec, then the routes were checked.
 
-One rule was added beyond the brief. Touching a salt circle now ends the run, the same way touching a ghost does.
-Without it, 20 of the 400 grid points held still win yard one, because a wisp parked inside a circle catches every ghost
-that reaches it. With it, none win. This rule is spec data, but it is not in the brief's list of rules.
+## Routes and results
+
+Each route has at most five waypoints, each with a one-line reason in `routes.ts`. Every row below uses 200 replays with every waypoint
+moved by up to 0.5 units and up to 2 ticks (fixed seed). Intended loadouts need 80% or more, others 20% or less. Same clock for both.
+
+| Route | Loadout | Nominal outcome | Tick | Jittered win rate |
+| --- | --- | --- | --- | --- |
+| Yard one | none, two circles | won | 46 | 100.0% |
+| Quick Feet | Quick Feet | won | 21 | 98.5% |
+| Quick Feet | Decoy Lantern | lost | 6 | 0.0% |
+| Decoy Lantern | Decoy Lantern | won | 18 | 99.0% |
+| Decoy Lantern | Quick Feet | lost | 29 | 0.0% |
+| Unlock dash | Quick Feet, extra circle | won | 14 | 100.0% |
+| Unlock dash | Quick Feet, no extra circle | lost | 29 | 0.0% |
+
+Both upgrade routes lose to the other loadout by a touch before the clock. Yard two can be won without the unlock.
+The two unlock loadouts differ only in the extra circle. The unlock dash is a single waypoint, the same one the Decoy route uses.
+Without the lantern or the extra circle, the top ghost chases the wisp and touches it.
 
 ## Game-specific code
 
-- `game.ts`, the spec builder: 148 lines, including the numbers and spawn schedules.
-- `run.ts`, the phase flow, the page-session unlock and the choice: 88 lines.
-- `main.ts`, drawing snapshots with interpolation and reading pointer input: 153 lines.
-- `routes.ts`, the four named routes as data: 69 lines. `route.ts` expands them to inputs: 39 lines.
-- `index.html` and `build.mjs`: 38 and 25 lines.
-- `ghost-lure.test.ts`: 260 lines, covering the four bars and the flow.
+- `game.ts`, spec builder with numbers and spawns: 153 lines.
+- `run.ts`, phase flow and the page-session unlock: 88 lines, unchanged from the first pass.
+- `main.ts`, drawing, input and text: 173 lines.
+- `routes.ts` and `route.ts`, named routes and the seeded jitter helpers: 35 and 85 lines.
+- `ghost-lure.test.ts`, 305 lines. `index.html` and `build.mjs`: 38 and 25 lines.
 
 ## What belongs in the shared scaffold
 
-Both this game and Core Salvage needed a page-side phase machine. The page creates a fresh simulation for each yard
-or encounter, keeps phase and upgrade outside the spec, and holds a boolean unlock for the page session.
-Core Salvage's version is a set of pure functions over a run record (91 lines). This version is a class (88 lines).
-The shape is the same, but neither copy is shared. A small shared helper for this pattern would belong in the scaffold.
-
-The scaffold could not express the choice or the unlock in the spec. There is no input-driven transition,
-and movement rules cannot depend on a counter or a state. Upgrades therefore live in the yard specs the page builds.
-Input-driven transitions and state-gated movement would belong in the scaffold only if a third game also needs them.
+The scaffold could express this repair entirely in spec data: counter-based outcomes, a contact that removes both sides,
+and a seek rule that lists the lantern before the wisp. No engine change was needed.
+Both games need a page-side phase machine that builds a fresh simulation per yard or encounter and keeps a boolean unlock.
+The two copies have the same shape but are not shared, so a small helper would belong in the scaffold.
+Seeded waypoint jitter and a win-rate helper (`route.ts`) were needed here for the first time. Core Salvage has not needed them yet,
+so they stay in this game until it does.
 
 ## Lesson applied
 
-Two earlier lessons from Core Salvage and Courier shaped the work. From Core Salvage: run each phase in a fresh
-simulation and keep the reserve in the page. From Courier: keep one shared runtime and replay identical inputs
-when tuning. I used both. Each yard is a fresh simulation, and routes were tuned by replaying fixed waypoints through
-the same runtime.
+From Core Salvage: run each phase in a fresh simulation and keep the reserve in the page. From the earlier courier game: replay fixed inputs when tuning.
+This pass added one of its own: a green suite proves nothing if no test would fail when the central rule is removed.
+Each rule now has a test that removes it.
 
 ## Timing
 
-- Start: 11:53:18.
-- First playable build (the page compiles and renders): 12:05. Browser smoke check: 12:11.
-- Spec-only tuning edit: lantern lifetime 40 changed to 60 at 12:10:18. All 14 bar tests passed at 12:10:21.
-  Named route outcomes and ticks did not change, so the edit was reverted to 40 at 12:10:34 and the suite was rerun green at 12:11.
+First pass (as recorded then):
+- Start 11:53:18. First playable 12:05. Browser smoke check 12:11.
+- Spec-only tuning edit (lantern lifetime 40 to 60): 12:10:18 to 12:10:21.
 
-## Results
-
-Yard one: 0 of 400 held points won. The named yard-one route won at tick 96.
-
-| Route | Loadout | Outcome | Tick |
-| --- | --- | --- | --- |
-| Yard one route | no upgrade, one circle | won | 96 |
-| Quick Feet route | Quick Feet, one circle | won | 120 |
-| Quick Feet route | Decoy Lantern, one circle | lost | 32 |
-| Decoy Lantern route | Decoy Lantern, one circle | won | 120 |
-| Decoy Lantern route | Quick Feet, one circle | lost | 41 |
-| Second circle route | Quick Feet, two circles | won | 120 |
-| Second circle route | Quick Feet, one circle | lost | 31 |
-
-## Bars
-
-Bar 1 passes: no held point wins yard one, and standing still loses.
-Bar 2 passes: each upgrade's route wins with its upgrade and loses with the other.
-Bar 3 passes: the second circle route wins with the circle and loses without it, with the same deadline.
-Bar 4 passes: every named route replays to identical snapshots, and the controller replays to the same tick.
-
-The second-circle loss without the circle happens at tick 31, and the Quick Feet loss under Decoy Lantern at tick 32.
-Both are real losses before the deadline, not losses at the final tick.
+This pass:
+- Start 12:13:14. Rules and layout reached all seven table rows green about 12:19. Page built and tests, types and lint green 12:21.
+- Spec-only tuning edit (lantern lifetime 40 to 60), edit to all 21 tests passing: 12:23:04 to 12:23:08, four seconds. The edit was reverted.
+- Headless Chrome proof at 390 by 844 with touch: 22 of 22 checks passed with no console errors.
