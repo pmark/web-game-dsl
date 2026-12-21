@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "target": "ES2020",
+        "module": "ESNext",
+        "moduleResolution": "node",
+        "lib": ["ES2023", "DOM"],
+        "types": [],
+        "paths": { "#game-definition": ["./game.ts"] }
+    },
+    "files": ["main.ts", "game.ts"]
+}

@@ -1,13 +1,17 @@
 import { createSimulation } from '../src/gamespec/simulation';
 import { game } from '#game-definition';
 
+function required<T>(value: T | null): T {
+    if (value === null) throw new Error('Missing scaffold element or canvas context');
+    return value;
+}
 const sim = createSimulation(game.spec);
-const canvas = document.querySelector('canvas')!;
-const ctx = canvas.getContext('2d')!;
-const status = document.querySelector('output')!;
-const start = document.querySelector('button')!;
-document.querySelector('h1')!.textContent = game.title;
-document.querySelector('#instructions')!.textContent = game.instructions;
+const canvas = required(document.querySelector('canvas'));
+const ctx = required(canvas.getContext('2d'));
+const status = required(document.querySelector('output'));
+const start = required(document.querySelector('button'));
+required(document.querySelector('h1')).textContent = game.title;
+required(document.querySelector('#instructions')).textContent = game.instructions;
 document.title = game.title;
 const { width, height } = game.spec.arena;
 canvas.width = 600;

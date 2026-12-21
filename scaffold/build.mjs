@@ -25,12 +25,12 @@ const metadata = await build({
     },
     alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
 });
-const { game } = await import('data:text/javascript;base64,' + Buffer.from(metadata.outputFiles[0].text).toString('base64'));
+const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`);
 mkdirSync(destination, { recursive: true });
 writeFileSync(join(destination, 'index.html'), html);
-writeFileSync(join(destination, 'experiment.json'), JSON.stringify({
+writeFileSync(join(destination, 'experiment.json'), `${JSON.stringify({
     title: game.title, about: game.instructions,
-}, null, 2) + '\n');
+}, null, 2)}\n`);
 for (const path of [
     'docs/gamespec-authoring.md',
     '.agents/skills/gamespec-build/SKILL.md',

@@ -38,3 +38,7 @@ To stage a different definition without changing the renderer, export
 `npm run scaffold:stage -- /path/to/new-experiment /path/to/game.ts`.
 The definition may import the existing examples and GameSpec types from the
 source checkout. Staging validates the spec before creating output.
+
+For the default definition, check the renderer and game types with
+`npx tsc -p scaffold/tsconfig.json`. This configuration resolves
+`#game-definition` to `scaffold/game.ts`, matching the default staging alias.
