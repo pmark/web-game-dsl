@@ -1,5 +1,15 @@
 # Authoring a GameSpec
 
+Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
+encounters into one campaign. Declare a starting node and the next node IDs for
+each encounter. Start only a currently available node, then report its outcome
+to the map. A win opens the node's exits. A loss leaves the cleared route
+unchanged. An encounter with no exits ends the campaign when won. The map reads
+no input or clock. Each encounter still owns its own GameSpec simulation.
+
+[Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
+complete campaign built from one defense encounter shape.
+
 The spec describes rules as plain data. The renderer draws snapshots and supplies pointer input. Keep rules out of the renderer. Each step advances one fixed logical tick; reset restores the initial run. See [the examples](../src/gamespec/examples.ts) and [the types](../src/gamespec/spec.ts).
 
 | Family | Runnable example to inspect |
