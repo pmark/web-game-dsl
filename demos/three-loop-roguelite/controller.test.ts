@@ -76,3 +76,36 @@ test('choices change movement and deadline under matching inputs', () => {
     expect(lost.phase).toBe('lost');
     expect(startRun(lost.profile)).toEqual(startRun(freshProfile));
 });
+
+test('reserve extends both encounters without stacking or disappearing on loss', () => {
+    const fresh = startRun(freshProfile);
+    const unlocked = startRun({ batteryReserve: true });
+
+    function idleUntil(run: ReturnType<typeof startRun>, ticks: number) {
+        const sim = createSimulation(encounter(run));
+        let frame = sim.reset();
+        for (let i = 0; i < ticks; i++) frame = sim.step(null);
+        return frame;
+    }
+
+    expect(idleUntil(fresh, 18).status).toBe('lost');
+    expect(idleUntil(unlocked, 18).status).toBe('running');
+    expect(idleUntil(unlocked, 22).status).toBe('lost');
+
+    const secondFresh = choose(observe(fresh, collect(fresh)), 'thrusters');
+    const secondUnlocked = choose(
+        observe(unlocked, collect(unlocked)),
+        'thrusters',
+    );
+    expect(idleUntil(secondFresh, 22).status).toBe('lost');
+    expect(idleUntil(secondUnlocked, 22).status).toBe('running');
+    expect(idleUntil(secondUnlocked, 26).status).toBe('lost');
+
+    const wonAgain = observe(secondUnlocked, collect(secondUnlocked));
+    expect(wonAgain.phase).toBe('won');
+    const next = startRun(wonAgain.profile);
+    expect(idleUntil(next, 22).status).toBe('lost');
+    const lostLater = observe(next, idleUntil(next, 22));
+    expect(lostLater.phase).toBe('lost');
+    expect(startRun(lostLater.profile)).toEqual(unlocked);
+});

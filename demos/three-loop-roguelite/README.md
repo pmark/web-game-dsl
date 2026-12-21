@@ -1,8 +1,8 @@
 # Core Salvage
 
 Collect two cores in each of two sectors. Between sectors choose faster steering
-or six extra ticks. Winning unlocks a reserve cell that adds four ticks to each
-new run. The reserve is held in page memory and survives restarting a run.
+or six extra ticks. Winning unlocks a reserve cell that adds four ticks per
+encounter in later runs. The reserve is held in page memory and survives restarting a run.
 Reloading the page clears it. Losing does not award a reserve.
 
 ## Run locally
@@ -27,7 +27,7 @@ Tap or drag to set a destination. The ship continues toward it.
 
 Arrow keys also steer in short increments. The simulation advances every
 300 ms. For deterministic checks run
-`npx jest --runInBand --testMatch '**/demos/three-loop-roguelite/*.test.ts'`.
+`npm test -- --runInBand demos/three-loop-roguelite/controller.test.ts`.
 Check types with `npx tsc -p demos/three-loop-roguelite/tsconfig.json` and lint
 with `npx biome lint demos/three-loop-roguelite/*.ts`.
 

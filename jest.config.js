@@ -15,5 +15,8 @@ export default {
   extensionsToTreatAsEsm: [".ts", ".tsx"],
   testEnvironment: "node",
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
-  testMatch: ["<rootDir>/src/__tests__/**/*.test.ts"],
+  testMatch: [
+    "<rootDir>/src/__tests__/**/*.test.ts",
+    "<rootDir>/demos/three-loop-roguelite/*.test.ts",
+  ],
 };
