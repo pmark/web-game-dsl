@@ -268,6 +268,75 @@ test('snapshot and input mutations cannot leak into the running simulation', () 
     expect(sim.reset().counters.points).toBe(0);
 });
 
+test('aimed emitters wait at readiness and pick the nearest target in range', () => {
+    const sim = createSimulation({
+        ...relay,
+        kinds: [
+            {
+                id: 'relay',
+                radius: 1,
+                emitter: {
+                    kind: 'pulse',
+                    cooldown: 2,
+                    aim: { target: 'drifter', range: 8, speed: 2 },
+                },
+            },
+            { id: 'pulse', radius: 1, lifetime: 3 },
+            { id: 'drifter', radius: 1 },
+        ],
+        spawns: [
+            { kind: 'relay', tick: 0, at: { x: 2, y: 5 } },
+            { kind: 'drifter', tick: 1, at: { x: 17, y: 5 } },
+            { kind: 'drifter', tick: 4, at: { x: 9, y: 5 } },
+            { kind: 'drifter', tick: 4, at: { x: 6, y: 5 } },
+        ],
+    } satisfies GameSpec);
+
+    const trace = () => Array.from({ length: 5 }, () => sim.step());
+    const states = trace();
+    expect(states[2].entities.map(({ kind }) => kind)).toEqual([
+        'relay',
+        'drifter',
+    ]);
+    expect(states[3].entities.at(-1)).toMatchObject({
+        kind: 'pulse',
+        at: { x: 2, y: 5 },
+    });
+    expect(states[4].counters.cleared).toBe(1);
+    expect(states[4].entities.map(({ id }) => id)).toEqual([1, 2, 3]);
+    sim.reset();
+    expect(trace()).toEqual(states);
+});
+
+test('a projectile expires before resolving contacts on its deadline tick', () => {
+    const sim = createSimulation({
+        ...relay,
+        kinds: [
+            {
+                id: 'relay',
+                radius: 1,
+                emitter: {
+                    kind: 'pulse',
+                    cooldown: 1,
+                    aim: { target: 'drifter', range: 10, speed: 3 },
+                },
+            },
+            { id: 'pulse', radius: 1, lifetime: 2 },
+            { id: 'drifter', radius: 1 },
+        ],
+        spawns: [
+            { kind: 'relay', tick: 0, at: { x: 3, y: 5 } },
+            { kind: 'drifter', tick: 0, at: { x: 9, y: 5 } },
+        ],
+    } satisfies GameSpec);
+
+    sim.step();
+    expect(sim.step().entities.find(({ id }) => id === 3)?.at.x).toBe(6);
+    const expired = sim.step();
+    expect(expired.counters.cleared).toBe(0);
+    expect(expired.entities.map(({ id }) => id)).toEqual([1, 2, 4, 5]);
+});
+
 test.each([
     ['version', { ...relay, version: 2 }],
     [

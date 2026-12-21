@@ -10,7 +10,9 @@ type Entity = {
     kind: EntityKind;
     at: Point;
     patrolDirection?: number;
+    flight?: Point;
     nextEmission?: number;
+    expiresAt?: number;
     removed: boolean;
 };
 
@@ -60,14 +62,16 @@ export function createSimulation(data: unknown) {
     let counters: Record<string, number>;
     let pointer: Point | undefined;
 
-    function add(kindId: string, at: Point) {
+    function add(kindId: string, at: Point, flight?: Point) {
         const kind = kinds[kindId];
         entities.push({
             id: nextId++,
             kind,
             at: inside(at, kind.radius),
             removed: false,
+            flight,
             nextEmission: kind.emitter && tick + kind.emitter.cooldown,
+            expiresAt: kind.lifetime && tick + kind.lifetime,
         });
     }
 
@@ -108,6 +112,52 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    function nearest(entity: Entity, kind: string, range: number) {
+        let target: Entity | undefined;
+        let gap = Number.POSITIVE_INFINITY;
+        for (const other of entities) {
+            if (entity === other || other.removed || other.kind.id !== kind)
+                continue;
+            const candidate = distance(entity.at, other.at);
+            if (candidate <= range && candidate < gap) {
+                target = other;
+                gap = candidate;
+            }
+        }
+        return { target, gap };
+    }
+
+    function launchVelocity(from: Point, to: Point, speed: number): Point {
+        const gap = distance(from, to);
+        if (gap === 0) return { x: 0, y: 0 };
+        return {
+            x: ((to.x - from.x) / gap) * speed,
+            y: ((to.y - from.y) / gap) * speed,
+        };
+    }
+
+    function emit() {
+        for (const entity of entities.slice()) {
+            const emitter = entity.kind.emitter;
+            if (
+                entity.removed ||
+                !emitter ||
+                entity.nextEmission === undefined ||
+                entity.nextEmission > tick
+            )
+                continue;
+            let flight: Point | undefined;
+            if (emitter.aim) {
+                const { aim } = emitter;
+                const { target } = nearest(entity, aim.target, aim.range);
+                if (!target) continue;
+                flight = launchVelocity(entity.at, target.at, aim.speed);
+            }
+            add(emitter.kind, entity.at, flight);
+            entity.nextEmission = tick + emitter.cooldown;
+        }
+    }
+
     function nextPosition(entity: Entity): Point {
         const { at, kind } = entity;
         for (const rule of kind.movement ?? []) {
@@ -137,16 +187,7 @@ export function createSimulation(data: unknown) {
                 };
             }
 
-            let target: Entity | undefined;
-            let gap = Number.POSITIVE_INFINITY;
-            for (const other of entities) {
-                if (other === entity || other.kind.id !== rule.target) continue;
-                const candidate = distance(at, other.at);
-                if (candidate <= rule.range && candidate < gap) {
-                    target = other;
-                    gap = candidate;
-                }
-            }
+            const { target, gap } = nearest(entity, rule.target, rule.range);
             if (!target) continue;
             if (rule.type === 'seek')
                 return inside(approach(at, target.at, rule.speed), kind.radius);
@@ -157,7 +198,8 @@ export function createSimulation(data: unknown) {
                 kind.radius,
             );
         }
-        return at;
+        const flight = entity.flight;
+        return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
     }
 
     function resolveContacts() {
@@ -213,13 +255,10 @@ export function createSimulation(data: unknown) {
         entities.forEach((entity, index) => {
             entity.at = positions[index];
         });
-        for (const entity of entities.slice()) {
-            if (entity.kind.emitter && entity.nextEmission === tick) {
-                const { kind, cooldown } = entity.kind.emitter;
-                add(kind, entity.at);
-                entity.nextEmission = tick + cooldown;
-            }
+        for (const entity of entities) {
+            if (entity.expiresAt === tick) entity.removed = true;
         }
+        emit();
         resolveContacts();
 
         const outcome = spec.outcomes.find(({ when }) => {

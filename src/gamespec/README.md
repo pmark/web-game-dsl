@@ -6,7 +6,7 @@ The caller owns the clock. Each call to `step()` advances one logical tick, usin
 
 - Tick zero places initial entities in declaration order. Reset returns to tick zero with fresh IDs, scheduled spawns, cooldowns, counters, movement state, and pointer state.
 - Each step places scheduled entities, then chooses each entity's first applicable movement rule from the same set of pre-move positions. Pointer movement uses the destination clamped to the arena. Flee and seek choose the nearest matching entity within range, breaking ties by spawn order. Coincident flee moves along positive x. Patrol reflects along one axis and always applies when reached.
-- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. Their new entities can overlap on that tick and first move on the next tick.
+- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. An emitter with an optional `aim` stays ready until the nearest matching target is in range. A fired entity follows its launch velocity whenever no movement rule applies. Emitted entities can overlap on their birth tick and first move on the next tick. A kind's optional `lifetime` expires the entity before emission and contact processing on its deadline tick.
 - Circle contact includes tangency. Rules run in spec order and visit pairs in spawn order. Same-kind pairs appear once. All effects for a contact apply in order. A removed entity is immediately ineligible for subsequent contacts. Continuing overlaps can apply again on later ticks if both entities remain.
 - The first matching outcome ends the run after contacts. Calls to `step()` then return the final state until reset.
 

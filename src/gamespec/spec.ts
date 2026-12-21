@@ -14,7 +14,12 @@ export type EntityKind = Readonly<{
     id: string;
     radius: number;
     movement?: readonly Movement[];
-    emitter?: Readonly<{ kind: string; cooldown: number }>;
+    lifetime?: number;
+    emitter?: Readonly<{
+        kind: string;
+        cooldown: number;
+        aim?: Readonly<{ target: string; range: number; speed: number }>;
+    }>;
 }>;
 
 export type Spawn = Readonly<{ tick: number; kind: string; at: Point }>;
@@ -215,6 +220,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'id',
             'radius',
             'movement',
+            'lifetime',
             'emitter',
         ]);
         const id = name(fields.id, `${path}.id`);
@@ -227,18 +233,34 @@ export function parseGameSpec(value: unknown): GameSpec {
             fields.movement === undefined
                 ? []
                 : list(fields.movement, `${path}.movement`, readMovement);
-        if (fields.emitter === undefined) return { id, radius, movement };
-        const emitter = record(fields.emitter, `${path}.emitter`, [
+        const lifetime =
+            fields.lifetime === undefined
+                ? {}
+                : { lifetime: tick(fields.lifetime, `${path}.lifetime`, 1) };
+        const base = { id, radius, movement, ...lifetime };
+        if (fields.emitter === undefined) return base;
+        const emitterPath = `${path}.emitter`;
+        const emitter = record(fields.emitter, emitterPath, [
             'kind',
             'cooldown',
+            'aim',
         ]);
+        const shot = {
+            kind: name(emitter.kind, `${emitterPath}.kind`),
+            cooldown: tick(emitter.cooldown, `${emitterPath}.cooldown`, 1),
+        };
+        if (emitter.aim === undefined) return { ...base, emitter: shot };
+        const aimPath = `${emitterPath}.aim`;
+        const aim = record(emitter.aim, aimPath, ['target', 'range', 'speed']);
         return {
-            id,
-            radius,
-            movement,
+            ...base,
             emitter: {
-                kind: name(emitter.kind, `${path}.emitter.kind`),
-                cooldown: tick(emitter.cooldown, `${path}.emitter.cooldown`, 1),
+                ...shot,
+                aim: {
+                    target: name(aim.target, `${aimPath}.target`),
+                    range: number(aim.range, `${aimPath}.range`, true),
+                    speed: number(aim.speed, `${aimPath}.speed`, true),
+                },
             },
         };
     });
@@ -264,8 +286,14 @@ export function parseGameSpec(value: unknown): GameSpec {
                 );
             }
         });
-        if (kind.emitter)
+        if (kind.emitter) {
             knownKind(kind.emitter.kind, `kinds[${index}].emitter.kind`);
+            if (kind.emitter.aim)
+                knownKind(
+                    kind.emitter.aim.target,
+                    `kinds[${index}].emitter.aim.target`,
+                );
+        }
     });
 
     const spawns = list(spec.spawns, 'spawns', (value, path): Spawn => {
