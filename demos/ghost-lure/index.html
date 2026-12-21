@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Lure</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0a0d14; color: #e8edf7; }
+  main { max-width: 420px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 1.5rem; margin: 4px 0 8px; }
+  #arena { width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: none; border-radius: 8px; display: block; }
+  button { min-height: 44px; min-width: 44px; padding: 10px 14px; margin: 4px 4px 4px 0; border-radius: 8px; border: 1px solid #5b6b8a; background: #1d2a44; color: #e8edf7; font-size: 1rem; }
+  button:disabled { opacity: 0.5; }
+  #choices button { display: block; width: 100%; text-align: left; }
+  #choices p { margin: 4px 0 8px; font-size: 0.95rem; }
+  #status { font-weight: 600; min-height: 1.4em; }
+  #instructions, #unlock { font-size: 0.95rem; line-height: 1.4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ghost Lure</h1>
+  <canvas id="arena" aria-label="Ghost Lure arena"></canvas>
+  <p id="status" role="status"></p>
+  <p id="instructions"></p>
+  <button id="start" type="button">Start run</button>
+  <div id="choices" hidden>
+    <button id="quick" type="button">Take Quick Feet</button>
+    <p id="quick-text"></p>
+    <button id="decoy" type="button">Take Decoy Lantern</button>
+    <p id="decoy-text"></p>
+  </div>
+  <p id="unlock"></p>
+</main>
+<script>/* GHOST_LURE_BUNDLE */</script>
+</body>
+</html>
