@@ -73,3 +73,17 @@ This pass:
 - Start 12:13:14. Rules and layout reached all seven table rows green about 12:19. Page built and tests, types and lint green 12:21.
 - Spec-only tuning edit (lantern lifetime 40 to 60), edit to all 21 tests passing: 12:23:04 to 12:23:08, four seconds. The edit was reverted.
 - Headless Chrome proof at 390 by 844 with touch: 22 of 22 checks passed with no console errors.
+
+## Known limits
+
+Yard one needs steering, but yard two is short and can be won with one held destination. Over the same 400-point grid:
+
+| Yard two loadout | Held points that win | Mean winning tick |
+| --- | --- | --- |
+| Quick Feet | 7 (1.8%) | 18 |
+| Decoy Lantern | 40 (10.0%) | 19 |
+| Quick Feet, extra circle | 95 (23.8%) | 15 |
+| Decoy Lantern, extra circle | 63 (15.8%) | 12 |
+
+So the choice and the unlock change which routes work, but a win takes under two seconds and the unlock mostly makes the yard easier.
+Tests and scripted play do not show whether the choice is interesting to a person. A longer yard two is the next tuning step.
