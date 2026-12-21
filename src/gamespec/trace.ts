@@ -1,0 +1,58 @@
+import type { GameSnapshot } from './simulation.js';
+
+type Entity = GameSnapshot['entities'][number];
+
+const label = ({ kind, id }: Entity) => `${kind}#${id}`;
+
+/**
+ * Describes what changed between two snapshots as short, stable phrases:
+ * births (`+kind#id`), removals (`-kind#id`), health, counters, state and
+ * status. Renderers and tests use it as a compact tick trace.
+ */
+export function describeChanges(
+    previous: GameSnapshot,
+    next: GameSnapshot,
+): string[] {
+    const changes: string[] = [];
+    const before = new Map(
+        previous.entities.map((entity) => [entity.id, entity]),
+    );
+    const after = new Set(next.entities.map(({ id }) => id));
+    for (const entity of next.entities) {
+        const old = before.get(entity.id);
+        if (!old) changes.push(`+${label(entity)}`);
+        else if (old.health !== entity.health)
+            changes.push(`${label(entity)} hp ${old.health}→${entity.health}`);
+    }
+    for (const entity of previous.entities) {
+        if (!after.has(entity.id)) changes.push(`-${label(entity)}`);
+    }
+    for (const [counter, value] of Object.entries(next.counters)) {
+        const old = previous.counters[counter];
+        if (old !== value) changes.push(`${counter} ${old}→${value}`);
+    }
+    if (previous.state !== next.state)
+        changes.push(`state ${previous.state}→${next.state}`);
+    if (previous.status !== next.status) changes.push(next.status);
+    return changes;
+}
+
+/** Steps `count` ticks and returns `tick: changes` lines for ticks with changes. */
+export function traceTicks(
+    sim: Readonly<{
+        snapshot(): GameSnapshot;
+        step(input?: Readonly<{ x: number; y: number }> | null): GameSnapshot;
+    }>,
+    inputs: readonly (Readonly<{ x: number; y: number }> | null | undefined)[],
+): string[] {
+    const lines: string[] = [];
+    let previous = sim.snapshot();
+    for (const input of inputs) {
+        const next = sim.step(input);
+        const changes = describeChanges(previous, next);
+        if (changes.length > 0)
+            lines.push(`${next.tick}: ${changes.join(', ')}`);
+        previous = next;
+    }
+    return lines;
+}
