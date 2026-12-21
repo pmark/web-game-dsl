@@ -12,10 +12,19 @@
                 <h1>Beacon Defense</h1>
                 <p>The Outer Light</p>
             </header>
-            <section id="map" aria-label="World map">
-                <p id="message" role="status">Defend the harbor to open the coastal routes.</p>
-                <ol id="ports"></ol>
+            <p id="message" role="status"></p>
+            <section id="journey" aria-label="World map">
+                <div id="chart" aria-hidden="true">
+                    <div id="flat-chart"><span>Harbor Coast</span><span>Outer Reach</span></div>
+                </div>
+                <div id="destinations" aria-label="Areas"></div>
+                <button id="view-toggle" type="button">Show 3D map</button>
                 <button id="reset" type="button" hidden>Start a new campaign</button>
+            </section>
+            <section id="map" aria-label="Area map" hidden>
+                <button id="back" type="button">Back to world map</button>
+                <h2 id="area-name"></h2>
+                <ol id="ports"></ol>
             </section>
             <section id="battle" aria-label="Harbor defense" hidden>
                 <h2 id="location"></h2>
