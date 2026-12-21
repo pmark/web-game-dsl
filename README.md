@@ -213,3 +213,8 @@ To contribute:
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+### Optional GameSpec Lab starter
+
+See the [authoring guide and staging instructions](docs/gamespec-authoring.md).
+Run `npm run scaffold:validate` to check deterministic replay.
