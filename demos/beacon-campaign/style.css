@@ -12,7 +12,40 @@ h1 { margin: 0; font: 700 clamp(2rem, 8vw, 3rem)/1 Georgia, serif; color: #ffe3a
 header p { color: #9bd8c9; margin: 8px 0 0; }
 h2 { margin: 12px 0 4px; }
 .hint { margin: 0 0 9px; color: #b9d9d1; }
-#message { min-height: 3em; margin: 13px 0 0; }
+#message { min-height: 1.5em; margin: 13px 0 10px; }
+#message:empty { display: none; }
+#chart { position: relative; height: 182px; overflow: hidden; border-radius: 14px; background: #153d4b; }
+#chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: auto; }
+#flat-chart {
+    box-sizing: border-box;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    background: linear-gradient(160deg, #0e303e, #286961);
+}
+#flat-chart span {
+    z-index: 1;
+    max-width: 90px;
+    padding: 10px 12px;
+    border-radius: 32px;
+    background: #113440;
+    border: 1px solid #8cd3be;
+    text-align: center;
+}
+#flat-chart::before {
+    content: '';
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: 50%;
+    border-top: 2px dashed #b4e0d7;
+}
+#destinations { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+#destinations button { display: grid; min-width: 0; padding: 10px; text-align: left; }
+#view-toggle, #back { padding: 8px 12px; min-height: 44px; }
 #ports {
     margin: 0;
     padding: 0;
@@ -22,11 +55,9 @@ h2 { margin: 12px 0 4px; }
     gap: 20px 10px;
 }
 #ports li { position: relative; min-width: 0; }
-#ports li:first-child, #ports li:last-child { grid-column: 1 / -1; }
+#ports li:first-child { grid-column: 1 / -1; }
 #ports li:nth-child(2)::before,
-#ports li:nth-child(3)::before,
-#ports li:nth-child(2)::after,
-#ports li:nth-child(3)::after {
+#ports li:nth-child(3)::before {
     position: absolute;
     content: '';
     width: calc(50% + 5px);
@@ -36,12 +67,8 @@ h2 { margin: 12px 0 4px; }
 }
 #ports li:nth-child(2)::before,
 #ports li:nth-child(3)::before { bottom: 100%; border-top-width: 1px; }
-#ports li:nth-child(2)::after,
-#ports li:nth-child(3)::after { top: 100%; border-bottom-width: 1px; }
-#ports li:nth-child(2)::before,
-#ports li:nth-child(2)::after { left: 50%; border-left-width: 1px; }
-#ports li:nth-child(3)::before,
-#ports li:nth-child(3)::after { right: 50%; border-right-width: 1px; }
+#ports li:nth-child(2)::before { left: 50%; border-left-width: 1px; }
+#ports li:nth-child(3)::before { right: 50%; border-right-width: 1px; }
 #ports button {
     box-sizing: border-box;
     height: 100%;

@@ -78,6 +78,15 @@ export const sites = [
 type Site = (typeof sites)[number];
 export const world = { start: 'harbor', nodes: sites } satisfies WorldMap;
 
+export const areas = [
+    {
+        id: 'coast',
+        name: 'Harbor Coast',
+        nodes: ['harbor', 'shoals', 'breakwater'],
+    },
+    { id: 'outer', name: 'Outer Reach', nodes: ['lighthouse'] },
+] as const;
+
 export function encounter(site: Site): GameSpec {
     return {
         version: 1,
