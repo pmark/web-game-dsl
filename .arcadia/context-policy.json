@@ -1,0 +1,43 @@
+{
+  "allowed_context_roots": [
+    ".",
+    "src"
+  ],
+  "denied_context_paths": [
+    ".git/",
+    ".next/",
+    ".turbo/",
+    ".venv/",
+    ".vscode/",
+    "build/",
+    "coverage/",
+    "dist/",
+    "node_modules/",
+    "out/",
+    "target/",
+    "tmp/",
+    "*.db",
+    "*.sqlite",
+    "*.sqlite3",
+    "*.log",
+    ".env",
+    ".env.*"
+  ],
+  "important_docs": [
+    "README.md",
+    "PROJECT.md"
+  ],
+  "source_roots": [
+    "src"
+  ],
+  "test_roots": [],
+  "safe_commands": [
+    "npm run build:npm",
+    "npm run build:preview",
+    "npm run lint",
+    "npm run test",
+    "npm run test:watch"
+  ],
+  "max_discovery_commands": 6,
+  "broad_scan_allowed": false
+}
