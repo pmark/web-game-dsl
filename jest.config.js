@@ -18,5 +18,6 @@ export default {
   testMatch: [
     "<rootDir>/src/__tests__/**/*.test.ts",
     "<rootDir>/demos/three-loop-roguelite/*.test.ts",
+    "<rootDir>/demos/ghost-lure/*.test.ts",
   ],
 };
