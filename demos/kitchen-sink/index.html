@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>GameSpec Kitchen Sink</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                font-family: ui-monospace, Menlo, Consolas, monospace;
+                background: #14161c;
+                color: #e8e6df;
+            }
+            body {
+                margin: 0;
+                padding: 16px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 16px;
+                align-items: flex-start;
+            }
+            canvas {
+                background: #1d2029;
+                border: 1px solid #3a3f4d;
+                border-radius: 6px;
+                cursor: crosshair;
+                touch-action: none;
+                max-width: 100%;
+            }
+            aside {
+                width: 300px;
+                font-size: 13px;
+                line-height: 1.45;
+            }
+            h1 {
+                font-size: 16px;
+                margin: 0 0 8px;
+            }
+            button {
+                font: inherit;
+                background: #2b3040;
+                color: inherit;
+                border: 1px solid #4a5166;
+                border-radius: 4px;
+                padding: 4px 10px;
+                margin-right: 6px;
+                cursor: pointer;
+            }
+            #status {
+                margin: 10px 0;
+                white-space: pre;
+            }
+            #log {
+                margin: 0;
+                padding: 8px;
+                height: 210px;
+                overflow: hidden;
+                background: #1d2029;
+                border: 1px solid #3a3f4d;
+                border-radius: 6px;
+                white-space: pre-wrap;
+            }
+            ol {
+                padding-left: 18px;
+                margin: 10px 0 0;
+            }
+        </style>
+    </head>
+    <body>
+        <canvas id="arena" width="640" height="400" aria-label="GameSpec kitchen sink arena"></canvas>
+        <aside>
+            <h1>GameSpec Kitchen Sink</h1>
+            <button id="restart" type="button">Restart (R)</button>
+            <button id="pause" type="button">Pause (Space)</button>
+            <div id="status"></div>
+            <pre id="log" aria-live="polite" aria-label="Event log, newest first"></pre>
+            <p>Steer with the mouse or a finger. Add <code>?autoplay</code> to the URL to watch the scripted path the tests check.</p>
+            <ol>
+                <li>Hold the pointer near the purple sprite: it flees, then resumes its patrol.</li>
+                <li>Cross the dashed beacon ring: <code>beacon 0→1</code>, then <code>1→0</code> on leaving.</li>
+                <li>Touch the red ember (hp 5→3), then the green herb (hp clamps at 5). Block the yellow ball: it bounces once.</li>
+                <li>Watch <code>beat</code> tick every 12, the tower fire every 18, and a gold core fade out if you leave it.</li>
+                <li>The tower targets the first-spawned drone (#11), not the nearer #12.</li>
+                <li>Collect 3 cores: state collect→armed. Then touch the exit (top left) to win.</li>
+            </ol>
+        </aside>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>

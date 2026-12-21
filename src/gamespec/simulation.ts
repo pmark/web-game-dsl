@@ -1,14 +1,18 @@
 import {
-    parseGameSpec,
+    type ContactEffect,
     type EntityKind,
+    type Outcome,
     type Point,
     type Spawn,
+    type TargetPolicy,
+    parseGameSpec,
 } from './spec.js';
 
 type Entity = {
     id: number;
     kind: EntityKind;
     at: Point;
+    health?: number;
     patrolDirection?: number;
     flight?: Point;
     nextEmission?: number;
@@ -19,12 +23,16 @@ type Entity = {
 export type GameSnapshot = Readonly<{
     tick: number;
     status: 'running' | 'won' | 'lost';
+    /** Present only when the spec declares `states`. */
+    state?: string;
     counters: Readonly<Record<string, number>>;
     entities: readonly Readonly<{
         id: number;
         kind: string;
         radius: number;
         at: Point;
+        /** Present only for kinds that declare `health`. */
+        health?: number;
     }>[];
 }>;
 
@@ -57,10 +65,13 @@ export function createSimulation(data: unknown) {
 
     let tick: number;
     let status: GameSnapshot['status'];
+    let state: string | undefined;
     let nextId: number;
     let entities: Entity[];
     let counters: Record<string, number>;
     let pointer: Point | undefined;
+    /** Pairs currently inside each proximity rule's range, keyed by rule and IDs. */
+    let near: Map<string, readonly [Entity, Entity]>;
 
     function add(kindId: string, at: Point, flight?: Point) {
         const kind = kinds[kindId];
@@ -68,8 +79,9 @@ export function createSimulation(data: unknown) {
             id: nextId++,
             kind,
             at: inside(at, kind.radius),
+            health: kind.health,
             removed: false,
-            flight,
+            flight: flight && { ...flight },
             nextEmission: kind.emitter && tick + kind.emitter.cooldown,
             expiresAt: kind.lifetime && tick + kind.lifetime,
         });
@@ -77,19 +89,21 @@ export function createSimulation(data: unknown) {
 
     function spawnScheduled() {
         for (const spawn of scheduled.get(tick) ?? [])
-            add(spawn.kind, spawn.at);
+            add(spawn.kind, spawn.at, spawn.velocity);
     }
 
     function snapshot(): GameSnapshot {
         return {
             tick,
             status,
+            ...(state === undefined ? {} : { state }),
             counters: { ...counters },
-            entities: entities.map(({ id, kind, at }) => ({
+            entities: entities.map(({ id, kind, at, health }) => ({
                 id,
                 kind: kind.id,
                 radius: kind.radius,
                 at: { ...at },
+                ...(health === undefined ? {} : { health }),
             })),
         };
     }
@@ -97,10 +111,12 @@ export function createSimulation(data: unknown) {
     function reset(): GameSnapshot {
         tick = 0;
         status = 'running';
+        state = spec.states?.[0];
         nextId = 1;
         entities = [];
         counters = { ...spec.counters };
         pointer = undefined;
+        near = new Map();
         spawnScheduled();
         return snapshot();
     }
@@ -112,14 +128,22 @@ export function createSimulation(data: unknown) {
         };
     }
 
-    function nearest(entity: Entity, kind: string, range: number) {
+    /** Finds a live target of `kind` within `range`, iterating in spawn order. */
+    function select(
+        entity: Entity,
+        kind: string,
+        range: number,
+        policy: TargetPolicy = 'nearest',
+    ) {
         let target: Entity | undefined;
         let gap = Number.POSITIVE_INFINITY;
         for (const other of entities) {
             if (entity === other || other.removed || other.kind.id !== kind)
                 continue;
             const candidate = distance(entity.at, other.at);
-            if (candidate <= range && candidate < gap) {
+            if (candidate > range) continue;
+            if (policy === 'first') return { target: other, gap: candidate };
+            if (candidate < gap) {
                 target = other;
                 gap = candidate;
             }
@@ -149,7 +173,12 @@ export function createSimulation(data: unknown) {
             let flight: Point | undefined;
             if (emitter.aim) {
                 const { aim } = emitter;
-                const { target } = nearest(entity, aim.target, aim.range);
+                const { target } = select(
+                    entity,
+                    aim.target,
+                    aim.range,
+                    aim.select,
+                );
                 if (!target) continue;
                 flight = launchVelocity(entity.at, target.at, aim.speed);
             }
@@ -187,7 +216,12 @@ export function createSimulation(data: unknown) {
                 };
             }
 
-            const { target, gap } = nearest(entity, rule.target, rule.range);
+            const { target, gap } = select(
+                entity,
+                rule.target,
+                rule.range,
+                rule.select,
+            );
             if (!target) continue;
             if (rule.type === 'seek')
                 return inside(approach(at, target.at, rule.speed), kind.radius);
@@ -198,46 +232,124 @@ export function createSimulation(data: unknown) {
                 kind.radius,
             );
         }
+        // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
         const flight = entity.flight;
         return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
     }
 
-    function resolveContacts() {
-        for (const contact of spec.contacts) {
-            for (const first of entities) {
-                if (first.removed || first.kind.id !== contact.first) continue;
-                for (const second of entities) {
-                    if (first.removed) break;
-                    if (
-                        second.removed ||
-                        second.kind.id !== contact.second ||
-                        first === second
-                    )
-                        continue;
-                    if (
-                        contact.first === contact.second &&
-                        first.id > second.id
-                    )
-                        continue;
-                    if (
-                        distance(first.at, second.at) >
-                        first.kind.radius + second.kind.radius
-                    )
-                        continue;
-
-                    for (const effect of contact.effects) {
-                        if (effect.type === 'add') {
-                            counters[effect.counter] += effect.amount;
-                        } else {
-                            const removed =
-                                effect.side === 'first' ? first : second;
-                            removed.removed = true;
-                        }
-                    }
+    function applyEffects(
+        effects: readonly ContactEffect[],
+        first: Entity,
+        second: Entity,
+    ) {
+        for (const effect of effects) {
+            if (effect.type === 'add') {
+                counters[effect.counter] += effect.amount;
+                continue;
+            }
+            const [target, other] =
+                effect.side === 'first' ? [first, second] : [second, first];
+            if (target.removed) continue;
+            switch (effect.type) {
+                case 'remove':
+                    target.removed = true;
+                    break;
+                case 'damage':
+                    target.health = (target.health ?? 0) - effect.amount;
+                    if (target.health <= 0) target.removed = true;
+                    break;
+                case 'heal':
+                    target.health = Math.min(
+                        target.kind.health ?? 0,
+                        (target.health ?? 0) + effect.amount,
+                    );
+                    break;
+                case 'bounce': {
+                    const { axis } = effect;
+                    const velocity = target.flight?.[axis] ?? 0;
+                    const toward = other.at[axis] - target.at[axis];
+                    // Reflect only incoming motion, so a persistent overlap cannot toggle it back.
+                    if (target.flight && velocity * toward > 0)
+                        target.flight = { ...target.flight, [axis]: -velocity };
+                    break;
                 }
             }
         }
-        entities = entities.filter((entity) => !entity.removed);
+    }
+
+    /** Visits live pairs in spawn order; same-kind pairs appear once and removal is immediate. */
+    function forEachPair(
+        firstKind: string,
+        secondKind: string,
+        visit: (first: Entity, second: Entity) => void,
+    ) {
+        for (const first of entities) {
+            if (first.removed || first.kind.id !== firstKind) continue;
+            for (const second of entities) {
+                if (first.removed) break;
+                if (
+                    second.removed ||
+                    second.kind.id !== secondKind ||
+                    first === second
+                )
+                    continue;
+                if (firstKind === secondKind && first.id > second.id) continue;
+                visit(first, second);
+            }
+        }
+    }
+
+    function resolveContacts() {
+        for (const contact of spec.contacts) {
+            if (contact.state !== undefined && contact.state !== state)
+                continue;
+            forEachPair(contact.first, contact.second, (first, second) => {
+                if (
+                    distance(first.at, second.at) <=
+                    first.kind.radius + second.kind.radius
+                )
+                    applyEffects(contact.effects, first, second);
+            });
+        }
+    }
+
+    function resolveProximity() {
+        spec.proximity?.forEach((rule, index) => {
+            forEachPair(rule.first, rule.second, (first, second) => {
+                const key = `${index}:${first.id}:${second.id}`;
+                const inRange = distance(first.at, second.at) <= rule.range;
+                if (inRange && !near.has(key)) {
+                    near.set(key, [first, second]);
+                    applyEffects(rule.enter ?? [], first, second);
+                } else if (!inRange && near.has(key)) {
+                    near.delete(key);
+                    applyEffects(rule.leave ?? [], first, second);
+                }
+            });
+        });
+    }
+
+    function runTimers() {
+        for (const timer of spec.timers ?? []) {
+            const elapsed = tick - timer.at;
+            const due =
+                elapsed === 0 ||
+                (timer.every !== undefined &&
+                    elapsed > 0 &&
+                    elapsed % timer.every === 0);
+            if (!due) continue;
+            for (const effect of timer.effects)
+                counters[effect.counter] += effect.amount;
+        }
+    }
+
+    function holds(when: Outcome['when']): boolean {
+        if (when.type === 'tick') return tick >= when.atLeast;
+        if (when.type === 'state') return state === when.state;
+        const total = counters[when.counter];
+        return when.comparison === 'at-least'
+            ? total >= when.value
+            : total <= when.value;
     }
 
     function step(input?: Point | null): GameSnapshot {
@@ -260,14 +372,22 @@ export function createSimulation(data: unknown) {
         }
         emit();
         resolveContacts();
+        resolveProximity();
+        runTimers();
+        entities = entities.filter((entity) => !entity.removed);
+        for (const [key, [first, second]] of near) {
+            if (first.removed || second.removed) near.delete(key);
+        }
 
-        const outcome = spec.outcomes.find(({ when }) => {
-            if (when.type === 'tick') return tick >= when.atLeast;
-            const total = counters[when.counter];
-            return when.comparison === 'at-least'
-                ? total >= when.value
-                : total <= when.value;
-        });
+        const transition = spec.transitions?.find(
+            ({ from, to, when }) =>
+                (from === undefined || from === state) &&
+                to !== state &&
+                holds(when),
+        );
+        if (transition) state = transition.to;
+
+        const outcome = spec.outcomes.find(({ when }) => holds(when));
         if (outcome) status = outcome.result;
         return snapshot();
     }

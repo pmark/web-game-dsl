@@ -6,6 +6,7 @@
   "main": "./dist/index.js",
   "scripts": {
     "dev": "vite",
+    "demo:kitchen-sink": "vite --open /demos/kitchen-sink/",
     "dev:watch": "concurrently \"npm run watch\" \"npm run test:watch\"",
     "build:preview": "vite build",
     "preview": "vite preview",

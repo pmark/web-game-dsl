@@ -1,16 +1,195 @@
 # Headless GameSpec v1
 
-Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, and `reset()`. The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs.
+Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, and `reset()`. The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the seven behavior families below.
 
 The caller owns the clock. Each call to `step()` advances one logical tick, using arena units per tick for speeds and ticks for cooldowns and schedules. A point sets a pointer destination, an omitted argument keeps it, and `null` clears it. Snapshots are detached copies with stable entity IDs within each run.
 
-- Tick zero places initial entities in declaration order. Reset returns to tick zero with fresh IDs, scheduled spawns, cooldowns, counters, movement state, and pointer state.
-- Each step places scheduled entities, then chooses each entity's first applicable movement rule from the same set of pre-move positions. Pointer movement uses the destination clamped to the arena. Flee and seek choose the nearest matching entity within range, breaking ties by spawn order. Coincident flee moves along positive x. Patrol reflects along one axis and always applies when reached.
-- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. An emitter with an optional `aim` stays ready until the nearest matching target is in range. A fired entity follows its launch velocity whenever no movement rule applies. Emitted entities can overlap on their birth tick and first move on the next tick. A kind's optional `lifetime` expires the entity before emission and contact processing on its deadline tick.
+- Tick zero places initial entities in declaration order. Reset returns to tick zero with fresh IDs, scheduled spawns, cooldowns, counters, health, state, proximity pairs, movement state, and pointer state.
+- Each step places scheduled entities, then chooses each entity's first applicable movement rule from the same set of pre-move positions. Pointer movement uses the destination clamped to the arena. Flee and seek choose a matching entity within range (see target selection). Coincident flee moves along positive x. Patrol reflects along one axis and always applies when reached.
+- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. An emitter with an optional `aim` stays ready until a matching target is in range. A fired entity, or a scheduled spawn with a `velocity`, follows that velocity whenever no movement rule applies. Emitted entities can overlap on their birth tick and first move on the next tick. A kind's optional `lifetime` expires the entity before emission and contact processing on its deadline tick.
 - Circle contact includes tangency. Rules run in spec order and visit pairs in spawn order. Same-kind pairs appear once. All effects for a contact apply in order. A removed entity is immediately ineligible for subsequent contacts. Continuing overlaps can apply again on later ticks if both entities remain.
-- The first matching outcome ends the run after contacts. Calls to `step()` then return the final state until reset.
+- The first matching outcome ends the run. Calls to `step()` then return the final state until reset.
 
-An earlier Lab comparison verified touch steering, single-use signed pickups, win and timeout, and replay. The spec-driven prototype changed the timer and added patrol through data edits. Those behaviors inform the original fixtures here. The relay fixture checks a separate timing and contact case by changing just its cooldown and replaying the same ticks.
+All new fields are optional. A spec without them behaves and snapshots exactly as before: snapshots only gain `state` when the spec declares `states`, and an entity only gains `health` when its kind declares `health`.
+
+## Tick order and same-tick priority
+
+Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
+
+1. Advance `tick`, then place the spawns scheduled for it. Scheduled births move on their birth tick.
+2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
+3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
+4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
+5. Effects run in three groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Timers fire last, in spec order.
+6. Removed entities leave the world, and their proximity pairs are dropped without a leave.
+7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
+8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
+
+A terminal run ignores further steps. No movement, effects, timers or transitions run until `reset()`.
+
+## Behavior families
+
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, counters, state and status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts).
+
+### 1. Movement and steering
+
+`movement` is an ordered list in which the first applicable rule wins. `flee` and `seek` take an optional `select`:
+
+- `nearest` is the default. It picks the closest target in range and breaks distance ties by spawn order.
+- `first` picks the earliest-spawned target in range, regardless of distance.
+
+`emitter.aim` accepts the same `select`. A spawn may carry an initial `velocity`.
+
+```json
+{ "id": "finch", "radius": 1, "movement": [
+  { "type": "flee", "target": "hawk", "range": 3, "speed": 2 },
+  { "type": "patrol", "axis": "x", "speed": 1 }
+] }
+```
+
+With a static hawk at (9, 9) and the finch at (7, 12), the finch patrols to (8, 12) and then (9, 12). On tick 3 it is exactly 3 away (inclusive), so it flees to (9, 14). On tick 4 it resumes patrol at (10, 14). Tests also cover the arena bounds for pointer, flee, seek and patrol, unclamped v1 aimed flight at the arena edge, along with tie-breaking, `first` versus `nearest` for steering and aiming, and replay after reset.
+
+### 2. Contact and proximity
+
+`contacts` fire on every tick that two circles overlap. Opt-in `proximity` rules fire `enter` once when a pair's center distance becomes at most `range`. They fire `leave` once when the distance exceeds it again. Pairs are tracked per rule by entity IDs in spawn order. Same-kind pairs appear once. Removal drops a pair without a leave, and reset clears all pairs.
+
+```json
+{ "first": "walker", "second": "lamp", "range": 3,
+  "enter": [{ "type": "add", "counter": "enters", "amount": 1 }],
+  "leave": [{ "type": "add", "counter": "leaves", "amount": 1 }] }
+```
+
+A walker moves one unit per tick past a lamp 6 units away, with a contact rule counting `touches`:
+
+```text
+3: enters 0→1     (distance 3: inclusive boundary)
+5: touches 0→1    (overlap; contacts still repeat)
+6: touches 1→2
+7: touches 2→3
+10: leaves 0→1    (distance 4: outside)
+```
+
+### 3. Effects
+
+A kind may declare `health`, which is its maximum and its starting value. Effects apply in listed order:
+
+- `add` changes a counter.
+- `remove` removes one side.
+- `damage` subtracts health and removes the entity at 0 or below.
+- `heal` adds health, clamped to the maximum.
+- `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
+
+Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back.
+
+```json
+{ "first": "dart", "second": "imp", "effects": [
+  { "type": "remove", "side": "first" },
+  { "type": "damage", "side": "second", "amount": 1 },
+  { "type": "add", "counter": "hits", "amount": 1 }
+] }
+```
+
+```text
+1: hero#1 hp 5→3            (thorn: damage 2)
+2: hero#1 hp 3→5            (salve: heal 3 clamps to 5)
+3: +dart#6, hits 0→1        (two darts born on a 1-hp imp; only one hits)
+```
+
+A ball born overlapping a wall with velocity (1, 0.5) moves to (9, 10.5) and reflects. It then moves away through (8, 11) and (7, 11.5) while still overlapping, without toggling back.
+
+### 4. Timers and cooldowns
+
+A `timer` fires its counter effects at tick `at`. With `every`, it repeats on that interval. Emitter `cooldown` and `aim` are per-entity repeating timers.
+
+```json
+"timers": [
+  { "at": 3, "effects": [{ "type": "add", "counter": "once", "amount": 1 }] },
+  { "at": 2, "every": 3, "effects": [{ "type": "add", "counter": "pulse", "amount": 1 }] }
+]
+```
+
+```text
+2: pulse 0→1
+3: once 0→1
+5: pulse 1→2
+8: pulse 2→3
+```
+
+An aimed turret with cooldown 2 is ready on tick 2. It holds until its patrolling mark is in range on tick 4, then fires on ticks 4, 6 and 8.
+
+### 5. Spawning and expiry
+
+Spawns are scheduled by tick. `lifetime` expires an entity on its deadline tick, before it can emit or touch anything (tick order step 3). One test shows a drone that expires on the tick its emitter is due and the tick it reaches a pad: it neither emits nor scores.
+
+### 6. Counters, state and transitions
+
+Optional `states` names the run's states; the first is initial. Each `transitions` entry is `{ from?, to, when }`, where `when` is a `tick` or `counter` condition. A contact can be gated with `state`. An outcome can test `{ "type": "state", "state": "…" }`. See tick-order steps 5–8 for priority.
+
+```json
+"states": ["pickup", "deliver", "done"],
+"transitions": [
+  { "from": "pickup", "to": "deliver", "when": { "type": "counter", "counter": "carried", "comparison": "at-least", "value": 1 } },
+  { "from": "deliver", "to": "done", "when": { "type": "counter", "counter": "delivered", "comparison": "at-least", "value": 1 } }
+]
+```
+
+### 7. Target selection
+
+This family uses the `select` policy from family 1. In [`defenseExample`](./examples.ts), the tower aims at the `first` raider in range. Each raider has health 2, and a repeating timer counts waves:
+
+```text
+1: +raider#3, +raider#4, wave 0→1
+2: +bolt#5
+3: raider#3 hp 2→1, -bolt#5, hits 0→1
+4: +bolt#6
+5: -raider#3, -bolt#6, hits 1→2, wave 1→2
+6: +bolt#7
+8: raider#4 hp 2→1, +bolt#8, -bolt#7, hits 2→3
+9: wave 2→3
+10: +bolt#9, -raider#4, -bolt#8, hits 3→4, won
+```
+
+## Examples
+
+[`examples.ts`](./examples.ts) holds original, data-only specs that the tests replay.
+
+- `collectionExample`: steering to (14, 10) and then (6, 16) gives
+  `1: -coin#2, coins 0→1` · `4: near 0→1` (inclusive range 4) · `5: near 1→0` (the sprite fled instead of patrolling) · `9: -coin#3, coins 1→2, won`.
+- `defenseExample`: the trace above.
+- `courierExample`: a tiny courier. Steering to the parcel, then the dropoff, gives
+  `2: -parcel#2, carried 0→1, state pickup→deliver` · `4: delivered 0→1, state deliver→done, won`.
+  Visiting the dropoff first scores nothing (the contact is gated to `deliver`). The one-shot deadline then gives `6: late 0→1, lost`.
+- `kitchenSinkExample` and `kitchenSinkPlayPath`: every family in one arena (see the demo below).
+
+## Kitchen Sink demo
+
+```sh
+npm ci
+npm run demo:kitchen-sink   # Vite opens /demos/kitchen-sink/
+```
+
+The page at [`demos/kitchen-sink/`](../../demos/kitchen-sink/) renders `kitchenSinkExample` at 12 ticks per second. It only reads snapshots, and its event log is `describeChanges` between consecutive snapshots. Steer with the mouse or a finger. Restart with **R** or the button, and pause with **Space**. Add `?autoplay` to the URL to replay `kitchenSinkPlayPath`, the waypoint script whose full trace is asserted in the tests.
+
+QA walkthrough (tick numbers from autoplay):
+
+| Family | What to observe |
+| --- | --- |
+| Movement and steering | The purple sprite patrols vertically and flees when the player is inside its dashed ring. The player follows the pointer and stays in the arena. |
+| Contact and proximity | Crossing the dashed beacon ring logs `beacon 0→1` (tick 10), and leaving logs `beacon 1→0` (tick 17). |
+| Effects | Ember: `player#1 hp 5→3` (tick 31). Herb: `hp 3→5`, clamped from 6 (tick 46). The yellow ball reflects off the grey bumpers, or off the player if you block it, once per touch. |
+| Timers and cooldowns | `beat` advances every 12 ticks. The tower fires every 18 ticks, and "tower ready in" counts down. |
+| Spawning and expiry | Gold cores appear on a schedule, and their ring shrinks over 72 ticks. Core #13 expires uncollected (`-core#13` at tick 84 with no `cores` change). |
+| Counters and state | The third core logs `state collect→armed` (tick 104), and the exit ring turns green. Touching the exit logs `state armed→clear, won` (tick 157). |
+| Target selection | The tower damages drone #11, the first spawned, before the nearer #12 (ticks 33, 51, 69, then 80). |
+
+## Reference ECS sources
+
+These pinned public sources from bitECS v0.3.40, the version this repository depends on, show the system shapes GameSpec mirrors as data:
+
+- [Movement system over position and velocity](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/README.md#L71-L97) and its `pipe` of fixed systems. GameSpec runs the same idea as a fixed per-tick phase order, with a caller-owned tick instead of wall-clock delta.
+- [`enterQuery` and `exitQuery`](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L190-L198), the model for proximity `enter` and `leave`.
+- [System with enter, update and exit phases](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L211-L249) and the [time system](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L251-L269), which correspond to movement plus timers and cooldowns.
+- [`addEntity` and `removeEntity`](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L54-L62), which correspond to scheduled spawns, emission and expiry.
 
 ## Repository baseline and QA
 
@@ -21,4 +200,10 @@ At `9d209701efc0362eb6685c25a85b06ccea483584`, dependencies were installed with 
 | `npm run build:npm` | Exit 1. `src/core/audio.ts` reports TS1005 at 66:64 and 76:49. `src/core/state.ts` reports TS4033 at 7:13, TS4025 at 10:21 and 32:14, and TS1161 at 19:27. |
 | `npm test -- --runInBand` | Exit 0. One suite and one test passed under the existing Jest matcher. |
 
-From the PR branch, run `npm test -- --runInBand src/__tests__/gamespec.test.ts` for the GameSpec fixtures and `npm test -- --runInBand` for the full configured suite. Run `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` to reproduce the baseline diagnostics with scratch output.
+From the PR branch, run these:
+
+- `npm test -- --runInBand src/__tests__/gamespec` runs the GameSpec fixtures and family tests.
+- `npm test -- --runInBand` runs the full configured suite.
+- `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/main.ts` is the focused strict check.
+- `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
+- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` reproduces the six baseline diagnostics with scratch output. The demo lives outside `src/`, so it adds none.
