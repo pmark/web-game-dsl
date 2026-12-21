@@ -27,3 +27,14 @@ revision with `git archive <commit> | tar -x -C <empty-directory>`, run
 `npm ci` there and repeat the staging command. Edit scaffold/main.ts to select
 or adapt a spec in the source checkout, then generate a new directory. Keep the
 renderer limited to snapshot drawing and input.
+
+## Change the game
+
+Edit `scaffold/game.ts` in the source checkout to change the spec, title,
+instructions and colors. Press Start to begin, or Restart to reset the run.
+The renderer reads arena dimensions and displays all snapshot counters.
+To stage a different definition without changing the renderer, export
+`game` with the same shape from a TypeScript file and run
+`npm run scaffold:stage -- /path/to/new-experiment /path/to/game.ts`.
+The definition may import the existing examples and GameSpec types from the
+source checkout. Staging validates the spec before creating output.

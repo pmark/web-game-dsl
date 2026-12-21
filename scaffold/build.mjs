@@ -7,16 +7,29 @@ if (version !== '0.20.2') throw new Error('Install esbuild 0.20.2 with npm ci');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = process.argv[2] && resolve(process.argv[2]);
 if (!destination || existsSync(destination)) throw new Error('Pass a new output directory');
+const definition = process.argv[3] ? resolve(process.argv[3]) : join(root, 'scaffold/game.ts');
 const bundle = await build({
-    absWorkingDir: root, entryPoints: ['scaffold/main.ts'], bundle: true,
+    absWorkingDir: root, alias: { '#game-definition': definition }, entryPoints: ['scaffold/main.ts'], bundle: true,
     write: false, format: 'iife', target: 'es2020', minify: true,
 });
 const html = readFileSync(join(root, 'scaffold/index.html'), 'utf8')
     .replace('/* GAME_BUNDLE */', () => bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'));
+const metadata = await build({
+    stdin: {
+        contents: `import { game } from '#game-definition';
+            import { createSimulation } from './src/gamespec/simulation';
+            createSimulation(game.spec);
+            if (!game.title || !game.instructions || !game.colors) throw new Error('Invalid game definition');
+            export { game };`,
+        resolveDir: root,
+    },
+    alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
+});
+const { game } = await import('data:text/javascript;base64,' + Buffer.from(metadata.outputFiles[0].text).toString('base64'));
 mkdirSync(destination, { recursive: true });
 writeFileSync(join(destination, 'index.html'), html);
 writeFileSync(join(destination, 'experiment.json'), JSON.stringify({
-    title: 'GameSpec starter', about: 'Steer a cursor to collect coins.',
+    title: game.title, about: game.instructions,
 }, null, 2) + '\n');
 for (const path of [
     'docs/gamespec-authoring.md',
