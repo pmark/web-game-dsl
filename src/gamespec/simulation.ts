@@ -232,10 +232,9 @@ export function createSimulation(data: unknown) {
                 kind.radius,
             );
         }
+        // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
         const flight = entity.flight;
-        return flight
-            ? inside({ x: at.x + flight.x, y: at.y + flight.y }, kind.radius)
-            : at;
+        return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
     }
 
     function applyEffects(

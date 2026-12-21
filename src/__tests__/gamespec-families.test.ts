@@ -75,7 +75,7 @@ describe('movement and steering', () => {
         ]);
     });
 
-    test('every movement source stays inside the arena', () => {
+    test('every steering rule stays inside the arena', () => {
         const spec = {
             ...base,
             arena: { width: 12, height: 8 },
@@ -104,19 +104,12 @@ describe('movement and steering', () => {
                     radius: 2,
                     movement: [{ type: 'patrol', axis: 'x', speed: 5 }],
                 },
-                { id: 'stone', radius: 1 },
             ],
             spawns: [
                 { kind: 'cursor', tick: 0, at: { x: 6, y: 4 } },
                 { kind: 'runner', tick: 0, at: { x: 9, y: 4 } },
                 { kind: 'chaser', tick: 0, at: { x: 2, y: 2 } },
                 { kind: 'guard', tick: 0, at: { x: 6, y: 4 } },
-                {
-                    kind: 'stone',
-                    tick: 0,
-                    at: { x: 6, y: 6 },
-                    velocity: { x: -3, y: 2 },
-                },
             ],
         } as const satisfies GameSpec;
         const sim = createSimulation(spec);
@@ -130,7 +123,59 @@ describe('movement and steering', () => {
                 expect(at.y).toBeLessThanOrEqual(8 - radius);
             }
         }
-        expect(at(sim.snapshot(), 5)).toEqual({ x: 1, y: 7 });
+    });
+
+    test('v1 aimed flight is not clamped at the arena edge', () => {
+        // Existing v1 fields only: this must match the merged baseline.
+        const spec = {
+            ...base,
+            arena: { width: 10, height: 10 },
+            counters: { hits: 0 },
+            kinds: [
+                {
+                    id: 'tower',
+                    radius: 1,
+                    emitter: {
+                        kind: 'bolt',
+                        cooldown: 1,
+                        aim: { target: 'mark', range: 5, speed: 4 },
+                    },
+                },
+                { id: 'bolt', radius: 0.5 },
+                { id: 'mark', radius: 0.5 },
+            ],
+            spawns: [
+                { kind: 'tower', tick: 0, at: { x: 8, y: 5 } },
+                { kind: 'mark', tick: 0, at: { x: 9.5, y: 5 } },
+            ],
+            contacts: [
+                {
+                    first: 'bolt',
+                    second: 'mark',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+            outcomes: [
+                {
+                    result: 'won',
+                    when: {
+                        type: 'counter',
+                        counter: 'hits',
+                        comparison: 'at-least',
+                        value: 1,
+                    },
+                },
+            ],
+        } as const satisfies GameSpec;
+        const sim = createSimulation(spec);
+        expect(sim.step()).toMatchObject({
+            status: 'running',
+            counters: { hits: 0 },
+        });
+        const two = sim.step();
+        // The first bolt flies from x=8 to x=12, past the edge and the mark, as in v1.
+        expect(at(two, 3)).toEqual({ x: 12, y: 5 });
+        expect(two).toMatchObject({ status: 'running', counters: { hits: 0 } });
     });
 
     const tie = {

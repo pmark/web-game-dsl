@@ -17,7 +17,7 @@ All new fields are optional. A spec without them behaves and snapshots exactly a
 Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
 
 1. Advance `tick`, then place the spawns scheduled for it. Scheduled births move on their birth tick.
-2. Movement: every entity picks its first applicable rule from pre-move positions. Every result, including flight, is clamped inside the arena.
+2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in three groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Timers fire last, in spec order.
@@ -47,7 +47,7 @@ Each family below gives a data-only fragment and the trace it produces. Trace li
 ] }
 ```
 
-With a static hawk at (9, 9) and the finch at (7, 12), the finch patrols to (8, 12) and then (9, 12). On tick 3 it is exactly 3 away (inclusive), so it flees to (9, 14). On tick 4 it resumes patrol at (10, 14). Tests also cover the arena bounds for pointer, flee, seek, patrol and flight, along with tie-breaking, `first` versus `nearest` for steering and aiming, and replay after reset.
+With a static hawk at (9, 9) and the finch at (7, 12), the finch patrols to (8, 12) and then (9, 12). On tick 3 it is exactly 3 away (inclusive), so it flees to (9, 14). On tick 4 it resumes patrol at (10, 14). Tests also cover the arena bounds for pointer, flee, seek and patrol, unclamped v1 aimed flight at the arena edge, along with tie-breaking, `first` versus `nearest` for steering and aiming, and replay after reset.
 
 ### 2. Contact and proximity
 
