@@ -7,6 +7,9 @@ import {
     observe,
     startRun,
 } from './controller.js';
+import { interpolate } from './interpolate.js';
+
+const TICK_MS = 300;
 
 function element<T extends HTMLElement>(id: string): T {
     const found = document.getElementById(id);
@@ -26,10 +29,11 @@ let sim = createSimulation(encounter(run));
 let snapshot = sim.reset();
 let target: Point | undefined;
 let playing = false;
+let pendingFrame = 0;
 
-function render() {
+function draw(entities: typeof snapshot.entities) {
     ctx.clearRect(0, 0, 440, 320);
-    for (const entity of snapshot.entities) {
+    for (const entity of entities) {
         ctx.beginPath();
         ctx.fillStyle = entity.kind === 'player' ? '#77dcff' : '#ffcc52';
         ctx.arc(
@@ -41,6 +45,9 @@ function render() {
         );
         ctx.fill();
     }
+}
+
+function showText() {
     status.textContent = `${run.phase} · tick ${snapshot.tick} · cores ${
         snapshot.counters.cores
     }/2${run.upgrade ? ` · ${run.upgrade}` : ''}`;
@@ -50,6 +57,27 @@ function render() {
     choices.hidden = run.phase !== 'choice';
     restart.hidden = playing && run.phase !== 'won' && run.phase !== 'lost';
     restart.textContent = playing ? 'Start next run' : 'Start run';
+}
+
+/** Draws the current snapshot as it is, dropping any movement in progress. */
+function render() {
+    cancelAnimationFrame(pendingFrame);
+    draw(snapshot.entities);
+    showText();
+}
+
+/** Draws every display frame from `previous` to the current snapshot. */
+function glide(previous: typeof snapshot) {
+    cancelAnimationFrame(pendingFrame);
+    const current = snapshot;
+    const startedAt = performance.now();
+    function frame(now: number) {
+        const progress = (now - startedAt) / TICK_MS;
+        draw(interpolate(previous, current, progress));
+        if (progress < 1) pendingFrame = requestAnimationFrame(frame);
+    }
+    pendingFrame = requestAnimationFrame(frame);
+    showText();
 }
 
 function upgrade(value: 'thrusters' | 'battery') {
@@ -99,9 +127,11 @@ window.addEventListener('keydown', (event) => {
 });
 setInterval(() => {
     if (!playing || (run.phase !== 'first' && run.phase !== 'second')) return;
+    const previous = snapshot;
     snapshot = sim.step(target);
     target = undefined;
     run = observe(run, snapshot);
-    render();
-}, 300);
+    if (snapshot.status === 'running') glide(previous);
+    else render();
+}, TICK_MS);
 render();

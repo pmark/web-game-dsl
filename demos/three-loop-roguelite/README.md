@@ -26,8 +26,12 @@ Tap or drag to set a destination. The ship continues toward it.
    The reserve remains unlocked and the run starts at tick zero with no upgrade.
 
 Arrow keys also steer in short increments. The simulation advances every
-300 ms. For deterministic checks run
-`npm test -- --runInBand demos/three-loop-roguelite/controller.test.ts`.
+300 ms. Between ticks the view redraws on every display frame and slides
+entities from the previous snapshot to the current one, so the ship on screen
+trails the simulation by up to one tick. That is display only: ticks, inputs
+and replay are unaffected. Sector changes, wins, losses and restarts draw the
+new snapshot directly. For deterministic checks run
+`npm test -- --runInBand demos/three-loop-roguelite`.
 Check types with `npx tsc -p demos/three-loop-roguelite/tsconfig.json` and lint
 with `npx biome lint demos/three-loop-roguelite/*.ts`.
 
