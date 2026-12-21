@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Core Salvage</title>
+<style>
+*{box-sizing:border-box}body{background:#101827;color:#e3ecfa;font:16px system-ui;margin:0;padding:16px}main{max-width:650px;margin:auto}h1{margin:0;color:#77dcff}canvas{display:block;width:100%;background:#172438;border:1px solid #55708c;touch-action:none}button{font:inherit;padding:12px;margin:6px 4px 6px 0;background:#25445d;color:white;border:1px solid #77dcff;border-radius:8px}p{line-height:1.5} [hidden]{display:none!important}
+</style>
+<main><h1>Core Salvage</h1><p>Steer the blue ship to collect both gold cores before the salvage window closes. Drag on the arena or use the arrow keys.</p>
+<p id="status" role="status"></p><canvas width="440" height="320" id="arena" aria-label="Salvage arena"></canvas>
+<section id="choice" hidden><p>Encounter cleared. Choose one upgrade for the next sector.</p><button id="thrusters">Thrusters · faster steering</button><button id="battery">Battery · 6 extra ticks</button></section>
+<button id="restart">Start new run</button><p id="profile"></p></main>
+<script type="module" src="./main.ts"></script></html>
