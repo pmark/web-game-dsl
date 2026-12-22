@@ -21,7 +21,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in three groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Timers fire last, in spec order.
-6. Removed entities place their `drops`, in spawn order and then listed order. Drops first move and touch on the next tick. Removed entities then leave the world, and their proximity pairs are dropped without a leave.
+6. Removed entities place their `drops`, in spawn order and then listed order. Drops first move, touch and enter proximity ranges on the next tick. Removed entities then leave the world, and their proximity pairs are dropped without a leave.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 

@@ -44,6 +44,9 @@ renderer limited to snapshot drawing and input.
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
 instructions and colors. Press Start to begin, or Restart to reset the run.
 The renderer reads arena dimensions and displays all snapshot counters.
+Rules advance 12 times a second. The renderer draws every display frame and
+glides entities between ticks with [interpolate](../src/gamespec/interpolate.ts),
+which never changes the simulation.
 To stage a different definition without changing the renderer, export
 `game` with the same shape from a TypeScript file and run
 `npm run scaffold:stage -- /path/to/new-experiment /path/to/game.ts`.
