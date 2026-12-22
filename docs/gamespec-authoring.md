@@ -19,6 +19,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Effects and health | defenseExample |
 | Timers and cooldowns | defenseExample |
 | Spawning and expiry | defenseExample |
+| Drops: loot, splitting and chain reactions | chainReactionExample |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 

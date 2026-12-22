@@ -14,6 +14,20 @@ export type Movement =
           select?: TargetPolicy;
       }>;
 
+/**
+ * Why an entity left the world: `damage` took its last health, its `lifetime`
+ * ran out, or a `remove` effect took it. The first cause in a tick wins.
+ */
+export type RemovalCause = 'defeat' | 'expire' | 'remove';
+
+/** Spawns `kind` where the entity left the world, when it left because of `on`. */
+export type Drop = Readonly<{
+    on: RemovalCause;
+    kind: string;
+    offset?: Point;
+    velocity?: Point;
+}>;
+
 export type EntityKind = Readonly<{
     id: string;
     radius: number;
@@ -30,6 +44,7 @@ export type EntityKind = Readonly<{
             select?: TargetPolicy;
         }>;
     }>;
+    drops?: readonly Drop[];
 }>;
 
 export type Spawn = Readonly<{
@@ -262,6 +277,25 @@ function readMovement(value: unknown, path: string): Movement {
     }
 }
 
+function readDrop(value: unknown, path: string): Drop {
+    const { on, kind, offset, velocity } = record(value, path, [
+        'on',
+        'kind',
+        'offset',
+        'velocity',
+    ]);
+    return {
+        on: choice(on, `${path}.on`, ['defeat', 'expire', 'remove']),
+        kind: name(kind, `${path}.kind`),
+        ...(offset === undefined
+            ? {}
+            : { offset: point(offset, `${path}.offset`) }),
+        ...(velocity === undefined
+            ? {}
+            : { velocity: point(velocity, `${path}.velocity`) }),
+    };
+}
+
 /** Validates decoded data and copies the fields the simulation will use. */
 export function parseGameSpec(value: unknown): GameSpec {
     const spec = record(value, 'spec', [
@@ -310,6 +344,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'lifetime',
             'health',
             'emitter',
+            'drops',
         ]);
         const id = name(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
@@ -364,6 +399,11 @@ export function parseGameSpec(value: unknown): GameSpec {
                 };
             }
         }
+        if (fields.drops !== undefined)
+            kind = {
+                ...kind,
+                drops: list(fields.drops, `${path}.drops`, readDrop),
+            };
         declared.set(id, kind);
         return kind;
     });
@@ -403,6 +443,20 @@ export function parseGameSpec(value: unknown): GameSpec {
                     `kinds[${index}].emitter.aim.target`,
                 );
         }
+        kind.drops?.forEach((drop, dropIndex) => {
+            const path = `kinds[${index}].drops[${dropIndex}]`;
+            knownKind(drop.kind, `${path}.kind`);
+            if (drop.on === 'defeat' && kind.health === undefined)
+                invalid(
+                    `${path}.on`,
+                    'a cause other than defeat without health',
+                );
+            if (drop.on === 'expire' && kind.lifetime === undefined)
+                invalid(
+                    `${path}.on`,
+                    'a cause other than expire without a lifetime',
+                );
+        });
     });
 
     const spawns = list(spec.spawns, 'spawns', (value, path): Spawn => {
