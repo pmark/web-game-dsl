@@ -3,6 +3,7 @@ import {
     type EntityKind,
     type Outcome,
     type Point,
+    type RemovalCause,
     type Spawn,
     type TargetPolicy,
     parseGameSpec,
@@ -17,7 +18,8 @@ type Entity = {
     flight?: Point;
     nextEmission?: number;
     expiresAt?: number;
-    removed: boolean;
+    /** Set once, by whatever removes the entity first in its last tick. */
+    removed?: RemovalCause;
 };
 
 export type GameSnapshot = Readonly<{
@@ -80,7 +82,6 @@ export function createSimulation(data: unknown) {
             kind,
             at: inside(at, kind.radius),
             health: kind.health,
-            removed: false,
             flight: flight && { ...flight },
             nextEmission: kind.emitter && tick + kind.emitter.cooldown,
             expiresAt: kind.lifetime && tick + kind.lifetime,
@@ -252,11 +253,11 @@ export function createSimulation(data: unknown) {
             if (target.removed) continue;
             switch (effect.type) {
                 case 'remove':
-                    target.removed = true;
+                    target.removed = 'remove';
                     break;
                 case 'damage':
                     target.health = (target.health ?? 0) - effect.amount;
-                    if (target.health <= 0) target.removed = true;
+                    if (target.health <= 0) target.removed = 'defeat';
                     break;
                 case 'heal':
                     target.health = Math.min(
@@ -329,6 +330,18 @@ export function createSimulation(data: unknown) {
         });
     }
 
+    /** Runs after all effects, so a drop first moves and touches on the next tick. */
+    function placeDrops() {
+        for (const { at, kind, removed } of entities.slice()) {
+            if (!removed) continue;
+            for (const drop of kind.drops ?? []) {
+                if (drop.on !== removed) continue;
+                const { x, y } = drop.offset ?? { x: 0, y: 0 };
+                add(drop.kind, { x: at.x + x, y: at.y + y }, drop.velocity);
+            }
+        }
+    }
+
     function runTimers() {
         for (const timer of spec.timers ?? []) {
             const elapsed = tick - timer.at;
@@ -368,12 +381,13 @@ export function createSimulation(data: unknown) {
             entity.at = positions[index];
         });
         for (const entity of entities) {
-            if (entity.expiresAt === tick) entity.removed = true;
+            if (entity.expiresAt === tick) entity.removed = 'expire';
         }
         emit();
         resolveContacts();
         resolveProximity();
         runTimers();
+        placeDrops();
         entities = entities.filter((entity) => !entity.removed);
         for (const [key, [first, second]] of near) {
             if (first.removed || second.removed) near.delete(key);

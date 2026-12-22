@@ -215,6 +215,143 @@ export const courierExample = {
 } as const satisfies GameSpec;
 
 /**
+ * Drops turn one shot into a chain: a bolt sets off a keg, its blast sets off
+ * the next keg, that blast splits a slime, and squashed slimelets leave gems.
+ * `demos/chain-reaction/` stages this exact spec.
+ */
+export const chainReactionExample = {
+    version: 1,
+    arena: { width: 24, height: 14 },
+    counters: { gems: 0, hurt: 0 },
+    kinds: [
+        {
+            id: 'hero',
+            radius: 0.7,
+            movement: [{ type: 'pointer', speed: 0.5 }],
+            emitter: {
+                kind: 'bolt',
+                cooldown: 10,
+                aim: { target: 'slime', range: 9, speed: 1 },
+            },
+        },
+        { id: 'bolt', radius: 0.3, lifetime: 14 },
+        {
+            id: 'keg',
+            radius: 0.8,
+            health: 1,
+            drops: [{ on: 'defeat', kind: 'blast' }],
+        },
+        // Touches things on exactly one tick, the one after it appears.
+        { id: 'blast', radius: 2.4, lifetime: 2 },
+        {
+            id: 'slime',
+            radius: 1,
+            health: 2,
+            movement: [{ type: 'seek', target: 'hero', range: 30, speed: 0.1 }],
+            drops: [
+                { on: 'defeat', kind: 'slimelet', offset: { x: 0, y: -1.2 } },
+                { on: 'defeat', kind: 'slimelet', offset: { x: 0, y: 1.2 } },
+            ],
+        },
+        {
+            id: 'slimelet',
+            radius: 0.5,
+            health: 1,
+            movement: [{ type: 'flee', target: 'hero', range: 4, speed: 0.3 }],
+            drops: [{ on: 'defeat', kind: 'gem' }],
+        },
+        { id: 'gem', radius: 0.4 },
+    ],
+    spawns: [
+        { kind: 'hero', tick: 0, at: { x: 3, y: 7 } },
+        { kind: 'keg', tick: 0, at: { x: 7, y: 7 } },
+        { kind: 'keg', tick: 0, at: { x: 10, y: 7 } },
+        { kind: 'keg', tick: 0, at: { x: 18, y: 4 } },
+        { kind: 'keg', tick: 0, at: { x: 18, y: 10 } },
+        { kind: 'slime', tick: 0, at: { x: 15, y: 7 } },
+        { kind: 'slime', tick: 60, at: { x: 22, y: 2 } },
+        { kind: 'slime', tick: 60, at: { x: 22, y: 12 } },
+    ],
+    contacts: [
+        {
+            first: 'bolt',
+            second: 'keg',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'bolt',
+            second: 'slime',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'blast',
+            second: 'keg',
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'blast',
+            second: 'slime',
+            effects: [{ type: 'damage', side: 'second', amount: 2 }],
+        },
+        {
+            first: 'blast',
+            second: 'slimelet',
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'hero',
+            second: 'slimelet',
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'hero',
+            second: 'gem',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'gems', amount: 1 },
+            ],
+        },
+        {
+            first: 'hero',
+            second: 'slime',
+            effects: [{ type: 'add', counter: 'hurt', amount: 1 }],
+        },
+        {
+            first: 'hero',
+            second: 'blast',
+            effects: [{ type: 'add', counter: 'hurt', amount: 1 }],
+        },
+    ],
+    outcomes: [
+        {
+            result: 'lost',
+            when: {
+                type: 'counter',
+                counter: 'hurt',
+                comparison: 'at-least',
+                value: 1,
+            },
+        },
+        {
+            result: 'won',
+            when: {
+                type: 'counter',
+                counter: 'gems',
+                comparison: 'at-least',
+                value: 6,
+            },
+        },
+        { result: 'lost', when: { type: 'tick', atLeast: 720 } },
+    ],
+} as const satisfies GameSpec;
+
+/**
  * One compact arena that exercises all seven behavior families. The demo in
  * `demos/kitchen-sink/` renders this exact spec at 12 ticks per second.
  */

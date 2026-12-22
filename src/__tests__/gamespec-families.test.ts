@@ -1,4 +1,5 @@
 import {
+    chainReactionExample,
     collectionExample,
     courierExample,
     defenseExample,
@@ -680,6 +681,170 @@ describe('timers, cooldowns, spawning and expiry', () => {
     });
 });
 
+describe('drops', () => {
+    const kinds = [
+        {
+            id: 'crate',
+            radius: 1,
+            health: 1,
+            lifetime: 3,
+            drops: [
+                { on: 'defeat', kind: 'loot' },
+                { on: 'expire', kind: 'dust' },
+                { on: 'remove', kind: 'ghost' },
+            ],
+        },
+        { id: 'loot', radius: 1 },
+        { id: 'dust', radius: 1 },
+        { id: 'ghost', radius: 1 },
+        { id: 'spike', radius: 1 },
+        { id: 'hook', radius: 1 },
+    ] as const satisfies GameSpec['kinds'];
+    const damage = { type: 'damage', side: 'second', amount: 1 } as const;
+    const remove = { type: 'remove', side: 'second' } as const;
+
+    test('each cause of removal places only its own drops', () => {
+        const spec = {
+            ...base,
+            kinds,
+            spawns: [
+                { kind: 'crate', tick: 0, at: { x: 2, y: 2 } },
+                { kind: 'crate', tick: 0, at: { x: 10, y: 2 } },
+                { kind: 'crate', tick: 0, at: { x: 18, y: 2 } },
+                { kind: 'spike', tick: 1, at: { x: 2, y: 2 } },
+                { kind: 'hook', tick: 2, at: { x: 10, y: 2 } },
+            ],
+            contacts: [
+                { first: 'spike', second: 'crate', effects: [damage] },
+                { first: 'hook', second: 'crate', effects: [remove] },
+            ],
+        } as const satisfies GameSpec;
+        const sim = createSimulation(spec);
+        expect(traceTicks(sim, Array(4).fill(undefined))).toEqual([
+            '1: +spike#4, +loot#5, -crate#1',
+            '2: +hook#6, +ghost#7, -crate#2',
+            '3: +dust#8, -crate#3',
+        ]);
+        expect(at(sim.snapshot(), 5)).toEqual({ x: 2, y: 2 });
+        expectReplay(spec, 4);
+    });
+
+    test('the first cause in a tick decides the drops, and they are placed once', () => {
+        for (const [effects, drop] of [
+            [[damage, remove, damage], 'loot'],
+            [[remove, damage], 'ghost'],
+        ] as const) {
+            const sim = createSimulation({
+                ...base,
+                kinds,
+                spawns: [
+                    { kind: 'crate', tick: 0, at: { x: 2, y: 2 } },
+                    { kind: 'spike', tick: 0, at: { x: 2, y: 2 } },
+                    { kind: 'spike', tick: 0, at: { x: 2, y: 2 } },
+                ],
+                contacts: [{ first: 'spike', second: 'crate', effects }],
+            });
+            expect(sim.step().entities.map(({ kind }) => kind)).toEqual([
+                'spike',
+                'spike',
+                drop,
+            ]);
+        }
+    });
+
+    test('drops apply offset and velocity, start inside the arena, and act from the next tick', () => {
+        const spec = {
+            ...base,
+            counters: { touches: 0 },
+            kinds: [
+                {
+                    id: 'pod',
+                    radius: 1,
+                    lifetime: 1,
+                    drops: [
+                        {
+                            on: 'expire',
+                            kind: 'seed',
+                            offset: { x: 2, y: -1 },
+                            velocity: { x: 1, y: 0 },
+                        },
+                        {
+                            on: 'expire',
+                            kind: 'seed',
+                            offset: { x: -30, y: 0 },
+                        },
+                    ],
+                },
+                { id: 'seed', radius: 1 },
+                { id: 'pad', radius: 1 },
+            ],
+            spawns: [
+                { kind: 'pod', tick: 0, at: { x: 5, y: 5 } },
+                { kind: 'pad', tick: 0, at: { x: 7, y: 4 } },
+            ],
+            contacts: [
+                {
+                    first: 'seed',
+                    second: 'pad',
+                    effects: [{ type: 'add', counter: 'touches', amount: 1 }],
+                },
+            ],
+        } as const satisfies GameSpec;
+        const [one, two] = expectReplay(spec, 2);
+        expect(at(one, 3)).toEqual({ x: 7, y: 4 });
+        expect(at(one, 4)).toEqual({ x: 1, y: 5 });
+        expect(one.counters.touches).toBe(0); // Overlapping, but just born.
+        expect(at(two, 3)).toEqual({ x: 8, y: 4 });
+        expect(two.counters.touches).toBe(1);
+    });
+
+    test('a cycle of drops advances one generation per tick', () => {
+        const sim = createSimulation({
+            ...base,
+            kinds: [
+                {
+                    id: 'spark',
+                    radius: 1,
+                    lifetime: 1,
+                    drops: [{ on: 'expire', kind: 'spark' }],
+                },
+            ],
+            spawns: [{ kind: 'spark', tick: 0, at: { x: 5, y: 5 } }],
+        });
+        expect(traceTicks(sim, Array(3).fill(undefined))).toEqual([
+            '1: +spark#2, -spark#1',
+            '2: +spark#3, -spark#2',
+            '3: +spark#4, -spark#3',
+        ]);
+    });
+
+    test('drops need a declared kind and a cause that can happen', () => {
+        const parse = (drop: unknown, fields = {}) =>
+            createSimulation({
+                ...base,
+                kinds: [{ id: 'rock', radius: 1, drops: [drop], ...fields }],
+            });
+        const path = 'Invalid GameSpec at kinds[0].drops[0]';
+        expect(() => parse({ on: 'remove', kind: 'dust' })).toThrow(
+            `${path}.kind:`,
+        );
+        for (const on of ['defeat', 'expire', 'vanish'])
+            expect(() => parse({ on, kind: 'rock' })).toThrow(`${path}.on:`);
+        expect(() =>
+            parse({ on: 'remove', kind: 'rock', offset: { x: 1 } }),
+        ).toThrow(`${path}.offset.y:`);
+        expect(() => parse({ on: 'remove', kind: 'rock', odds: 1 })).toThrow(
+            `${path}.odds:`,
+        );
+        expect(() =>
+            parse({ on: 'defeat', kind: 'rock' }, { health: 1 }),
+        ).not.toThrow();
+        expect(() =>
+            parse({ on: 'expire', kind: 'rock' }, { lifetime: 1 }),
+        ).not.toThrow();
+    });
+});
+
 describe('counters, state and transitions', () => {
     const machine = {
         ...base,
@@ -928,6 +1093,34 @@ describe('documented examples', () => {
             '2: -parcel#2, carried 0→1, state pickup→deliver',
             '6: late 0→1, lost',
         ]);
+    });
+
+    test('chain reaction: one bolt sets off kegs, splits a slime, and leaves gems', () => {
+        const sim = createSimulation(chainReactionExample);
+        expect(traceTicks(sim, Array(37).fill(undefined))).toEqual([
+            '31: +bolt#7',
+            '34: +blast#8, -keg#2, -bolt#7',
+            '35: +blast#9, -keg#3',
+            '36: +slimelet#10, +slimelet#11, -slime#6, -blast#8',
+            '37: -blast#9',
+        ]);
+        // Chase the first gem, or else the first slimelet, until the run ends.
+        let state = sim.snapshot();
+        while (state.status === 'running') {
+            const { entities } = state;
+            const goal =
+                entities.find(({ kind }) => kind === 'gem') ??
+                entities.find(({ kind }) => kind === 'slimelet');
+            state = sim.step(goal?.at ?? null);
+        }
+        expect(state).toMatchObject({
+            status: 'won',
+            counters: { gems: 6, hurt: 0 },
+        });
+        // Standing still never catches the fleeing slimelets.
+        sim.reset();
+        for (let tick = 0; tick < 720; tick++) state = sim.step();
+        expect(state).toMatchObject({ status: 'lost', counters: { gems: 0 } });
     });
 
     test('kitchen sink: the scripted play path shows all seven families', () => {

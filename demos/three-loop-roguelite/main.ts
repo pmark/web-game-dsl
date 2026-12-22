@@ -1,3 +1,4 @@
+import { interpolate } from '../../src/gamespec/interpolate.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import {
@@ -7,7 +8,6 @@ import {
     observe,
     startRun,
 } from './controller.js';
-import { interpolate } from './interpolate.js';
 
 const TICK_MS = 300;
 
