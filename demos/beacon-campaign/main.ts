@@ -1,3 +1,4 @@
+import { interpolate } from '../../src/gamespec/interpolate.js';
 import {
     type GameSnapshot,
     createSimulation,
@@ -34,6 +35,8 @@ const colors: Record<string, string> = {
 let sim: ReturnType<typeof createSimulation> | null = null;
 let destination: Point | undefined;
 let seconds = 0;
+/** The tick before the current one, to glide from. */
+let previous: GameSnapshot | null = null;
 let last = 0;
 let elapsed = 0;
 
@@ -78,6 +81,7 @@ function start(site: (typeof sites)[number]) {
     sim = createSimulation(encounter(site));
     last = performance.now();
     elapsed = 0;
+    previous = null;
     destination = undefined;
     draw(sim.snapshot());
     requestAnimationFrame(frame);
@@ -116,11 +120,19 @@ function frame(now: number) {
     last = now;
     let state = sim.snapshot();
     while (elapsed >= tickTime && state.status === 'running') {
+        previous = state;
         state = sim.step(destination);
         destination = undefined;
         elapsed -= tickTime;
     }
-    draw(state);
+    draw(
+        previous && state.status === 'running'
+            ? {
+                  ...state,
+                  entities: interpolate(previous, state, elapsed / tickTime),
+              }
+            : state,
+    );
     if (state.status === 'running') {
         requestAnimationFrame(frame);
         return;
