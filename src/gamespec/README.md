@@ -21,7 +21,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in three groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Timers fire last, in spec order.
-6. Removed entities leave the world, and their proximity pairs are dropped without a leave.
+6. Removed entities place their `drops`, in spawn order and then listed order. Drops first move, touch and enter proximity ranges on the next tick. Removed entities then leave the world, and their proximity pairs are dropped without a leave.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -121,6 +121,29 @@ An aimed turret with cooldown 2 is ready on tick 2. It holds until its patrollin
 
 Spawns are scheduled by tick. `lifetime` expires an entity on its deadline tick, before it can emit or touch anything (tick order step 3). One test shows a drone that expires on the tick its emitter is due and the tick it reaches a pad: it neither emits nor scores.
 
+A kind's optional `drops` leave new entities behind when it is removed. `on` names the cause, and the first cause in a tick wins:
+
+- `defeat`: `damage` took its last health. The kind must declare `health`.
+- `expire`: its `lifetime` ran out. The kind must declare `lifetime`.
+- `remove`: a `remove` effect took it.
+
+A drop appears where its parent was. Optional `offset` moves it, kept inside the arena, and optional `velocity` launches it like a spawn. A drop can have drops of its own. Each generation takes one tick, so chains and cycles cannot run away inside a single `step()`. A cycle that drops more than one entity each time still grows every tick, so end those with a kind that drops nothing.
+
+```json
+{ "id": "keg", "radius": 0.8, "health": 1, "drops": [{ "on": "defeat", "kind": "blast" }] },
+{ "id": "blast", "radius": 2.4, "lifetime": 2 }
+```
+
+Expiry runs before contacts, so a dropped blast needs `lifetime` 2 to touch things on exactly one tick. In [`chainReactionExample`](./examples.ts), a blast damages kegs and slimes, and a slime drops two slimelets:
+
+```text
+31: +bolt#7
+34: +blast#8, -keg#2, -bolt#7
+35: +blast#9, -keg#3                                  (the first blast sets off the next keg)
+36: +slimelet#10, +slimelet#11, -slime#6, -blast#8    (the second blast splits the slime)
+37: -blast#9
+```
+
 ### 6. Counters, state and transitions
 
 Optional `states` names the run's states; the first is initial. Each `transitions` entry is `{ from?, to, when }`, where `when` is a `tick` or `counter` condition. A contact can be gated with `state`. An outcome can test `{ "type": "state", "state": "…" }`. See tick-order steps 5–8 for priority.
@@ -159,6 +182,7 @@ This family uses the `select` policy from family 1. In [`defenseExample`](./exam
 - `courierExample`: a tiny courier. Steering to the parcel, then the dropoff, gives
   `2: -parcel#2, carried 0→1, state pickup→deliver` · `4: delivered 0→1, state deliver→done, won`.
   Visiting the dropoff first scores nothing (the contact is gated to `deliver`). The one-shot deadline then gives `6: late 0→1, lost`.
+- `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](../../demos/chain-reaction/) stages it as a playable page.
 - `kitchenSinkExample` and `kitchenSinkPlayPath`: every family in one arena (see the demo below).
 
 ## Kitchen Sink demo

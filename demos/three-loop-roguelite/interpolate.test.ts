@@ -1,6 +1,6 @@
+import { interpolate } from '../../src/gamespec/interpolate.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import { encounter, freshProfile, startRun } from './controller.js';
-import { interpolate } from './interpolate.js';
 
 const ship = (entities: ReturnType<typeof interpolate>) =>
     entities.find((entity) => entity.kind === 'player');

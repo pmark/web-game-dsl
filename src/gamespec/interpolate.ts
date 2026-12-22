@@ -1,11 +1,11 @@
-import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import type { GameSnapshot } from './simulation.js';
 
 type Entities = GameSnapshot['entities'];
 
 /**
  * Entities to draw part-way between two consecutive ticks, for display only.
  * `progress` is 0 at `previous` and 1 at `current`. An entity removed by the
- * current tick stays put until 1, listed first so the ship draws over it.
+ * current tick stays put until 1, listed first so live entities draw over it.
  */
 export function interpolate(
     previous: GameSnapshot,
