@@ -30,7 +30,6 @@ Repo path: ~/Dev/MR/web-game-dsl
 ## Safe Commands And Scripts
 - npm run build:npm
 - npm run build:preview
-- npm run lint
 - npm run test
 - npm run test:watch
 
