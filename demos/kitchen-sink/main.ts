@@ -1,13 +1,14 @@
 /**
  * Kitchen Sink renderer. It only consumes GameSpec snapshots: every rule
- * lives in `kitchenSinkExample`, and the canvas draws whatever `step()`
- * returns at a fixed 12 ticks per second.
+ * lives in `kitchenSinkExample`, which steps at a fixed 12 ticks per second.
+ * The canvas draws every display frame and glides entities between ticks.
  */
 import {
     kitchenSinkPlayPath,
     playPathInputs,
     kitchenSinkExample as spec,
 } from '../../src/gamespec/examples.js';
+import { interpolate } from '../../src/gamespec/interpolate.js';
 import {
     type GameSnapshot,
     createSimulation,
@@ -15,7 +16,9 @@ import {
 import type { GameSpec } from '../../src/gamespec/spec.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 
-const TICKS_PER_SECOND = 12;
+const TICK_MS = 1000 / 12;
+/** Longest gap to catch up on, so a hidden tab resumes instead of racing ahead. */
+const MAX_GAP_MS = 250;
 const SCALE = 20;
 const LOG_LINES = 12;
 
@@ -48,12 +51,15 @@ if (!canvas || !status || !log || !pauseButton || !context)
     throw new Error('Kitchen sink markup is missing');
 
 const sim = createSimulation(spec);
+let previous: GameSnapshot;
 let current: GameSnapshot;
 let lines: string[];
 let born: Map<number, number>;
 let lastShot: number | undefined;
 let pending: { x: number; y: number } | null | undefined;
 let paused = false;
+let lastFrame = performance.now();
+let sinceTick = 0;
 /** `?autoplay` replays the same waypoint script the Jest suite checks. */
 const script = new URLSearchParams(location.search).has('autoplay')
     ? playPathInputs(kitchenSinkPlayPath)
@@ -70,15 +76,16 @@ function waypoint(tick: number) {
 
 function restart() {
     current = sim.reset();
+    previous = current;
+    sinceTick = 0;
     lines = ['0: reset'];
     born = new Map(current.entities.map(({ id }) => [id, 0]));
     lastShot = undefined;
     pending = undefined;
-    render();
+    showText();
 }
 
 function tick() {
-    if (paused || current.status !== 'running') return;
     const next = sim.step(script ? script[current.tick] : pending);
     pending = undefined;
     const changes = describeChanges(current, next);
@@ -92,8 +99,9 @@ function tick() {
         lines.push(`${next.tick}: ${changes.join(', ')}`);
         lines = lines.slice(-LOG_LINES);
     }
+    previous = current;
     current = next;
-    render();
+    showText();
 }
 
 function circle(x: number, y: number, radius: number) {
@@ -101,12 +109,12 @@ function circle(x: number, y: number, radius: number) {
     context?.arc(x * SCALE, y * SCALE, radius * SCALE, 0, Math.PI * 2);
 }
 
-function render() {
-    if (!context || !canvas || !status || !log) return;
+function draw(entities: GameSnapshot['entities']) {
+    if (!context || !canvas) return;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.font = '11px ui-monospace, Menlo, monospace';
     context.textAlign = 'center';
-    for (const entity of current.entities) {
+    for (const entity of entities) {
         const { at, radius, kind, id, health } = entity;
         const color = colors[kind] ?? '#ffffff';
         if (kind === 'beacon' || kind === 'sprite') {
@@ -163,6 +171,11 @@ function render() {
             canvas.height / 2,
         );
     }
+}
+
+/** Runs once per tick: text changes would waste time in every frame. */
+function showText() {
+    if (!status || !log) return;
     const counters = Object.entries(current.counters)
         .map(([name, value]) => `${name} ${value}`)
         .join('  ');
@@ -180,6 +193,24 @@ function render() {
     log.textContent = lines.slice().reverse().join('\n'); // Newest first.
 }
 
+function frame(now: number) {
+    const gap = Math.max(0, Math.min(now - lastFrame, MAX_GAP_MS));
+    lastFrame = now;
+    if (!paused && current.status === 'running') {
+        sinceTick += gap;
+        while (sinceTick >= TICK_MS && current.status === 'running') {
+            sinceTick -= TICK_MS;
+            tick();
+        }
+    }
+    draw(
+        current.status === 'running'
+            ? interpolate(previous, current, sinceTick / TICK_MS)
+            : current.entities,
+    );
+    requestAnimationFrame(frame);
+}
+
 function aim(event: PointerEvent) {
     if (!canvas) return;
     const box = canvas.getBoundingClientRect();
@@ -192,7 +223,7 @@ function aim(event: PointerEvent) {
 function togglePause() {
     paused = !paused;
     pauseButton?.replaceChildren(paused ? 'Resume (Space)' : 'Pause (Space)');
-    render();
+    showText();
 }
 
 canvas.addEventListener('pointerdown', aim);
@@ -210,4 +241,4 @@ window.addEventListener('keydown', (event) => {
 });
 
 restart();
-setInterval(tick, 1000 / TICKS_PER_SECOND);
+requestAnimationFrame(frame);

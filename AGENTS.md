@@ -2,6 +2,8 @@
 
 For game design or building a Lab experiment, read [the authoring guide](docs/gamespec-authoring.md) and [the GameSpec build skill](.agents/skills/gamespec-build/SKILL.md). The same skill is discoverable by Claude Code through .claude/skills.
 
+Every game must pass `npm run check:fps` before handoff, with the measured number reported. See [Frame rate](docs/gamespec-authoring.md#frame-rate).
+
 <!-- ARCADIA_CONTEXT_START -->
 ## Arcadia Context
 
