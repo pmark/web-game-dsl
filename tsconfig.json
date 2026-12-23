@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "types": ["jest", "node"],
-    "lib": ["es2023"],
+    "lib": ["es2023", "dom", "dom.iterable", "scripthost"],
     "target": "ESNext", // Set the JavaScript target version
     "module": "ESNext", // Set the module system to ESNext
     "outDir": "./dist", // Specify the output directory for compiled files
@@ -17,7 +17,8 @@
   "include": ["src/**/*"],
   "exclude": [
     "node_modules", // Exclude the node_modules directory
-    "**/*.spec.ts", // Exclude test files from the compilation (optional)
+    "src/__tests__", // Exclude test files, which also import games from outside rootDir
+    "src/examples/gesture-racer.tsx", // Exclude a syntax sketch whose elements do not exist yet
     "./playwright/**/*"
   ],
   "files": ["./custom-elements.d.ts"]

@@ -22,6 +22,17 @@ const Game = () => {
  */
 
 
+type SoundRegistryProps = {
+    basePath: string;
+    extension: string;
+    keys: string[];
+    loop?: boolean | Record<string, boolean>;
+    volume?: number;
+    autoplay?: boolean;
+    rate?: number;
+    detune?: number;
+};
+
 /**
  * @component SoundRegistry
  * @description Registers multiple sound files at once with default settings. This component
@@ -29,14 +40,22 @@ const Game = () => {
  * @prop {string} basePath - The base path where all sound files are located.
  * @prop {string} extension - Default file extension for all sounds.
  * @prop {string[]} keys - Array of sound file base names used as unique keys.
- * @prop {boolean} [loop=false] - Default loop setting for all sounds.
+ * @prop {boolean | Record<string, boolean>} [loop=false] - Loop setting for all sounds, or per sound key.
  * @prop {number} [volume=1.0] - Default volume for all sounds.
  * @prop {boolean} [autoplay=false] - Default autoplay setting for all sounds.
  * @prop {number} [rate=1.0] - Default playback rate for all sounds.
  * @prop {number} [detune=0] - Default detune setting for all sounds.
  */
-const SoundRegistry = ({ basePath, extension, keys, loop, volume, autoplay, rate, detune }) => {
+export const SoundRegistry = ({ basePath, extension, keys, loop, volume, autoplay, rate, detune }: SoundRegistryProps) => {
   // Implementation to register all sounds using the game engine's audio management capabilities
+};
+
+type SoundProps = {
+    key: string;
+    file: string;
+    loop?: boolean;
+    volume?: number;
+    autoplay?: boolean;
 };
 
 /**
@@ -50,7 +69,7 @@ const SoundRegistry = ({ basePath, extension, keys, loop, volume, autoplay, rate
  * @prop {number} [volume=1.0] - The playback volume of the sound (range from 0.0 to 1.0).
  * @prop {boolean} [autoplay=false] - Should the sound start playing as soon as it is loaded and ready.
  */
-const Sound = ({ key, file, loop, volume, autoplay }) => null;
+export const Sound = ({ key, file, loop, volume, autoplay }: SoundProps) => null;
 
 /**
  * @component EventSoundMap
@@ -63,7 +82,7 @@ type EventSoundMapping = {
     soundKey: string;
 };
 
-const EventSoundMap = ({ mappings: Array<EventSoundMapping> }) => {
+export const EventSoundMap = ({ mappings }: { mappings: Array<EventSoundMapping> }) => {
 // Implementation to map game events to sound keys for automatic sound playback
 };
 
@@ -73,6 +92,6 @@ const EventSoundMap = ({ mappings: Array<EventSoundMapping> }) => {
  * over resource management and ensures sounds are ready when needed.
  * @prop {string[]} keys - Array of sound keys to preload.
  */
-const PreloadSounds = ({ keys: Array<string> }) => {
+export const PreloadSounds = ({ keys }: { keys: Array<string> }) => {
   // Preload specified sounds within the scene using the game engine's resource management functions
 };

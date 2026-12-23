@@ -1,1 +1,1 @@
-export { createGameElement as createElement } from "./jsx-runtime";
+export { createElement } from "./jsx-runtime";

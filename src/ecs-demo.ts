@@ -6,7 +6,12 @@ import {
   addEntity,
   addComponent,
   pipe,
+  type IWorld,
 } from 'bitecs'
+
+interface TimedWorld extends IWorld {
+  time: { delta: number; elapsed: number; then: number }
+}
 
 const Vector3 = { x: Types.f32, y: Types.f32, z: Types.f32 }
 const Position = defineComponent(Vector3)
@@ -14,7 +19,7 @@ const Velocity = defineComponent(Vector3)
 
 const movementQuery = defineQuery([Position, Velocity])
 
-const movementSystem = (world) => {
+const movementSystem = (world: TimedWorld) => {
   const { time: { delta } } = world
   const ents = movementQuery(world)
   for (let i = 0; i < ents.length; i++) {
@@ -26,7 +31,7 @@ const movementSystem = (world) => {
   return world
 }
 
-const timeSystem = world => {
+const timeSystem = (world: TimedWorld) => {
   const { time } = world
   const now = performance.now()
   const delta = now - time.then
@@ -38,8 +43,9 @@ const timeSystem = world => {
 
 const pipeline = pipe(movementSystem, timeSystem)
 
-const world = createWorld()
-world.time = { delta: 0, elapsed: 0, then: performance.now() }
+const world = createWorld<TimedWorld>({
+  time: { delta: 0, elapsed: 0, then: performance.now() },
+})
 
 const eid = addEntity(world)
 addComponent(world, Position, eid)
