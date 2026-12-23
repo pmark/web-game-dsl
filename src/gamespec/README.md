@@ -230,4 +230,4 @@ From the PR branch, run these:
 - `npm test -- --runInBand` runs the full configured suite.
 - `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/main.ts` is the focused strict check.
 - `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
-- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` reproduces the six baseline diagnostics with scratch output. The demo lives outside `src/`, so it adds none.
+- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It exits 0; the six baseline diagnostics above are fixed. Tests and demos are outside this build.

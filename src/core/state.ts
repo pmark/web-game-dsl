@@ -4,19 +4,19 @@ interface StateMachineProps {
   onDidEnterState?: () => void;
   onWillExitState?: () => void;
   onDidExitState?: () => void;
-  children: React.ReactNode;  // Assuming a JSX-like environment for illustrative purposes
+  children?: unknown;
 }
 
-const StateMachine: React.FC<StateMachineProps> = ({
+export const StateMachine = ({
   id,
   onWillEnterState,
   onDidEnterState,
   onWillExitState,
   onDidExitState,
   children
-}) => {
+}: StateMachineProps) => {
   // Implementation details here
-  return <div>{children}</div>;
+  return children;
 };
 
 interface StateProps {
@@ -29,7 +29,7 @@ interface StateProps {
   onDidExit?: () => void;
 }
 
-const State: React.FC<StateProps> = ({
+export const State = ({
   id,
   sceneId,
   uiId,
@@ -37,7 +37,7 @@ const State: React.FC<StateProps> = ({
   onDidEnter,
   onWillExit,
   onDidExit
-}) => {
+}: StateProps) => {
   // Implementation details here
   return null;  // As it doesn't need to render anything itself
 };

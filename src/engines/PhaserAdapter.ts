@@ -3,7 +3,7 @@ import * as Phaser from "phaser";
 interface GameConfig {
   width: number;
   height: number;
-  renderer: Phaser.Types.Core.Renderer;
+  renderer: "auto" | "canvas" | "webgl";
   physicsEngine: Phaser.Types.Core.PhysicsConfig;
 }
 
@@ -25,7 +25,9 @@ export class PhaserAdapter {
     sceneId: string,
     sceneConfig: string | Phaser.Types.Scenes.SettingsConfig
   ): void {
-    const scene = new Phaser.Scene({ key: sceneId });
+    const scene: Phaser.Scene & { create?: () => void } = new Phaser.Scene({
+      key: sceneId,
+    });
 
     scene.create = () => {
       const camera = scene.cameras.main;
@@ -49,7 +51,8 @@ export class PhaserAdapter {
     );
     if (spriteConfig.physics) {
       scene.physics.world.enable(sprite);
-      sprite.body.setVelocity(spriteConfig.velocity.x, spriteConfig.velocity.y);
+      const body = sprite.body as Phaser.Physics.Arcade.Body;
+      body.setVelocity(spriteConfig.velocity.x, spriteConfig.velocity.y);
     }
     // Additional sprite configuration as necessary
     return sprite;
