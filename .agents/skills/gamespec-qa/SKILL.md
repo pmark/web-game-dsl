@@ -8,12 +8,12 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 ## Checks that work
 
 - Tests: `npm test -- --runInBand src/__tests__/gamespec`, then `npm test -- --runInBand` for the full suite.
-- Strict types (the repo-wide build is broken, see below):
+- Strict types (the package build leaves out tests and demos):
   `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/main.ts`
 - Lint with Biome, and **name the paths**: `npx biome check src/gamespec src/__tests__/gamespec*.ts demos`.
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
 - `npm run lint` (ESLint) has no config in this repo and always fails. Report it as baseline.
-- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` prints six legacy errors in `src/core/audio.ts` and `src/core/state.ts`. Report the count unchanged, and keep browser code outside `src/` (for example `demos/`) so it adds none.
+- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` must exit 0. CI runs the same build, so any error is new. Keep browser code outside `src/` (for example `demos/`).
 - Frame rate: `npm run check:fps` plays every demo and the scaffold in Chrome and fails under 50 moving frames per second. Run it after any change to a page or renderer, and report the numbers. Run it outside a sandbox that blocks ports or Chrome.
 
 ## Writing trace tests
