@@ -4,7 +4,7 @@ type: project
 slug: web-game-dsl
 name: Web Game DSL
 status: active
-goal: Make interactive browser games easier to build with a declarative, engine-agnostic TypeScript and JSX DSL.
+goal: Web Game DSL
 updated: 2026-12-21
 ---
 
@@ -12,7 +12,7 @@ updated: 2026-12-21
 
 ## Mission
 
-Make interactive browser games easier to build with a declarative, engine-agnostic TypeScript and JSX DSL.
+Web Game DSL
 
 ## Current work
 

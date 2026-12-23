@@ -56,3 +56,34 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## Frame rate
+
+A game must move at the display's frame rate, normally 60 frames per second.
+Under 50 is a defect. Measure it before handing a game over, and report the
+number:
+
+```sh
+npm run check:fps                       # every demo and the scaffold
+npm run check:fps -- /path/to/index.html   # a staged experiment
+```
+
+The check plays each game in Chrome at phone size with the CPU slowed four
+times. It counts frames in which the drawn shapes changed, so a page that
+redraws the same picture between slow ticks still fails. It supports 2D canvas
+only. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
+doesn't replace trying a real phone.
+
+The scaffold already follows these rules. Keep to them in a custom page:
+
+- Step rules on a fixed tick and draw from one `requestAnimationFrame` loop.
+  Never draw only when the rules tick, or from `setInterval`.
+- Glide between ticks with [interpolate](../src/gamespec/interpolate.ts). Don't
+  raise the tick rate to hide choppy drawing, because that changes the rules.
+- Cap how much time one frame can catch up on, so a hidden tab doesn't race
+  ahead when it returns.
+- Update text once per tick, not once per frame. Read element sizes on input or
+  resize, not while drawing.
+- Draw layers that don't move once and reuse them. Avoid `shadowBlur`, filters
+  and new gradients in every frame, and cap a canvas's pixel ratio at 2.
+- Stop the loop when nothing can move.

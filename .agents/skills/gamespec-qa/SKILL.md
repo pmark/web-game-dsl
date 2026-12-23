@@ -14,6 +14,7 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
 - `npm run lint` (ESLint) has no config in this repo and always fails. Report it as baseline.
 - `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` prints six legacy errors in `src/core/audio.ts` and `src/core/state.ts`. Report the count unchanged, and keep browser code outside `src/` (for example `demos/`) so it adds none.
+- Frame rate: `npm run check:fps` plays every demo and the scaffold in Chrome and fails under 50 moving frames per second. Run it after any change to a page or renderer, and report the numbers. Run it outside a sandbox that blocks ports or Chrome.
 
 ## Writing trace tests
 
@@ -28,6 +29,6 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 1. `npx vite build demos/kitchen-sink --base ./ --outDir "$TMPDIR/ks" --emptyOutDir`
 2. Run Playwright's headless shell **outside the sandbox**, using an absolute `/tmp/claude-<uid>/…` path. The unsandboxed `$TMPDIR` is a different directory.
    `~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-gpu --allow-file-access-from-files --user-data-dir=/tmp/claude-<uid>/hs-prof --window-size=1000,440 --virtual-time-budget=9200 --screenshot=<out.png> "file:///tmp/claude-<uid>/ks/index.html?autoplay"`
-3. `--virtual-time-budget` advances the demo's `setInterval` clock: 12 ticks per second, so 9200 ms is about tick 110. `?autoplay` replays `kitchenSinkPlayPath`, so screenshots line up with the asserted trace.
+3. `--virtual-time-budget` advances the demo's `requestAnimationFrame` clock: 12 ticks per second, so 9200 ms is about tick 110. `?autoplay` replays `kitchenSinkPlayPath`, so screenshots line up with the asserted trace.
 
 Autoplay screenshots do not exercise mouse or touch steering. Say so when reporting.
