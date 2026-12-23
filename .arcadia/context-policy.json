@@ -35,7 +35,6 @@
   "safe_commands": [
     "npm run build:npm",
     "npm run build:preview",
-    "npm run lint",
     "npm run test",
     "npm run test:watch"
   ],
