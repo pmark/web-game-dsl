@@ -359,7 +359,7 @@ function addGlows(
                   (1 - flicker + flicker * Math.sin(tick * 1.3 + slot.id))
                 : 0;
             light.intensity += (goal - light.intensity) * share;
-            if (!here && light.intensity < slot.full * 0.05) slot.id = -1;
+            if (!here && light.intensity <= slot.full * 0.05) slot.id = -1;
         }
         for (const slot of lights) {
             const next = waiting.entries().next().value;
@@ -546,6 +546,7 @@ export function createBackdrop(
     let placement: Placement | undefined;
     let sharpness: number = SHARPNESS[0];
     let lost = false;
+    let gone = false;
 
     function show(visible: boolean) {
         if (canvas.hidden !== visible) return;
@@ -606,9 +607,10 @@ export function createBackdrop(
             game = over;
             arena = spec.arena;
             director.load(spec);
+            const next = createWorld(spec, settings);
             old?.dispose();
             old = world;
-            world = createWorld(spec, settings);
+            world = next;
             measure();
         },
         ticked(before, after) {
@@ -616,7 +618,7 @@ export function createBackdrop(
             measure();
         },
         draw(frame, playing) {
-            if (!world || lost) return false;
+            if (!world || lost || gone) return false;
             if (playing && !options.force) pace(frame.seconds);
             if (sharpness === 0) return false;
             // `play` is still sizing its canvas, so appear in the next frame.
@@ -633,8 +635,13 @@ export function createBackdrop(
             return view.moving;
         },
         hide() {
-            lost = true;
+            gone = true;
             show(false);
+            sizes.disconnect();
+            removeEventListener('resize', moved);
+            old?.dispose();
+            world?.dispose();
+            renderer.dispose();
         },
     };
 }
