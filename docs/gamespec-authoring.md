@@ -22,10 +22,27 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Drops: loot, splitting and chain reactions | chainReactionExample |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
+| Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
+| Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
+| Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
 doesn't use, so add new behaviors there too.
+
+## Rules that combine
+
+Emergent play comes from rules that feed each other, not from rules for pairs.
+[Tinderbox](../demos/tinderbox/README.md) shows how:
+
+- Name a tag such as `flammable`, not a kind. A new enemy then joins every rule
+  that fits it.
+- Let a status grant a tag. Burning things are `hot`, and one rule says hot
+  things light flammable ones, so fire spreads by itself.
+- Apply the same rules to the player and the enemies.
+- If two upgrades need a rule of their own to work together, look for the tag
+  that is missing.
+- Set `limits` in any game where entities can create entities.
 
 The upstream repository runs the examples and traces with `npm test -- --runInBand src/__tests__/gamespec-families.test.ts`. The starter uses collectionExample. Change its data in the upstream checkout, validate with createSimulation, and replay the same pointer inputs twice. A copied Lab experiment is static output. Regenerate it from the source checkout after changes.
 

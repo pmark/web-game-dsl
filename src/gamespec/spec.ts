@@ -8,11 +8,29 @@ export type Movement =
     | Readonly<{ type: 'patrol'; axis: 'x' | 'y'; speed: number }>
     | Readonly<{
           type: 'flee' | 'seek';
-          target: string;
+          target: Selector;
           range: number;
           speed: number;
           select?: TargetPolicy;
-      }>;
+          /** Measures `range` from the owner, to guard it instead of itself. */
+          around?: 'owner';
+      }>
+    /** Applies while the owner is farther away than `distance`. */
+    | Readonly<{ type: 'follow'; distance: number; speed: number }>
+    /** Circles the owner, one turn per `period` ticks. Negative turns the other way. */
+    | Readonly<{ type: 'orbit'; distance: number; period: number }>;
+
+/**
+ * Entities linked to their owner: born with it, able to `follow` or `orbit`
+ * it, and removed with it.
+ */
+export type Carry = Readonly<{
+    kind: string;
+    /** How many, spaced evenly when they orbit. Defaults to 1. */
+    count?: number;
+    /** Ticks until a lost one is replaced. Omit it to never replace one. */
+    return?: number;
+}>;
 
 /**
  * Why an entity left the world: `damage` took its last health, its `lifetime`
@@ -28,23 +46,70 @@ export type Drop = Readonly<{
     velocity?: Point;
 }>;
 
+/**
+ * A kind's name, or a tag. A tag matches every entity whose kind lists it and
+ * every entity with a status that grants it.
+ */
+export type Selector = string;
+
+/** Places `kind` every `cooldown` ticks, launched at a target if it has an `aim`. */
+export type Emitter = Readonly<{
+    kind: string;
+    cooldown: number;
+    aim?: Readonly<{
+        target: Selector;
+        range: number;
+        speed: number;
+        select?: TargetPolicy;
+    }>;
+}>;
+
 export type EntityKind = Readonly<{
     id: string;
     radius: number;
+    /** Traits that rules can name instead of this kind. */
+    tags?: readonly string[];
     movement?: readonly Movement[];
     lifetime?: number;
     health?: number;
-    emitter?: Readonly<{
-        kind: string;
-        cooldown: number;
-        aim?: Readonly<{
-            target: string;
-            range: number;
-            speed: number;
-            select?: TargetPolicy;
-        }>;
-    }>;
+    emitter?: Emitter;
     drops?: readonly Drop[];
+    carries?: readonly Carry[];
+}>;
+
+/**
+ * A condition one entity can have for a while, such as burning or chilled. It
+ * can also grant abilities, which makes it a power-up.
+ */
+export type Status = Readonly<{
+    id: string;
+    /** Ticks it lasts. Applying it again restarts this. Omit it to last until cleared. */
+    duration?: number;
+    /** Tags the entity has while the status lasts. */
+    tags?: readonly string[];
+    /** Multiplies the speed of movement rules, from 0 to 10. Launch velocity is unaffected. */
+    speed?: number;
+    /** Takes `amount` health every `every` ticks, from entities that have health. */
+    damage?: Readonly<{ amount: number; every: number }>;
+    /** Statuses that this one ends when it is applied. */
+    clears?: readonly string[];
+    /** Placed, after the kind's own drops, when an entity leaves with this status. */
+    drops?: readonly Drop[];
+    /**
+     * Rules tried before the kind's own, newest status first. If none applies,
+     * the kind's rules do.
+     */
+    movement?: readonly Movement[];
+    /**
+     * Fires as well as the kind's emitter, on its own cooldown, which starts
+     * with the status. Applying the status again doesn't restart it.
+     */
+    emitter?: Emitter;
+    /**
+     * Entities it carries as well as the kind's own. They arrive with the
+     * status and are removed when it ends.
+     */
+    carries?: readonly Carry[];
 }>;
 
 export type Spawn = Readonly<{
@@ -66,18 +131,21 @@ export type ContactEffect =
     | CounterEffect
     | Readonly<{ type: 'remove'; side: Side }>
     | Readonly<{ type: 'damage' | 'heal'; side: Side; amount: number }>
-    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>;
+    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>
+    | Readonly<{ type: 'apply'; side: Side; status: string }>
+    /** Places `kind` where that side is, at the end of the tick. */
+    | Readonly<{ type: 'spawn'; side: Side; kind: string }>;
 
 export type Contact = Readonly<{
-    first: string;
-    second: string;
+    first: Selector;
+    second: Selector;
     state?: string;
     effects: readonly ContactEffect[];
 }>;
 
 export type Proximity = Readonly<{
-    first: string;
-    second: string;
+    first: Selector;
+    second: Selector;
     range: number;
     enter?: readonly ContactEffect[];
     leave?: readonly ContactEffect[];
@@ -109,11 +177,24 @@ export type Outcome = Readonly<{
     when: Condition | Readonly<{ type: 'state'; state: string }>;
 }>;
 
+/**
+ * Stops combined rules from growing without end. Births past a limit are
+ * skipped. Scheduled spawns are always placed.
+ */
+export type Limits = Readonly<{
+    /** Most entities alive at once. */
+    entities?: number;
+    /** Most births in a row that each came from the one before. */
+    chain?: number;
+}>;
+
 export type GameSpec = Readonly<{
     version: 1;
     arena: Readonly<{ width: number; height: number }>;
     counters: Readonly<Record<string, number>>;
     states?: readonly string[];
+    limits?: Limits;
+    statuses?: readonly Status[];
     kinds: readonly EntityKind[];
     spawns: readonly Spawn[];
     contacts: readonly Contact[];
@@ -228,6 +309,26 @@ function point(value: unknown, path: string): Point {
     return { x: number(x, `${path}.x`), y: number(y, `${path}.y`) };
 }
 
+/** A signed value that sets a direction, so zero means nothing. */
+function nonzero(value: unknown, path: string, expected: string): number {
+    const result = number(value, path);
+    if (result === 0) invalid(path, expected);
+    return result;
+}
+
+/** Bounded because extreme values would overflow into positions that aren't numbers. */
+function readOrbit(distance: unknown, period: unknown, path: string) {
+    const orbit = {
+        distance: number(distance, `${path}.distance`, true),
+        period: number(period, `${path}.period`),
+    };
+    if (orbit.distance > 1_000_000)
+        invalid(`${path}.distance`, 'at most 1000000');
+    if (Math.abs(orbit.period) < 1)
+        invalid(`${path}.period`, 'at least 1 tick, or at most -1');
+    return orbit;
+}
+
 function selection(value: unknown, path: string) {
     return value === undefined
         ? {}
@@ -247,33 +348,59 @@ function readMovement(value: unknown, path: string): Movement {
                 'axis',
                 'speed',
             ]);
-            const signedSpeed = number(speed, `${path}.speed`);
-            if (signedSpeed === 0) invalid(`${path}.speed`, 'a nonzero speed');
             return {
                 type,
                 axis: choice(axis, `${path}.axis`, ['x', 'y']),
-                speed: signedSpeed,
+                speed: nonzero(speed, `${path}.speed`, 'a nonzero speed'),
             };
         }
         case 'flee':
         case 'seek': {
-            const { target, range, speed, select } = record(value, path, [
-                'type',
-                'target',
-                'range',
-                'speed',
-                'select',
-            ]);
+            const { target, range, speed, select, around } = record(
+                value,
+                path,
+                ['type', 'target', 'range', 'speed', 'select', 'around'],
+            );
             return {
                 type,
                 target: name(target, `${path}.target`),
                 range: number(range, `${path}.range`, true),
                 speed: number(speed, `${path}.speed`, true),
                 ...selection(select, `${path}.select`),
+                ...(around === undefined
+                    ? {}
+                    : {
+                          around: choice(around, `${path}.around`, [
+                              'owner',
+                          ] as const),
+                      }),
             };
         }
+        case 'follow': {
+            const { distance, speed } = record(value, path, [
+                'type',
+                'distance',
+                'speed',
+            ]);
+            return {
+                type,
+                distance: number(distance, `${path}.distance`, true),
+                speed: number(speed, `${path}.speed`, true),
+            };
+        }
+        case 'orbit': {
+            const { distance, period } = record(value, path, [
+                'type',
+                'distance',
+                'period',
+            ]);
+            return { type, ...readOrbit(distance, period, path) };
+        }
         default:
-            return invalid(`${path}.type`, 'pointer, patrol, flee or seek');
+            return invalid(
+                `${path}.type`,
+                'pointer, patrol, flee, seek, follow or orbit',
+            );
     }
 }
 
@@ -296,6 +423,49 @@ function readDrop(value: unknown, path: string): Drop {
     };
 }
 
+function readCarry(value: unknown, path: string): Carry {
+    const fields = record(value, path, ['kind', 'count', 'return']);
+    if (typeof fields.count === 'number' && fields.count > 100)
+        invalid(`${path}.count`, 'at most 100');
+    return {
+        kind: name(fields.kind, `${path}.kind`),
+        ...(fields.count === undefined
+            ? {}
+            : { count: tick(fields.count, `${path}.count`, 1) }),
+        ...(fields.return === undefined
+            ? {}
+            : { return: tick(fields.return, `${path}.return`, 1) }),
+    };
+}
+
+function readEmitter(value: unknown, path: string): Emitter {
+    const { kind, cooldown, aim } = record(value, path, [
+        'kind',
+        'cooldown',
+        'aim',
+    ]);
+    const emitter = {
+        kind: name(kind, `${path}.kind`),
+        cooldown: tick(cooldown, `${path}.cooldown`, 1),
+    };
+    if (aim === undefined) return emitter;
+    const { target, range, speed, select } = record(aim, `${path}.aim`, [
+        'target',
+        'range',
+        'speed',
+        'select',
+    ]);
+    return {
+        ...emitter,
+        aim: {
+            target: name(target, `${path}.aim.target`),
+            range: number(range, `${path}.aim.range`, true),
+            speed: number(speed, `${path}.aim.speed`, true),
+            ...selection(select, `${path}.aim.select`),
+        },
+    };
+}
+
 /** Validates decoded data and copies the fields the simulation will use. */
 export function parseGameSpec(value: unknown): GameSpec {
     const spec = record(value, 'spec', [
@@ -303,6 +473,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         'arena',
         'counters',
         'states',
+        'limits',
+        'statuses',
         'kinds',
         'spawns',
         'contacts',
@@ -335,16 +507,120 @@ export function parseGameSpec(value: unknown): GameSpec {
             invalid(`states[${index}]`, 'a unique state name');
     });
 
+    const limitFields =
+        spec.limits === undefined
+            ? undefined
+            : record(spec.limits, 'limits', ['entities', 'chain']);
+    const limits: Limits = {
+        ...(limitFields?.entities === undefined
+            ? {}
+            : { entities: tick(limitFields.entities, 'limits.entities', 1) }),
+        ...(limitFields?.chain === undefined
+            ? {}
+            : { chain: tick(limitFields.chain, 'limits.chain', 1) }),
+    };
+
+    const statusNames = new Set<string>();
+    const statuses = optionalList(
+        spec.statuses,
+        'statuses',
+        (value, path): Status => {
+            const fields = record(value, path, [
+                'id',
+                'duration',
+                'tags',
+                'speed',
+                'damage',
+                'clears',
+                'drops',
+                'movement',
+                'emitter',
+                'carries',
+            ]);
+            const id = name(fields.id, `${path}.id`);
+            if (statusNames.has(id))
+                invalid(`${path}.id`, 'a unique status name');
+            statusNames.add(id);
+            const speed =
+                fields.speed === undefined
+                    ? 1
+                    : number(fields.speed, `${path}.speed`);
+            if (speed < 0 || speed > 10)
+                invalid(`${path}.speed`, 'a multiplier from 0 to 10');
+            const damage =
+                fields.damage === undefined
+                    ? undefined
+                    : record(fields.damage, `${path}.damage`, [
+                          'amount',
+                          'every',
+                      ]);
+            return {
+                id,
+                ...(fields.duration === undefined
+                    ? {}
+                    : {
+                          duration: tick(
+                              fields.duration,
+                              `${path}.duration`,
+                              1,
+                          ),
+                      }),
+                tags: optionalList(fields.tags, `${path}.tags`, name),
+                speed,
+                ...(damage && {
+                    damage: {
+                        amount: number(
+                            damage.amount,
+                            `${path}.damage.amount`,
+                            true,
+                        ),
+                        every: tick(damage.every, `${path}.damage.every`, 1),
+                    },
+                }),
+                clears: optionalList(fields.clears, `${path}.clears`, name),
+                drops: optionalList(fields.drops, `${path}.drops`, readDrop),
+                ...(fields.movement === undefined
+                    ? {}
+                    : {
+                          movement: list(
+                              fields.movement,
+                              `${path}.movement`,
+                              readMovement,
+                          ),
+                      }),
+                ...(fields.emitter === undefined
+                    ? {}
+                    : {
+                          emitter: readEmitter(
+                              fields.emitter,
+                              `${path}.emitter`,
+                          ),
+                      }),
+                ...(fields.carries === undefined
+                    ? {}
+                    : {
+                          carries: list(
+                              fields.carries,
+                              `${path}.carries`,
+                              readCarry,
+                          ),
+                      }),
+            };
+        },
+    );
+
     const declared = new Map<string, EntityKind>();
     const kinds = list(spec.kinds, 'kinds', (value, path): EntityKind => {
         const fields = record(value, path, [
             'id',
             'radius',
+            'tags',
             'movement',
             'lifetime',
             'health',
             'emitter',
             'drops',
+            'carries',
         ]);
         const id = name(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
@@ -364,45 +640,29 @@ export function parseGameSpec(value: unknown): GameSpec {
             fields.health === undefined
                 ? {}
                 : { health: number(fields.health, `${path}.health`, true) };
-        let kind: EntityKind = { id, radius, movement, ...lifetime, ...health };
-        if (fields.emitter !== undefined) {
-            const emitterPath = `${path}.emitter`;
-            const emitter = record(fields.emitter, emitterPath, [
-                'kind',
-                'cooldown',
-                'aim',
-            ]);
-            const shot = {
-                kind: name(emitter.kind, `${emitterPath}.kind`),
-                cooldown: tick(emitter.cooldown, `${emitterPath}.cooldown`, 1),
+        const tags = optionalList(fields.tags, `${path}.tags`, name);
+        let kind: EntityKind = {
+            id,
+            radius,
+            tags,
+            movement,
+            ...lifetime,
+            ...health,
+        };
+        if (fields.emitter !== undefined)
+            kind = {
+                ...kind,
+                emitter: readEmitter(fields.emitter, `${path}.emitter`),
             };
-            if (emitter.aim === undefined) kind = { ...kind, emitter: shot };
-            else {
-                const aimPath = `${emitterPath}.aim`;
-                const aim = record(emitter.aim, aimPath, [
-                    'target',
-                    'range',
-                    'speed',
-                    'select',
-                ]);
-                kind = {
-                    ...kind,
-                    emitter: {
-                        ...shot,
-                        aim: {
-                            target: name(aim.target, `${aimPath}.target`),
-                            range: number(aim.range, `${aimPath}.range`, true),
-                            speed: number(aim.speed, `${aimPath}.speed`, true),
-                            ...selection(aim.select, `${aimPath}.select`),
-                        },
-                    },
-                };
-            }
-        }
         if (fields.drops !== undefined)
             kind = {
                 ...kind,
                 drops: list(fields.drops, `${path}.drops`, readDrop),
+            };
+        if (fields.carries !== undefined)
+            kind = {
+                ...kind,
+                carries: list(fields.carries, `${path}.carries`, readCarry),
             };
         declared.set(id, kind);
         return kind;
@@ -413,6 +673,48 @@ export function parseGameSpec(value: unknown): GameSpec {
         if (!declared.has(id)) invalid(path, 'a declared kind');
         return id;
     }
+
+    const grantedTags = new Set(statuses.flatMap(({ tags }) => tags ?? []));
+    function checkTags(tags: readonly string[] | undefined, path: string) {
+        tags?.forEach((tag, index) => {
+            if (declared.has(tag))
+                invalid(`${path}[${index}]`, 'a tag that is not a kind name');
+        });
+    }
+
+    /** The kinds a selector can match, now or while they have some status. */
+    function selected(value: unknown, path: string): readonly EntityKind[] {
+        const id = name(value, path);
+        const kind = declared.get(id);
+        if (kind) return [kind];
+        const matches = grantedTags.has(id)
+            ? kinds
+            : kinds.filter(({ tags }) => tags?.includes(id));
+        if (matches.length === 0) invalid(path, 'a declared kind or tag');
+        return matches;
+    }
+
+    function knownSelector(value: unknown, path: string): Selector {
+        selected(value, path);
+        return name(value, path);
+    }
+
+    function knownStatus(value: unknown, path: string): string {
+        const id = name(value, path);
+        if (!statusNames.has(id)) invalid(path, 'a declared status');
+        return id;
+    }
+
+    statuses.forEach((status, index) => {
+        const path = `statuses[${index}]`;
+        checkTags(status.tags, `${path}.tags`);
+        status.clears?.forEach((id, clearIndex) =>
+            knownStatus(id, `${path}.clears[${clearIndex}]`),
+        );
+        status.drops?.forEach((drop, dropIndex) =>
+            knownKind(drop.kind, `${path}.drops[${dropIndex}].kind`),
+        );
+    });
 
     function knownCounter(value: unknown, path: string): string {
         const id = name(value, path);
@@ -426,23 +728,63 @@ export function parseGameSpec(value: unknown): GameSpec {
         return id;
     }
 
-    kinds.forEach((kind, index) => {
-        kind.movement?.forEach((rule, ruleIndex) => {
-            if (rule.type === 'seek' || rule.type === 'flee') {
-                knownKind(
-                    rule.target,
-                    `kinds[${index}].movement[${ruleIndex}].target`,
-                );
-            }
+    const carried = new Set(
+        [...kinds, ...statuses].flatMap(
+            ({ carries }) => carries?.map(({ kind }) => kind) ?? [],
+        ),
+    );
+    /** A kind that carried itself, even through others, would never finish being born. */
+    const loopFree = new Set<string>();
+    function checkCarries(id: string, path: string, owners: readonly string[]) {
+        if (owners.includes(id))
+            invalid(path, 'a kind that does not carry itself');
+        if (loopFree.has(id)) return;
+        for (const { kind } of declared.get(id)?.carries ?? [])
+            checkCarries(kind, path, [...owners, id]);
+        loopFree.add(id);
+    }
+
+    /** Checks the names in abilities, whether a kind has them or a status grants them. */
+    function checkTargets(
+        { movement, emitter }: Pick<EntityKind, 'movement' | 'emitter'>,
+        path: string,
+    ) {
+        movement?.forEach((rule, index) => {
+            if (rule.type === 'seek' || rule.type === 'flee')
+                knownSelector(rule.target, `${path}.movement[${index}].target`);
         });
-        if (kind.emitter) {
-            knownKind(kind.emitter.kind, `kinds[${index}].emitter.kind`);
-            if (kind.emitter.aim)
-                knownKind(
-                    kind.emitter.aim.target,
-                    `kinds[${index}].emitter.aim.target`,
+        if (!emitter) return;
+        knownKind(emitter.kind, `${path}.emitter.kind`);
+        if (emitter.aim)
+            knownSelector(emitter.aim.target, `${path}.emitter.aim.target`);
+    }
+
+    statuses.forEach((status, index) => {
+        checkTargets(status, `statuses[${index}]`);
+        status.carries?.forEach(({ kind }, carryIndex) =>
+            knownKind(kind, `statuses[${index}].carries[${carryIndex}].kind`),
+        );
+    });
+
+    kinds.forEach((kind, index) => {
+        kind.carries?.forEach((carry, carryIndex) => {
+            const path = `kinds[${index}].carries[${carryIndex}].kind`;
+            knownKind(carry.kind, path);
+            checkCarries(carry.kind, path, [kind.id]);
+        });
+        kind.movement?.forEach((rule, ruleIndex) => {
+            const linked =
+                rule.type === 'follow' ||
+                rule.type === 'orbit' ||
+                ('around' in rule && rule.around !== undefined);
+            if (linked && !carried.has(kind.id))
+                invalid(
+                    `kinds[${index}].movement[${ruleIndex}]`,
+                    'a rule without an owner, because no kind carries this one',
                 );
-        }
+        });
+        checkTags(kind.tags, `kinds[${index}].tags`);
+        checkTargets(kind, `kinds[${index}]`);
         kind.drops?.forEach((drop, dropIndex) => {
             const path = `kinds[${index}].drops[${dropIndex}]`;
             knownKind(drop.kind, `${path}.kind`);
@@ -507,10 +849,14 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'damage',
                 'heal',
                 'bounce',
+                'apply',
+                'spawn',
             ]);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis');
+            if (type === 'apply') keys.push('status');
+            if (type === 'spawn') keys.push('kind');
             const fields = record(value, path, keys);
             const side = choice(fields.side, `${path}.side`, [
                 'first',
@@ -522,8 +868,10 @@ export function parseGameSpec(value: unknown): GameSpec {
                 case 'damage':
                 case 'heal':
                     if (
-                        declared.get(side === 'first' ? first : second)
-                            ?.health === undefined
+                        selected(
+                            side === 'first' ? first : second,
+                            `${path}.side`,
+                        ).every(({ health }) => health === undefined)
                     )
                         invalid(`${path}.side`, 'a kind with health');
                     return {
@@ -537,10 +885,22 @@ export function parseGameSpec(value: unknown): GameSpec {
                         side,
                         axis: choice(fields.axis, `${path}.axis`, ['x', 'y']),
                     };
+                case 'apply':
+                    return {
+                        type,
+                        side,
+                        status: knownStatus(fields.status, `${path}.status`),
+                    };
+                case 'spawn':
+                    return {
+                        type,
+                        side,
+                        kind: knownKind(fields.kind, `${path}.kind`),
+                    };
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal or bounce',
+                        'add, remove, damage, heal, bounce, apply or spawn',
                     );
             }
         };
@@ -553,8 +913,8 @@ export function parseGameSpec(value: unknown): GameSpec {
             'state',
             'effects',
         ]);
-        const first = knownKind(fields.first, `${path}.first`);
-        const second = knownKind(fields.second, `${path}.second`);
+        const first = knownSelector(fields.first, `${path}.first`);
+        const second = knownSelector(fields.second, `${path}.second`);
         return {
             first,
             second,
@@ -580,8 +940,8 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'enter',
                 'leave',
             ]);
-            const first = knownKind(fields.first, `${path}.first`);
-            const second = knownKind(fields.second, `${path}.second`);
+            const first = knownSelector(fields.first, `${path}.first`);
+            const second = knownSelector(fields.second, `${path}.second`);
             const read = effectsFor(first, second);
             return {
                 first,
@@ -673,6 +1033,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         arena: { width, height },
         counters,
         ...(states ? { states } : {}),
+        limits,
+        statuses,
         kinds,
         spawns,
         contacts,

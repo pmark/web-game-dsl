@@ -11,6 +11,7 @@ const REACH: Partial<Record<Kind, number>> = {
     tap: 1.75,
     pan: 1.7,
     duck: 1.35,
+    duckling: 1.35,
     clog: 1.3,
     cup: 1.3,
 };
@@ -97,6 +98,25 @@ const sponge: Paint = (g) => {
     g.beginPath();
     g.arc(0, 0.02, 0.17, 0.15 * Math.PI, 0.85 * Math.PI);
     outline(g, 0.08);
+};
+
+const duck: Paint = (g) => {
+    g.beginPath();
+    g.ellipse(-0.1, 0.25, 1.05, 0.7, 0, 0, Math.PI * 2);
+    g.fillStyle = '#ffdf33';
+    g.fill();
+    outline(g);
+    disc(g, 0.52, '#ffdf33', 0.42, -0.5);
+    outline(g);
+    g.beginPath();
+    g.ellipse(1.0, -0.42, 0.28, 0.15, 0, 0, Math.PI * 2);
+    g.fillStyle = '#ff7a1a';
+    g.fill();
+    outline(g, 0.07);
+    disc(g, 0.1, INK, 0.55, -0.62);
+    g.beginPath();
+    g.ellipse(-0.3, 0.2, 0.42, 0.26, 0.2, 0, Math.PI);
+    outline(g, 0.08, '#c99a00');
 };
 
 const paints: Record<Kind, Paint> = {
@@ -253,23 +273,17 @@ const paints: Record<Kind, Paint> = {
         g.fillStyle = '#ffffff';
         g.fill();
     },
-    duck(g) {
-        g.beginPath();
-        g.ellipse(-0.1, 0.25, 1.05, 0.7, 0, 0, Math.PI * 2);
-        g.fillStyle = '#ffdf33';
-        g.fill();
-        outline(g);
-        disc(g, 0.52, '#ffdf33', 0.42, -0.5);
-        outline(g);
-        g.beginPath();
-        g.ellipse(1.0, -0.42, 0.28, 0.15, 0, 0, Math.PI * 2);
-        g.fillStyle = '#ff7a1a';
-        g.fill();
-        outline(g, 0.07);
-        disc(g, 0.1, INK, 0.55, -0.62);
-        g.beginPath();
-        g.ellipse(-0.3, 0.2, 0.42, 0.26, 0.2, 0, Math.PI);
-        outline(g, 0.08, '#c99a00');
+    duck,
+    duckling: duck,
+    suds(g) {
+        disc(g, 1, 'rgba(255, 255, 255, 0.75)');
+        outline(g, 0.12, '#5fb4d8');
+        disc(g, 0.25, '#ffffff', -0.35, -0.35);
+    },
+    gunk(g) {
+        blob(g, 6, 0.1, '#5f7a35');
+        outline(g, 0.14, '#2f3d18');
+        disc(g, 0.2, '#9db56a', -0.3, -0.35);
     },
     tablet(g) {
         disc(g, 1, '#ffffff');

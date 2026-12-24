@@ -17,10 +17,15 @@ Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
    A droplet grows back into grease when its ring runs out. Wipe up 15.
 2. **Pull.** The plug comes loose. Touch it.
 3. **Clog.** The drain gurgles, then the clog comes out. Grab the duck's
-   tablets to launch homing fizz at it.
+   tablets to launch homing fizz at it. Gunk circles it and soaks up bubbles.
 4. **Rinse.** Touch the whirlpool to win.
 
+A tablet also gives you suds for five seconds: a second shooter, and three
+bubbles that circle you and scare grease away.
+
 Soap heals. Soda cans burst, and a burst sets off other cans and hurts everyone.
+It also leaves greasy things foaming. Foam eats at them and spreads by touch.
+Grease and the clog's spit slow you for a second, or until you reach soap.
 Marbles hurt you, but they also flatten grease. You lose when your health runs
 out or after three minutes.
 
@@ -46,6 +51,10 @@ option that the game doesn't use. To fix it, use the option in
 | Homing shots that fly straight until they lock on | `fizz` lists `seek` rules, then falls back to its launch `velocity` |
 | Loot that drifts to the player | `sparkle` seeks the sponge at short range |
 | A state change when something is defeated | It drops a kind, and a `proximity` rule as wide as the arena counts it |
+| One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
+| Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
+| A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |
+| A power-up | A tablet applies `sudsy`, a status with an `emitter` and `carries` |
 | Splitting without endless growth | One popped grease leaves one droplet that can grow back |
 
 ## Files

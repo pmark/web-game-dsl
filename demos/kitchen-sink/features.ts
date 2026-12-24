@@ -63,6 +63,9 @@ const bounces = (after: GameSnapshot, axis: 'x' | 'y') =>
         ),
     );
 
+const has = (entity: Entity, status: string) =>
+    entity.statuses?.includes(status) ?? false;
+
 export const features: readonly Feature[] = [
     {
         family: 'Movement',
@@ -167,6 +170,85 @@ export const features: readonly Feature[] = [
                     (splash) =>
                         gap(soda.at, splash.at) <= soda.radius + splash.radius,
                 ),
+            ),
+    },
+    {
+        family: 'Tags',
+        label: 'One rule for anything greasy: a splash foams a pan',
+        seen: (a, b) =>
+            kept(a, b, 'pan').some(
+                ([old, now]) => !has(old, 'fizzy') && has(now, 'fizzy'),
+            ),
+    },
+    {
+        family: 'Statuses',
+        label: 'Damage over time: foam eats away at grease',
+        seen: (a, b) =>
+            (['grease', 'pan', 'clog'] as const).some((kind) =>
+                kept(a, b, kind).some(
+                    ([old, now]) =>
+                        has(old, 'fizzy') &&
+                        (now.health ?? 0) < (old.health ?? 0),
+                ),
+            ),
+    },
+    {
+        family: 'Statuses',
+        label: 'Slowed: grease sticks to the sponge',
+        seen: (a, b) =>
+            kept(a, b, 'sponge').some(
+                ([old, now]) => !has(old, 'greased') && has(now, 'greased'),
+            ),
+    },
+    {
+        family: 'Triggers',
+        label: 'Spawn on a hit: fizz knocks a sparkle off the clog',
+        seen: (a, b) =>
+            born(a, b, 'sparkle').some((sparkle) =>
+                of(a, 'clog').some(({ at }) => gap(at, sparkle.at) < 0.2),
+            ),
+    },
+    {
+        family: 'Links',
+        label: 'Follow: a duckling trails the duck',
+        seen: (a, b) => steers(a, b, 'duckling', 'duck', 1),
+    },
+    {
+        family: 'Links',
+        label: 'Orbit: gunk circles the clog',
+        seen: (a, b) =>
+            of(a, 'clog').length > 0 &&
+            kept(a, b, 'gunk').some(([old, now]) => gap(old.at, now.at) > 0.1),
+    },
+    {
+        family: 'Links',
+        label: 'Return: lost gunk grows back',
+        seen: (a, b) =>
+            of(a, 'clog').length > 0 && born(a, b, 'gunk').length > 0,
+    },
+    {
+        family: 'Power-ups',
+        label: 'Emitter: a tablet gives the sponge a second shooter',
+        seen: (a, b) =>
+            of(a, 'sponge').some((sponge) => has(sponge, 'sudsy')) &&
+            born(a, b, 'bubble').length > 1,
+    },
+    {
+        family: 'Power-ups',
+        label: 'Carries: suds circle the sponge for a while',
+        seen: (a, b) =>
+            gone(a, b, 'suds').length > 0 && of(b, 'sponge').length > 0,
+    },
+    {
+        family: 'Power-ups',
+        label: 'Movement: suds scare grease away',
+        seen: (a, b) =>
+            kept(a, b, 'grease').some(
+                ([old, now]) =>
+                    has(old, 'scared') &&
+                    of(a, 'sponge').some(
+                        ({ at }) => gap(now.at, at) > gap(old.at, at),
+                    ),
             ),
     },
     {

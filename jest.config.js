@@ -20,5 +20,6 @@ export default {
     "<rootDir>/demos/three-loop-roguelite/*.test.ts",
     "<rootDir>/demos/ghost-lure/*.test.ts",
     "<rootDir>/demos/kitchen-sink/*.test.ts",
+    "<rootDir>/demos/tinderbox/*.test.ts",
   ],
 };
