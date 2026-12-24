@@ -20,7 +20,8 @@ type Entity = {
     kind: EntityKind;
     at: Point;
     health?: number;
-    patrolDirection?: number;
+    /** Which way each patrol rule is heading, once it has moved. */
+    headings: Map<Movement, 1 | -1>;
     flight?: Point;
     /** Its kind's own emitter. Statuses keep their own beside it. */
     shooter?: Shooter;
@@ -190,6 +191,7 @@ export function createSimulation(data: unknown) {
             owner: link?.owner,
             angle: link?.angle ?? 0,
             slots: [],
+            headings: new Map(),
         };
         entities.push(entity);
         equip(entity, kind.carries);
@@ -219,19 +221,6 @@ export function createSimulation(data: unknown) {
 
     /** Puts a carried entity in an empty place, on its orbit if it has one. */
     function fill(owner: Entity, slot: Slot) {
-        const orbit = kinds[slot.carry.kind].movement?.find(
-            (rule) => rule.type === 'orbit',
-        );
-        if (orbit?.type !== 'orbit') {
-            slot.held = bear(
-                slot.carry.kind,
-                inside(owner.at, kinds[slot.carry.kind].radius),
-                undefined,
-                owner.generation,
-                { owner, angle: 0 },
-            );
-            return;
-        }
         // Measured from one still circling, so a replacement fits its gap.
         const other = owner.slots.find(
             ({ carry, held }) =>
@@ -239,9 +228,13 @@ export function createSimulation(data: unknown) {
         );
         const angle =
             slot.angle + (other?.held ? other.held.angle - other.angle : 0);
+        const { movement, radius } = kinds[slot.carry.kind];
+        const orbit = movement?.find((rule) => rule.type === 'orbit');
         slot.held = bear(
             slot.carry.kind,
-            around(owner.at, angle, orbit.distance),
+            orbit?.type === 'orbit'
+                ? around(owner.at, angle, orbit.distance)
+                : inside(owner.at, radius),
             undefined,
             owner.generation,
             { owner, angle },
@@ -416,15 +409,17 @@ export function createSimulation(data: unknown) {
                     rule.axis === 'x' ? spec.arena.width : spec.arena.height;
                 const span = extent - 2 * kind.radius;
                 const period = 2 * span;
-                const offset = at[rule.axis] - kind.radius;
+                // A shot or an orbiter can be outside when a status sends it here.
+                const from = inside(at, kind.radius);
+                const offset = from[rule.axis] - kind.radius;
                 const direction =
-                    entity.patrolDirection ?? Math.sign(rule.speed);
+                    entity.headings.get(rule) ?? Math.sign(rule.speed);
                 const phase = direction > 0 ? offset : period - offset;
                 const next =
                     (phase + ((Math.abs(rule.speed) * pace) % period)) % period;
-                entity.patrolDirection = next < span ? 1 : -1;
+                entity.headings.set(rule, next < span ? 1 : -1);
                 return {
-                    ...at,
+                    ...from,
                     [rule.axis]: kind.radius + Math.min(next, period - next),
                 };
             }
@@ -627,11 +622,19 @@ export function createSimulation(data: unknown) {
         entities = entities.filter((entity) => !entity.removed);
     }
 
+    /** Removes an entity and all it carries now, so limits stop counting them. */
+    function release(entity: Entity) {
+        entity.removed ??= 'remove';
+        for (const { held } of entity.slots) if (held) release(held);
+    }
+
     /** Ends a status, and with it whatever the status let the entity carry. */
     function end(entity: Entity, id: string) {
+        for (const rule of statuses.get(id)?.movement ?? [])
+            entity.headings.delete(rule);
         entity.statuses.delete(id);
         for (const { status, held } of entity.slots)
-            if (status === id && held) held.removed ??= 'remove';
+            if (status === id && held) release(held);
         entity.slots = entity.slots.filter(({ status }) => status !== id);
     }
 
@@ -717,10 +720,10 @@ export function createSimulation(data: unknown) {
         runStatuses();
         runTimers();
         placeBirths();
-        refill();
         updateStatuses();
         // Again, for what ended statuses had let entities carry.
         depart();
+        refill();
         for (const [key, { rule, first, second }] of near) {
             if (
                 first.removed ||

@@ -26,7 +26,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Carried entities whose `return` is over are placed. Last, statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick.
+6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -257,7 +257,7 @@ A status can grant what a kind can do, to any entity and for as long as it lasts
 
 - `movement` rules are tried before the kind's own, newest status first. Applying a status again doesn't make it newer. If none applies, the kind's rules do. `follow`, `orbit` and `around` rules are skipped on an entity that nothing carries.
 - `emitter` fires as well as the kind's own. Its cooldown starts with the status, and applying the status again doesn't restart it. A status can't switch off the kind's own emitter.
-- `carries` entities arrive with the status, and are removed when it ends or is cleared, with their `remove` drops. Applying the status again keeps the same ones.
+- `carries` entities arrive with the status, and are removed when it ends or is cleared, with their `remove` drops. Applying the status again keeps the same ones. If they can catch the same status, set `limits.entities`, because they share their owner's place in a `chain`.
 
 This star gives whoever touches it a second shooter and two circling shields for ten seconds, at 12 ticks per second:
 

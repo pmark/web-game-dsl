@@ -224,8 +224,9 @@ export type Status = Readonly<{
     emitter?: Emitter;
     /**
      * Entities it carries as well as the kind's own. They arrive with the
-     * status and are removed when it ends. Applying the status again keeps the
-     * same ones.
+     * status and are removed when it ends, with their `remove` drops. Applying
+     * the status again keeps the same ones. If they can catch this status
+     * themselves, set `limits.entities`, because `chain` doesn't stop that.
      */
     carries?: readonly Carry[];
 }>;

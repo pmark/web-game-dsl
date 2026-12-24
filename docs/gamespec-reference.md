@@ -289,7 +289,7 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | `drops` | `readonly Drop[]` | no | Placed, after the kind's own drops, when an entity leaves with this status. |
 | `movement` | `readonly Movement[]` | no | Rules tried before the kind's own, newest status first. If none applies, the kind's rules do. Rules that need an owner are skipped on an entity that nothing carries. |
 | `emitter` | `Emitter` | no | Fires as well as the kind's emitter, on its own cooldown, which starts with the status. Applying the status again doesn't restart it. It can't switch off the kind's own emitter. |
-| `carries` | `readonly Carry[]` | no | Entities it carries as well as the kind's own. They arrive with the status and are removed when it ends. Applying the status again keeps the same ones. |
+| `carries` | `readonly Carry[]` | no | Entities it carries as well as the kind's own. They arrive with the status and are removed when it ends, with their `remove` drops. Applying the status again keeps the same ones. If they can catch this status themselves, set `limits.entities`, because `chain` doesn't stop that. |
 
 ### Spawn
 
