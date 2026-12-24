@@ -37,7 +37,12 @@ import type { GameSpec, Selector } from './spec.js';
  * @example { shape: 'rock', count: 60, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' }
  */
 export type Scenery = Readonly<{
+    /**
+     * `box` is square, `pillar` a tapered column, `rock` a rough ball and
+     * `crystal` a pointed gem.
+     */
     shape: 'box' | 'pillar' | 'rock' | 'crystal';
+    /** How many copies. Hundreds are fine, because they draw as one. */
     count: number;
     /** A CSS color. Copies vary a little in brightness. */
     color: string;
@@ -64,6 +69,7 @@ export type Scenery = Readonly<{
  * @example { color: '#5b4d66', grates: 0.2 }
  */
 export type Ground = Readonly<{
+    /** A CSS color. Tiles vary a little in brightness. */
     color: string;
     /** Width of one tile in arena units. Defaults to 2. */
     tile?: number;
@@ -79,6 +85,7 @@ export type Ground = Readonly<{
 export type Glow = Readonly<{
     /** A kind or a tag, such as one that a burning status grants. */
     from: Selector;
+    /** A CSS color for the light. */
     color: string;
     /** How far the light goes, in arena units. */
     reach: number;
@@ -94,10 +101,16 @@ export type Look = Readonly<{
     haze: string;
     /** The color of the light from above. */
     light: string;
+    /** The floor. Omit it for an open sky or space. */
     ground?: Ground;
-    /** A glowing surface far below, such as lava or a sea. */
+    /**
+     * A glowing surface far below, such as lava or a sea, with its `color`
+     * and its `depth` below the arena.
+     */
     bottom?: Readonly<{ color: string; depth: number }>;
+    /** What stands around and under the arena. */
     scenery?: readonly Scenery[];
+    /** Which entities light it up. */
     glows?: readonly Glow[];
 }>;
 
@@ -106,7 +119,9 @@ export type Look = Readonly<{
  * @plain
  */
 export type BackdropOptions = Readonly<{
+    /** The scene to show. */
     look: Look;
+    /** Changes to the automatic camera, which needs none. */
     camera?: CameraOptions;
     /**
      * Adds your own ThreeJS objects to the scene. The middle of the arena is
@@ -387,13 +402,16 @@ export function createWorld(
     const animate = build?.(scene, arena);
     let seconds = 0;
     return {
+        /** The ThreeJS scene. */
         scene,
+        /** Moves lights and rising scenery on by one frame. */
         frame(frame: Frame, view: CameraView) {
             seconds += frame.seconds;
             for (const rise of risers) rise?.(seconds);
             shine(frame);
             animate?.(frame, view);
         },
+        /** Frees the graphics memory. */
         dispose() {
             scene.traverse((thing) => {
                 if (!(thing instanceof Mesh)) return;
@@ -411,12 +429,15 @@ export function createWorld(
  * @plain
  */
 export type Placement = Readonly<{
-    /** The backdrop's own size. */
+    /** The backdrop's own width. */
     width: number;
+    /** The backdrop's own height. */
     height: number;
-    /** The arena's top left corner, and its width. */
+    /** From the backdrop's left edge to the arena's. */
     left: number;
+    /** From the backdrop's top edge to the arena's. */
     top: number;
+    /** How wide the arena is drawn. */
     arenaWidth: number;
 }>;
 

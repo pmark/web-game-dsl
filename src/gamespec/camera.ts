@@ -29,8 +29,11 @@ export type CameraOptions = Readonly<{
  * @plain
  */
 export type CameraView = Readonly<{
+    /** Across the arena, as in the game. */
     x: number;
+    /** Down the arena, as in the game. */
     y: number;
+    /** Above the arena. */
     height: number;
     /** Whether it is still on its way, so drawing should go on. */
     moving: boolean;
@@ -109,6 +112,7 @@ export function createCamera(options: CameraOptions = {}) {
         shake = 0;
     }
 
+    /** Notices hits, wins and losses. Call it after each tick. */
     function ticked(before: GameSnapshot, after: GameSnapshot) {
         status = after.status;
         for (const entity of after.entities) {
