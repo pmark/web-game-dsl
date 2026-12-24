@@ -5,8 +5,8 @@
 Every option and function the engine has. If something isn't here, the engine
 can't do it. The [authoring guide](gamespec-authoring.md) shows how to build a
 game and lists [what isn't supported](gamespec-authoring.md#what-gamespec-cant-do-yet).
-The [engine README](../src/gamespec/README.md) explains the order things happen
-in and shows worked examples.
+The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
+[engine README](../src/gamespec/README.md) explains the order things happen in.
 
 ## Find a feature by idea
 
@@ -48,7 +48,7 @@ in and shows worked examples.
 | clock | [Timer](#timer) |
 | coin chime | [Tone](#tone) |
 | coin chime | [Cue: counter](#cue-counter) |
-| coins | [CounterEffect](#countereffect) |
+| coins | [ContactEffect: add](#contacteffect-add) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
 | companion or pet | [Carry](#carry) |
@@ -58,7 +58,9 @@ in and shows worked examples.
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
 | crowds | [Push](#push) |
+| cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | damage on a steady beat | [Status](#status) |
+| dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
@@ -74,6 +76,7 @@ in and shows worked examples.
 | enemy waves | [Spawn](#spawn) |
 | escort | [Movement: follow](#movement-follow) |
 | every enemy defeated | [Condition: count](#condition-count) |
+| every enemy speeds up after a while | [Timer](#timer) |
 | evolve or transform | [ContactEffect: become](#contacteffect-become) |
 | explosion | [EntityDrop](#entitydrop) |
 | explosion | [Tone](#tone) |
@@ -96,6 +99,8 @@ in and shows worked examples.
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
 | HUD | [mountOverlay](#mountoverlay) |
+| hunger or poison that hurts on a beat | [Timer](#timer) |
+| income from each building | [Timer](#timer) |
 | jingle | [Tone](#tone) |
 | knockback | [Push](#push) |
 | laser | [Tone](#tone) |
@@ -106,11 +111,12 @@ in and shows worked examples.
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
+| lose a shield when hit | [ContactEffect: clear](#contacteffect-clear) |
 | lucky pickups | [Chance](#chance) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
 | next wave horn | [Cue: state](#cue-state) |
-| objective progress | [CounterEffect](#countereffect) |
+| objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
@@ -134,6 +140,7 @@ in and shows worked examples.
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
+| put out a fire | [ContactEffect: clear](#contacteffect-clear) |
 | random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
@@ -146,7 +153,7 @@ in and shows worked examples.
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | routes to draw | [MapPath](#mappath) |
 | run out of lives | [Condition: counter](#condition-counter) |
-| score | [CounterEffect](#countereffect) |
+| score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
@@ -444,26 +451,13 @@ Which entity of a rule's pair an effect acts on: the `first` or the `second`.
 type Side = 'first' | 'second'
 ```
 
-### CounterEffect
-
-Adds `amount` to `counter`. A negative amount subtracts. Nothing can set or reset a counter.
-
-```ts
-{ type: 'add', counter: 'coins', amount: 1 }
-```
-
-| Option | Type | Needed | What it does |
-| --- | --- | --- | --- |
-| `counter` | `string` | yes | A name declared in the spec's `counters`. |
-| `amount` | `number` | yes | How much to add. |
-
 ### ContactEffect
 
-What a contact, proximity rule or command does. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
+What a contact or proximity rule does to its pair, or a timer or command to its `target`. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
 
 #### ContactEffect: add
 
-Changes `counter` by `amount`, even if an earlier effect removed a side.
+Adds `amount` to `counter`, even if an earlier effect removed a side. A negative amount subtracts. Nothing can set or reset a counter.
 
 ```ts
 { type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
@@ -530,6 +524,20 @@ Gives that `side` a `status`, from the next tick on.
 | `status` | `string` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of applying the status. Defaults to 1. |
 
+#### ContactEffect: clear
+
+Ends a `status` on that `side` at the end of the tick, however long it had left. Does nothing if the side doesn't have it. If one tick both applies and clears a status, the later effect wins. Anything the status carries still arrives and leaves, with its `remove` drops.
+
+```ts
+{ type: 'clear', side: 'first', status: 'burning' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `status` | `string` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of ending the status. Defaults to 1. |
+
 #### ContactEffect: spawn
 
 Places `kind` where that `side` is, at the end of the tick. It has no launch velocity.
@@ -577,7 +585,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 
 ### Contact
 
-Acts on every pair of overlapping circles, on every tick they overlap. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
+Acts on every pair of overlapping circles, on every tick they overlap. They overlap when their centers are no farther apart than both `radius` values together. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
 
 ```ts
 { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
@@ -626,17 +634,19 @@ Something the player can order one entity to do. Give it with the simulation's [
 
 ### Timer
 
-Changes counters at set times. It can't spawn or touch entities.
+Acts at set times. Without a `target` it can only change counters. With one, it does its effects to every matching entity. To place something at a set time and point, use the spec's `spawns`.
 
 ```ts
-{ at: 12, every: 12, effects: [{ type: 'add', counter: 'seconds', amount: 1 }] }
+{ at: 100, target: 'enemy', effects: [{ type: 'apply', side: 'first', status: 'enraged' }] }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `at` | `number` | yes | The first tick it fires, from 1. |
+| `at` | `number` | yes | The first tick it fires, from 1. Counted from the start of `state` if it has one. |
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
-| `effects` | `readonly CounterEffect[]` | yes | The counters to change. |
+| `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
+| `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add`, which runs once. |
 
 ### Condition
 
@@ -674,7 +684,7 @@ Options: `of: Selector`, `comparison: 'at-least' | 'at-most'`, `value: number`
 
 ### Transition
 
-Moves the run from one state to another. At most one fires per tick, the first in the list that applies. States only affect contacts with a `state`, spawns with one, commands with one, transitions and outcomes. Movement, emitters, timers and proximity ignore them.
+Moves the run from one state to another. At most one fires per tick, the first in the list that applies. States only affect contacts with a `state`, spawns, timers and commands with one, transitions and outcomes. Movement, emitters and proximity ignore them.
 
 ```ts
 { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }

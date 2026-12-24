@@ -47,6 +47,7 @@ writeFileSync(join(destination, 'experiment.json'), `${JSON.stringify({
 const copied = [
     'docs/gamespec-authoring.md',
     'docs/gamespec-reference.md',
+    'docs/gamespec-triggers.md',
     '.agents/skills/gamespec-build/SKILL.md',
     ...readdirSync(join(root, 'src/gamespec')).filter(name => /\.(ts|md)$/.test(name)).map(name => `src/gamespec/${name}`),
 ];

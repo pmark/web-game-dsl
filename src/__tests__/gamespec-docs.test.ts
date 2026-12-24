@@ -57,6 +57,7 @@ describe('the reference', () => {
             'ContactEffect: damage and heal',
             'ContactEffect: bounce',
             'ContactEffect: apply',
+            'ContactEffect: clear',
             'ContactEffect: spawn',
             'ContactEffect: become',
             'Push',
@@ -65,7 +66,6 @@ describe('the reference', () => {
         }
         expect(section('Emitter')).toContain('| `place` |');
         expect(section('GameSpec')).toContain('| `seed` | `number` | no |');
-        expect(section('CounterEffect')).not.toContain('| `chance` |');
     });
 
     /** The script's complaints about a source file holding `text`. */
@@ -288,6 +288,7 @@ describe('links', () => {
         'AGENTS.md',
         'docs/gamespec-authoring.md',
         'docs/gamespec-reference.md',
+        'docs/gamespec-triggers.md',
         'src/gamespec/README.md',
         '.agents/skills/gamespec-build/SKILL.md',
         '.agents/skills/gamespec-qa/SKILL.md',

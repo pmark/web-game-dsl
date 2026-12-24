@@ -10,8 +10,10 @@ Before you design anything, look at what the engine can do:
    It leads to every option, with its limits and an example.
 2. Read [what GameSpec can't do yet](#what-gamespec-cant-do-yet), so you don't
    plan around something that is missing.
-3. Copy the nearest example below.
-4. When order matters, such as what a lethal hit and a pickup do in the same
+3. For each rule of the form "when this happens, do that", copy the nearest
+   [trigger recipe](gamespec-triggers.md).
+4. Copy the nearest example below.
+5. When order matters, such as what a lethal hit and a pickup do in the same
    tick, read [the tick order](../src/gamespec/README.md#tick-order-and-same-tick-priority).
 
 Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
@@ -106,11 +108,10 @@ them and show how to write each one.
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
-| Movement, emitters, timers or proximity that depend on the state | Only contacts, spawns and commands take a `state`. |
+| Movement, emitters or proximity that depend on the state | Only contacts, spawns, timers and commands take a `state`. |
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Timers that spawn or hurt things | Timers only change counters. Use `spawns`, an `emitter` or a status. |
 | Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
@@ -196,6 +197,8 @@ The upstream repository runs the examples and traces with `npm test -- --runInBa
 4. If it changes the order things happen in, update the
    [engine README](../src/gamespec/README.md).
 5. Use it in [Kitchen Sink](../demos/kitchen-sink/README.md).
+6. If it is a new kind of trigger, or makes a [recipe](gamespec-triggers.md)
+   shorter, update the recipes. Tests run them as written.
 
 `npm test` fails if step 1, 2 or 5 is missing, if an example doesn't fit its
 type, or if a link in these guides is broken.
