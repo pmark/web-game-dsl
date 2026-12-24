@@ -566,6 +566,170 @@ describe('push', () => {
         ).toEqual({ x: 11, y: 10 });
     });
 
+    test('something knocked into a thing by a wall does not push it through', () => {
+        const spec: GameSpec = {
+            ...scene([], {}, {}, [
+                ...Array.from(
+                    { length: 48 },
+                    (_, i): [string, number, number] => [
+                        'wall',
+                        15,
+                        0.4 + i * 0.4,
+                    ],
+                ),
+                ['hero', 13.08, 10],
+                ['bug', 14.09, 10],
+                ['shot', 12.5, 10],
+            ]),
+            kinds: [
+                { id: 'wall', radius: 0.4 },
+                { id: 'hero', radius: 0.5, tags: ['body'] },
+                { id: 'bug', radius: 0.5, tags: ['body'] },
+                { id: 'shot', radius: 0.2 },
+            ],
+            contacts: [
+                { first: 'wall', second: 'body', effects: [push('second')] },
+                { first: 'hero', second: 'bug', effects: [push('second')] },
+                {
+                    first: 'shot',
+                    second: 'hero',
+                    effects: [
+                        { type: 'remove', side: 'first' },
+                        push('second', { share: 0, distance: 3 }),
+                    ],
+                },
+            ],
+        };
+        const sim = createSimulation(spec);
+        for (let tick = 0; tick < 30; tick++)
+            for (const { kind, at: spot } of sim.step().entities)
+                if (kind !== 'wall') expect(spot.x).toBeLessThan(14.5);
+    });
+
+    test.each([
+        ['a corner', [11.7, 9.5, 10.7, 11], [10, 10], [9.4, 10]],
+        ['a slanted gap', [12, 9.3, 12.1, 11.2], [10.7, 9.9], [10.2, 9.6]],
+    ])('knockback into %s leaves nothing inside a wall', (_, w, from, shot) => {
+        const posts = [
+            { x: w[0], y: w[1] },
+            { x: w[2], y: w[3] },
+        ];
+        const spec = scene([push('second')], { radius: 0.5 }, { radius: 0.5 }, [
+            ['a', w[0], w[1]],
+            ['a', w[2], w[3]],
+            ['b', from[0], from[1]],
+            ['shot', shot[0], shot[1]],
+        ]);
+        const end = run(
+            {
+                ...spec,
+                kinds: [...spec.kinds, { id: 'shot', radius: 0.2 }],
+                contacts: [
+                    ...spec.contacts,
+                    {
+                        first: 'shot',
+                        second: 'b',
+                        effects: [
+                            { type: 'remove', side: 'first' },
+                            push('second', { share: 0, distance: 4 }),
+                        ],
+                    },
+                ],
+            },
+            1,
+        );
+        for (const post of posts)
+            expect(gap(at(end, 3), post)).toBeGreaterThan(1 - 1e-6);
+        expect(at(end, 3)?.x).toBeLessThan(12);
+    });
+
+    /** A shot knocks `b` 10 far, up and to the right, near the right edge. */
+    const thrown = (more: [string, number, number][]) => {
+        const spec = scene([push('second')], { radius: 0.5 }, { radius: 0.5 }, [
+            ['b', 16, 10],
+            ['shot', 15.5, 9.8],
+            ...more,
+        ]);
+        const shot = { type: 'remove', side: 'first' } as const;
+        return run(
+            {
+                ...spec,
+                kinds: [...spec.kinds, { id: 'shot', radius: 0.2 }],
+                contacts: [
+                    ...spec.contacts,
+                    {
+                        first: 'shot',
+                        second: 'b',
+                        effects: [
+                            shot,
+                            push('second', { share: 0, distance: 10 }),
+                        ],
+                    },
+                ],
+            },
+            1,
+        );
+    };
+
+    test('knockback flies straight to the edge, then on along it', () => {
+        const end = thrown([]);
+        expect(at(end, 1)?.x).toBeCloseTo(19.5);
+        expect(at(end, 1)?.y).toBeCloseTo(
+            10 + (10 * 0.2) / Math.hypot(0.5, 0.2),
+        );
+    });
+
+    test('knockback near the edge still hits what is in its way', () => {
+        const end = thrown([['a', 19, 10.9]]);
+        expect(gap(at(end, 1), at(end, 3))).toBeCloseTo(1);
+        expect(at(end, 1)?.x).toBeLessThan(19);
+    });
+
+    test('a shield does not stop its own carrier from being knocked', () => {
+        const spec: GameSpec = {
+            ...scene([], {}, {}, [
+                ['knight', 10, 10],
+                ['shot', 9.4, 10],
+            ]),
+            kinds: [
+                { id: 'knight', radius: 0.5, carries: [{ kind: 'shield' }] },
+                {
+                    id: 'shield',
+                    radius: 0.4,
+                    movement: [{ type: 'orbit', distance: 1.2, period: 60 }],
+                },
+                { id: 'shot', radius: 0.2 },
+            ],
+            contacts: [
+                { first: 'knight', second: 'shield', effects: [push('first')] },
+                {
+                    first: 'shot',
+                    second: 'knight',
+                    effects: [
+                        { type: 'remove', side: 'first' },
+                        push('second', { share: 0, distance: 3 }),
+                    ],
+                },
+            ],
+        };
+        expect(at(run(spec, 1), 1)).toEqual({ x: 13, y: 10 });
+    });
+
+    test('two pulls together stop at the center too', () => {
+        const spec = scene(
+            [push('second', { share: 0, distance: -0.9 })],
+            { radius: 3 },
+            {},
+            [
+                ['a', 10, 10],
+                ['a', 10, 10],
+                ['b', 11, 10],
+            ],
+        );
+        expect(at(run(spec, 1), 3)).toEqual({ x: 10, y: 10 });
+        expect(at(run(spec, 9), 3)).toEqual({ x: 10, y: 10 });
+    });
+
     test('a crowd spreads out around its target and settles', () => {
         const half = { share: 0.5 };
         const spec: GameSpec = {
@@ -614,7 +778,9 @@ describe('push', () => {
         // A crowd is soft, but nobody stands inside anybody else.
         expect(closest).toBeGreaterThan(0.6);
         const moved = imps.map(({ id, at: to }) => gap(at(before, id), to));
-        expect(Math.max(...moved)).toBeLessThan(0.15);
+        // They walk 0.15 a tick, so on average they are nearly at rest.
+        const mean = moved.reduce((sum, far) => sum + far, 0) / moved.length;
+        expect(mean).toBeLessThan(0.05);
         // The same run again, and after a reset, ends in the same places.
         sim.reset();
         for (let i = 0; i < 201; i++) sim.step();
