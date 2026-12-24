@@ -25,11 +25,50 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
 doesn't use, so add new behaviors there too.
+
+## Draw a map
+
+Don't type coordinates for a room, maze or level. Draw it, and let
+[readMap](../src/gamespec/map.ts) make the `arena` and `spawns`:
+
+```ts
+const map: MapSpec = {
+    rows: [
+        '########',
+        '#P..~~g#',
+        '#..##..#',
+        '#...b..#',
+        '########',
+    ],
+    legend: { '#': 'wall', '.': null, '~': 'bog', P: 'hero', b: 'bat', g: 'gem' },
+};
+const { arena, spawns, at } = readMap(map);
+const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.length }, /* kinds, contacts, … */ };
+```
+
+- A letter only says where a thing is. Its kind, tags and contacts say what it
+  does, so one `walker` and `bog` rule covers every bog on every map.
+- `cell` sets the size of a cell in arena units. A wall's `radius` should be half
+  of it. Make walls solid with a `push` contact.
+- Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
+- To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
+  `readMap` returns its corners as points. No rule follows them yet. The road
+  must be one cell wide and can't run beside itself.
+- Check your work without seeing it. A bad drawing throws an error that lists
+  every wrong row and letter. Then print
+  `describeMap(map, { from: 'P', blocks: ['#'] })`, which counts each letter and
+  names whatever can't be walked to.
+- Count letters with care in wide rows. That is where models slip.
+
+One limit: `seek` walks straight and gets stuck behind walls.
+[Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
+while it runs.
 
 ## Rules that combine
 
