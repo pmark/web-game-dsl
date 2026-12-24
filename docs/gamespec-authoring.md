@@ -133,6 +133,8 @@ overlay, which `mountOverlay` always puts last.
   everything that happens in it.
 - **The page's own state**, such as a run's upgrades, can be read in
   `useGameValue` too. Change it in `ticked` or `changed`, which run first.
+  Replace a list instead of adding to it, as in `upgrades = [...upgrades, id]`.
+  A list changed in place looks the same to React, so nothing updates.
 
 ## Frame rate
 

@@ -79,7 +79,7 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     /** Tells whoever subscribed, after the page itself has caught up. */
     function announce() {
-        for (const listener of listeners) listener();
+        for (const listener of [...listeners]) listener();
     }
 
     function enter(next: Phase) {

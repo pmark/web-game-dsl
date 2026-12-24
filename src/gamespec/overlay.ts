@@ -40,7 +40,8 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
     const layer = document.createElement('div');
     layer.dataset.overlay = '';
     stage.append(layer);
-    tapWithAnyFinger(layer);
+    const listening = new AbortController();
+    tapWithAnyFinger(stage, layer, listening.signal);
     const root = createRoot(layer);
     root.render(
         createElement(
@@ -51,25 +52,45 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
         ),
     );
     return () => {
+        listening.abort();
         root.unmount();
         layer.remove();
     };
 }
 
-/** Longest wait for a browser's own click after a finger lifts. */
-const CLICK_MS = 500;
-
 /**
- * Browsers don't click a button for a second finger, but a player who steers
- * with one thumb presses buttons with the other. This clicks it for them.
+ * Browsers don't click a button while two fingers are down, but a player who
+ * steers with one thumb presses buttons with the other. This clicks it for
+ * them. `stage` holds the canvas too, so it hears every finger on the game.
  */
-function tapWithAnyFinger(layer: HTMLElement) {
+function tapWithAnyFinger(
+    stage: HTMLElement,
+    layer: HTMLElement,
+    signal: AbortSignal,
+) {
+    const fingers = new Set<number>();
+    /** Whether two fingers have been down since the first one landed. */
+    let shared = false;
     let tapped: Element | undefined;
-    let at = 0;
-    layer.addEventListener('pointerup', (event) => {
-        if (event.isPrimary || event.pointerType !== 'touch') return;
-        const button = (event.target as Element).closest('button');
-        if (!button) return;
+    const buttonAt = (event: Event) =>
+        (event.target as Element).closest('button');
+
+    function down(event: PointerEvent) {
+        tapped = undefined;
+        if (event.pointerType !== 'touch') return;
+        // A primary finger is the first, so forget any whose end was missed.
+        if (event.isPrimary) {
+            fingers.clear();
+            shared = false;
+        }
+        fingers.add(event.pointerId);
+        if (fingers.size > 1) shared = true;
+    }
+    function up(event: PointerEvent) {
+        fingers.delete(event.pointerId);
+        const button = buttonAt(event);
+        if (event.pointerType !== 'touch' || !shared || !button) return;
+        if (button.closest('[data-overlay]') !== layer) return;
         const box = button.getBoundingClientRect();
         const { clientX: x, clientY: y } = event;
         // Sliding off a button before letting go cancels the press.
@@ -77,22 +98,25 @@ function tapWithAnyFinger(layer: HTMLElement) {
             return;
         button.click();
         tapped = button;
-        at = event.timeStamp;
-    });
-    // If a browser does click as well, the press must not count twice.
-    layer.addEventListener(
-        'click',
-        (event) => {
-            const button = (event.target as Element).closest('button');
-            if (!event.isTrusted || button !== tapped || !tapped) return;
-            if (event.timeStamp - at < CLICK_MS) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            tapped = undefined;
-        },
-        { capture: true },
+    }
+    function click(event: MouseEvent) {
+        // If a browser clicks as well, the press must not count twice. A key
+        // press has a `detail` of 0.
+        if (!event.isTrusted || !event.detail || !tapped) return;
+        if (buttonAt(event) !== tapped) return;
+        tapped = undefined;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    const options = { capture: true, signal };
+    stage.addEventListener('pointerdown', down, options);
+    stage.addEventListener('pointerup', up, options);
+    stage.addEventListener(
+        'pointercancel',
+        (event) => fingers.delete(event.pointerId),
+        options,
     );
+    stage.addEventListener('click', click, options);
 }
 
 /** The game under this overlay, for its actions, such as `togglePause`. */
@@ -107,6 +131,8 @@ export function useGame(): Game {
  * phase, but the component renders again only when the answer differs, so
  * return just the values on show and not a whole snapshot. It can also read
  * the page's own variables, if `ticked` or `changed` is what changes them.
+ * Replace a list or object there instead of changing it in place, and return
+ * plain data, not a new Map or Set.
  */
 export function useGameValue<T>(read: (game: Game) => T): T {
     const game = useGame();

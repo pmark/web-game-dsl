@@ -128,7 +128,7 @@ test('a button in it can act on the game', async () => {
     expect(game.phase()).toBe('paused');
 });
 
-test('a second finger can press a button, and slide off to cancel', async () => {
+test('a button works while another finger is down, and only once', async () => {
     let presses = 0;
     // The linter wants a literal type that this version can't see here.
     const tag = 'button';
@@ -136,24 +136,50 @@ test('a second finger can press a button, and slide off to cancel', async () => 
         createElement(tag, { type: 'button', onClick: () => presses++ }),
     );
     const button = layer.querySelector('button') as HTMLElement;
+    const canvas = stage.querySelector('canvas') as HTMLElement;
+    canvas.setPointerCapture = () => {};
     button.getBoundingClientRect = () =>
         ({ left: 0, top: 0, right: 40, bottom: 40 }) as DOMRect;
-    const lift = (clientX: number, isPrimary: boolean) =>
+    /** Finger 1 is always the first to land. */
+    const touch = (
+        type: string,
+        on: HTMLElement,
+        pointerId: number,
+        clientX = 20,
+    ) =>
         act(async () => {
-            const event = new MouseEvent('pointerup', {
+            const event = new MouseEvent(type, {
                 bubbles: true,
                 clientX,
                 clientY: 20,
             });
-            Object.assign(event, { pointerType: 'touch', isPrimary });
-            button.dispatchEvent(event);
+            Object.assign(event, {
+                pointerType: 'touch',
+                pointerId,
+                isPrimary: pointerId === 1,
+            });
+            on.dispatchEvent(event);
         });
-    await lift(20, false);
+    // Steering first.
+    await touch('pointerdown', canvas, 1);
+    await touch('pointerdown', button, 2);
+    await touch('pointerup', button, 2);
     expect(presses).toBe(1);
-    await lift(60, false);
-    // The browser clicks for the first finger itself.
-    await lift(20, true);
+    // Sliding off the button.
+    await touch('pointerdown', button, 3);
+    await touch('pointerup', button, 3, 60);
     expect(presses).toBe(1);
+    await touch('pointerup', canvas, 1);
+    // The button first.
+    await touch('pointerdown', button, 1);
+    await touch('pointerdown', canvas, 2);
+    await touch('pointerup', button, 1);
+    expect(presses).toBe(2);
+    await touch('pointerup', canvas, 2);
+    // The browser clicks for a finger on its own.
+    await touch('pointerdown', button, 1);
+    await touch('pointerup', button, 1);
+    expect(presses).toBe(2);
 });
 
 test('only controls and marked elements take touches', async () => {
