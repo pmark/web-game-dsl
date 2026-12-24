@@ -207,7 +207,7 @@ export type Outcome = Readonly<{
  * skipped. Scheduled spawns are always placed.
  */
 export type Limits = Readonly<{
-    /** Most entities alive at once. */
+    /** Most entities alive at once. Defaults to 1000. */
     entities?: number;
     /** Most births in a row that each came from the one before. */
     chain?: number;
@@ -298,6 +298,9 @@ function number(value: unknown, path: string, positive = false): number {
             positive ? 'a positive finite number' : 'a finite number',
         );
     }
+    // Larger values could overflow during play into positions that aren't numbers.
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER)
+        invalid(path, 'a number within the safe integer range');
     return value;
 }
 
@@ -532,8 +535,6 @@ export function parseGameSpec(value: unknown): GameSpec {
     const arena = record(spec.arena, 'arena', ['width', 'height']);
     const width = number(arena.width, 'arena.width', true);
     const height = number(arena.height, 'arena.height', true);
-    if (Math.max(width, height) > Number.MAX_SAFE_INTEGER)
-        invalid('arena', 'dimensions within the safe integer range');
     const counters = Object.fromEntries(
         Object.entries(record(spec.counters, 'counters')).map(
             ([key, value]) => [

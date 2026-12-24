@@ -128,7 +128,6 @@ export function game(drawing: readonly string[]): GameSpec {
                     { type: 'push', side: 'second', share: 0.5 },
                 ],
             },
-            // Last, so nothing is shoved into a wall.
             {
                 first: 'walker',
                 second: 'wall',

@@ -55,19 +55,18 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
 - A letter only says where a thing is. Its kind, tags and contacts say what it
   does, so one `walker` and `bog` rule covers every bog on every map.
 - `cell` sets the size of a cell in arena units. A wall's `radius` should be half
-  of it. Make walls solid with a `push` contact, listed after other pushes.
+  of it. Make walls solid with a `push` contact.
 - Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
 - To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
-  `readMap` returns its corners as points. No rule follows them yet. The road must be one cell wide and can't
-  run beside itself.
+  `readMap` returns its corners as points. No rule follows them yet. The road
+  must be one cell wide and can't run beside itself.
 - Check your work without seeing it. A bad drawing throws an error that lists
   every wrong row and letter. Then print
   `describeMap(map, { from: 'P', blocks: ['#'] })`, which counts each letter and
   names whatever can't be walked to.
 - Count letters with care in wide rows. That is where models slip.
 
-Two limits: `seek` walks straight and gets stuck behind walls, and a `push` with
-a `distance` can knock something through a wall one cell thick.
+One limit: `seek` walks straight and gets stuck behind walls.
 [Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
 while it runs.
 
