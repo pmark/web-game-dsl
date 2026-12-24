@@ -471,6 +471,11 @@ function functionSection(node, file) {
             node,
             ts.TypeFormatFlags.NoTruncation,
         );
+        // TypeScript writes a type this file doesn't import as a path on this computer.
+        if (type.includes('import('))
+            problems.push(
+                `${where(target, file)}: write out the type of ${call}`,
+            );
         lines.push(`- \`${property.name}: ${type}\` ${text}`);
     }
     return [...lines, ''];

@@ -985,7 +985,7 @@ Runs a game on a page: fixed ticks, a drawing in every display frame, pointer an
 - `wake: () => void` Draws again, for a page that changed something while no rule is running.
 - `order: (order: Order) => void` Gives an order on the next tick.
 - `can: (order: Order) => boolean` Whether an order would work now, for showing its button.
-- `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; left?: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; cause: import("/home/user/web-game-dsl/src/gamespec/spec").RemovalCause; }>[] | undefined; }>` The latest snapshot.
+- `snapshot: () => GameSnapshot` The latest snapshot.
 - `phase: () => Phase` Where the run is now.
 - `subscribe: (listener: () => void) => () => void` Calls `listener` after each tick and each change of phase, once `ticked` and `changed` have run. Returns a function that stops it.
 

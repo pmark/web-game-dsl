@@ -177,6 +177,33 @@ export function start() {}
         expect(errors).not.toContain('at build');
     });
 
+    test('refuses a type that would show a path on this computer', () => {
+        const directory = mkdtempSync(join(scratch, 'path-'));
+        writeFileSync(
+            join(directory, 'other.ts'),
+            `/** A side. \`left\` or \`right\`. */
+export type Side = 'left' | 'right';
+/** Picks a side. */
+export function pick(): Side { return 'left'; }
+`,
+        );
+        writeFileSync(
+            join(directory, 'spec.ts'),
+            `import { pick } from './other';
+/** Starts. */
+export function start() {
+    return {
+        /** The side. */
+        side: () => pick(),
+    };
+}
+`,
+        );
+        const { code, errors } = run(script, '--check', directory);
+        expect(code).toBe(1);
+        expect(errors).toContain('write out the type of start().side');
+    });
+
     test('shows callbacks, page elements and type parameters', () => {
         const directory = mkdtempSync(join(scratch, 'page-'));
         writeFileSync(
