@@ -76,6 +76,13 @@ function where(node, file) {
 }
 
 const BUILT_IN = ['Readonly', 'ReadonlyArray', 'Array', 'Record'];
+/** Types of the browser, JavaScript and React, which readers know or can look up. */
+const KNOWN_ELSEWHERE = [
+    'Float32Array',
+    'HTMLCanvasElement',
+    'HTMLElement',
+    'ReactNode',
+];
 const PLAIN_TYPES = [
     ts.SyntaxKind.StringKeyword,
     ts.SyntaxKind.NumberKeyword,
@@ -84,6 +91,14 @@ const PLAIN_TYPES = [
     ts.SyntaxKind.UnknownKeyword,
     ts.SyntaxKind.VoidKeyword,
 ];
+
+/** Whether `name` is a type parameter, such as T, of something around `node`. */
+function isTypeParameter(name, node) {
+    for (let outer = node.parent; outer; outer = outer.parent)
+        if (outer.typeParameters?.some((own) => own.name.text === name))
+            return true;
+    return false;
+}
 
 /**
  * Every `{ … }` in a type, with the path to it. Reports a type that a reader
@@ -98,9 +113,29 @@ function literalsIn(type, file, suffix = '') {
         return inside([type.type]);
     if (ts.isUnionTypeNode(type)) return inside(type.types);
     if (ts.isIndexedAccessTypeNode(type)) return inside([type.objectType]);
+    if (ts.isFunctionTypeNode(type)) {
+        const types = type.parameters.flatMap((own) => own.type ?? []);
+        // An option inside one would look like an option of the callback.
+        if (inside([...types, type.type]).length > 0)
+            problems.push(
+                `${where(
+                    type,
+                    file,
+                )}: give the objects in this function type an exported type`,
+            );
+        return [];
+    }
+    if (ts.isTypeQueryNode(type) && exported.has(type.exprName.getText(file)))
+        return [];
     if (ts.isTypeReferenceNode(type)) {
         const name = type.typeName.getText(file);
-        if (exported.has(name)) return [];
+        if (
+            exported.has(name) ||
+            KNOWN_ELSEWHERE.includes(name) ||
+            isTypeParameter(name, type)
+        )
+            return [];
+        if (name === 'ReturnType') return inside(type.typeArguments ?? []);
         if (BUILT_IN.includes(name)) {
             const more = { Record: '.*', Readonly: '' }[name] ?? '[]';
             return inside(type.typeArguments ?? [], more);
@@ -329,12 +364,20 @@ function functionSection(node, file, checker) {
     const parameters = node.parameters
         .map((parameter) => clean(parameter.getText(file)))
         .join(', ');
+    const returned = signature.getReturnType();
+    // An object of methods is listed below, but a function has nothing to list.
+    const inferred =
+        !node.type && returned.getCallSignatures().length > 0
+            ? checker.typeToString(returned, node)
+            : '';
+    const result = node.type ? clean(node.type.getText(file)) : inferred;
+    const generics = node.typeParameters?.map((own) => own.getText(file));
     const lines = [
         `### ${name}`,
         '',
         '```ts',
-        `${name}(${parameters})${
-            node.type ? `: ${clean(node.type.getText(file))}` : ''
+        `${name}${generics ? `<${generics.join(', ')}>` : ''}(${parameters})${
+            result && `: ${result}`
         }`,
         '```',
         '',
@@ -352,7 +395,7 @@ function functionSection(node, file, checker) {
         return lines;
     }
     // No declared return type: it returns an object of methods.
-    for (const property of signature.getReturnType().getProperties()) {
+    for (const property of returned.getProperties()) {
         const declaration = property.valueDeclaration;
         const target = ts.isShorthandPropertyAssignment(declaration)
             ? checker.getShorthandAssignmentValueSymbol(declaration)
@@ -487,8 +530,12 @@ function build() {
     const checker = program.getTypeChecker();
     for (const name of names)
         for (const node of program.getSourceFile(join(source, name)).statements)
-            if (ts.isTypeAliasDeclaration(node) && isExported(node))
-                exported.add(node.name.text);
+            if (
+                isExported(node) &&
+                (ts.isTypeAliasDeclaration(node) ||
+                    ts.isFunctionDeclaration(node))
+            )
+                exported.add(node.name?.text);
     const sections = names.flatMap((name) => [
         `## ${name}`,
         '',

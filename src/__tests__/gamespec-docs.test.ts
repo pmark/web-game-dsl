@@ -116,6 +116,14 @@ export function start() {}
             '/** A. */ export function f(): { b: 1 } { return { b: 1 }; }',
             'give what f returns',
         ],
+        [
+            '/** A. @plain */ export type T = { /** B. */ b: (c: Hidden) => void };',
+            "can't show the type Hidden",
+        ],
+        [
+            '/** A. @plain */ export type T = { /** B. */ b: (c: { d: 1 }) => void };',
+            'give the objects in this function type an exported type',
+        ],
     ])('leaves nothing out in silence: %s', (line, problem) => {
         const directory = mkdtempSync(join(scratch, 'silence-'));
         writeFileSync(
@@ -131,6 +139,33 @@ export function start() {}
         expect(code).toBe(1);
         expect(errors).toContain(problem);
         expect(errors).not.toContain('at build');
+    });
+
+    test('shows callbacks, page elements and type parameters', () => {
+        const directory = mkdtempSync(join(scratch, 'page-'));
+        writeFileSync(
+            join(directory, 'spec.ts'),
+            `/** Options.
+ * @plain
+ */
+export type Options = Readonly<{
+    /** Where to draw. */
+    canvas: HTMLCanvasElement;
+    /** Runs after each tick. */
+    ticked?: (count: number) => void;
+}>;
+/** A page. */
+export type Page = ReturnType<typeof start>;
+/** Starts. */
+export function start(options: Options) { return () => {}; }
+/** Reads. */
+export function read<T>(pick: (page: Page) => T): T { return pick(start); }
+`,
+        );
+        expect(run(script, '--check', directory)).toEqual({
+            code: 0,
+            errors: '',
+        });
     });
 
     test('refuses an example that does not fit its type', () => {
