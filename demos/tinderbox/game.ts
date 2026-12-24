@@ -251,7 +251,7 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
                     cooldown: 7,
                     aim: { target: 'enemy', range: 8, speed: 0.9 },
                 },
-                drops: [{ on: 'defeat', kind: 'ash' }],
+                drops: [{ on: 'defeat', counter: 'fallen', amount: 1 }],
             },
             {
                 id: 'bolt',
@@ -282,7 +282,7 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
                 movement: [
                     { type: 'seek', target: 'friend', range: 40, speed: 0.17 },
                 ],
-                drops: [{ on: 'defeat', kind: 'tally' }],
+                drops: [{ on: 'defeat', counter: 'defeated', amount: 1 }],
             },
             // Drawn to any flame, including another moth that is on fire.
             {
@@ -294,7 +294,7 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
                     { type: 'seek', target: 'hot', range: 6, speed: 0.18 },
                     { type: 'seek', target: 'friend', range: 40, speed: 0.18 },
                 ],
-                drops: [{ on: 'defeat', kind: 'tally' }],
+                drops: [{ on: 'defeat', counter: 'defeated', amount: 1 }],
             },
             // Its shell doesn't burn, so it has no `flammable` tag.
             {
@@ -305,7 +305,7 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
                 movement: [
                     { type: 'seek', target: 'friend', range: 40, speed: 0.1 },
                 ],
-                drops: [{ on: 'defeat', kind: 'tally' }],
+                drops: [{ on: 'defeat', counter: 'defeated', amount: 1 }],
             },
 
             { id: 'brazier', radius: 0.9, tags: ['hot'] },
@@ -349,9 +349,6 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
             { id: 'spit', radius: 0.4, lifetime: 30 },
             { id: 'toll', radius: 7, lifetime: 2 },
 
-            // Never drawn: a wide proximity rule counts each one once.
-            { id: 'tally', radius: 0.1, lifetime: 2 },
-            { id: 'ash', radius: 0.8 },
             ...added.flatMap(({ kinds }) => kinds ?? []),
         ],
         spawns: [
@@ -442,18 +439,6 @@ export function room(chosen: readonly Power[], powerUps = true): GameSpec {
             hurtsOnTouch('slimelet', 1.3),
             hurtsOnTouch('moth', 1.4),
             hurtsOnTouch('beetle', 1.8),
-            {
-                first: 'brazier',
-                second: 'tally',
-                range: 40,
-                enter: [{ type: 'add', counter: 'defeated', amount: 1 }],
-            },
-            {
-                first: 'brazier',
-                second: 'ash',
-                range: 40,
-                enter: [{ type: 'add', counter: 'fallen', amount: 1 }],
-            },
         ],
         outcomes: [
             {
