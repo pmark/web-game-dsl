@@ -7,14 +7,19 @@ import type {
     EntityKind,
     GameSpec,
     Movement,
+    Outcome,
     Point,
     Status,
 } from '../gamespec/spec';
+import { compareWithGameSpec } from './specOptions';
 
 /**
- * Plays small random games that mix the engine's options, and checks what must hold in
- * any game. A failure names its seed. To look into one, play `randomSpec(seed)`
- * with `randomInputs(seed)`. When the engine gains an option, add it to `randomSpec`.
+ * Plays small random games that mix the engine's options, and checks what must
+ * hold in any game. A failure names its seed. To look into one, play
+ * `randomSpec(seed)` with `randomInputs(seed)`.
+ *
+ * When the engine gains an option, a test here fails and names it. Add it to
+ * `randomSpec`, usually as one more choice beside similar ones.
  */
 
 const SEEDS = Array.from({ length: 100 }, (_, index) => index + 1);
@@ -39,7 +44,10 @@ function randomFrom(seed: number) {
         items[whole(0, items.length - 1)];
     const some = <T>(most: number, make: () => T): T[] =>
         Array.from({ length: whole(0, most) }, make);
-    return { chance, between, whole, pick, some };
+    /** A list with one item, or none. */
+    const maybe = <T>(odds: number, make: () => T): T[] =>
+        chance(odds) ? [make()] : [];
+    return { chance, between, whole, pick, some, maybe };
 }
 
 const kindIds = ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'];
@@ -47,7 +55,7 @@ const statusIds = ['s0', 's1', 's2'];
 const tags = ['t0', 't1', 't2'];
 
 function randomSpec(seed: number): GameSpec {
-    const { chance, between, whole, pick, some } = randomFrom(seed);
+    const { chance, between, whole, pick, some, maybe } = randomFrom(seed);
     const selectors = [...kindIds, ...tags];
     const select = () =>
         chance(0.5) ? {} : { select: pick(['nearest', 'first'] as const) };
@@ -165,20 +173,15 @@ function randomSpec(seed: number): GameSpec {
     const effect = (first: string, second: string): ContactEffect => {
         const side = pick(['first', 'second'] as const);
         const hurts = mortal(side === 'first' ? first : second);
-        const type = pick(
-            hurts
-                ? ([
-                      'add',
-                      'apply',
-                      'spawn',
-                      'bounce',
-                      'damage',
-                      'damage',
-                      'heal',
-                      'remove',
-                  ] as const)
-                : (['add', 'apply', 'spawn', 'bounce', 'remove'] as const),
-        );
+        const type = pick([
+            'add',
+            'apply',
+            'spawn',
+            'bounce',
+            'push',
+            'remove',
+            ...(hurts ? (['damage', 'damage', 'heal'] as const) : []),
+        ] as const);
         switch (type) {
             case 'add':
                 return { type, counter: 'c0', amount: whole(-2, 3) };
@@ -188,6 +191,10 @@ function randomSpec(seed: number): GameSpec {
                 return { type, side, kind: pick(kindIds) };
             case 'bounce':
                 return { type, side, axis: pick(['x', 'y']) };
+            case 'push':
+                return chance(0.5)
+                    ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
+                    : { type, side, share: 0, distance: between(-3, 3) };
             case 'remove':
                 return { type, side };
             default:
@@ -272,48 +279,58 @@ function randomSpec(seed: number): GameSpec {
             },
         ],
         outcomes: [
-            ...(chance(0.3)
-                ? [
-                      {
-                          result: 'lost',
-                          when: {
-                              type: 'counter',
-                              counter: 'c0',
-                              comparison: 'at-least',
-                              value: whole(20, 60),
-                          },
-                      } as const,
-                  ]
-                : []),
-            ...(chance(0.3)
-                ? [
-                      {
-                          result: 'won',
-                          when: { type: 'tick', atLeast: whole(20, 90) },
-                      } as const,
-                  ]
-                : []),
+            ...maybe<Outcome>(0.3, () => ({
+                result: 'lost',
+                when: {
+                    type: 'counter',
+                    counter: 'c0',
+                    comparison: 'at-least',
+                    value: whole(20, 60),
+                },
+            })),
+            ...maybe<Outcome>(0.3, () => ({
+                result: 'won',
+                when: { type: 'tick', atLeast: whole(20, 90) },
+            })),
+            ...maybe<Outcome>(0.1, () => ({
+                result: 'won',
+                when: { type: 'state', state: 'busy' },
+            })),
+            ...maybe<Outcome>(0.1, () => ({
+                result: 'lost',
+                when: {
+                    type: 'counter',
+                    counter: 'c0',
+                    comparison: 'at-most',
+                    value: -5,
+                },
+            })),
         ],
     };
 }
 
+/** What the player does before one tick. */
+type Turn = Readonly<{ pointer: Point | null | undefined }>;
+
 /** Drags that move, hold still and let go. */
-function randomInputs(seed: number): (Point | null | undefined)[] {
+function randomInputs(seed: number): Turn[] {
     const { chance, between } = randomFrom(seed + 1_000_000);
     return Array.from({ length: TICKS }, () => {
-        if (chance(0.5)) return undefined;
-        if (chance(0.2)) return null;
+        if (chance(0.5)) return { pointer: undefined };
+        if (chance(0.2)) return { pointer: null };
         // Past the walls too, because a finger can leave the canvas.
-        return { x: between(-5, 35), y: between(-5, 25) };
+        return { pointer: { x: between(-5, 35), y: between(-5, 25) } };
     });
 }
 
 type Player = ReturnType<typeof createSimulation>;
 
+const take = (sim: Player, { pointer }: Turn) => sim.step(pointer);
+
 function play(sim: Player, seed: number): GameSnapshot[] {
     return [
         sim.snapshot(),
-        ...randomInputs(seed).map((input) => sim.step(input)),
+        ...randomInputs(seed).map((turn) => take(sim, turn)),
     ];
 }
 
@@ -408,47 +425,22 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
     return problems;
 }
 
+/** Every field of a spec that takes a `Selector`, wherever it is. */
+const selectorFields = ['first', 'second', 'target'];
+
 /** Points every rule at a tag that only one kind has, instead of at that kind. */
 function withTagsForKinds(spec: GameSpec): GameSpec {
-    const swap = (selector: string) =>
-        kindIds.includes(selector) ? `only-${selector}` : selector;
-    const aimed = <T extends Pick<Status, 'movement' | 'emitter'>>(
-        item: T,
-    ): T => ({
-        ...item,
-        ...(item.movement && {
-            movement: item.movement.map((rule) =>
-                'target' in rule
-                    ? { ...rule, target: swap(rule.target) }
-                    : rule,
-            ),
-        }),
-        ...(item.emitter?.aim && {
-            emitter: {
-                ...item.emitter,
-                aim: {
-                    ...item.emitter.aim,
-                    target: swap(item.emitter.aim.target),
-                },
-            },
-        }),
-    });
-    const paired = <T extends { first: string; second: string }>(
-        rule: T,
-    ): T => ({
-        ...rule,
-        first: swap(rule.first),
-        second: swap(rule.second),
-    });
+    const swapped: GameSpec = JSON.parse(text(spec), (field, value) =>
+        selectorFields.includes(field) && kindIds.includes(value)
+            ? `only-${value}`
+            : value,
+    );
     return {
-        ...spec,
-        kinds: spec.kinds.map((kind) => ({
-            ...aimed(kind),
+        ...swapped,
+        kinds: swapped.kinds.map((kind) => ({
+            ...kind,
             tags: [...(kind.tags ?? []), `only-${kind.id}`],
         })),
-        statuses: spec.statuses?.map(aimed),
-        contacts: spec.contacts.map(paired),
-        proximity: spec.proximity?.map(paired),
     };
 }
 
@@ -473,8 +465,8 @@ describe('random games', () => {
     test('replay exactly after a reset, even one partway through', () => {
         forEachSeed((seed) => {
             const sim = createSimulation(randomSpec(seed));
-            for (const input of randomInputs(seed + 1).slice(0, seed % TICKS))
-                sim.step(input);
+            for (const turn of randomInputs(seed + 1).slice(0, seed % TICKS))
+                take(sim, turn);
             sim.reset();
             expectSame(play(sim, seed), framesOf(seed));
         });
@@ -487,9 +479,9 @@ describe('random games', () => {
                 createSimulation(data),
             );
             const frames = [[one.snapshot()], [two.snapshot()]];
-            for (const input of randomInputs(seed)) {
-                frames[0].push(one.step(input));
-                frames[1].push(two.step(input));
+            for (const turn of randomInputs(seed)) {
+                frames[0].push(take(one, turn));
+                frames[1].push(take(two, turn));
             }
             for (const played of frames) expectSame(played, framesOf(seed));
         });
@@ -523,6 +515,22 @@ describe('random games', () => {
             });
             expectSame(play(sim, seed), framesOf(seed));
         });
+    });
+
+    test('use every option the engine has', () => {
+        const { unused, selectors } = compareWithGameSpec(
+            SEEDS.map(randomSpec),
+        );
+        // Add whatever is named here to `randomSpec`.
+        expect(unused).toEqual([]);
+        // A new one goes in `selectorFields`.
+        expect(selectors).toEqual(selectorFields);
+        // `take` should use anything new here, as a player would.
+        expect(Object.keys(createSimulation(randomSpec(1))).sort()).toEqual([
+            'reset',
+            'snapshot',
+            'step',
+        ]);
     });
 
     test('exercise what the checks above are meant to cover', () => {
