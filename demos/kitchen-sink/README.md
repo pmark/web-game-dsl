@@ -20,6 +20,9 @@ Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
    tablets to launch homing fizz at it. Gunk circles it and soaks up bubbles.
 4. **Rinse.** Touch the whirlpool to win.
 
+A tablet also gives you suds for five seconds: a second shooter, and three
+bubbles that circle you and scare grease away.
+
 Soap heals. Soda cans burst, and a burst sets off other cans and hurts everyone.
 It also leaves greasy things foaming. Foam eats at them and spreads by touch.
 Grease and the clog's spit slow you for a second, or until you reach soap.
@@ -51,6 +54,7 @@ option that the game doesn't use. To fix it, use the option in
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
 | Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
 | A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |
+| A power-up | A tablet applies `sudsy`, a status with an `emitter` and `carries` |
 | Splitting without endless growth | One popped grease leaves one droplet that can grow back |
 
 ## Files

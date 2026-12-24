@@ -4,17 +4,24 @@ import {
 } from '../../src/gamespec/simulation';
 import { chooseTarget } from './bot';
 import { discoveries } from './discoveries';
-import { type Power, TIME_LIMIT, allPowers, powers, room } from './game';
+import {
+    PICKUPS,
+    type Power,
+    TIME_LIMIT,
+    allPowers,
+    powers,
+    room,
+} from './game';
 
 const TRIALS = 6;
 
 /** Plays one run with a slightly different path per trial. */
-function play(chosen: readonly Power[], trial: number) {
+function play(chosen: readonly Power[], trial: number, powerUps = false) {
     const lean = {
         x: Math.cos(trial * 2.4) * (trial % 5),
         y: Math.sin(trial * 2.4) * (trial % 6),
     };
-    const sim = createSimulation(room(chosen));
+    const sim = createSimulation(room(chosen, powerUps));
     const states: GameSnapshot[] = [sim.snapshot()];
     let last = states[0];
     while (last.status === 'running') {
@@ -24,6 +31,7 @@ function play(chosen: readonly Power[], trial: number) {
     return states;
 }
 
+// Without power-ups, so each run shows what its own powers do.
 const runs = new Map(
     (
         [
@@ -41,6 +49,10 @@ const runs = new Map(
         chosen.join('+'),
         Array.from({ length: TRIALS }, (_, trial) => play(chosen, trial)),
     ]),
+);
+runs.set(
+    'power-ups',
+    Array.from({ length: TRIALS }, (_, trial) => play(['fox'], trial, true)),
 );
 const of = (key: string) => runs.get(key) ?? [];
 
@@ -115,6 +127,31 @@ describe('combinations appear anyway', () => {
             expect.arrayContaining(['beetle', 'decoy', 'foxfire']),
         );
         expect(found('fireball')).toContain('lure');
+    });
+
+    test('anyone can take a power-up, and it wears off', () => {
+        expect(found('power-ups')).toEqual(
+            expect.arrayContaining(['stolen', 'foxpower']),
+        );
+        const holders = (status: string) =>
+            of('power-ups')
+                .flat()
+                .flatMap(({ entities }) =>
+                    entities.filter((e) => e.statuses?.includes(status)),
+                );
+        for (const status of ['flaming', 'frosty', 'rapid', 'spitting'])
+            expect(holders(status).length).toBeGreaterThan(0);
+        // A bell scares enemies and nobody else.
+        const scared = holders('scared').map(({ kind }) => kind);
+        expect(scared.length).toBeGreaterThan(0);
+        expect(scared).not.toContain('hero');
+        expect(scared).not.toContain('fox');
+        const spec = room([]);
+        for (const kind of PICKUPS)
+            expect(spec.spawns.some((spawn) => spawn.kind === kind)).toBe(true);
+        expect(JSON.stringify(room([], false).spawns)).not.toMatch(
+            new RegExp(PICKUPS.join('|')),
+        );
     });
 
     test('a lost fox comes back', () => {

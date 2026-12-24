@@ -37,6 +37,25 @@ export const kitchenSink = {
         // Grease and spit slow the sponge until it wears off or meets soap.
         { id: 'greased', duration: 12, speed: 0.8 },
         { id: 'fresh', duration: 24, clears: ['greased'] },
+        // From a tablet: a second shooter and a ring of suds, for five seconds.
+        {
+            id: 'sudsy',
+            duration: 60,
+            emitter: {
+                kind: 'bubble',
+                cooldown: 16,
+                aim: { target: 'greasy', range: 8, speed: 0.9 },
+            },
+            carries: [{ kind: 'suds', count: 3 }],
+        },
+        // Suds scare off whatever they touch, even though it was chasing you.
+        {
+            id: 'scared',
+            duration: 18,
+            movement: [
+                { type: 'flee', target: 'sponge', range: 40, speed: 0.2 },
+            ],
+        },
     ],
     kinds: [
         {
@@ -57,6 +76,11 @@ export const kitchenSink = {
             drops: [{ on: 'defeat', kind: 'rag' }],
         },
         { id: 'bubble', radius: 0.35, lifetime: 14 },
+        {
+            id: 'suds',
+            radius: 0.6,
+            movement: [{ type: 'orbit', distance: 3, period: 30 }],
+        },
 
         // Popped grease leaves one droplet, which runs away and grows back if you
         // let it. One for one, so neglected grease never multiplies.
@@ -298,6 +322,7 @@ export const kitchenSink = {
             second: 'tablet',
             effects: [
                 { type: 'remove', side: 'second' },
+                { type: 'apply', side: 'first', status: 'sudsy' },
                 { type: 'add', counter: 'score', amount: 5 },
             ],
         },
@@ -316,6 +341,11 @@ export const kitchenSink = {
             second: 'swirl',
             state: 'rinse',
             effects: [{ type: 'add', counter: 'rinsed', amount: 1 }],
+        },
+        {
+            first: 'suds',
+            second: 'grease',
+            effects: [{ type: 'apply', side: 'second', status: 'scared' }],
         },
         {
             first: 'bubble',

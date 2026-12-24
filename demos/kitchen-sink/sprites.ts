@@ -275,6 +275,11 @@ const paints: Record<Kind, Paint> = {
     },
     duck,
     duckling: duck,
+    suds(g) {
+        disc(g, 1, 'rgba(255, 255, 255, 0.75)');
+        outline(g, 0.12, '#5fb4d8');
+        disc(g, 0.25, '#ffffff', -0.35, -0.35);
+    },
     gunk(g) {
         blob(g, 6, 0.1, '#5f7a35');
         outline(g, 0.14, '#2f3d18');

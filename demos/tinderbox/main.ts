@@ -14,6 +14,7 @@ import { discoveries } from './discoveries.js';
 import {
     ARENA,
     GOAL,
+    PICKUPS,
     type Power,
     TICKS_PER_SECOND,
     TIME_LIMIT,
@@ -30,7 +31,7 @@ const TICK_MS = 1000 / TICKS_PER_SECOND;
 const MAX_GAP_MS = 250;
 const LOG_LINES = 60;
 /** Drawn in this order, so puddles stay under feet and the hero on top. */
-const GROUND = ['oil', 'brazier', 'barrel'];
+const GROUND = ['oil', 'brazier', 'barrel', 'toll', ...PICKUPS];
 const ABOVE = [
     'beetle',
     'slime',
@@ -40,6 +41,7 @@ const ABOVE = [
     'fox',
     'hero',
     'bite',
+    'spit',
     'iceball',
     'fireball',
     'blast',
@@ -97,6 +99,7 @@ let hurt = new Map<number, number>();
 
 let unit = 1;
 let sprites = new Map<string, HTMLCanvasElement>();
+const sizes = new Map<string, HTMLCanvasElement>();
 
 function resize() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -110,6 +113,7 @@ function resize() {
         room(allPowers).kinds.map(({ id, radius }) => [id, radius]),
     );
     sprites = paintSprites(radii, unit);
+    sizes.clear();
     const pool = spec.spawns.find(({ kind }) => kind === 'pool');
     if (pool)
         paintFloor(floor, canvas.width, canvas.height, unit, {
@@ -119,32 +123,43 @@ function resize() {
     draw(0);
 }
 
-function stamp(name: string, at: Point, scaleX = 1, scaleY = scaleX) {
+/**
+ * A picture at another size. Resizing in every frame is slow, so sizes are
+ * rounded to a few steps and each one is kept.
+ */
+function resized(name: string, scaleX: number, scaleY: number) {
+    const x = Math.round(scaleX * 16);
+    const y = Math.round(scaleY * 16);
+    const key = `${name}:${x}:${y}`;
+    const kept = sizes.get(key);
+    if (kept) return kept;
     const sprite = sprites.get(name);
+    if (!sprite) return undefined;
+    const copy = document.createElement('canvas');
+    copy.width = Math.max(1, Math.round((sprite.width * x) / 16));
+    copy.height = Math.max(1, Math.round((sprite.height * y) / 16));
+    copy.getContext('2d')?.drawImage(sprite, 0, 0, copy.width, copy.height);
+    sizes.set(key, copy);
+    return copy;
+}
+
+function stamp(name: string, at: Point, scaleX = 1, scaleY = scaleX) {
+    const sprite =
+        scaleX === 1 && scaleY === 1
+            ? sprites.get(name)
+            : resized(name, scaleX, scaleY);
     if (!sprite) return;
-    const width = sprite.width * scaleX;
-    const height = sprite.height * scaleY;
-    if (scaleX === 1 && scaleY === 1) {
-        g.drawImage(
-            sprite,
-            Math.round(at.x * unit - width / 2),
-            Math.round(at.y * unit - height / 2),
-        );
-        return;
-    }
     g.drawImage(
         sprite,
-        at.x * unit - width / 2,
-        at.y * unit - height / 2,
-        width,
-        height,
+        Math.round(at.x * unit - sprite.width / 2),
+        Math.round(at.y * unit - sprite.height / 2),
     );
 }
 
 /** Flickers by brightness, because resizing a picture this big is slow. */
-function glow(at: Point, brightness: number) {
+function glow(name: 'glow' | 'smallGlow', at: Point, brightness: number) {
     g.globalAlpha = brightness;
-    stamp('glow', at);
+    stamp(name, at);
 }
 
 const boltLook = () =>
@@ -164,6 +179,11 @@ function drawEntity(entity: Entity, tick: number) {
     else if (flash) stamp(kind, at, 1.15, 0.87);
     else stamp(kind, at);
 
+    if (is('rapid') || is('spitting') || is('scared'))
+        stamp(is('scared') ? 'scared' : 'armed', {
+            x: at.x + radius,
+            y: at.y - radius,
+        });
     if (is('oily')) stamp('slick', at, radius);
     if (is('chilled')) stamp('frost', at, radius * 1.05);
     if (is('burning') || kind === 'brazier' || kind === 'fireball') {
@@ -208,7 +228,11 @@ function draw(progress: number) {
             kind === 'fireball' ||
             statuses?.includes('burning')
         )
-            glow(at, 0.85 + 0.15 * Math.sin(tick * 1.3 + id));
+            glow(
+                kind === 'brazier' ? 'glow' : 'smallGlow',
+                at,
+                0.85 + 0.15 * Math.sin(tick * 1.3 + id),
+            );
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     drawLayers(ABOVE);
@@ -262,7 +286,7 @@ function showCover() {
         put('title', 'Tinderbox');
         put(
             'story',
-            `Drag to move. You shoot by yourself. Defeat ${GOAL} enemies, and mind the fire.`,
+            'Drag to move. You shoot by yourself. Grab power-ups before enemies do.',
         );
         put('start', 'Start');
         return;

@@ -53,9 +53,13 @@ export const discoveries: readonly Discovery[] = [
                     entity.kind !== 'oil' &&
                     after.entities.every(
                         (other) =>
-                            !['brazier', 'bolt', 'blast', 'oil'].includes(
-                                other.kind,
-                            ) || !touching(entity, other),
+                            ![
+                                'brazier',
+                                'bolt',
+                                'blast',
+                                'oil',
+                                'fireball',
+                            ].includes(other.kind) || !touching(entity, other),
                     ) &&
                     before.entities.some(
                         (other) =>
@@ -106,8 +110,8 @@ export const discoveries: readonly Discovery[] = [
     },
     {
         id: 'lure',
-        label: 'A moth chased your fireball',
-        why: 'The ball is hot, so moths want it. It catches them too.',
+        label: 'A moth chased a fireball',
+        why: 'The ball is hot, so moths want it. It lights them too.',
         seen: (before, after) =>
             gained(before, after, 'burning').some(
                 (entity) =>
@@ -140,6 +144,28 @@ export const discoveries: readonly Discovery[] = [
         label: 'The fox caught fire',
         why: 'Oil sticks to foxes as well. A burning fox lights what it bites.',
         seen: caught('fox'),
+    },
+    {
+        id: 'stolen',
+        label: 'An enemy took a power-up',
+        why: 'Fire and frost will circle any creature that grabs them.',
+        seen: (before, after) =>
+            ['flaming', 'frosty', 'spitting'].some((status) =>
+                gained(before, after, status).some(({ kind }) =>
+                    ['slime', 'slimelet', 'moth', 'beetle'].includes(kind),
+                ),
+            ),
+    },
+    {
+        id: 'foxpower',
+        label: 'The fox took a power-up',
+        why: 'It counts as a friend, so it can even shoot your bolts.',
+        seen: (before, after) =>
+            ['flaming', 'frosty', 'rapid'].some((status) =>
+                gained(before, after, status).some(
+                    ({ kind }) => kind === 'fox',
+                ),
+            ),
     },
     {
         id: 'hero',

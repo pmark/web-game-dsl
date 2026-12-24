@@ -89,6 +89,52 @@ function flame(g: CanvasRenderingContext2D, scale: number, fill: string) {
     g.fill();
 }
 
+function coin(g: CanvasRenderingContext2D, rim: string) {
+    disc(g, 1, '#fffaf0');
+    outline(g, 0.14);
+    g.beginPath();
+    g.arc(0, 0, 0.84, 0, Math.PI * 2);
+    outline(g, 0.14, rim);
+}
+
+function star(g: CanvasRenderingContext2D, size: number) {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 ? size * 0.45 : size;
+        g.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+    }
+    g.closePath();
+    g.fillStyle = '#ffc21f';
+    g.fill();
+    outline(g, 0.12 * size);
+}
+
+function flake(
+    g: CanvasRenderingContext2D,
+    size: number,
+    width: number,
+    color: string,
+) {
+    for (let i = 0; i < 3; i++) {
+        g.save();
+        g.rotate((i * Math.PI) / 3);
+        g.beginPath();
+        g.moveTo(-size, 0);
+        g.lineTo(size, 0);
+        outline(g, width, color);
+        g.restore();
+    }
+}
+
+function glow(g: CanvasRenderingContext2D) {
+    const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, 'rgba(255, 150, 50, 0.42)');
+    light.addColorStop(1, 'rgba(255, 110, 30, 0)');
+    g.fillStyle = light;
+    g.fillRect(-1, -1, 2, 2);
+}
+
 /** Drawn at one arena unit of radius unless a kind's own radius is passed. */
 const paints: Record<string, Paint> = {
     slime,
@@ -154,6 +200,60 @@ const paints: Record<string, Paint> = {
         outline(g, 0.14, '#e8f9ff');
         disc(g, 0.5, '#c6eeff');
         disc(g, 0.18, '#ffffff', -0.35, -0.35);
+    },
+    // Pickups share a pale coin, so all four read as something to grab.
+    flameCharm(g) {
+        coin(g, '#ff9d2e');
+        g.translate(0, 0.12);
+        flame(g, 0.62, '#f0531d');
+        g.translate(0, 0.12);
+        flame(g, 0.34, '#ffd45e');
+    },
+    frostCharm(g) {
+        coin(g, '#6cc4ee');
+        flake(g, 0.55, 0.16, '#2f8fc4');
+    },
+    star(g) {
+        coin(g, '#ffd23f');
+        star(g, 0.66);
+    },
+    bell(g) {
+        coin(g, '#c79bff');
+        g.beginPath();
+        g.moveTo(-0.5, 0.32);
+        g.quadraticCurveTo(-0.32, 0.1, -0.32, -0.15);
+        g.arc(0, -0.15, 0.32, Math.PI, 0);
+        g.quadraticCurveTo(0.32, 0.1, 0.5, 0.32);
+        g.closePath();
+        g.fillStyle = '#ffcf5c';
+        g.fill();
+        outline(g, 0.1);
+        disc(g, 0.12, INK, 0, 0.44);
+    },
+    spit(g) {
+        disc(g, 1, INK);
+        disc(g, 0.75, '#d6f23c');
+        disc(g, 0.25, '#fbffd9', -0.25, -0.25);
+    },
+    toll(g) {
+        for (const r of [1, 0.75, 0.5]) {
+            g.beginPath();
+            g.arc(0, 0, r, 0, Math.PI * 2);
+            outline(g, 0.02, 'rgba(214, 180, 255, 0.8)');
+        }
+    },
+    // Marks above whoever holds a power that nothing else shows.
+    armed(g) {
+        star(g, 1);
+    },
+    scared(g) {
+        disc(g, 1, '#f4ecff');
+        outline(g, 0.2);
+        g.beginPath();
+        g.moveTo(0, -0.55);
+        g.lineTo(0, 0.12);
+        outline(g, 0.28);
+        disc(g, 0.17, INK, 0, 0.5);
     },
     moth(g) {
         for (const side of [-1, 1]) {
@@ -259,25 +359,13 @@ const paints: Record<string, Paint> = {
         g.translate(0, 0.12);
         flame(g, 0.4, '#ffe58a');
     },
-    glow(g) {
-        const light = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-        light.addColorStop(0, 'rgba(255, 150, 50, 0.42)');
-        light.addColorStop(1, 'rgba(255, 110, 30, 0)');
-        g.fillStyle = light;
-        g.fillRect(-1, -1, 2, 2);
-    },
+    glow,
+    // Most lights are small, because blending a big one costs the most time.
+    smallGlow: glow,
     frost(g) {
         disc(g, 1, 'rgba(150, 220, 255, 0.4)');
         outline(g, 0.1, '#d9f4ff');
-        for (let i = 0; i < 3; i++) {
-            g.save();
-            g.rotate((i * Math.PI) / 3);
-            g.beginPath();
-            g.moveTo(-0.7, 0);
-            g.lineTo(0.7, 0);
-            outline(g, 0.08, 'rgba(240, 252, 255, 0.85)');
-            g.restore();
-        }
+        flake(g, 0.7, 0.08, 'rgba(240, 252, 255, 0.85)');
     },
     slick(g) {
         g.beginPath();
@@ -292,8 +380,11 @@ const paints: Record<string, Paint> = {
 const SIZES: Record<string, number> = {
     flame: 1,
     glow: 2.6,
+    smallGlow: 1.7,
     frost: 1,
     slick: 1,
+    armed: 0.42,
+    scared: 0.36,
 };
 
 export function paintSprites(
@@ -306,7 +397,9 @@ export function paintSprites(
             SIZES[name] ??
             radii.get(name.endsWith('Bolt') ? 'bolt' : name) ??
             1;
-        const half = Math.ceil(radius * unit * 1.22);
+        // Outlines and flames stick out a little. Glows don't, so crop them.
+        const margin = paint === glow ? 1 : 1.22;
+        const half = Math.ceil(radius * unit * margin);
         const sprite = document.createElement('canvas');
         sprite.width = half * 2;
         sprite.height = half * 2;
