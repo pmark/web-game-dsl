@@ -58,7 +58,10 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
   does, so one `walker` and `bog` rule covers every bog on every map.
 - `cell` sets the size of a cell in arena units. A wall's `radius` should be half
   of it. Make walls solid with a `push` contact.
-- Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
+- Use an object in the legend to say more: `{ kind: 'bat', tick: 120 }` starts
+  later, `state` puts it in a wave and `health` starts it wounded.
+- Use a list for a gate that every wave comes through:
+  `G: [{ kind: 'imp', state: 'one' }, { kind: 'bat', state: 'two', tick: 24 }]`.
 - To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
   `readMap` returns its corners as points. No rule follows them yet. The road
   must be one cell wide and can't run beside itself.

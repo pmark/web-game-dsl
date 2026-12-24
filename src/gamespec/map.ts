@@ -8,10 +8,14 @@ import type { Point, Spawn } from './spec.js';
 export type MapSpawn = Readonly<{
     /** The kind to spawn. */
     kind: string;
-    /** When it appears. Defaults to 0. */
+    /** When it appears, counted from the start of `state` if it has one. Defaults to 0. */
     tick?: number;
     /** Launches it, in arena units per tick. */
     velocity?: Point;
+    /** The wave it belongs to: it appears each time this state begins. */
+    state?: string;
+    /** Starts with less than the kind's full health. */
+    health?: number;
 }>;
 
 /**
@@ -45,9 +49,12 @@ export type MapSpec = Readonly<{
     rows: readonly string[];
     /**
      * What each letter spawns: a kind, a spawn with more to say, or null for
-     * empty floor. Every letter in `rows` must be here.
+     * empty floor. A list spawns everything in it from the same cell, such as
+     * a gate that every wave comes through. Every letter in `rows` must be here.
      */
-    legend: Readonly<Record<string, string | null | MapSpawn>>;
+    legend: Readonly<
+        Record<string, string | null | MapSpawn | readonly MapSpawn[]>
+    >;
     /** Arena units per cell. Defaults to 1. */
     cell?: number;
     /** Roads drawn on the map, to turn into points. */
@@ -62,6 +69,13 @@ const SIDES: readonly Cell[] = [
     { x: -1, y: 0 },
     { x: 0, y: -1 },
 ];
+
+/** What a letter spawns, however the legend writes it. */
+function spawnsOf(meaning: MapSpec['legend'][string]): readonly MapSpawn[] {
+    if (meaning === null) return [];
+    if (typeof meaning === 'string') return [{ kind: meaning }];
+    return 'kind' in meaning ? [meaning] : meaning;
+}
 
 const show = ({ x, y }: Cell) => `(${x},${y})`;
 
@@ -99,7 +113,9 @@ function mistakes({ rows, legend, cell = 1, paths = [] }: MapSpec): string[] {
                 );
         });
     });
-    for (const { id, from, to } of paths)
+    for (const { id, from, to } of paths) {
+        if (from === to)
+            found.push(`path "${id}" starts and ends at the same letter`);
         for (const end of [from, to]) {
             const { length } = cellsOf(rows, end);
             if (length !== 1)
@@ -107,6 +123,7 @@ function mistakes({ rows, legend, cell = 1, paths = [] }: MapSpec): string[] {
                     `path "${id}" needs exactly one "${end}", but the map has ${length}`,
                 );
         }
+    }
     return found;
 }
 
@@ -213,13 +230,8 @@ export function readMap(map: MapSpec): MapParts {
         [...row].forEach((letter, x) => {
             const point = center({ x, y });
             at[letter].push(point);
-            const meaning = legend[letter];
-            if (meaning === null) return;
-            spawns.push({
-                tick: 0,
-                ...(typeof meaning === 'string' ? { kind: meaning } : meaning),
-                at: point,
-            });
+            for (const { tick = 0, ...spawn } of spawnsOf(legend[letter]))
+                spawns.push({ ...spawn, tick, at: point });
         }),
     );
     return {
@@ -266,8 +278,10 @@ export function describeMap(
     const lines = [`${rows[0].length} wide, ${rows.length} high`];
     for (const [letter, meaning] of Object.entries(legend)) {
         const cells = cellsOf(rows, letter);
-        const name =
-            typeof meaning === 'string' ? meaning : meaning?.kind ?? 'floor';
+        const names = spawnsOf(meaning).map(({ kind, state }) =>
+            state === undefined ? kind : `${kind} in ${state}`,
+        );
+        const name = [...new Set(names)].join(' and ') || 'floor';
         let line = `${letter} ${name}: ${cells.length}`;
         if (!blocks.includes(letter) && letter !== from) {
             for (const cell of cells) {

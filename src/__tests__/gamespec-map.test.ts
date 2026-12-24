@@ -1,4 +1,5 @@
 import { type MapSpec, describeMap, readMap } from '../gamespec/map.js';
+import { createSimulation } from '../gamespec/simulation.js';
 
 const legend = {
     '#': 'wall',
@@ -88,4 +89,68 @@ test('an empty row and a wide character are blamed on the right row', () => {
     expect(() => readMap({ legend, rows: ['P.\u{1f332}', '...'] })).toThrow(
         /^Invalid map:\n- "\u{1f332}" at \(2,0\) is not in the legend$/u,
     );
+});
+
+test('a road with one letter for both ends is refused', () => {
+    const paths = [{ id: 'loop', from: 'S', to: 'S', along: '=' }];
+    expect(() => readMap({ ...road(['S=K']), paths })).toThrow(
+        'path "loop" starts and ends at the same letter',
+    );
+});
+
+test('a letter can belong to waves, and one gate can serve them all', () => {
+    const waves: MapSpec = {
+        rows: ['G...b'],
+        legend: {
+            '.': null,
+            b: { kind: 'boss', state: 'two', health: 3 },
+            G: [
+                { kind: 'imp', state: 'one' },
+                { kind: 'imp', state: 'one', tick: 2 },
+                { kind: 'bat', state: 'two', tick: 1 },
+            ],
+        },
+    };
+    expect(describeMap(waves, { from: 'G', blocks: [] })).toContain(
+        'G imp in one and bat in two: 1',
+    );
+    const { arena, spawns } = readMap(waves);
+    const sim = createSimulation({
+        version: 1,
+        arena,
+        spawns,
+        counters: {},
+        states: ['one', 'two'],
+        kinds: [
+            { id: 'imp', radius: 0.4, lifetime: 2 },
+            { id: 'bat', radius: 0.4 },
+            { id: 'boss', radius: 0.4, health: 5 },
+        ],
+        contacts: [],
+        transitions: [
+            {
+                from: 'one',
+                to: 'two',
+                when: {
+                    type: 'count',
+                    of: 'imp',
+                    comparison: 'at-most',
+                    value: 0,
+                },
+            },
+        ],
+        outcomes: [],
+    });
+    const seen = (state: string) => {
+        let now = sim.snapshot();
+        while (now.state !== state && now.tick < 20) now = sim.step();
+        return now;
+    };
+    expect(seen('one').entities.map(({ kind }) => kind)).toEqual(['imp']);
+    seen('two');
+    sim.step();
+    expect(sim.step().entities).toMatchObject([
+        { kind: 'boss', health: 3, at: { x: 4.5, y: 0.5 } },
+        { kind: 'bat', at: { x: 0.5, y: 0.5 } },
+    ]);
 });
