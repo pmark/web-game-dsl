@@ -241,3 +241,20 @@ test('loading another spec shows it without starting it', () => {
     frame(100);
     expect(seen).toHaveLength(1);
 });
+
+test('a listener may subscribe again while it is being told', () => {
+    const { game } = open();
+    let calls = 0;
+    let stop = () => {};
+    const listener = () => {
+        if (++calls > 5) throw new Error('It never ends');
+        stop();
+        stop = game.subscribe(listener);
+    };
+    stop = game.subscribe(listener);
+    game.start();
+    expect([calls, game.phase()]).toEqual([1, 'playing']);
+    stop();
+    game.togglePause();
+    expect(calls).toBe(1);
+});
