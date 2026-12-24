@@ -388,16 +388,19 @@ function randomInputs(seed: number): Turn[] {
 
 type Player = ReturnType<typeof createSimulation>;
 
-function take(sim: Player, { pointer, orders }: Turn): GameSnapshot {
+/** The orders of a turn, for the entities that are there now. */
+function ordersOf(sim: Player, { orders }: Turn) {
     const { entities } = sim.snapshot();
-    for (const { command, place } of orders) {
+    return orders.map(({ command, place }) => ({
+        command,
         // Past the end of the list, it names an entity that isn't there.
-        const order = { command, target: entities[place]?.id ?? 0 };
-        // Asking first must not change anything.
-        sim.can(order);
-        sim.order(order);
-    }
-    return sim.step(pointer);
+        target: entities[place]?.id ?? 0,
+    }));
+}
+
+function take(sim: Player, turn: Turn): GameSnapshot {
+    for (const order of ordersOf(sim, turn)) sim.order(order);
+    return sim.step(turn.pointer);
 }
 
 function play(sim: Player, seed: number): GameSnapshot[] {
@@ -467,11 +470,12 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
         // Scheduled spawns are always placed, even past the limit.
         const old = since;
         if (frame.state !== frames[index - 1]?.state) since = frame.tick;
-        const due = spec.spawns.filter(({ tick, state }) =>
-            state === undefined
-                ? tick === frame.tick
-                : tick === frame.tick - old || tick === frame.tick - since,
-        );
+        const due = spec.spawns.filter(({ tick, state }) => {
+            if (state === undefined) return tick === frame.tick;
+            if (state === frames[index - 1]?.state && tick > 0)
+                return tick === frame.tick - old;
+            return state === frame.state && tick === frame.tick - since;
+        });
         const already = Math.max(MOST, frames[index - 1]?.entities.length ?? 0);
         if (frame.entities.length > already + due.length)
             say('too many entities');
@@ -560,6 +564,7 @@ describe('random games', () => {
     });
 
     test('play the same from JSON, side by side, and without touching the spec', () => {
+        let obeyed = 0;
         forEachSeed((seed) => {
             const spec = deepFreeze(randomSpec(seed));
             const [one, two] = [spec, JSON.parse(text(spec))].map((data) =>
@@ -567,11 +572,15 @@ describe('random games', () => {
             );
             const frames = [[one.snapshot()], [two.snapshot()]];
             for (const turn of randomInputs(seed)) {
+                // Only one is asked, because asking must not change anything.
+                for (const order of ordersOf(one, turn))
+                    if (one.can(order)) obeyed++;
                 frames[0].push(take(one, turn));
                 frames[1].push(take(two, turn));
             }
             for (const played of frames) expectSame(played, framesOf(seed));
         });
+        expect(obeyed).toBeGreaterThan(20);
     });
 
     test('play the same when rules name a tag instead of the one kind with it', () => {
