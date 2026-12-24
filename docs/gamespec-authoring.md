@@ -98,6 +98,8 @@ doesn't replace trying a real phone.
 The scaffold already follows these rules. Keep to them in a custom page:
 
 - Step rules on a fixed tick and draw from one `requestAnimationFrame` loop.
+  [play](../src/gamespec/play.ts) does this, with steering, pausing and a canvas
+  that fits the screen. Tinderbox and Kitchen Sink show how to use it.
   Never draw only when the rules tick, or from `setInterval`.
 - Glide between ticks with [interpolate](../src/gamespec/interpolate.ts). Don't
   raise the tick rate to hide choppy drawing, because that changes the rules.

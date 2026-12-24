@@ -3,11 +3,8 @@
  * Every rule lives in `game.ts`, which steps at a fixed 12 ticks per second.
  * Particles, shake and flashes are decoration and never touch the rules.
  */
-import { interpolate } from '../../src/gamespec/interpolate.js';
-import {
-    type GameSnapshot,
-    createSimulation,
-} from '../../src/gamespec/simulation.js';
+import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { GameSpec, Point } from '../../src/gamespec/spec.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseTarget } from './bot.js';
@@ -17,9 +14,6 @@ import { paintSink, paintSprites } from './sprites.js';
 
 type Entity = GameSnapshot['entities'][number];
 
-const TICK_MS = 1000 / TICKS_PER_SECOND;
-/** Longest gap to catch up on, so a hidden tab resumes instead of racing ahead. */
-const MAX_GAP_MS = 250;
 const LOG_LINES = 60;
 const MAX_PARTICLES = 160;
 
@@ -52,17 +46,11 @@ const g: CanvasRenderingContext2D = context;
 const autoplay = new URLSearchParams(location.search).has('autoplay');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const sim = createSimulation(spec);
-let current = sim.snapshot();
-let previous = current;
-let phase: 'ready' | 'playing' | 'paused' | 'over' = 'ready';
-let pending: Point | undefined;
 let lines: string[] = [];
-let sinceTick = 0;
-let lastFrame = 0;
-let frameRequest = 0;
 /** When each entity appeared, for the ring that shows its remaining time. */
 let born = new Map<number, number>();
+/** Which entities last moved left, for sprites that face where they go. */
+let leftward = new Set<number>();
 /** When each entity was last hurt, for its flash. */
 let hurt = new Map<number, number>();
 
@@ -167,16 +155,10 @@ function decorate(before: GameSnapshot, after: GameSnapshot) {
 let unit = 1;
 let sprites = new Map<string, HTMLCanvasElement>();
 
-function resize() {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    const width = Math.round(canvas.clientWidth * ratio);
-    if (!width || (sprites.size > 0 && width === canvas.width)) return;
-    unit = width / spec.arena.width;
-    canvas.width = width;
-    canvas.height = Math.round(spec.arena.height * unit);
+function resize(size: number) {
+    unit = size;
     sprites = paintSprites(radii, unit);
-    paintSink(sink, canvas.width, canvas.height, unit);
-    draw(0);
+    paintSink(sink, spec.arena.width * unit, spec.arena.height * unit, unit);
 }
 
 function ring(at: Point, radius: number, color: string, part = 1, width = 2) {
@@ -229,12 +211,10 @@ function drawEntity(entity: Entity, tick: number) {
     if (kind === 'swirl') g.rotate(tick * -0.5);
     if (kind === 'marble') g.rotate((at.x + at.y) * 1.4);
     if (kind === 'duck' || kind === 'duckling') {
-        const old = previous.entities.find((other) => other.id === id);
-        const now = current.entities.find((other) => other.id === id);
-        if (old && now && now.at.x < old.at.x) g.scale(-1, 1);
+        if (leftward.has(id)) g.scale(-1, 1);
     }
     if (flash) g.scale(1.14, 0.88);
-    if (kind === 'plug' && current.state === 'pull')
+    if (kind === 'plug' && game.snapshot().state === 'pull')
         g.translate(Math.sin(tick * 4) * 0.12 * unit, 0);
     if (scale !== 1) g.scale(scale, scale);
     g.drawImage(sprite, -half, -half);
@@ -244,7 +224,7 @@ function drawEntity(entity: Entity, tick: number) {
     if (entity.statuses?.includes('fizzy')) drawFoam(at, radius, tick);
     if (entity.statuses?.includes('greased'))
         ring(at, radius + 0.12, '#8a5a24', 1, 4);
-    if (kind === 'plug' && current.state === 'pull')
+    if (kind === 'plug' && game.snapshot().state === 'pull')
         ring(at, radius + 0.5 + 0.2 * Math.sin(tick * 0.6), '#ffd23f', 1, 4);
     if (rule?.lifetime && (kind === 'droplet' || kind === 'tablet'))
         ring(
@@ -318,11 +298,15 @@ function drawParticles() {
     g.globalAlpha = 1;
 }
 
-/** Draws `progress` of the way from the previous tick to the current one. */
-function draw(progress: number) {
-    const entities = interpolate(previous, current, progress);
-    const tick =
-        previous.tick + (current.tick - previous.tick) * Math.min(1, progress);
+/** Returns whether an effect is still moving. */
+function draw({ entities, tick, seconds }: Frame) {
+    shake = Math.max(0, shake - seconds);
+    for (const particle of particles) {
+        particle.age += seconds;
+        particle.x += particle.dx * seconds;
+        particle.y += particle.dy * seconds;
+    }
+    particles = particles.filter(({ age, life }) => age < life);
     g.clearRect(0, 0, canvas.width, canvas.height);
     g.save();
     if (shake > 0)
@@ -337,6 +321,7 @@ function draw(progress: number) {
     if (ranges.checked) drawRanges(entities);
     drawParticles();
     g.restore();
+    return particles.length > 0 || shake > 0;
 }
 
 // ---------------------------------------------------------------------- text
@@ -350,8 +335,7 @@ for (const { family, label } of features) {
     find('features').append(row);
 }
 
-function goal() {
-    const { state, counters, status } = current;
+function goal({ state, counters, status }: GameSnapshot) {
     if (status === 'won') return 'Sparkling clean!';
     if (status === 'lost') return 'The grease wins this time';
     switch (state) {
@@ -372,12 +356,12 @@ function put(id: string, text: string) {
 }
 
 /** Runs once per tick: changing text would waste time in every frame. */
-function showText() {
+function showText(current: GameSnapshot) {
     const sponge = current.entities.find(({ kind }) => kind === 'sponge');
     const full = kinds.get('sponge')?.health ?? 0;
     const health = Math.max(0, sponge?.health ?? 0);
     const left = Math.ceil((timeLimit - current.tick) / TICKS_PER_SECOND);
-    put('goal', goal());
+    put('goal', goal(current));
     put('health', '♥'.repeat(health) + '♡'.repeat(full - health));
     find('health').setAttribute('aria-label', `Health ${health} of ${full}`);
     put('score', `Score ${current.counters.score}`);
@@ -390,13 +374,13 @@ function showText() {
     for (const label of seen) rows.get(label)?.classList.add('seen');
 }
 
-function showCover() {
+function showCover(phase: Phase) {
     cover.hidden = phase === 'playing' || phase === 'paused';
     pauseButton.disabled = phase === 'ready' || phase === 'over';
     pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
     stepButton.disabled = phase !== 'paused';
     if (cover.hidden) return;
-    const { status, counters, tick, state } = current;
+    const { status, counters, tick, state } = game.snapshot();
     if (phase === 'ready') {
         put('title', 'You are the sponge');
         put(
@@ -423,163 +407,63 @@ function showCover() {
     put('start', 'Play again');
 }
 
-// ---------------------------------------------------------------------- loop
+// ----------------------------------------------------------------------- run
 
-function tick() {
-    const next = sim.step(autoplay ? chooseTarget(current) : pending);
-    pending = undefined;
-    for (const { id } of next.entities)
-        if (!born.has(id)) born.set(id, next.tick);
-    const changes = describeChanges(current, next);
+function ticked(before: GameSnapshot, after: GameSnapshot) {
+    const old = new Map(before.entities.map(({ id, at }) => [id, at.x]));
+    leftward = new Set(
+        after.entities
+            .filter(({ id, at }) => at.x < (old.get(id) ?? at.x))
+            .map(({ id }) => id),
+    );
+    for (const { id } of after.entities)
+        if (!born.has(id)) born.set(id, after.tick);
+    const changes = describeChanges(before, after);
     if (changes.length > 0)
-        lines = [`${next.tick}: ${changes.join(', ')}`, ...lines].slice(
+        lines = [`${after.tick}: ${changes.join(', ')}`, ...lines].slice(
             0,
             LOG_LINES,
         );
     for (const feature of features)
-        if (!seen.has(feature.label) && feature.seen(current, next))
+        if (!seen.has(feature.label) && feature.seen(before, after))
             seen.add(feature.label);
-    decorate(current, next);
-    previous = current;
-    current = next;
-    if (next.status !== 'running') phase = 'over';
-    showText();
-    if (phase === 'over') showCover();
+    decorate(before, after);
+    showText(after);
 }
 
-function frame(now: number) {
-    frameRequest = 0;
-    const gap = Math.max(0, Math.min(now - lastFrame, MAX_GAP_MS));
-    lastFrame = now;
-    if (phase === 'playing') {
-        sinceTick += gap;
-        while (sinceTick >= TICK_MS && phase === 'playing') {
-            sinceTick -= TICK_MS;
-            tick();
-        }
-    }
-    const seconds = gap / 1000;
-    shake = Math.max(0, shake - seconds);
-    for (const particle of particles) {
-        particle.age += seconds;
-        particle.x += particle.dx * seconds;
-        particle.y += particle.dy * seconds;
-    }
-    particles = particles.filter(({ age, life }) => age < life);
-    draw(phase === 'over' ? 1 : sinceTick / TICK_MS);
-    // Stop once nothing can move. `wake` starts the loop again.
-    if (phase === 'playing' || particles.length > 0 || shake > 0)
-        frameRequest = requestAnimationFrame(frame);
-}
-
-function wake() {
-    if (frameRequest) return;
-    lastFrame = performance.now();
-    frameRequest = requestAnimationFrame(frame);
-}
+const game = play(spec, {
+    canvas,
+    ticksPerSecond: TICKS_PER_SECOND,
+    player: 'sponge',
+    bot: autoplay ? chooseTarget : undefined,
+    resize,
+    draw,
+    ticked,
+    changed: showCover,
+});
 
 function restart() {
-    current = sim.reset();
-    previous = current;
-    phase = 'playing';
-    sinceTick = 0;
-    pending = undefined;
     lines = [];
-    born = new Map(current.entities.map(({ id }) => [id, 0]));
+    leftward = new Set();
     hurt = new Map();
     particles = [];
     shake = 0;
-    showText();
-    showCover();
-    wake();
+    game.load();
+    born = new Map(game.snapshot().entities.map(({ id }) => [id, 0]));
+    showText(game.snapshot());
+    game.start();
 }
 
-function togglePause() {
-    if (phase === 'playing') phase = 'paused';
-    else if (phase === 'paused') phase = 'playing';
-    else return;
-    showCover();
-    wake();
-}
-
-function stepOnce() {
-    if (phase !== 'paused') return;
-    tick();
-    sinceTick = TICK_MS; // Show the whole step.
-    wake();
-}
-
-// --------------------------------------------------------------------- input
-
-let box = canvas.getBoundingClientRect();
-const measure = () => {
-    box = canvas.getBoundingClientRect();
-};
-function aim(event: PointerEvent) {
-    pending = {
-        x: ((event.clientX - box.left) / box.width) * spec.arena.width,
-        y: ((event.clientY - box.top) / box.height) * spec.arena.height,
-    };
-}
-canvas.addEventListener('pointerdown', (event) => {
-    canvas.setPointerCapture(event.pointerId);
-    measure();
-    aim(event);
-});
-canvas.addEventListener('pointermove', (event) => {
-    if (event.buttons > 0 || event.pointerType === 'mouse') aim(event);
-});
-canvas.addEventListener('pointerenter', measure);
-addEventListener('scroll', measure, { passive: true });
-
-const held = new Set<string>();
-const ARROWS: Record<string, readonly [number, number]> = {
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-};
-/** Points well ahead of the sponge, or at the sponge to stop it. */
-function steerByKeys() {
-    const sponge = current.entities.find(({ kind }) => kind === 'sponge');
-    if (!sponge) return;
-    let { x, y } = sponge.at;
-    for (const key of held) {
-        x += ARROWS[key][0] * 40;
-        y += ARROWS[key][1] * 40;
-    }
-    pending = { x, y };
-}
 addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (ARROWS[event.key] && phase === 'playing') {
-        event.preventDefault();
-        held.add(event.key);
-        steerByKeys();
-    }
-    if (event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.key === 'r' || event.key === 'R') restart();
-    if (event.key === 'p' || event.key === 'P') togglePause();
 });
-addEventListener('keyup', (event) => {
-    if (held.delete(event.key)) steerByKeys();
-});
-addEventListener('blur', () => held.clear());
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden && phase === 'playing') togglePause();
-});
-
 startButton.addEventListener('click', restart);
-pauseButton.addEventListener('click', togglePause);
-stepButton.addEventListener('click', stepOnce);
+pauseButton.addEventListener('click', game.togglePause);
+stepButton.addEventListener('click', game.stepOnce);
 find('restart').addEventListener('click', restart);
-ranges.addEventListener('change', wake);
-new ResizeObserver(() => {
-    resize();
-    measure();
-}).observe(canvas);
+ranges.addEventListener('change', game.wake);
 
-showText();
-showCover();
-resize();
+showText(game.snapshot());
+showCover('ready');
 if (autoplay) restart();
