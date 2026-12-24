@@ -336,3 +336,9 @@ Run these after a change:
 - `npx tsc --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts` is the focused strict check.
 - `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
 - `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It must exit 0. Tests and demos are outside this build.
+
+## On a page
+
+[`play.ts`](./play.ts) runs a simulation in a browser: ticks, drawing, steering and pausing. After each tick and each change of phase it calls the page's `ticked` or `changed`, then every `subscribe` listener.
+
+[`overlay.ts`](./overlay.ts) is an optional React layer over the canvas. It reads through `subscribe` and never changes the simulation. [Add a HUD or menus](../../docs/gamespec-authoring.md#add-a-hud-or-menus-with-react) shows how to use it, and [`gamespec-overlay.test.ts`](../__tests__/gamespec-overlay.test.ts) covers it.

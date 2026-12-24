@@ -109,8 +109,9 @@ function isFromElsewhere(type, file) {
     if (isImported) return true;
     const places = checker.getSymbolAtLocation(type.typeName)?.declarations;
     return (
+        // React's types also declare some of the browser's.
         places?.every((node) =>
-            program.isSourceFileDefaultLibrary(node.getSourceFile()),
+            node.getSourceFile().fileName.includes('/node_modules/'),
         ) ?? false
     );
 }

@@ -81,10 +81,17 @@ export function play(first: GameSpec, options: PlayOptions) {
     let unit = 0;
     let box = canvas.getBoundingClientRect();
     const held = new Set<string>();
+    const listeners = new Set<() => void>();
+
+    /** Tells whoever subscribed, after the page itself has caught up. */
+    function announce() {
+        for (const listener of [...listeners]) listener();
+    }
 
     function enter(next: Phase) {
         phase = next;
         options.changed?.(next);
+        announce();
         wake();
     }
 
@@ -94,6 +101,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         target = undefined;
         options.ticked?.(previous, current);
         if (current.status !== 'running') enter('over');
+        else announce();
     }
 
     function draw(seconds: number) {
@@ -237,5 +245,20 @@ export function play(first: GameSpec, options: PlayOptions) {
         wake,
         /** The latest snapshot. */
         snapshot: () => current,
+        /** Where the run is now. */
+        phase: () => phase,
+        /**
+         * Calls `listener` after each tick and each change of phase, once
+         * `ticked` and `changed` have run. Returns a function that stops it.
+         */
+        subscribe(listener: () => void) {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
     };
 }
+
+/** The running game that `play` returns. */
+export type Game = ReturnType<typeof play>;

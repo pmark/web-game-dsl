@@ -27,6 +27,7 @@ in and shows worked examples.
 | bullet | [EntityKind](#entitykind) |
 | bullet hits enemy | [Contact](#contact) |
 | burning, poison or bleeding | [Status](#status) |
+| buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
 | cap on enemies | [Limits](#limits) |
 | chain reaction | [Drop](#drop) |
@@ -62,7 +63,9 @@ in and shows worked examples.
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
+| hearts | [mountOverlay](#mountoverlay) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
+| HUD | [mountOverlay](#mountoverlay) |
 | knockback | [Push](#push) |
 | loot | [Drop](#drop) |
 | lose | [Outcome](#outcome) |
@@ -73,6 +76,7 @@ in and shows worked examples.
 | one rule for many enemies | [Selector](#selector) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
 | phases of a run | [Transition](#transition) |
 | pick up, then deliver | [Transition](#transition) |
@@ -90,6 +94,7 @@ in and shows worked examples.
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | run out of lives | [Condition: counter](#condition-counter) |
 | score | [CounterEffect](#countereffect) |
+| score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
@@ -104,11 +109,13 @@ in and shows worked examples.
 | survive for a while | [Condition: tick](#condition-tick) |
 | targeting priority | [TargetPolicy](#targetpolicy) |
 | time limit | [Condition: tick](#condition-tick) |
+| title screen | [mountOverlay](#mountoverlay) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
 | turret | [Emitter](#emitter) |
+| upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
@@ -603,6 +610,35 @@ interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): Ga
 
 Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it.
 
+## overlay.ts
+
+Source: [`src/gamespec/overlay.ts`](../src/gamespec/overlay.ts)
+
+### mountOverlay
+
+```ts
+mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode): () => void
+```
+
+Puts React content over a game. `stage` is the element that holds the canvas, and its CSS needs a `position`, such as `relative`. The layer goes last in it, so it is drawn above the canvas and any background. Touches pass through to the game, except on buttons, links, form fields and elements with a `data-touch` attribute. A button works while another finger steers. Returns a function that takes the layer away.
+
+
+### useGame
+
+```ts
+useGame(): Game
+```
+
+The game under this overlay, for its actions, such as `togglePause`.
+
+### useGameValue
+
+```ts
+useGameValue<T>(read: (game: Game) => T): T
+```
+
+Reads what a component shows. `read` runs after each tick and change of phase, but the component renders again only when the answer differs, so return just the values on show and not a whole snapshot. It can also read the page's own variables, if `ticked` or `changed` is what changes them. Replace a list or object there instead of changing it in place, and return plain data, not a new Map or Set.
+
 ## play.ts
 
 Source: [`src/gamespec/play.ts`](../src/gamespec/play.ts)
@@ -655,6 +691,16 @@ Runs a game on a page: fixed ticks, a drawing in every display frame, pointer an
 - `stepOnce: () => void` Runs a single tick of a paused run.
 - `wake: () => void` Draws again, for a page that changed something while no rule is running.
 - `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; }>` The latest snapshot.
+- `phase: () => Phase` Where the run is now.
+- `subscribe: (listener: () => void) => () => void` Calls `listener` after each tick and each change of phase, once `ticked` and `changed` have run. Returns a function that stops it.
+
+### Game
+
+The running game that `play` returns.
+
+```ts
+type Game = ReturnType<typeof play>
+```
 
 ## trace.ts
 

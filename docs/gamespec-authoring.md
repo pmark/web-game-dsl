@@ -107,7 +107,7 @@ them and show how to write each one.
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once. Give an `emitter` to a kind that stands still, and set `limits`. |
 | Timers that spawn or hurt things | Timers only change counters. Use `spawns`, an `emitter` or a status. |
-| Drawing, sound, menus and saving | These belong to the page. [`describeChanges`](gamespec-reference.md#describechanges) lists births, removals, health and counters for picking sounds. It can't show a bounce, or something born and removed in the same tick. |
+| Drawing, sound, menus and saving | These belong to the page. For menus, see [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). [`describeChanges`](gamespec-reference.md#describechanges) lists births, removals, health and counters for picking sounds. It can't show a bounce, or something born and removed in the same tick. |
 
 ## Several levels
 
@@ -185,6 +185,64 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## Add a HUD or menus with React
+
+Counters, hearts, buttons, upgrade choices and menus can be React components in
+a layer over the game. It is optional: only
+[`overlay.ts`](../src/gamespec/overlay.ts) imports React, so a game that doesn't
+import that file doesn't load it. React adds about 70 KB, compressed, to a page.
+
+```tsx
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
+import { mountOverlay, useGame, useGameValue } from '../../src/gamespec/overlay.js';
+import { play } from '../../src/gamespec/play.js';
+
+function Hud() {
+    const { start, togglePause } = useGame();
+    const { gold, phase } = useGameValue((game) => ({
+        gold: game.snapshot().counters.gold,
+        phase: game.phase(),
+    }));
+    if (phase === 'ready' || phase === 'over')
+        return (
+            <div className='menu' data-touch>
+                <button type='button' onClick={() => start()}>Play</button>
+            </div>
+        );
+    return (
+        <>
+            <p>{gold} gold</p>
+            <button type='button' onClick={togglePause}>Pause</button>
+        </>
+    );
+}
+
+const game = play(spec, { canvas, ticksPerSecond: 12, draw });
+mountOverlay(game, stage, <Hud />);
+```
+
+`stage` is the element around the canvas. Give it `position: relative`. The
+layers stack in the order they are in it: a background, the canvas, then the
+overlay, which `mountOverlay` always puts last.
+
+- **Read small values.** `useGameValue` runs its function after every tick, but
+  the component renders only when the answer changes. Return `gold`, not the
+  whole snapshot, which changes every tick. Give parts that change at different
+  times their own component.
+- **Keep movement on the canvas.** Anything that moves every frame, such as a
+  health bar over an enemy, belongs in `draw`. React here updates at most once a
+  tick.
+- **Touches go through** the overlay to the game, except on buttons, links, form
+  fields and anything marked `data-touch`. Mark a menu that covers the game. A
+  button also works while another finger is steering.
+- **Keep rules out.** A button may start, pause or load a run. The spec decides
+  everything that happens in it.
+- **The page's own state**, such as a run's upgrades, can be read in
+  `useGameValue` too. Change it in `ticked` or `changed`, which run first.
+  Replace a list instead of adding to it, as in `upgrades = [...upgrades, id]`.
+  A list changed in place looks the same to React, so nothing updates.
 
 ## Frame rate
 
