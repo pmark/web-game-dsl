@@ -80,7 +80,10 @@ export type GameSnapshot = Readonly<{
 }>;
 
 function distance(first: Point, second: Point): number {
-    return Math.hypot(second.x - first.x, second.y - first.y);
+    // Not `Math.hypot`: it is slower, and browsers may round it differently.
+    const x = second.x - first.x;
+    const y = second.y - first.y;
+    return Math.sqrt(x * x + y * y);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -129,11 +132,8 @@ export function createSimulation(data: unknown) {
     let entities: Entity[];
     let counters: Record<string, number>;
     let pointer: Point | undefined;
-    /** Pairs currently inside each proximity rule's range, keyed by rule and IDs. */
-    let near: Map<
-        string,
-        Readonly<{ rule: Proximity; first: Entity; second: Entity }>
-    >;
+    /** For each proximity rule, which seconds are inside each first's range. */
+    let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
@@ -284,7 +284,7 @@ export function createSimulation(data: unknown) {
         entities = [];
         counters = { ...spec.counters };
         pointer = undefined;
-        near = new Map();
+        near = new Map(spec.proximity?.map((rule) => [rule, new Map()]));
         applied = [];
         born = [];
         spawnScheduled();
@@ -542,19 +542,38 @@ export function createSimulation(data: unknown) {
     }
 
     function resolveProximity() {
-        spec.proximity?.forEach((rule, index) => {
+        for (const [rule, pairs] of near) {
             forEachPair(rule.first, rule.second, (first, second) => {
-                const key = `${index}:${first.id}:${second.id}`;
                 const inRange = distance(first.at, second.at) <= rule.range;
-                if (inRange && !near.has(key)) {
-                    near.set(key, { rule, first, second });
+                const seconds = pairs.get(first);
+                if (inRange === (seconds?.has(second) ?? false)) return;
+                if (inRange) {
+                    if (seconds) seconds.add(second);
+                    else pairs.set(first, new Set([second]));
                     applyEffects(rule.enter ?? [], first, second);
-                } else if (!inRange && near.has(key)) {
-                    near.delete(key);
+                } else {
+                    seconds?.delete(second);
                     applyEffects(rule.leave ?? [], first, second);
                 }
             });
-        });
+        }
+    }
+
+    /** Forgets pairs that can no longer leave each other's range. */
+    function forgetPairs() {
+        for (const [rule, pairs] of near) {
+            for (const [first, seconds] of pairs) {
+                for (const second of seconds)
+                    if (second.removed || !second.traits.has(rule.second))
+                        seconds.delete(second);
+                if (
+                    first.removed ||
+                    !first.traits.has(rule.first) ||
+                    seconds.size === 0
+                )
+                    pairs.delete(first);
+            }
+        }
     }
 
     function runStatuses() {
@@ -697,15 +716,7 @@ export function createSimulation(data: unknown) {
         // Again, for what ended statuses had let entities carry.
         depart();
         refill();
-        for (const [key, { rule, first, second }] of near) {
-            if (
-                first.removed ||
-                second.removed ||
-                !first.traits.has(rule.first) ||
-                !second.traits.has(rule.second)
-            )
-                near.delete(key);
-        }
+        forgetPairs();
 
         const transition = spec.transitions?.find(
             ({ from, to, when }) =>
