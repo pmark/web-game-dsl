@@ -27,8 +27,9 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
-| Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
-| Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
+| Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
+| A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
