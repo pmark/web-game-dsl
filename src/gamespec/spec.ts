@@ -313,7 +313,34 @@ export type ContactEffect =
      * @ideas spark on a hit; puddle where a shot lands; trap that releases enemies
      * @example { type: 'spawn', side: 'second', kind: 'spark' }
      */
-    | Readonly<{ type: 'spawn'; side: Side; kind: string }>;
+    | Readonly<{ type: 'spawn'; side: Side; kind: string }>
+    /** Moves that `side` away from the other, for walls, crowds and knockback. */
+    | Push;
+
+/**
+ * Moves one side straight away from the other at the end of the tick, so
+ * things can be solid, crowd together and be knocked back. It moves a thing
+ * once and leaves its launch velocity alone.
+ *
+ * @ideas walls; obstacles; solid enemies; crowds; shoving; knockback; blast waves; magnets; black holes
+ * @example { type: 'push', side: 'second', distance: 1.5 }
+ */
+export type Push = Readonly<{
+    type: 'push';
+    /** Which entity moves. */
+    side: Side;
+    /**
+     * How much of the overlap this side gives way by, from 0 to 1. Defaults
+     * to 1, which makes the other side a wall. Give both sides 0.5 to share
+     * it. Less than 1 in all is softer, and more than 1 is scaled down.
+     */
+    share?: number;
+    /**
+     * Moves it this much farther, for knockback. A negative distance pulls it
+     * instead, never past the other's center. Defaults to 0.
+     */
+    distance?: number;
+}>;
 
 /**
  * Acts on every pair of overlapping circles, on every tick they overlap. A
@@ -429,13 +456,13 @@ export type Outcome = Readonly<{
 /**
  * Stops combined rules from growing without end. Births past a limit are
  * skipped. Scheduled spawns are always placed, but what they carry can be
- * skipped. There is no limit by default.
+ * skipped. Without `limits`, at most 1000 entities are alive at once.
  *
  * @ideas cap on enemies; end to a chain reaction
  * @example { entities: 120, chain: 6 }
  */
 export type Limits = Readonly<{
-    /** Most entities alive at once, at least 1. */
+    /** Most entities alive at once, at least 1. Defaults to 1000. */
     entities?: number;
     /** Most births in a row that each came from the one before, at least 1. A shot counts the same as whatever fired it. */
     chain?: number;
@@ -551,6 +578,9 @@ function number(value: unknown, path: string, positive = false): number {
             positive ? 'a positive finite number' : 'a finite number',
         );
     }
+    // Larger values could overflow during play into positions that aren't numbers.
+    if (Math.abs(value) > Number.MAX_SAFE_INTEGER)
+        invalid(path, 'a number within the safe integer range');
     return value;
 }
 
@@ -744,6 +774,26 @@ function readEmitter(value: unknown, path: string): Emitter {
     };
 }
 
+function readPush(
+    { share = 1, distance = 0 }: Record<string, unknown>,
+    side: Side,
+    path: string,
+): Push {
+    const push = {
+        type: 'push',
+        side,
+        share: number(share, `${path}.share`),
+        distance: number(distance, `${path}.distance`),
+    } as const;
+    if (push.share < 0 || push.share > 1)
+        invalid(`${path}.share`, 'a share of the overlap from 0 to 1');
+    if (Math.abs(push.distance) > 1_000_000)
+        invalid(`${path}.distance`, 'at most 1000000 either way');
+    if (push.share === 0 && push.distance === 0)
+        invalid(path, 'a push that moves something');
+    return push;
+}
+
 /**
  * Checks decoded data and returns a detached copy. Throws a `TypeError` that
  * names the field and what it expected, such as `Invalid GameSpec at
@@ -770,8 +820,6 @@ export function parseGameSpec(value: unknown): GameSpec {
     const arena = record(spec.arena, 'arena', ['width', 'height']);
     const width = number(arena.width, 'arena.width', true);
     const height = number(arena.height, 'arena.height', true);
-    if (Math.max(width, height) > Number.MAX_SAFE_INTEGER)
-        invalid('arena', 'dimensions within the safe integer range');
     const counters = Object.fromEntries(
         Object.entries(record(spec.counters, 'counters')).map(
             ([key, value]) => [
@@ -1134,12 +1182,14 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'bounce',
                 'apply',
                 'spawn',
+                'push',
             ]);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis');
             if (type === 'apply') keys.push('status');
             if (type === 'spawn') keys.push('kind');
+            if (type === 'push') keys.push('share', 'distance');
             const fields = record(value, path, keys);
             const side = choice(fields.side, `${path}.side`, [
                 'first',
@@ -1180,10 +1230,12 @@ export function parseGameSpec(value: unknown): GameSpec {
                         side,
                         kind: knownKind(fields.kind, `${path}.kind`),
                     };
+                case 'push':
+                    return readPush(fields, side, path);
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, apply or spawn',
+                        'add, remove, damage, heal, bounce, apply, spawn or push',
                     );
             }
         };

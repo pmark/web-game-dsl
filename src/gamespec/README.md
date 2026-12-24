@@ -23,10 +23,10 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 
 1. Advance `tick`, then place the spawns scheduled for it. Scheduled births move on their birth tick.
 2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
-3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
+3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee`.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -34,7 +34,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts).
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Family 11 is about places, which a trace doesn't show, so its tests check positions.
 
 ### 1. Movement and steering
 
@@ -84,9 +84,10 @@ A kind may declare `health`, which is its maximum and its starting value. Effect
 - `heal` adds health, clamped to the maximum.
 - `apply` gives one side a status (family 8).
 - `spawn` places a kind where that side is, at the end of the tick.
+- `push` moves that side away from the other, at the end of the tick (family 11).
 - `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
 
-Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back.
+Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back. The exception is `spawn`, which still places its kind there, so a spark on every hit also shows on the killing blow.
 
 ```json
 { "first": "dart", "second": "imp", "effects": [
@@ -218,9 +219,9 @@ With a torch and three logs in a row, each touching the next, fire passes along 
 9: -log#4
 ```
 
-Optional `limits` stop combinations from growing without end. Births past a limit are skipped, and scheduled spawns are always placed.
+Optional `limits` stop combinations from growing without end. Births past a limit are skipped, except that an emitter stays ready until there is room. Scheduled spawns are always placed.
 
-- `entities` is the most that can be alive at once.
+- `entities` is the most that can be alive at once. It defaults to 1000, a backstop that keeps a runaway rule from freezing the page.
 - `chain` is the most births in a row that each came from the one before, through `drops` or `spawn`. A shot counts as the same generation as whatever fired it, so a kind that emits its own kind needs `entities` to stop it.
 
 [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts) covers this family. [Tinderbox](../../demos/tinderbox/README.md) is a room built around it.
@@ -230,7 +231,7 @@ Optional `limits` stop combinations from growing without end. Births past a limi
 A kind's `carries` lists entities that are born with it and linked to it as their owner. A pet, a circling fireball and a boss's shield are all the same thing: ordinary entities with tags, health and rules of their own.
 
 - `kind` is what it carries, and `count` is how many (1 if omitted, at most 100).
-- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out counts as lost, so it appears once there is room.
+- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out appears once there is room, after `return` if there is one.
 
 Three movement options use the link. They need a kind that something carries.
 
@@ -274,6 +275,31 @@ This star gives whoever touches it a second shooter and two circling shields for
 ```
 
 Effects run in order and skip a side that is already removed. A pickup that uses `spawn` on itself must do so before its `remove`.
+
+### 11. Push: walls, crowds, knockback and pulling
+
+`push` moves one side straight away from the other. Without it, circles overlap freely. Which side gives way decides what a thing is:
+
+| To get this | Effects on the contact |
+| --- | --- |
+| A wall or a heavy thing | `{ "type": "push", "side": "first" }`, so only the first side moves |
+| A crowd that doesn't pile up | Both sides, each with `"share": 0.5` |
+| Knockback from a shot, even one removed by the same hit | `{ "type": "push", "side": "second", "share": 0, "distance": 1.5 }` |
+| A magnet or a whirlpool | A wide circle, with `"share": 0` and a negative `distance` |
+| A blast wave that hits once | The knockback effect, in a `proximity` rule's `enter` |
+
+`share` is how much of the overlap that side gives way by in a tick, and defaults to 1. Less than 1 between both sides is softer, so they sink into each other. More than 1 is scaled down, so they only part. `distance` is added to it once. Shares add up within one rule, not between rules.
+
+- Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
+- The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
+- Knockback stops at whatever is solid in its way, and shoves along what can move. Several in one tick add up. One tick's knockback takes a thing at most 32 times its radius.
+- A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
+- Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
+- A push doesn't change a launch velocity. Add `bounce` to turn something around.
+- There is no sweep for movement. Something that walks or flies farther in one tick than the two radii together can pass through a wall. One that ends up past the center is pushed out on the far side.
+- Two things in exactly the same place part sideways. The rule's first side goes left.
+
+[`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only pushes.
 
 ## Examples
 

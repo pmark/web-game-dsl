@@ -18,6 +18,8 @@ in and shows worked examples.
 | automatic weapon | [Emitter](#emitter) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [ContactEffect: bounce](#contacteffect-bounce) |
+| black holes | [Push](#push) |
+| blast waves | [Push](#push) |
 | bonus for a near miss | [Proximity](#proximity) |
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
@@ -38,6 +40,7 @@ in and shows worked examples.
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | countdown | [Timer](#timer) |
+| crowds | [Push](#push) |
 | damage on a steady beat | [Status](#status) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | egg that hatches | [Drop](#drop) |
@@ -60,9 +63,12 @@ in and shows worked examples.
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
+| knockback | [Push](#push) |
 | loot | [Drop](#drop) |
 | lose | [Outcome](#outcome) |
+| magnets | [Push](#push) |
 | objective progress | [CounterEffect](#countereffect) |
+| obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
 | orbiting equipment | [Carry](#carry) |
@@ -89,7 +95,9 @@ in and shows worked examples.
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
 | shooting | [Emitter](#emitter) |
+| shoving | [Push](#push) |
 | slow or stop movement | [Status](#status) |
+| solid enemies | [Push](#push) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
 | starting layout | [Spawn](#spawn) |
@@ -104,6 +112,7 @@ in and shows worked examples.
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
+| walls | [Push](#push) |
 | wave number | [Timer](#timer) |
 | win | [Outcome](#outcome) |
 
@@ -383,6 +392,22 @@ Places `kind` where that `side` is, at the end of the tick. It has no launch vel
 
 Options: `side: Side`, `kind: string`
 
+- [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
+
+### Push
+
+Moves one side straight away from the other at the end of the tick, so things can be solid, crowd together and be knocked back. It moves a thing once and leaves its launch velocity alone.
+
+```ts
+{ type: 'push', side: 'second', distance: 1.5 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Which entity moves. |
+| `share` | `number` | no | How much of the overlap this side gives way by, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 to share it. Less than 1 in all is softer, and more than 1 is scaled down. |
+| `distance` | `number` | no | Moves it this much farther, for knockback. A negative distance pulls it instead, never past the other's center. Defaults to 0. |
+
 ### Contact
 
 Acts on every pair of overlapping circles, on every tick they overlap. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
@@ -482,7 +507,7 @@ Ends the run. The first in the list whose condition holds decides the result.
 
 ### Limits
 
-Stops combined rules from growing without end. Births past a limit are skipped. Scheduled spawns are always placed, but what they carry can be skipped. There is no limit by default.
+Stops combined rules from growing without end. Births past a limit are skipped. Scheduled spawns are always placed, but what they carry can be skipped. Without `limits`, at most 1000 entities are alive at once.
 
 ```ts
 { entities: 120, chain: 6 }
@@ -490,7 +515,7 @@ Stops combined rules from growing without end. Births past a limit are skipped. 
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `entities` | `number` | no | Most entities alive at once, at least 1. |
+| `entities` | `number` | no | Most entities alive at once, at least 1. Defaults to 1000. |
 | `chain` | `number` | no | Most births in a row that each came from the one before, at least 1. A shot counts the same as whatever fired it. |
 
 ### GameSpec
@@ -577,6 +602,59 @@ interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): Ga
 ```
 
 Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it.
+
+## play.ts
+
+Source: [`src/gamespec/play.ts`](../src/gamespec/play.ts)
+
+### Phase
+
+Where a run is: `ready` before it starts, `playing`, `paused`, or `over` once it is won or lost.
+
+```ts
+type Phase = 'ready' | 'playing' | 'paused' | 'over'
+```
+
+### Frame
+
+What to draw in one display frame.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `entities` | `GameSnapshot['entities']` | yes | Entities part-way between the last two ticks, removed ones first. |
+| `tick` | `number` | yes | The time in ticks, with a fraction, for animations. |
+| `unit` | `number` | yes | Pixels per arena unit on the canvas. |
+| `seconds` | `number` | yes | Real seconds since the frame before, for effects outside the rules. |
+
+### PlayOptions
+
+What a page tells `play` about its game.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
+| `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
+| `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
+| `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. |
+| `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
+| `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
+| `ticked` | `(before: GameSnapshot, after: GameSnapshot) => void` | no | Runs after each tick with the snapshots before and after it. |
+| `changed` | `(phase: Phase) => void` | no | Runs when a run loads, starts, pauses, resumes or ends. |
+
+### play
+
+```ts
+play(first: GameSpec, options: PlayOptions)
+```
+
+Runs a game on a page: fixed ticks, a drawing in every display frame, pointer and arrow-key steering, pausing, and a canvas that fits the screen. The page keeps its own pictures, text and buttons. P pauses, and so does hiding the tab.
+
+- `load: (spec?: GameSpec) => void` Puts a new run on the page without starting it. Omit `spec` to replay.
+- `start: (spec?: GameSpec) => void` Starts the run that is loaded, or a fresh one if that has been played.
+- `togglePause: () => void` Pauses, or resumes a paused run.
+- `stepOnce: () => void` Runs a single tick of a paused run.
+- `wake: () => void` Draws again, for a page that changed something while no rule is running.
+- `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; }>` The latest snapshot.
 
 ## trace.ts
 

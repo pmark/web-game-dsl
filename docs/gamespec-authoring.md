@@ -75,6 +75,7 @@ handles drawing, input and frame rate.
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
+| Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
@@ -205,6 +206,8 @@ doesn't replace trying a real phone.
 The scaffold already follows these rules. Keep to them in a custom page:
 
 - Step rules on a fixed tick and draw from one `requestAnimationFrame` loop.
+  [play](../src/gamespec/play.ts) does this, with steering, pausing and a canvas
+  that fits the screen. Tinderbox and Kitchen Sink show how to use it.
   Never draw only when the rules tick, or from `setInterval`.
 - Glide between ticks with [interpolate](../src/gamespec/interpolate.ts). Don't
   raise the tick rate to hide choppy drawing, because that changes the rules.
