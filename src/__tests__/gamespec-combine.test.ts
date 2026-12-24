@@ -1149,6 +1149,159 @@ describe('abilities from a status', () => {
         expect(steps).toEqual([0.5, -1, -2, -2, -1, -1, -1, 0.5, 0.5]);
     });
 
+    test('a granted patrol keeps its own heading and starts inside the arena', () => {
+        const xs = (
+            speed: number,
+            kind: Partial<EntityKind>,
+            x: number,
+            velocity?: Point,
+        ) => {
+            const spec = pickup({
+                movement: [{ type: 'patrol', axis: 'x', speed }],
+            });
+            const sim = createSimulation({
+                ...spec,
+                kinds: [{ id: 'hero', radius: 1, ...kind }, spec.kinds[1]],
+                spawns: [place('hero', x, 10, velocity), place('gem', x)],
+            });
+            return Array.from({ length: 7 }, () => sim.step().entities[0].at.x);
+        };
+        // Right at 1, then left at 2 while the status lasts, then right again.
+        const walk = { type: 'patrol', axis: 'x', speed: 1 } as const;
+        expect(xs(-2, { movement: [walk] }, 10)).toEqual([
+            11, 9, 7, 5, 3, 4, 5,
+        ]);
+        // A shot at 20 is past the wall at 19, so it starts from the wall.
+        expect(xs(-2, {}, 19, { x: 1, y: 0 }).slice(0, 3)).toEqual([
+            20, 17, 15,
+        ]);
+    });
+
+    test('granted rules that can’t apply leave the kind’s own in charge', () => {
+        const spec = pickup({
+            movement: [
+                { type: 'orbit', distance: 3, period: 8 },
+                { type: 'follow', distance: 1, speed: 1 },
+                {
+                    type: 'seek',
+                    target: 'tree',
+                    range: 40,
+                    speed: 2,
+                    around: 'owner',
+                },
+                { type: 'seek', target: 'tree', range: 1, speed: 2 },
+            ],
+        });
+        const sim = createSimulation({
+            ...spec,
+            kinds: [
+                {
+                    id: 'hero',
+                    radius: 1,
+                    movement: [{ type: 'patrol', axis: 'x', speed: 1 }],
+                },
+                spec.kinds[1],
+                { id: 'tree', radius: 0.5 },
+            ],
+            spawns: [...spec.spawns, place('tree', 10, 2)],
+        });
+        const xs = Array.from({ length: 4 }, () => sim.step().entities[0].at.x);
+        expect(xs).toEqual([11, 12, 13, 14]);
+    });
+
+    test('swapping statuses makes room for all the new one carries', () => {
+        const orb: EntityKind = {
+            id: 'orb',
+            radius: 0.2,
+            carries: [{ kind: 'moon', count: 2 }],
+        };
+        const carries = [{ kind: 'orb' }];
+        const spec: GameSpec = {
+            ...base,
+            limits: { entities: 6 },
+            statuses: [
+                { id: 'fire', carries },
+                { id: 'ice', carries, clears: ['fire'] },
+            ],
+            kinds: [
+                { id: 'hero', radius: 1 },
+                { id: 'a', radius: 1, lifetime: 2 },
+                { id: 'b', radius: 1 },
+                orb,
+                { id: 'moon', radius: 0.1 },
+            ],
+            spawns: [
+                place('hero', 10),
+                place('a', 10),
+                { ...place('b', 10), tick: 3 },
+            ],
+            contacts: [
+                ['a', 'fire'],
+                ['b', 'ice'],
+            ].map(([first, status]) => ({
+                first,
+                second: 'hero',
+                effects: [{ type: 'apply', side: 'second', status } as const],
+            })),
+        };
+        const sim = createSimulation(spec);
+        const moons = () =>
+            sim.step().entities.filter(({ kind }) => kind === 'moon').length;
+        expect([moons(), moons(), moons()]).toEqual([2, 2, 2]);
+    });
+
+    test('a helper due back as the status ends stays away', () => {
+        const spec = pickup({ carries: [{ kind: 'orb', return: 3 }] }, [
+            {
+                id: 'orb',
+                radius: 0.5,
+                lifetime: 1,
+                drops: [{ on: 'remove', kind: 'dust' }],
+            },
+            { id: 'dust', radius: 0.2 },
+        ]);
+        expect(trace(spec, 7)).toEqual([
+            '1: hero#1 +power, +orb#3, -gem#2',
+            '2: -orb#3',
+            '5: hero#1 -power',
+        ]);
+    });
+
+    test('helpers that a status sends into orbit are spaced evenly', () => {
+        const spec = pickup({
+            tags: ['held'],
+            movement: [{ type: 'orbit', distance: 3, period: 8 }],
+        });
+        const sim = createSimulation({
+            ...spec,
+            kinds: [
+                {
+                    id: 'hero',
+                    radius: 1,
+                    carries: [{ kind: 'pet', count: 2 }],
+                },
+                spec.kinds[1],
+                { id: 'pet', radius: 0.5 },
+            ],
+            contacts: [
+                {
+                    first: 'gem',
+                    second: 'pet',
+                    effects: [
+                        { type: 'apply', side: 'second', status: 'power' },
+                    ],
+                },
+            ],
+        });
+        sim.step();
+        const pets = sim
+            .step()
+            .entities.filter(({ kind }) => kind === 'pet')
+            .map(({ at }) => at);
+        expect(pets[0].x + pets[1].x).toBeCloseTo(20);
+        expect(Math.hypot(pets[0].x - 10, pets[0].y - 10)).toBeCloseTo(3);
+    });
+
     test('what it carries arrives and leaves with it, and leaves drops', () => {
         const orb: EntityKind = {
             id: 'orb',
