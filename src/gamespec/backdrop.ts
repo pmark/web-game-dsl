@@ -127,7 +127,8 @@ export type BackdropOptions = Readonly<{
     /**
      * Adds your own ThreeJS objects to the scene. The middle of the arena is
      * 0, 0, 0, one unit is an arena unit, y points up the screen and z points
-     * at the viewer. Return a function to animate them in every frame.
+     * at the viewer. Return a function to animate them in every frame. Move
+     * them by `frame.seconds`, which stays 0 for reduced motion.
      */
     build?: (
         scene: Scene,
@@ -429,10 +430,12 @@ export function createWorld(
             if (!camera?.still) seconds += frame.seconds;
             for (const rise of risers) rise?.(seconds);
             shine(frame);
-            animate?.(frame, view);
+            animate?.(camera?.still ? { ...frame, seconds: 0 } : frame, view);
         },
         /** Frees the graphics memory. */
         dispose() {
+            for (const sky of [scene.background, scene.environment])
+                if (sky instanceof Texture) sky.dispose();
             scene.traverse((thing) => {
                 // Lines, points and sprites that `build` added have these too.
                 const { geometry, material } = thing as Partial<Mesh>;
@@ -616,6 +619,8 @@ export function createBackdrop(
             if (!world || lost) return false;
             if (playing && !options.force) pace(frame.seconds);
             if (sharpness === 0) return false;
+            // `play` is still sizing its canvas, so appear in the next frame.
+            if (canvas.hidden && frame.seconds === 0) return true;
             show(true);
             if (!playing) measure();
             const view = director.move(frame);

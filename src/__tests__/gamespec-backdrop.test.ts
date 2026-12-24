@@ -317,12 +317,21 @@ describe('createWorld', () => {
     });
 
     it('holds scenery still for reduced motion', () => {
-        const world = createWorld(spec, { look, camera: { still: true } });
+        const animate = jest.fn();
+        const world = createWorld(spec, {
+            look,
+            camera: { still: true },
+            build: () => animate,
+        });
         const sparks = meshes(world)[2];
         world.frame(frame([]), view);
         const before = positions(sparks);
         world.frame(frame([]), view);
         expect(positions(sparks)).toEqual(before);
+        expect(animate).toHaveBeenLastCalledWith(
+            expect.objectContaining({ seconds: 0 }),
+            view,
+        );
     });
 
     it('frees what `build` added, including points and textures', () => {
@@ -330,7 +339,9 @@ describe('createWorld', () => {
             new BufferGeometry(),
             new PointsMaterial({ map: new Texture() }),
         );
+        const sky = new Texture();
         const freed: string[] = [];
+        sky.addEventListener('dispose', () => freed.push('sky'));
         points.geometry.addEventListener('dispose', () => freed.push('shape'));
         points.material.addEventListener('dispose', () => freed.push('paint'));
         points.material.map?.addEventListener('dispose', () =>
@@ -340,9 +351,10 @@ describe('createWorld', () => {
             look,
             build(scene) {
                 scene.add(points);
+                scene.background = sky;
             },
         }).dispose();
-        expect(freed.sort()).toEqual(['paint', 'picture', 'shape']);
+        expect(freed.sort()).toEqual(['paint', 'picture', 'shape', 'sky']);
     });
 
     it('lights up around glowing entities, and fades when they are gone', () => {
