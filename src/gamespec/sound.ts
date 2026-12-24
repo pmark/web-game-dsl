@@ -7,26 +7,38 @@ type Entity = GameSnapshot['entities'][number];
  * A sound made in code, so it needs no file and no license. Several notes
  * play one after another in the same time.
  *
- * @ideas sound effect without a file, laser, explosion, coin chime, jingle
+ * @ideas sound effect without a file; laser; explosion; coin chime; jingle
  * @example { wave: 'square', notes: [660, 990], seconds: 0.16, volume: 0.3 }
  */
 export type Tone = Readonly<{
-    /** `noise` is for hits and explosions. The lower its note, the rougher it is. */
+    /**
+     * Its character. `sine` is pure, `triangle` is soft, `square` is like an
+     * old game console and `sawtooth` is harsh. `noise` is for hits and
+     * explosions. The lower its note, the rougher it is.
+     */
     wave: 'sine' | 'triangle' | 'square' | 'sawtooth' | 'noise';
-    /** Pitches in hertz, each from 20 to 20000. Middle C is 262. */
+    /** One or more pitches in hertz, each from 20 to 20000. Middle C is 262. */
     notes: readonly number[];
-    /** How long it takes in all, up to 5. */
+    /** How long it takes in all, from 0.01 to 5. */
     seconds: number;
-    /** What each note's pitch is multiplied by as it plays. 0.5 falls an octave, 2 rises one. Defaults to 1. */
+    /** What each note's pitch is multiplied by as it plays, from 0.01 to 100. 0.5 falls an octave and 2 rises one. Defaults to 1. */
     slide?: number;
     /** From 0 to 1. Defaults to 0.5. */
     volume?: number;
 }>;
 
 /**
+ * Tones that play at the same time, such as a crack and a thump.
+ *
+ * @ideas richer explosion; bell; layered sound effect
+ * @example [{ wave: 'noise', notes: [1500], slide: 0.1, seconds: 0.4 }, { wave: 'sine', notes: [130], slide: 0.3, seconds: 0.4 }]
+ */
+export type Tones = readonly Tone[];
+
+/**
  * A recorded sound. Check that its license allows your use.
  *
- * @ideas recorded sound effect, voice line, sound pack
+ * @ideas recorded sound effect; voice line; sound pack
  * @example { file: './door.mp3', volume: 0.8 }
  */
 export type SoundFile = Readonly<{
@@ -36,35 +48,79 @@ export type SoundFile = Readonly<{
     volume?: number;
 }>;
 
-/** One tone, several at the same time, or a file. */
-export type Sound = Tone | readonly Tone[] | SoundFile;
+/** Where a sound comes from. */
+export type Sound =
+    /** One sound made in code. */
+    | Tone
+    /** Several made in code, at the same time. */
+    | Tones
+    /** A recording. */
+    | SoundFile;
 
 /**
- * When to play a sound. `who` is a kind or tag, as in the rules, so a new
- * enemy gets every sound that names `enemy`.
- *
- * @ideas hit sound, pickup sound, sound when something catches fire, victory jingle, alarm for a new phase
- * @example { on: 'hurt', who: 'enemy', sound: 'thud' }
+ * When to play a sound, by its name in `sounds`. A sound plays once in a tick,
+ * however many cues or entities set it off.
  */
 export type Cue =
-    /** Something appears, loses or gains health, or leaves the world. A lethal hit is a `defeat`, not `hurt`. */
+    /**
+     * Something happens to an entity that matches `who`, a kind or tag. `on` is
+     * `spawn` when it appears, `hurt` or `heal` when its health falls or rises,
+     * or why it left: `defeat`, `expire` or `remove`. A lethal hit is a
+     * `defeat` and not `hurt`. Plays `sound`.
+     *
+     * @ideas shooting sound; hit sound; pickup sound; explosion when something is defeated
+     * @example { on: 'hurt', who: 'enemy', sound: 'thud' }
+     */
     | Readonly<{
           on: 'spawn' | 'hurt' | 'heal' | RemovalCause;
           who: Selector;
           sound: string;
       }>
-    /** A status begins. Renewing it is silent. Omit `who` for anyone. */
-    | Readonly<{ on: 'status'; status: string; who?: Selector; sound: string }>
-    /** A counter goes up. */
+    /**
+     * With `on` as `status`, plays `sound` when a `status` begins, but not when
+     * it is renewed.
+     *
+     * @ideas sound when something catches fire; power-up sound; freezing sound
+     * @example { on: 'status', status: 'burning', who: 'enemy', sound: 'ignite' }
+     */
+    | Readonly<{
+          on: 'status';
+          status: string;
+          /** Whose status, as a kind or tag. Defaults to anyone's. */
+          who?: Selector;
+          sound: string;
+      }>
+    /**
+     * With `on` as `counter`, plays `sound` when a `counter` goes up.
+     *
+     * @ideas coin chime; scoring sound
+     * @example { on: 'counter', counter: 'coins', sound: 'chime' }
+     */
     | Readonly<{ on: 'counter'; counter: string; sound: string }>
-    /** The run enters a state. */
+    /**
+     * With `on` as `state`, plays `sound` when the run enters a `state`.
+     *
+     * @ideas alarm for a new phase; next wave horn
+     * @example { on: 'state', state: 'boss', sound: 'horn' }
+     */
     | Readonly<{ on: 'state'; state: string; sound: string }>
-    /** The run ends. */
+    /**
+     * Plays `sound` when the run ends. `on` is `won` or `lost`.
+     *
+     * @ideas victory jingle; game over sound
+     * @example { on: 'won', sound: 'jingle' }
+     */
     | Readonly<{ on: 'won' | 'lost'; sound: string }>;
 
-/** Every sound a game has, by name, and when each one plays. */
+/**
+ * Every sound a game has and when each one plays.
+ *
+ * @plain
+ */
 export type SoundTable = Readonly<{
+    /** Sounds by name. */
     sounds: Readonly<Record<string, Sound>>;
+    /** What sets them off. */
     cues: readonly Cue[];
 }>;
 
@@ -76,7 +132,7 @@ const VARIATION = 0.06;
 const MUTED = 'gamespec-muted';
 
 const isFile = (sound: Sound): sound is SoundFile => 'file' in sound;
-const layers = (sound: Tone | readonly Tone[]): readonly Tone[] =>
+const layers = (sound: Tone | Tones): Tones =>
     'wave' in sound ? [sound] : sound;
 
 function invalid(path: string, expected: string): never {
@@ -195,7 +251,8 @@ export function soundsFor(
 
 /** Turns a tone into samples between -1 and 1. The same tone always gives the same samples. */
 export function renderTone(
-    sound: Tone | readonly Tone[],
+    sound: Tone | Tones,
+    /** Samples per second. */
     rate: number,
 ): Float32Array {
     const tones = layers(sound);

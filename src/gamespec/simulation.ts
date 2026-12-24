@@ -61,6 +61,29 @@ type Slot = {
     due?: number;
 };
 
+/**
+ * An entity that left the world, as it was then. Sounds and effects use it to
+ * tell a defeat from a shot that ran out.
+ *
+ * @plain
+ */
+export type Departure = Readonly<{
+    /** Its number, never used again in the run. */
+    id: number;
+    /** Its kind's name. */
+    kind: string;
+    /** Its size in arena units. */
+    radius: number;
+    /** Where it was. */
+    at: Point;
+    /** What it had left. Present only for kinds that declare `health`. */
+    health?: number;
+    /** Present only if it had a status, in the order they began. */
+    statuses?: readonly string[];
+    /** Why it left. */
+    cause: RemovalCause;
+}>;
+
 export type GameSnapshot = Readonly<{
     tick: number;
     status: 'running' | 'won' | 'lost';
@@ -78,12 +101,10 @@ export type GameSnapshot = Readonly<{
         statuses?: readonly string[];
     }>[];
     /**
-     * Entities that left the world in this tick, as they were when they left,
-     * and why. Present only when something left. Sounds and effects use it to
-     * tell a defeat from a shot that ran out.
+     * What left the world in this tick. Present only when something did.
+     * Unlike `entities`, it shows something born and removed in one tick.
      */
-    left?: readonly (GameSnapshot['entities'][number] &
-        Readonly<{ cause: RemovalCause }>)[];
+    left?: readonly Departure[];
 }>;
 
 function distance(first: Point, second: Point): number {

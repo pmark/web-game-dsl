@@ -6,7 +6,7 @@ import type { GameSpec } from './spec.js';
  * A small picture written as text, one character for each pixel, so it needs
  * no file and no license. Pixels stay square and sharp at any size.
  *
- * @ideas pixel art, sprite without a file, recolored enemy
+ * @ideas pixel art; sprite without a file; recolored enemy
  * @example { pixels: ['.rr.', 'rwwr', 'rrrr'], colors: { r: '#d9483b', w: '#fff' } }
  */
 export type PixelPicture = Readonly<{
@@ -19,14 +19,23 @@ export type PixelPicture = Readonly<{
 /**
  * An image, or one tile of a sheet. Check that its license allows your use.
  *
- * @ideas sprite sheet, tile set, downloaded art pack
+ * @ideas sprite sheet; tile set; downloaded art pack
  * @example { file: './creatures.png', tile: { x: 16, y: 0, width: 16, height: 16 } }
  */
 export type ImagePicture = Readonly<{
     /** A URL, or a file imported by a game that is staged. */
     file: string;
-    /** The part of the image to use, in its own pixels. Defaults to all of it. */
-    tile?: Readonly<{ x: number; y: number; width: number; height: number }>;
+    /** The part of the image to use. Defaults to all of it. */
+    tile?: Readonly<{
+        /** Pixels from the image's left edge. */
+        x: number;
+        /** Pixels from its top edge. */
+        y: number;
+        /** In the image's own pixels. */
+        width: number;
+        /** In the image's own pixels. */
+        height: number;
+    }>;
     /** Blends pixels when resizing. Leave it out for pixel art. */
     smooth?: boolean;
 }>;
@@ -34,7 +43,7 @@ export type ImagePicture = Readonly<{
 /**
  * A plain disc, for blasts and auras.
  *
- * @ideas placeholder art, explosion, aura
+ * @ideas placeholder art; explosion; aura
  * @example { circle: '#ff9f43aa' }
  */
 export type CirclePicture = Readonly<{
@@ -43,12 +52,18 @@ export type CirclePicture = Readonly<{
 }>;
 
 /** Where a picture comes from. */
-export type Picture = PixelPicture | ImagePicture | CirclePicture;
+export type Picture =
+    /** Written as text. */
+    | PixelPicture
+    /** From a file. */
+    | ImagePicture
+    /** A plain disc. */
+    | CirclePicture;
 
 /**
  * How a kind or status looks. A picture's name alone does for most.
  *
- * @ideas walk cycle, blinking pickup, creature that faces where it goes, flames on a burning enemy
+ * @ideas walk cycle; blinking pickup; creature that faces where it goes; flames on a burning enemy
  * @example { pictures: ['slime', 'slimeSquashed'], every: 4, faces: 'right' }
  */
 export type Look = Readonly<{
@@ -58,12 +73,17 @@ export type Look = Readonly<{
     every?: number;
     /** Its longer side, compared with the entity's width. Defaults to 1. */
     size?: number;
-    /** The way it is drawn. It turns around when the entity moves the other way. */
+    /** The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. */
     faces?: 'left' | 'right';
 }>;
 
-/** Every picture a game has, by name, and what uses each one. */
+/**
+ * Every picture a game has and what uses each one.
+ *
+ * @plain
+ */
 export type SpriteTable = Readonly<{
+    /** Pictures by name. */
     pictures: Readonly<Record<string, Picture>>;
     /** A look or a picture's name for every kind, later ones on top. `null` hides a kind. */
     kinds: Readonly<Record<string, Look | string | null>>;
