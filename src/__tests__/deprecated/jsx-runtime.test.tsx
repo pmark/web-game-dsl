@@ -1,4 +1,4 @@
-import { createElement } from "../core";
+import { createElement } from "../../deprecated/core";
 
 describe("createElement", () => {
   it("should create a complex element with nested children", () => {
