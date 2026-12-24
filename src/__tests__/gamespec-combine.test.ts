@@ -191,6 +191,97 @@ describe('statuses', () => {
         ]);
     });
 
+    test('a renewal on the last tick neither ends the status nor resets its beat', () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [{ ...burning, duration: 1 }],
+            kinds: [torch, { ...log, health: 9 }],
+            spawns: [place('torch', 10), place('log', 10)],
+            contacts: [ignite],
+        };
+        expect(trace(spec, 6)).toEqual([
+            '1: log#2 +burning',
+            '3: log#2 hp 9→8',
+            '5: log#2 hp 8→7',
+        ]);
+    });
+
+    test('status damage comes after proximity and skips what already left', () => {
+        const spec = (
+            effect: 'heal' | 'remove',
+            ticks: number,
+        ): readonly string[] =>
+            trace(
+                {
+                    ...base,
+                    statuses: [{ ...burning, damage: { amount: 1, every: 1 } }],
+                    kinds: [
+                        { ...torch, lifetime: 2 },
+                        {
+                            ...log,
+                            health: 1,
+                            drops: [
+                                { on: 'defeat', kind: 'ash' },
+                                { on: 'remove', kind: 'dust' },
+                            ],
+                        },
+                        { id: 'ash', radius: 1 },
+                        { id: 'dust', radius: 1 },
+                        { id: 'hand', radius: 1 },
+                    ],
+                    spawns: [
+                        place('torch', 10),
+                        place('log', 10),
+                        { ...place('hand', 10), tick: 2 },
+                    ],
+                    contacts: [ignite],
+                    proximity: [
+                        {
+                            first: 'hand',
+                            second: 'log',
+                            range: 1,
+                            enter: [
+                                effect === 'heal'
+                                    ? {
+                                          type: 'heal',
+                                          side: 'second',
+                                          amount: 1,
+                                      }
+                                    : { type: 'remove', side: 'second' },
+                            ],
+                        },
+                    ],
+                },
+                ticks,
+            );
+        // Removed first, so the fire can't turn it into a defeat.
+        expect(spec('remove', 2)[1]).toBe(
+            '2: +hand#3, +dust#4, -torch#1, -log#2',
+        );
+        // Healing comes first and is capped, so the fire still wins.
+        expect(spec('heal', 2)[1]).toBe('2: +hand#3, +ash#4, -torch#1, -log#2');
+    });
+
+    test('heal passes over a tagged kind without health', () => {
+        const sim = createSimulation({
+            ...base,
+            kinds: [
+                { id: 'spring', radius: 1 },
+                { id: 'rock', radius: 1, tags: ['thing'] },
+                { ...log, tags: ['thing'] },
+            ],
+            spawns: [place('spring', 10), place('rock', 10)],
+            contacts: [
+                {
+                    first: 'spring',
+                    second: 'thing',
+                    effects: [{ type: 'heal', side: 'second', amount: 1 }],
+                },
+            ],
+        });
+        expect(sim.step().entities[1]).not.toHaveProperty('health');
+    });
+
     test('speed multiplies every movement rule but not launch velocity', () => {
         const walker = (
             id: string,
@@ -422,6 +513,45 @@ describe('limits', () => {
 
     test('chain ends a line of births after that many generations', () => {
         expect(counts({ chain: 3 }, 6)).toEqual([2, 4, 8, 0, 1, 1]);
+    });
+
+    test('both limits apply to spawn effects, and entities to emitters', () => {
+        const count = (kind: string, limits: GameSpec['limits']) => {
+            const sim = createSimulation({
+                ...base,
+                limits,
+                kinds: [
+                    { id: 'wall', radius: 1, tags: ['still'] },
+                    { id: 'seed', radius: 1 },
+                    {
+                        id: 'nozzle',
+                        radius: 1,
+                        emitter: { kind: 'drip', cooldown: 1 },
+                    },
+                    { id: 'drip', radius: 1 },
+                ],
+                spawns: [place('wall', 10), place(kind, 10)],
+                contacts: [
+                    {
+                        first: 'wall',
+                        second: 'seed',
+                        effects: [
+                            { type: 'spawn', side: 'second', kind: 'seed' },
+                            { type: 'spawn', side: 'second', kind: 'seed' },
+                            { type: 'remove', side: 'second' },
+                        ],
+                    },
+                ],
+            });
+            for (let i = 0; i < 6; i++) sim.step();
+            return sim.snapshot().entities.length;
+        };
+        // Seeds double every tick, next to the wall.
+        expect(count('seed', {})).toBe(65);
+        expect(count('seed', { entities: 10 })).toBe(10);
+        expect(count('seed', { chain: 3 })).toBe(1);
+        expect(count('nozzle', { entities: 4 })).toBe(4);
+        expect(count('nozzle', {})).toBe(8);
     });
 
     test('shots carry the generation of whatever fired them', () => {

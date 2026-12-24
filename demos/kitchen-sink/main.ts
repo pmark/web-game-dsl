@@ -524,6 +524,7 @@ canvas.addEventListener('pointermove', (event) => {
     if (event.buttons > 0 || event.pointerType === 'mouse') aim(event);
 });
 canvas.addEventListener('pointerenter', measure);
+addEventListener('scroll', measure, { passive: true });
 
 const held = new Set<string>();
 const ARROWS: Record<string, readonly [number, number]> = {
@@ -550,6 +551,7 @@ addEventListener('keydown', (event) => {
         held.add(event.key);
         steerByKeys();
     }
+    if (event.repeat) return;
     if (event.key === 'r' || event.key === 'R') restart();
     if (event.key === 'p' || event.key === 'P') togglePause();
 });

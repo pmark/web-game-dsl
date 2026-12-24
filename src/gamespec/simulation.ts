@@ -447,16 +447,9 @@ export function createSimulation(data: unknown) {
         }
     }
 
-    /** Ends statuses that ran out, then starts or restarts those applied this tick. */
+    /** Starts or renews the statuses applied this tick, then ends those that ran out. */
     function updateStatuses() {
         const changed = new Set<Entity>();
-        for (const entity of entities) {
-            for (const [id, { until }] of entity.statuses) {
-                if (until === undefined || until > tick) continue;
-                entity.statuses.delete(id);
-                changed.add(entity);
-            }
-        }
         for (const { entity, status: id } of applied) {
             const status = statuses.get(id);
             if (!status || entity.removed) continue;
@@ -471,6 +464,13 @@ export function createSimulation(data: unknown) {
             changed.add(entity);
         }
         applied = [];
+        for (const entity of entities) {
+            for (const [id, { until }] of entity.statuses) {
+                if (until === undefined || until > tick) continue;
+                entity.statuses.delete(id);
+                changed.add(entity);
+            }
+        }
         for (const entity of changed) entity.traits = traitsOf(entity);
     }
 

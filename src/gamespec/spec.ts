@@ -62,7 +62,7 @@ export type Status = Readonly<{
     duration?: number;
     /** Tags the entity has while the status lasts. */
     tags?: readonly string[];
-    /** Multiplies the speed of movement rules. Launch velocity is unaffected. */
+    /** Multiplies the speed of movement rules, from 0 to 10. Launch velocity is unaffected. */
     speed?: number;
     /** Takes `amount` health every `every` ticks, from entities that have health. */
     damage?: Readonly<{ amount: number; every: number }>;
@@ -413,8 +413,8 @@ export function parseGameSpec(value: unknown): GameSpec {
                 fields.speed === undefined
                     ? 1
                     : number(fields.speed, `${path}.speed`);
-            if (speed < 0)
-                invalid(`${path}.speed`, 'a multiplier of 0 or more');
+            if (speed < 0 || speed > 10)
+                invalid(`${path}.speed`, 'a multiplier from 0 to 10');
             const damage =
                 fields.damage === undefined
                     ? undefined
