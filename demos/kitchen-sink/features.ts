@@ -252,6 +252,26 @@ export const features: readonly Feature[] = [
             ),
     },
     {
+        family: 'Commands',
+        label: 'Become: soap turns into a tablet when you pay',
+        seen: (a, b) =>
+            a.entities.some(
+                ({ id, kind }) =>
+                    kind === 'soap' &&
+                    of(b, 'tablet').some((tablet) => tablet.id === id),
+            ),
+    },
+    {
+        family: 'Waves',
+        label: 'Spawn in a state: soap for the finale',
+        seen: (a, b) => b.state === 'clog' && born(a, b, 'soap').length > 0,
+    },
+    {
+        family: 'Waves',
+        label: 'Count: the drain opens once there is a whirlpool',
+        seen: (a, b) => a.state === 'clog' && b.state === 'rinse',
+    },
+    {
         family: 'Timers',
         label: 'Repeating: the clock counts seconds',
         seen: (a, b) => b.counters.seconds > a.counters.seconds,

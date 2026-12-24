@@ -1,5 +1,6 @@
 import {
     type Carry,
+    type Command,
     type ContactEffect,
     type Emitter,
     type EntityKind,
@@ -61,6 +62,9 @@ type Slot = {
     due?: number;
 };
 
+/** Gives one of the spec's commands to the entity with this id. */
+export type Order = Readonly<{ command: string; target: number }>;
+
 export type GameSnapshot = Readonly<{
     tick: number;
     status: 'running' | 'won' | 'lost';
@@ -115,8 +119,18 @@ export function createSimulation(data: unknown) {
             new Set([kind.id, ...(kind.tags ?? [])]),
         ]),
     );
+    const commands = new Map<string, Command>(
+        spec.commands?.map((command) => [command.id, command]),
+    );
     const scheduled = new Map<number, Spawn[]>();
+    const byState = new Map<string, Spawn[]>();
     for (const spawn of spec.spawns) {
+        if (spawn.state !== undefined) {
+            const group = byState.get(spawn.state);
+            if (group) group.push(spawn);
+            else byState.set(spawn.state, [spawn]);
+            continue;
+        }
         const group = scheduled.get(spawn.tick);
         if (group) group.push(spawn);
         else scheduled.set(spawn.tick, [spawn]);
@@ -125,6 +139,8 @@ export function createSimulation(data: unknown) {
     let tick: number;
     let status: GameSnapshot['status'];
     let state: string | undefined;
+    /** The tick on which the state began. */
+    let since: number;
     let nextId: number;
     let entities: Entity[];
     let counters: Record<string, number>;
@@ -137,6 +153,8 @@ export function createSimulation(data: unknown) {
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
+    let orders: Order[];
+    let turning: { entity: Entity; kind: string }[];
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
         const traits =
@@ -205,7 +223,11 @@ export function createSimulation(data: unknown) {
         // Measured from one still circling, so a replacement fits its gap.
         const other = owner.slots.find(
             ({ carry, held }) =>
-                carry === slot.carry && held !== undefined && !held.removed,
+                carry === slot.carry &&
+                held !== undefined &&
+                !held.removed &&
+                // One that became another kind may not be circling any more.
+                held.kind.id === carry.kind,
         );
         const angle =
             slot.angle + (other?.held ? other.held.angle - other.angle : 0);
@@ -253,8 +275,33 @@ export function createSimulation(data: unknown) {
     }
 
     function spawnScheduled() {
-        for (const spawn of scheduled.get(tick) ?? [])
-            add(spawn.kind, spawn.at, spawn.velocity);
+        for (const spawn of scheduled.get(tick) ?? []) place(spawn);
+        spawnForState();
+    }
+
+    function spawnForState() {
+        for (const spawn of byState.get(state ?? '') ?? [])
+            if (since + spawn.tick === tick) place(spawn);
+    }
+
+    function place({ kind, at, velocity, health }: Spawn) {
+        const entity = add(kind, at, velocity);
+        if (health !== undefined) entity.health = health;
+    }
+
+    /** Living entities that match, and scheduled ones that are still to come. */
+    function count(wanted: Selector): number {
+        const due = spec.spawns.filter(
+            (spawn) =>
+                kindTraits.get(spawn.kind)?.has(wanted) &&
+                (spawn.state === undefined
+                    ? spawn.tick > tick
+                    : spawn.state === state && since + spawn.tick > tick),
+        );
+        return (
+            entities.filter(({ traits }) => traits.has(wanted)).length +
+            due.length
+        );
     }
 
     function snapshot(): GameSnapshot {
@@ -280,6 +327,7 @@ export function createSimulation(data: unknown) {
         tick = 0;
         status = 'running';
         state = spec.states?.[0];
+        since = 0;
         nextId = 1;
         entities = [];
         counters = { ...spec.counters };
@@ -287,6 +335,8 @@ export function createSimulation(data: unknown) {
         near = new Map();
         applied = [];
         born = [];
+        turning = [];
+        orders = [];
         spawnScheduled();
         return snapshot();
     }
@@ -486,6 +536,9 @@ export function createSimulation(data: unknown) {
                 case 'spawn':
                     born.push({ kind: effect.kind, from: target });
                     break;
+                case 'become':
+                    turning.push({ entity: target, kind: effect.kind });
+                    break;
                 case 'heal':
                     if (target.health === undefined) break;
                     target.health = Math.min(
@@ -589,6 +642,10 @@ export function createSimulation(data: unknown) {
             );
             for (const drop of [...(kind.drops ?? []), ...drops]) {
                 if (drop.on !== removed) continue;
+                if ('counter' in drop) {
+                    counters[drop.counter] += drop.amount;
+                    continue;
+                }
                 const { x, y } = drop.offset ?? { x: 0, y: 0 };
                 bear(
                     drop.kind,
@@ -599,6 +656,88 @@ export function createSimulation(data: unknown) {
             }
         }
         entities = entities.filter((entity) => !entity.removed);
+    }
+
+    /** The command and its target, if the order would work now. */
+    function read(order: Order) {
+        const command = commands.get(order.command);
+        if (!command)
+            throw new TypeError(`Unknown command ${String(order.command)}`);
+        const target = entities.find(({ id }) => id === order.target);
+        if (
+            status !== 'running' ||
+            !target ||
+            target.removed ||
+            !target.traits.has(command.target) ||
+            (command.state !== undefined && command.state !== state) ||
+            (command.cost &&
+                counters[command.cost.counter] < command.cost.amount)
+        )
+            return undefined;
+        return { command, target };
+    }
+
+    /** Whether an order would work now, for a button that shows it. */
+    function can(order: Order): boolean {
+        return read(order) !== undefined;
+    }
+
+    /** One order per entity each tick, so a double tap can't pay twice. */
+    function obey() {
+        const busy = new Set<Entity>();
+        for (const order of orders) {
+            const found = read(order);
+            if (!found || busy.has(found.target)) continue;
+            const { command, target } = found;
+            busy.add(target);
+            if (command.cost)
+                counters[command.cost.counter] -= command.cost.amount;
+            applyEffects(command.effects, target, target);
+        }
+        orders = [];
+    }
+
+    /** Gives an order, which runs in the next step if it still can. */
+    function order(next: Order) {
+        read(next); // Throws if the command has a wrong name.
+        orders.push({ command: next.command, target: next.target });
+    }
+
+    /** Changes kinds. The last change wins, so an entity turns once a tick. */
+    function turn() {
+        const turns = new Map(
+            turning.map(({ entity, kind }) => [entity, kind] as const),
+        );
+        for (const [entity, id] of turns) {
+            // A touch that lasts asks again on every tick.
+            if (entity.removed || entity.kind.id === id) continue;
+            const kind = kinds[id];
+            const { health } = entity;
+            const hurt =
+                health === undefined ? 0 : (entity.kind.health ?? 0) - health;
+            entity.kind = kind;
+            // Damage carries over, but turning into something never kills or heals.
+            entity.health =
+                kind.health &&
+                Math.min(
+                    kind.health,
+                    Math.max(Math.min(1, health ?? 1), kind.health - hurt),
+                );
+            if (!entity.owner) entity.at = inside(entity.at, kind.radius);
+            entity.shooter = ready(kind.emitter);
+            entity.expiresAt = kind.lifetime && tick + kind.lifetime;
+            dropSlots(entity, undefined);
+            equip(entity, kind.carries);
+            entity.traits = traitsOf(entity);
+        }
+        turning = [];
+    }
+
+    /** Lets go of what a status, or with no status the kind, let it carry. */
+    function dropSlots(entity: Entity, from: string | undefined) {
+        for (const { status, held } of entity.slots)
+            if (status === from && held) release(held);
+        entity.slots = entity.slots.filter(({ status }) => status !== from);
     }
 
     /** Removes an entity and all it carries now, so limits stop counting them. */
@@ -612,9 +751,7 @@ export function createSimulation(data: unknown) {
         for (const rule of statuses.get(id)?.movement ?? [])
             entity.headings.delete(rule);
         entity.statuses.delete(id);
-        for (const { status, held } of entity.slots)
-            if (status === id && held) release(held);
-        entity.slots = entity.slots.filter(({ status }) => status !== id);
+        dropSlots(entity, id);
     }
 
     /** Starts or renews the statuses applied this tick, then ends those that ran out. */
@@ -663,7 +800,8 @@ export function createSimulation(data: unknown) {
     function holds(when: Outcome['when']): boolean {
         if (when.type === 'tick') return tick >= when.atLeast;
         if (when.type === 'state') return state === when.state;
-        const total = counters[when.counter];
+        const total =
+            when.type === 'count' ? count(when.of) : counters[when.counter];
         return when.comparison === 'at-least'
             ? total >= when.value
             : total <= when.value;
@@ -688,10 +826,12 @@ export function createSimulation(data: unknown) {
             if (entity.expiresAt === tick) entity.removed = 'expire';
         }
         emit();
+        obey();
         resolveContacts();
         resolveProximity();
         runStatuses();
         runTimers();
+        turn();
         placeBirths();
         updateStatuses();
         // Again, for what ended statuses had let entities carry.
@@ -713,7 +853,11 @@ export function createSimulation(data: unknown) {
                 to !== state &&
                 holds(when),
         );
-        if (transition) state = transition.to;
+        if (transition) {
+            state = transition.to;
+            since = tick;
+            spawnForState();
+        }
 
         const outcome = spec.outcomes.find(({ when }) => holds(when));
         if (outcome) status = outcome.result;
@@ -721,5 +865,5 @@ export function createSimulation(data: unknown) {
     }
 
     reset();
-    return { step, reset, snapshot };
+    return { step, reset, snapshot, order, can };
 }

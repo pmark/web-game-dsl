@@ -1,5 +1,9 @@
 import { interpolate } from './interpolate.js';
-import { type GameSnapshot, createSimulation } from './simulation.js';
+import {
+    type GameSnapshot,
+    type Order,
+    createSimulation,
+} from './simulation.js';
 import type { GameSpec, Point } from './spec.js';
 
 /**
@@ -235,6 +239,10 @@ export function play(first: GameSpec, options: PlayOptions) {
         togglePause,
         stepOnce,
         wake,
+        /** Gives an order on the next tick. */
+        order: (order: Order) => sim.order(order),
+        /** Whether an order would work now, for showing its button. */
+        can: (order: Order) => sim.can(order),
         /** The latest snapshot. */
         snapshot: () => current,
     };
