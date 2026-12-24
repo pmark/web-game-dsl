@@ -58,6 +58,9 @@
                 cursor: pointer;
             }
             button:disabled { opacity: 0.45; cursor: default; }
+            #orders[hidden] { display: none; }
+            #orders { margin-bottom: 8px; }
+            #swap { flex: 1; background: #ffd23f; }
             #start { background: #ffd23f; font-size: 20px; font-weight: 800; padding: 12px 34px; }
             :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
             ul { list-style: none; margin: 0; padding: 0; }
@@ -96,6 +99,9 @@
                     <p id="story"></p>
                     <button id="start" type="button">Start</button>
                 </div>
+            </div>
+            <div class="bar" id="orders" hidden>
+                <button id="swap" type="button">Turn soap into a tablet (100 points)</button>
             </div>
             <div class="bar">
                 <button id="pause" type="button">Pause</button>

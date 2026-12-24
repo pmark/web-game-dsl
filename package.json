@@ -26,6 +26,8 @@
   "devDependencies": {
     "@biomejs/biome": "1.6.4",
     "@types/jest": "^29.5.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@typescript-eslint/eslint-plugin": "^7.2.0",
     "@typescript-eslint/parser": "^7.2.0",
@@ -33,7 +35,10 @@
     "esbuild": "0.20.2",
     "eslint": "^8.57.0",
     "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
     "playwright-core": "1.63.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.188.0",
     "ts-jest": "^29.1.2",
     "typescript": "^5.4.2",
@@ -44,9 +49,17 @@
     "phaser": "^3.80.1"
   },
   "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19",
     "three": ">=0.180"
   },
   "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
     "three": {
       "optional": true
     }

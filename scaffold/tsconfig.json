@@ -9,5 +9,5 @@
         "types": [],
         "paths": { "#game-definition": ["./game.ts"] }
     },
-    "files": ["main.ts", "game.ts"]
+    "files": ["main.ts", "game.ts", "assets.d.ts"]
 }
