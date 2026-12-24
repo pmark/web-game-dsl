@@ -8,7 +8,10 @@ import type { GameSpec, Point } from './spec.js';
  */
 export type Phase = 'ready' | 'playing' | 'paused' | 'over';
 
-/** What to draw in one display frame. */
+/**
+ * What to draw in one display frame.
+ * @plain
+ */
 export type Frame = Readonly<{
     /** Entities part-way between the last two ticks, removed ones first. */
     entities: GameSnapshot['entities'];
@@ -38,7 +41,10 @@ export type Backdrop = Readonly<{
     hide: () => void;
 }>;
 
-/** What a page tells `play` about its game. */
+/**
+ * What a page tells `play` about its game.
+ * @plain
+ */
 export type PlayOptions = Readonly<{
     /** Its CSS sets the size on screen. `play` sets its pixels to match. */
     canvas: HTMLCanvasElement;
