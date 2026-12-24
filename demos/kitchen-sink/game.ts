@@ -38,6 +38,8 @@ export const kitchenSink = {
         // Grease and spit slow the sponge until it wears off or meets soap.
         { id: 'greased', duration: 12, speed: 0.8 },
         { id: 'fresh', duration: 24, clears: ['greased'] },
+        // A cork that hit grease slides much farther.
+        { id: 'oily', duration: 24, friction: 0.3 },
         // From a tablet: a second shooter and a ring of suds, for five seconds.
         {
             id: 'sudsy',
@@ -534,6 +536,7 @@ export const kitchenSink = {
             effects: [
                 { type: 'damage', side: 'second', amount: 1 },
                 { type: 'bounce', side: 'first', keep: 0.6 },
+                { type: 'apply', side: 'first', status: 'oily' },
             ],
         },
         {

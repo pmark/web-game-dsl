@@ -8,6 +8,7 @@ import type {
     EntityKind,
     GameSpec,
     Point,
+    Spawn,
 } from '../../src/gamespec/spec.js';
 
 export const TICKS_PER_SECOND = 12;
@@ -16,6 +17,15 @@ export const FLICKS = 6;
 /** Arena units to pull back for a full-strength flick. */
 export const REACH = 7;
 
+type Table = Readonly<{
+    name: string;
+    moons: readonly Point[];
+    novas?: readonly Point[];
+    springs?: readonly Point[];
+    sand?: readonly Point[];
+    ice?: readonly Point[];
+}>;
+
 const START: Point = { x: 9, y: 21 };
 const HOLES: readonly Point[] = [
     { x: 1.6, y: 1.6 },
@@ -23,17 +33,64 @@ const HOLES: readonly Point[] = [
     { x: 1.6, y: 24.4 },
     { x: 16.4, y: 24.4 },
 ];
-const MOONS: readonly Point[] = [
-    { x: 9, y: 6 },
-    { x: 7, y: 9 },
-    { x: 11, y: 9 },
-    { x: 4, y: 13 },
-    { x: 14, y: 13 },
-];
-const NOVAS: readonly Point[] = [{ x: 9, y: 12.4 }];
-const SPRINGS: readonly Point[] = [
-    { x: 3.2, y: 7.2 },
-    { x: 14.8, y: 18 },
+
+/** Played in this order. A new one is only a list of places. */
+const TABLES: readonly Table[] = [
+    {
+        name: 'Open sky',
+        moons: [
+            { x: 9, y: 6 },
+            { x: 7, y: 9 },
+            { x: 11, y: 9 },
+            { x: 4, y: 13 },
+            { x: 14, y: 13 },
+        ],
+        novas: [{ x: 9, y: 12.4 }],
+        springs: [
+            { x: 3.2, y: 7.2 },
+            { x: 14.8, y: 18 },
+        ],
+    },
+    {
+        name: 'Dust and ice',
+        moons: [
+            { x: 4, y: 5 },
+            { x: 14, y: 5 },
+            { x: 5, y: 12 },
+            { x: 13, y: 12 },
+            { x: 9, y: 9 },
+        ],
+        novas: [{ x: 9, y: 5 }],
+        sand: [{ x: 9, y: 14 }],
+        ice: [
+            { x: 3.5, y: 8.5 },
+            { x: 14.5, y: 8.5 },
+        ],
+    },
+    {
+        name: 'Frozen belt',
+        moons: [
+            { x: 3, y: 9 },
+            { x: 7, y: 8 },
+            { x: 11, y: 8 },
+            { x: 15, y: 9 },
+            { x: 9, y: 3.5 },
+        ],
+        novas: [
+            { x: 5, y: 5 },
+            { x: 13, y: 5 },
+        ],
+        springs: [{ x: 9, y: 11.5 }],
+        sand: [
+            { x: 3, y: 18 },
+            { x: 15, y: 18 },
+        ],
+        ice: [
+            { x: 5, y: 9 },
+            { x: 9, y: 8 },
+            { x: 13, y: 9 },
+        ],
+    },
 ];
 
 const ball = {
@@ -49,12 +106,22 @@ const knock = (side: 'first' | 'second'): ContactEffect[] => [
     { type: 'push', side, share: 0.5 },
 ];
 
-export const pocketComet = {
+const each = (kind: string, places: readonly Point[] = []): Spawn[] =>
+    places.map((at) => ({ kind, tick: 0, at }));
+
+const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
     version: 1,
     arena: { width: 18, height: 26 },
     counters: { flicks: FLICKS, moons: 0 },
     states: ['aim', 'roll', 'lost', 'out'],
+    // Each lasts one tick, so it is gone as soon as a ball rolls off.
+    statuses: [
+        { id: 'dusty', duration: 1, friction: 3 },
+        { id: 'icy', duration: 1, friction: 0.15 },
+    ],
     kinds: [
+        { id: 'sand', radius: 3 },
+        { id: 'ice', radius: 3 },
         { id: 'hole', radius: 1.3 },
         { id: 'spring', radius: 1 },
         // One hit sets it off, and the blast sends every ball near it flying.
@@ -71,10 +138,12 @@ export const pocketComet = {
         { ...ball, id: 'comet' },
     ],
     spawns: [
-        ...HOLES.map((at) => ({ kind: 'hole', tick: 0, at })),
-        ...SPRINGS.map((at) => ({ kind: 'spring', tick: 0, at })),
-        ...NOVAS.map((at) => ({ kind: 'nova', tick: 0, at })),
-        ...MOONS.map((at) => ({ kind: 'moon', tick: 0, at })),
+        ...each('sand', sand),
+        ...each('ice', ice),
+        ...each('hole', HOLES),
+        ...each('spring', springs),
+        ...each('nova', novas),
+        ...each('moon', moons),
         { kind: 'comet', tick: 0, at: START },
         // After it fell into a hole, a new one appears at the start.
         { kind: 'comet', state: 'lost', tick: 0, at: START },
@@ -89,6 +158,16 @@ export const pocketComet = {
         },
     ],
     contacts: [
+        {
+            first: 'sand',
+            second: 'ball',
+            effects: [{ type: 'apply', side: 'second', status: 'dusty' }],
+        },
+        {
+            first: 'ice',
+            second: 'ball',
+            effects: [{ type: 'apply', side: 'second', status: 'icy' }],
+        },
         {
             first: 'ball',
             second: 'ball',
@@ -199,4 +278,9 @@ export const pocketComet = {
         },
         { result: 'lost', when: { type: 'state', state: 'out' } },
     ],
-} satisfies GameSpec;
+});
+
+export const tables = TABLES.map((table) => ({
+    name: table.name,
+    spec: build(table),
+}));

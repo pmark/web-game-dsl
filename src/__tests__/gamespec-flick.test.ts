@@ -148,6 +148,48 @@ describe('friction and edge', () => {
         expect(places).toEqual([11, 11.75, 12.25, 12.5, 12.5]);
     });
 
+    test('a surface multiplies the friction of what rolls over it', () => {
+        const onto = (friction?: number) => {
+            const spec = table(
+                [
+                    ['post', 10, 10],
+                    ['ball', 9, 10, { x: 1, y: 0 }],
+                ],
+                {
+                    statuses: [{ id: 'patch', duration: 1, friction }],
+                    kinds: [
+                        {
+                            id: 'ball',
+                            radius: 1,
+                            edge: 'bounce',
+                            friction: 0.1,
+                        },
+                        { id: 'post', radius: 3 },
+                    ],
+                    contacts: [
+                        {
+                            first: 'post',
+                            second: 'ball',
+                            effects: [
+                                {
+                                    type: 'apply',
+                                    side: 'second',
+                                    status: 'patch',
+                                },
+                            ],
+                        },
+                    ],
+                },
+            );
+            const [, now] = speeds(spec, 3);
+            return now.x;
+        };
+        // It touches on tick 1, so the friction of ticks 2 and 3 changes.
+        expect(onto()).toBeCloseTo(0.7);
+        expect(onto(3)).toBeCloseTo(0.3);
+        expect(onto(0.1)).toBeCloseTo(0.88);
+    });
+
     test('an edge turns it back, and a corner turns it twice', () => {
         const flat = table([['ball', 37.5, 10, { x: 1, y: 0 }]]);
         expect(at(run(flat, 2), 1).x).toBe(39);
@@ -453,6 +495,11 @@ test.each<[string, GameSpec, string]>([
         }),
         'timers[0].effects[0].type',
     ],
+    ...[0, 101].map((friction): [string, GameSpec, string] => [
+        `a status with a friction of ${friction}`,
+        table([], { statuses: [{ id: 'ice', friction }] }),
+        'statuses[0].friction',
+    ]),
     ['a tag the engine uses', table([], {}, { tags: ['launched'] }), 'tags[0]'],
     ...(
         [

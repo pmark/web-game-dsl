@@ -191,6 +191,7 @@ A status is a condition on one entity, given by an `apply` effect:
 - `duration` is how many ticks it lasts. Applying it again restarts the duration but keeps its damage on beat. Omit it to last until cleared.
 - `tags` are held while it lasts.
 - `speed`, from 0 to 10, multiplies movement rules, not launch velocity. Several statuses multiply together.
+- `friction`, up to 100, multiplies the friction of a launched one (family 15). It must be more than 0.
 - `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
 - `clears` ends other statuses when this one is applied. A `clear` effect ends a status by itself. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
 - `drops` add to the kind's own drops when an entity leaves with the status.
@@ -387,6 +388,7 @@ These make slingshots, golf, pool, pinball and brick breakers. Each works alone.
 - `share`, from 0 to 1, is how much of the bounce a side takes. It defaults to 1, which makes the other side a wall. With 0.5 on both, two launched things trade speed as equal pool balls do. More than 1 between them is scaled down.
 - A kind's `edge: "bounce"` turns a launched one back at the arena's edge.
 - A kind's `friction` is the speed a launched one loses each tick until it lies still. It needs an `edge`, so that nothing comes to rest out of reach.
+- A status's `friction` multiplies the kind's. For sand or ice, let a wide circle `apply` a status with a `duration` of 1 to what rolls over it. Above 1 is sand, and below 1 is ice.
 - `launched` is a tag the engine gives to anything with a launch velocity. Use it in rules, or count it to wait until everything lies still. A spec can't use the name for a kind or a tag of its own.
 
 ```json

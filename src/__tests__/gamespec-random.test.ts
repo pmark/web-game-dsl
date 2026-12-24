@@ -163,6 +163,7 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.8) && { duration: whole(1, 15) }),
             tags: some(2, () => pick([...tags, 'extra'])),
             ...(chance(0.5) && { speed: pick([0, 0.5, 2]) }),
+            ...(chance(0.3) && { friction: pick([0.2, 5]) }),
             ...(chance(0.4) && {
                 damage: { amount: whole(1, 2), every: whole(1, 4) },
             }),
