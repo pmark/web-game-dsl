@@ -14,8 +14,8 @@ Before you design anything, look at what the engine can do:
 4. When order matters, such as what a lethal hit and a pickup do in the same
    tick, read [the tick order](../src/gamespec/README.md#tick-order-and-same-tick-priority).
 
-Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code elsewhere in
-`src` is an earlier prototype that GameSpec doesn't use.
+Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
+`src/deprecated` is an earlier prototype that GameSpec doesn't use.
 
 ## The smallest game
 

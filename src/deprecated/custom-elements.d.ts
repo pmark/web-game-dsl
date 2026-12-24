@@ -12,9 +12,9 @@ import type {
   SceneProps,
   SpriteProps,
   SystemProps,
-} from "./src/elements";
+} from "./elements";
 
-// Add all element types from src/elements to the JSX namespace
+// Add all element types from src/deprecated/elements to the JSX namespace
 declare global {
   namespace JSX {
     interface IntrinsicElements {
