@@ -35,7 +35,7 @@ const copied = [
     'docs/gamespec-authoring.md',
     'docs/gamespec-reference.md',
     '.agents/skills/gamespec-build/SKILL.md',
-    ...readdirSync(join(root, 'src/gamespec')).map(name => `src/gamespec/${name}`),
+    ...readdirSync(join(root, 'src/gamespec')).filter(name => /\.(ts|md)$/.test(name)).map(name => `src/gamespec/${name}`),
 ];
 /** Turns links to files that stay behind into plain text that says where they are. */
 function keepWorkingLinks(text, path) {

@@ -89,19 +89,23 @@ them and show how to write each one.
 | Missing | What to do instead |
 | --- | --- |
 | Random chance, random spawns, generated levels | Runs are the same every time by design. Make the spec's `spawns` with your own seeded generator before you call `createSimulation`. |
-| Buttons, keys, taps or a second pointer | `step` takes one point. The page can turn arrow keys into a point. An ability on a button isn't possible. |
-| Changing rules during a run, such as an upgrade halfway through | Offer choices between runs and build the next spec from them. |
-| Starting a run wounded, or saving one halfway | `health` is both the maximum and the start. Keep a score or an unlock on the page, and pass it in as a counter's starting value. |
+| Keys, buttons or a second pointer | `step` takes one point at a time. For a button, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. The page can jump the point there for a key too. |
+| Editing the spec during a run | An upgrade can be a status without a `duration`. Or swap kinds: `remove` the hero and drop a stronger one on `remove`, which starts with full health and no statuses. Bigger changes go into the next run's spec. |
+| Setting a starting health below the maximum | `health` is both. Put an unseen kind on the hero at tick 0 that deals the missing damage and removes itself. |
+| Saving a run halfway | Store the points you passed to `step` and replay them. The same spec and points always give the same run. |
+| Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
 | Solid walls, pathfinding, gravity, acceleration or knockback | Circles overlap freely. The arena's edge stops steering, and `bounce` turns launched things around. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
-| Counting a defeat | Effects can count a hit, but not whether it was the last one. Drop a tiny kind on `defeat` with `lifetime` 2, and count it with a `proximity` rule that reaches across the arena. |
+| Counting a defeat | Effects can count a hit, but not whether it was the last one. Drop a tiny kind on `defeat` with `lifetime` 2, and count it with a `proximity` rule that reaches across the arena. The rule's other side must match exactly one living entity. A defeat isn't counted if `limits` stops the drop. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
 | Two weapons, or an aura, on one kind | Carry a second kind that has its own `emitter` or a wide `radius`. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
+| Movement, emitters or proximity that depend on the state | Only contacts take a `state`. |
+| Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once. Give an `emitter` to a kind that stands still, and set `limits`. |
 | Timers that spawn or hurt things | Timers only change counters. Use `spawns`, an `emitter` or a status. |
-| Drawing, sound, menus and saving | These belong to the page. [`describeChanges`](gamespec-reference.md#describechanges) says what happened each tick, which is enough to pick sounds. |
+| Drawing, sound, menus and saving | These belong to the page. [`describeChanges`](gamespec-reference.md#describechanges) lists births, removals, health and counters for picking sounds. It can't show a bounce, or something born and removed in the same tick. |
 
 ## Several levels
 
@@ -109,7 +113,8 @@ Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
 encounters into one campaign. Declare a starting node and the next node IDs for
 each encounter. Start only a currently available node, then report its outcome
 to the map. A win opens the node's exits. A loss leaves the cleared route
-unchanged. An encounter with no exits ends the campaign when won. The map reads
+unchanged. Only the exits of the last win are open, so earlier places and
+unchosen branches stay closed. An encounter with no exits ends the campaign when won. The map reads
 no input or clock. Each encounter still owns its own GameSpec simulation.
 
 [Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
@@ -133,8 +138,9 @@ The upstream repository runs the examples and traces with `npm test -- --runInBa
 
 ## Add an option to the engine
 
-1. Describe it in a comment where it is declared in `src/gamespec`. List the game
-   ideas it serves after `@ideas`, and give one value after `@example`.
+1. Describe it in a comment where it is declared in `src/gamespec`. For a new
+   mechanic, list the game ideas it serves after `@ideas` and give one value after
+   `@example`. Tag a type that isn't a mechanic with `@plain` instead.
 2. Run `npm run docs:reference`, which rewrites the [reference](gamespec-reference.md).
    Never edit the reference by hand.
 3. Remove it from [what GameSpec can't do yet](#what-gamespec-cant-do-yet) if it

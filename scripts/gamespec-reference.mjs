@@ -8,8 +8,10 @@
  * comment, an option isn't described, or an `@example` doesn't fit its type.
  * Pass another source directory last to check that instead, without writing.
  *
- * Comments use two tags. `@ideas` lists game ideas, separated by semicolons,
- * for the index. `@example` holds one value of the type.
+ * A mechanic's comment needs two tags. `@ideas` lists game ideas, separated by
+ * semicolons, for the index. `@example` holds one value of the type. `@plain`
+ * marks an object type that isn't a mechanic. A kind of export or type that the
+ * reference can't show is an error, so nothing is left out in silence.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -36,6 +38,8 @@ const OPTIONS = {
 const problems = [];
 const ideas = [];
 const examples = [];
+/** Exported type names, which get a section of their own. */
+const exported = new Set();
 
 /** Splits the last comment in `text` into its description and tags. */
 function parseComment(text) {
@@ -71,53 +75,105 @@ function where(node, file) {
     return `${relative(root, file.fileName)}:${line + 1}`;
 }
 
-/** The `{ … }` inside `Readonly<…>`, `readonly …[]` and parentheses, if any. */
-function literalIn(type) {
-    if (ts.isTypeLiteralNode(type)) return { literal: type, suffix: '' };
-    if (ts.isArrayTypeNode(type)) {
-        const inner = literalIn(type.elementType);
-        return inner && { ...inner, suffix: `[]${inner.suffix}` };
-    }
+const BUILT_IN = ['Readonly', 'ReadonlyArray', 'Array', 'Record'];
+const PLAIN_TYPES = [
+    ts.SyntaxKind.StringKeyword,
+    ts.SyntaxKind.NumberKeyword,
+    ts.SyntaxKind.BooleanKeyword,
+    ts.SyntaxKind.UndefinedKeyword,
+    ts.SyntaxKind.UnknownKeyword,
+    ts.SyntaxKind.VoidKeyword,
+];
+
+/**
+ * Every `{ … }` in a type, with the path to it. Reports a type that a reader
+ * couldn't look up, such as one that isn't exported.
+ */
+function literalsIn(type, file, suffix = '') {
+    const inside = (types, more = '') =>
+        types.flatMap((inner) => literalsIn(inner, file, `${suffix}${more}`));
+    if (ts.isTypeLiteralNode(type)) return [{ literal: type, suffix }];
+    if (ts.isArrayTypeNode(type)) return inside([type.elementType], '[]');
     if (ts.isParenthesizedTypeNode(type) || ts.isTypeOperatorNode(type))
-        return literalIn(type.type);
-    if (
-        ts.isTypeReferenceNode(type) &&
-        type.typeName.getText() === 'Readonly' &&
-        type.typeArguments
-    )
-        return literalIn(type.typeArguments[0]);
-    return undefined;
+        return inside([type.type]);
+    if (ts.isUnionTypeNode(type)) return inside(type.types);
+    if (ts.isIndexedAccessTypeNode(type)) return inside([type.objectType]);
+    if (ts.isTypeReferenceNode(type)) {
+        const name = type.typeName.getText(file);
+        if (exported.has(name)) return [];
+        if (BUILT_IN.includes(name)) {
+            const more = { Record: '.*', Readonly: '' }[name] ?? '[]';
+            return inside(type.typeArguments ?? [], more);
+        }
+    }
+    if (ts.isLiteralTypeNode(type) || PLAIN_TYPES.includes(type.kind))
+        return [];
+    problems.push(
+        `${where(type, file)}: the reference can't show the type ${clean(
+            type.getText(file),
+        )}. Export and describe it, or write it out`,
+    );
+    return [];
 }
 
 /** One row per option, including options inside options. */
-function optionRows(literal, file, parent, prefix = '') {
+function optionRows(literal, file, parent, inUnion = false, prefix = '') {
     return literal.members.flatMap((member) => {
+        if (!ts.isPropertySignature(member) || !member.type) {
+            problems.push(
+                `${where(
+                    member,
+                    file,
+                )}: the reference can only show options with a type`,
+            );
+            return [];
+        }
         const name = member.name.getText(file);
         const path = `${prefix}${name}`;
         const own = commentOf(member, file).text;
-        if (!own && !parent.includes(`\`${name}\``) && name !== 'type')
-            problems.push(
-                `${where(member, file)}: describe \`${path}\` in a comment`,
-            );
-        const nested = literalIn(member.type);
+        const mentioned = (word) => `${own} ${parent}`.includes(`\`${word}\``);
+        const values = literalNames(member.type);
+        // Says which member of a union this is, so its heading explains it.
+        const isTag =
+            name === 'type' && values.length > 0 && (inUnion || !values[1]);
+        if (!isTag) {
+            if (!own && !mentioned(name))
+                problems.push(
+                    `${where(member, file)}: describe \`${path}\` in a comment`,
+                );
+            for (const value of values)
+                if (!mentioned(value))
+                    problems.push(
+                        `${where(
+                            member,
+                            file,
+                        )}: describe \`${value}\` in \`${path}\`'s comment`,
+                    );
+        }
+        const nested = literalsIn(member.type, file);
+        const whole = clean(member.type.getText(file));
         const row = {
             path,
+            isTag,
             optional: member.questionToken !== undefined,
-            type: nested
-                ? nested.suffix
-                    ? 'list'
-                    : 'object'
-                : clean(member.type.getText(file)),
+            type:
+                nested.length === 0 || ts.isUnionTypeNode(member.type)
+                    ? whole
+                    : nested[0].suffix
+                      ? 'list'
+                      : 'object',
             text: own,
         };
-        if (!nested) return [row];
         return [
             row,
-            ...optionRows(
-                nested.literal,
-                file,
-                own,
-                `${path}${nested.suffix}.`,
+            ...nested.flatMap(({ literal, suffix }) =>
+                optionRows(
+                    literal,
+                    file,
+                    own,
+                    nested.length > 1,
+                    `${path}${suffix}.`,
+                ),
             ),
         ];
     });
@@ -125,7 +181,7 @@ function optionRows(literal, file, parent, prefix = '') {
 
 /** A table, or one line when the text above already explains every option. */
 function optionTable(allRows) {
-    const rows = allRows.filter(({ path }) => path !== 'type');
+    const rows = allRows.filter(({ isTag }) => !isTag);
     if (rows.length === 0) return [];
     if (rows.every(({ text }) => !text))
         return [
@@ -154,6 +210,8 @@ function introduce(comment, node, file, heading, typeName) {
     for (const idea of comment.ideas?.split(';') ?? [])
         if (idea.trim()) ideas.push({ idea: idea.trim(), heading });
     const lines = [comment.text, ''];
+    if (comment.example && !comment.ideas)
+        problems.push(`${where(node, file)}: add @ideas to ${heading}`);
     if (comment.example) {
         examples.push({
             typeName,
@@ -175,10 +233,17 @@ function literalNames(type) {
 }
 
 function memberSection(name, member, comment, file) {
-    const found = literalIn(member);
-    if (!found) {
+    const [found, ...rest] = literalsIn(member, file);
+    if (!found || rest.length > 0 || found.suffix) {
         // A named type, such as CounterEffect, has a section of its own.
-        const target = member.getText(file);
+        const target = clean(member.getText(file));
+        if (!exported.has(target))
+            problems.push(
+                `${where(
+                    member,
+                    file,
+                )}: the reference can't show ${target} in ${name}. Export and describe it`,
+            );
         if (!comment.text)
             problems.push(
                 `${where(member, file)}: describe ${target} in a comment`,
@@ -195,7 +260,7 @@ function memberSection(name, member, comment, file) {
     const lines = introduce(comment, member, file, heading, name);
     if (!comment.example)
         problems.push(`${where(member, file)}: add an @example to ${heading}`);
-    const rows = optionRows(found.literal, file, comment.text);
+    const rows = optionRows(found.literal, file, comment.text, true);
     return [`#### ${heading}`, '', ...lines, ...optionTable(rows)];
 }
 
@@ -207,14 +272,29 @@ function typeSection(node, file) {
         '',
         ...introduce(comment, node, file, name, name),
     ];
-    const found = literalIn(node.type);
+    const isUnion = ts.isUnionTypeNode(node.type);
+    const [found, ...rest] = isUnion ? [] : literalsIn(node.type, file);
+    if (rest.length > 0 || found?.suffix)
+        problems.push(
+            `${where(
+                node,
+                file,
+            )}: the reference can't show ${name}. Give its object type a name`,
+        );
+    if (found && !comment.example && comment.plain === undefined)
+        problems.push(
+            `${where(
+                node,
+                file,
+            )}: add @ideas and an @example to ${name}, or @plain if it isn't a mechanic`,
+        );
     if (found)
         return [
             ...lines,
             ...optionTable(optionRows(found.literal, file, comment.text)),
         ];
     const names = literalNames(node.type);
-    if (ts.isUnionTypeNode(node.type) && names.length === 0) {
+    if (isUnion && names.length < node.type.types.length) {
         // A member's comment comes before its `|`, so look from the last one's end.
         let from = node.type.getFullStart();
         for (const member of node.type.types) {
@@ -260,7 +340,17 @@ function functionSection(node, file, checker) {
         '',
         ...introduce(commentOf(node, file), node, file, name, name),
     ];
-    if (node.type) return lines;
+    for (const { type } of node.parameters) if (type) literalsIn(type, file);
+    if (node.type) {
+        if (literalsIn(node.type, file).length > 0)
+            problems.push(
+                `${where(
+                    node,
+                    file,
+                )}: give what ${name} returns an exported type`,
+            );
+        return lines;
+    }
     // No declared return type: it returns an object of methods.
     for (const property of signature.getReturnType().getProperties()) {
         const declaration = property.valueDeclaration;
@@ -292,15 +382,26 @@ const isExported = (node) =>
 
 function fileSections(file, checker) {
     const lines = [];
+    const shown = new Set();
     for (const node of file.statements) {
         if (!isExported(node)) continue;
+        for (const { name } of node.declarationList?.declarations ?? [node])
+            shown.add(name?.getText(file));
         if (ts.isTypeAliasDeclaration(node))
             lines.push(...typeSection(node, file));
         else if (ts.isFunctionDeclaration(node))
             lines.push(...functionSection(node, file, checker));
         else if (ts.isVariableStatement(node)) {
             const { text } = commentOf(node, file);
-            for (const { name } of node.declarationList.declarations) {
+            for (const { name, initializer } of node.declarationList
+                .declarations) {
+                if (!initializer || !ts.isSatisfiesExpression(initializer))
+                    problems.push(
+                        `${where(
+                            node,
+                            file,
+                        )}: the reference can only show a const that \`satisfies\` a type`,
+                    );
                 if (!text)
                     problems.push(
                         `${where(node, file)}: describe ${name.getText(
@@ -317,6 +418,16 @@ function fileSections(file, checker) {
                 )}: the reference can't show this kind of export yet`,
             );
     }
+    // Finds `export { x }`, `export *` and default exports too.
+    const symbol = checker.getSymbolAtLocation(file);
+    for (const { name } of symbol ? checker.getExportsOfModule(symbol) : [])
+        if (!shown.has(name))
+            problems.push(
+                `${relative(
+                    root,
+                    file.fileName,
+                )}: export ${name} where it is declared, so the reference can show it`,
+            );
     return lines.at(-1) === '' ? lines : [...lines, ''];
 }
 
@@ -356,7 +467,17 @@ function build() {
     // The rules come first, then how to run them, then everything else.
     const order = ['spec.ts', 'simulation.ts'];
     const rank = (name) => order.indexOf(name) + 1 || 99;
-    const names = readdirSync(source)
+    const entries = readdirSync(source, { withFileTypes: true });
+    for (const entry of entries)
+        if (entry.isDirectory())
+            problems.push(
+                `${relative(
+                    root,
+                    join(source, entry.name),
+                )}: the reference doesn't read subdirectories`,
+            );
+    const names = entries
+        .map(({ name }) => name)
         .filter((name) => name.endsWith('.ts'))
         .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const program = ts.createProgram(
@@ -364,6 +485,10 @@ function build() {
         OPTIONS,
     );
     const checker = program.getTypeChecker();
+    for (const name of names)
+        for (const node of program.getSourceFile(join(source, name)).statements)
+            if (ts.isTypeAliasDeclaration(node) && isExported(node))
+                exported.add(node.name.text);
     const sections = names.flatMap((name) => [
         `## ${name}`,
         '',

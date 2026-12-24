@@ -2,6 +2,8 @@
  * A place or a velocity. Distances are arena units and velocities are arena
  * units per tick. `x` runs from 0 to the arena's width and `y` from 0 to its
  * height. The demos draw `y` downward.
+ *
+ * @plain
  */
 export type Point = Readonly<{ x: number; y: number }>;
 
@@ -21,16 +23,16 @@ export type TargetPolicy = 'nearest' | 'first';
  */
 export type Movement =
     /**
-     * Moves toward the player's pointer at `speed` and stops on it. Applies
-     * while there is a pointer, and stays inside the arena.
+     * Moves toward the player's pointer at `speed` (above 0) and stops on it.
+     * Applies while there is a pointer, and stays inside the arena.
      *
      * @ideas player follows a finger or mouse; drag to steer
      * @example { type: 'pointer', speed: 0.5 }
      */
     | Readonly<{ type: 'pointer'; speed: number }>
     /**
-     * Goes back and forth between the arena's edges along `axis`. A negative
-     * `speed` starts toward 0. It always applies, so rules listed after it
+     * Goes back and forth between the arena's edges along `axis`
+     * (`x` or `y`). A negative `speed` starts toward 0, and 0 is refused. It always applies, so rules listed after it
      * never run.
      *
      * @ideas guard or platform that goes back and forth
@@ -48,25 +50,25 @@ export type Movement =
           type: 'flee' | 'seek';
           /** What to chase or run from. */
           target: Selector;
-          /** How near a match must be, center to center. Exactly `range` counts. */
+          /** How near a match must be, center to center. Above 0. Exactly `range` counts. */
           range: number;
           /** Arena units per tick, above 0. */
           speed: number;
           /** Which match to pick. Defaults to `nearest`. */
           select?: TargetPolicy;
-          /** Measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. */
+          /** `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. */
           around?: 'owner';
       }>
     /**
      * Moves toward the owner at `speed`, only while the owner is farther away
-     * than `distance`. Needs a kind that something `carries`.
+     * than `distance`. Both are above 0. Needs a kind that something `carries`.
      *
      * @ideas companion or pet that stays close; escort; trailing helper
      * @example { type: 'follow', distance: 1.7, speed: 0.5 }
      */
     | Readonly<{ type: 'follow'; distance: number; speed: number }>
     /**
-     * Circles the owner at `distance` (at most 1000000), one turn per `period`
+     * Circles the owner at `distance` (above 0, at most 1000000), one turn per `period`
      * ticks (at least 1). A negative period turns the other way. It may pass
      * outside the arena. Needs a kind that something `carries`.
      *
@@ -88,7 +90,7 @@ export type Carry = Readonly<{
     kind: string;
     /** How many, spaced evenly when they orbit. From 1 to 100, and 1 by default. */
     count?: number;
-    /** Ticks until a lost one is replaced. Omit it to never replace one. */
+    /** Ticks until a lost one is replaced, at least 1. Omit it to never replace one. */
     return?: number;
 }>;
 
@@ -112,7 +114,7 @@ export type Drop = Readonly<{
     on: RemovalCause;
     /** The kind to place. */
     kind: string;
-    /** Moves it from where its parent was, kept inside the arena. */
+    /** Moves it from where its parent was. The result is kept inside the arena, even if the parent had left it. */
     offset?: Point;
     /** Launches it, in arena units per tick. */
     velocity?: Point;
@@ -137,13 +139,13 @@ export type Selector = string;
 export type EntityKind = Readonly<{
     /** A unique name. Snapshots report it, so a renderer can pick a picture. */
     id: string;
-    /** Size for contacts, in arena units. The circle must be narrower than the arena. */
+    /** Size for contacts, in arena units, above 0. The circle must be narrower than the arena. */
     radius: number;
     /** Traits that rules can name instead of this kind. A tag can't share a kind's name. */
     tags?: readonly string[];
     /** Ways to move, best first. The first that applies each tick wins. */
     movement?: readonly Movement[];
-    /** Ticks until it expires. Give shots one, because they can leave the arena. */
+    /** Ticks until it expires, at least 1. Give shots one, because they can leave the arena. */
     lifetime?: number;
     /** Maximum and starting health, above 0. Without it, damage and healing do nothing. */
     health?: number;
@@ -151,15 +153,15 @@ export type EntityKind = Readonly<{
     emitter?: Readonly<{
         /** The kind to make, placed at the emitter's center. */
         kind: string;
-        /** Ticks between shots, and before the first one. */
+        /** Ticks between shots, and before the first one. At least 1. */
         cooldown: number;
-        /** Fires only when a match is in range, and launches the shot at it. Without it, the new entity gets no launch velocity. */
+        /** Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. */
         aim?: Readonly<{
             /** What to shoot at. */
             target: Selector;
-            /** How near a match must be, center to center. */
+            /** How near a match must be, center to center. Above 0. */
             range: number;
-            /** The shot's launch speed, in arena units per tick. */
+            /** The shot's launch speed, in arena units per tick. Above 0. */
             speed: number;
             /** Which match to pick. Defaults to `nearest`. */
             select?: TargetPolicy;
@@ -176,23 +178,23 @@ export type EntityKind = Readonly<{
  * changes nothing until the tick after it is applied. Several can be active at
  * once.
  *
- * @ideas burning, poison or bleeding; slow or freeze; speed boost; fire that spreads; damage on a steady beat
+ * @ideas burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat
  * @example { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
  */
 export type Status = Readonly<{
     /** A unique name. Snapshots list it while it is active. */
     id: string;
-    /** Ticks it lasts. Applying it again restarts this. Omit it to last until cleared. */
+    /** Ticks it lasts, at least 1. Applying it again restarts this. Omit it to last until cleared. */
     duration?: number;
     /** Tags the entity has while the status lasts. */
     tags?: readonly string[];
-    /** Multiplies the speed of movement rules, from 0 to 10. Launch velocity is unaffected. */
+    /** Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. */
     speed?: number;
     /** Takes health again and again, from entities that have health. */
     damage?: Readonly<{
         /** Health taken each time, above 0. */
         amount: number;
-        /** Ticks between each time. Renewing the status keeps the beat. */
+        /** Ticks between each time, at least 1. Renewing the status keeps the beat. */
         every: number;
     }>;
     /** Statuses that this one ends when it is applied. */
@@ -223,9 +225,10 @@ export type Spawn = Readonly<{
 export type Side = 'first' | 'second';
 
 /**
- * Adds `amount` to `counter`. A negative amount subtracts.
+ * Adds `amount` to `counter`. A negative amount subtracts. Nothing can set or
+ * reset a counter.
  *
- * @ideas score; coins; combo; objective progress
+ * @ideas score; coins; objective progress
  * @example { type: 'add', counter: 'coins', amount: 1 }
  */
 export type CounterEffect = Readonly<{
@@ -252,7 +255,7 @@ export type ContactEffect =
      */
     | Readonly<{ type: 'remove'; side: Side }>
     /**
-     * `damage` takes `amount` health from that `side` and defeats it at 0.
+     * `damage` takes `amount` health (above 0) from that `side` and defeats it at 0.
      * `heal` gives health back, up to the kind's maximum. At least one kind the
      * side can match needs `health`. The rest are passed over.
      *
@@ -261,8 +264,8 @@ export type ContactEffect =
      */
     | Readonly<{ type: 'damage' | 'heal'; side: Side; amount: number }>
     /**
-     * Turns that `side`'s launch velocity around on one `axis`, only while it
-     * heads toward the other entity. Movement rules are unaffected.
+     * Turns that `side`'s launch velocity around on one `axis`
+     * (`x` or `y`), only while it heads toward the other entity. Movement rules are unaffected.
      *
      * @ideas ball and paddle; pinball bumper; ricochet
      * @example { type: 'bounce', side: 'first', axis: 'x' }
@@ -286,7 +289,9 @@ export type ContactEffect =
 
 /**
  * Acts on every pair of overlapping circles, on every tick they overlap. A
- * pair that should be hit once needs a `remove` effect, or a proximity rule.
+ * pair that should be hit once needs a `remove` effect, or a proximity rule. A
+ * rule that names two different tags runs twice for a pair in which both
+ * entities have both tags, once each way.
  *
  * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick
  * @example { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
@@ -304,9 +309,11 @@ export type Contact = Readonly<{
 
 /**
  * Acts once when a pair comes into range and once when it parts again. If one
- * of them leaves the world, `leave` doesn't run.
+ * of them leaves the world, or loses the tag that matched it, `leave` doesn't
+ * run. It acts again on each new approach. For something that works only once,
+ * add a `remove` effect. Unlike a contact, it can't be limited to one state.
  *
- * @ideas trap that triggers once; checkpoint; bonus for a near miss; one hit per approach
+ * @ideas trap that springs when you come near; checkpoint; bonus for a near miss; one hit per approach
  * @example { first: 'hero', second: 'shrine', range: 3, enter: [{ type: 'heal', side: 'first', amount: 2 }] }
  */
 export type Proximity = Readonly<{
@@ -314,7 +321,7 @@ export type Proximity = Readonly<{
     first: Selector;
     /** What the second side matches. */
     second: Selector;
-    /** How near counts, center to center. Exactly `range` is in. */
+    /** How near counts, center to center. Above 0. Exactly `range` is in. */
     range: number;
     /** What happens when the pair comes into range. */
     enter?: readonly ContactEffect[];
@@ -331,7 +338,7 @@ export type Proximity = Readonly<{
 export type Timer = Readonly<{
     /** The first tick it fires, from 1. */
     at: number;
-    /** Ticks between repeats. Omit it to fire once. */
+    /** Ticks between repeats, at least 1. Omit it to fire once. */
     every?: number;
     /** The counters to change. */
     effects: readonly CounterEffect[];
@@ -340,15 +347,15 @@ export type Timer = Readonly<{
 /** What a transition or an outcome waits for. Each takes exactly one. */
 export type Condition =
     /**
-     * True from tick `atLeast` on.
+     * True from tick `atLeast` on. The first it can name is 1.
      *
      * @ideas time limit; survive for a while
      * @example { type: 'tick', atLeast: 720 }
      */
     | Readonly<{ type: 'tick'; atLeast: number }>
     /**
-     * Compares `counter` with `value`. The `comparison` includes the value
-     * itself.
+     * Compares `counter` with `value`. The `comparison` is `at-least` or
+     * `at-most`, and both include the value itself.
      *
      * @ideas reach a score; run out of lives
      * @example { type: 'counter', counter: 'coins', comparison: 'at-least', value: 10 }
@@ -362,9 +369,10 @@ export type Condition =
 
 /**
  * Moves the run from one state to another. At most one fires per tick, the
- * first in the list that applies.
+ * first in the list that applies. States only affect contacts with a `state`,
+ * transitions and outcomes. Movement, emitters and proximity ignore them.
  *
- * @ideas phases of a run; pick up, then deliver; door that opens later; several goals in order
+ * @ideas phases of a run; pick up, then deliver; goal that unlocks later; several goals in order
  * @example { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }
  */
 export type Transition = Readonly<{
@@ -384,7 +392,7 @@ export type Transition = Readonly<{
  * @example { result: 'won', when: { type: 'state', state: 'done' } }
  */
 export type Outcome = Readonly<{
-    /** How the run ended. */
+    /** How the run ended: `won` or `lost`. */
     result: 'won' | 'lost';
     /** What it waits for: a condition, or a `type` of `state` that names the `state` the run must be in. */
     when: Condition | Readonly<{ type: 'state'; state: string }>;
@@ -392,15 +400,16 @@ export type Outcome = Readonly<{
 
 /**
  * Stops combined rules from growing without end. Births past a limit are
- * skipped. Scheduled spawns are always placed. There is no limit by default.
+ * skipped. Scheduled spawns are always placed, but what they carry can be
+ * skipped. There is no limit by default.
  *
  * @ideas cap on enemies; end to a chain reaction
  * @example { entities: 120, chain: 6 }
  */
 export type Limits = Readonly<{
-    /** Most entities alive at once. */
+    /** Most entities alive at once, at least 1. */
     entities?: number;
-    /** Most births in a row that each came from the one before. A shot counts the same as whatever fired it. */
+    /** Most births in a row that each came from the one before, at least 1. A shot counts the same as whatever fired it. */
     chain?: number;
 }>;
 
@@ -408,6 +417,8 @@ export type Limits = Readonly<{
  * A whole game's rules as plain data, the same as decoded JSON. Unknown
  * fields, functions and class instances are refused. Times count ticks in
  * whole numbers, except an orbit's `period`.
+ *
+ * @plain
  */
 export type GameSpec = Readonly<{
     /** Always 1. */
@@ -421,7 +432,7 @@ export type GameSpec = Readonly<{
     }>;
     /** Every counter's name and starting value. Use `{}` for none. */
     counters: Readonly<Record<string, number>>;
-    /** The run's states. It starts in the first. */
+    /** The run's states: at least one, each with its own name. It starts in the first. */
     states?: readonly string[];
     /** Caps on how much the rules can create. */
     limits?: Limits;

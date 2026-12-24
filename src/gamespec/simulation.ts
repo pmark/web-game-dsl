@@ -49,11 +49,13 @@ type Slot = {
 /**
  * Everything a renderer, sound player or bot can know about one tick. It is a
  * detached copy, so keeping one is safe.
+ *
+ * @plain
  */
 export type GameSnapshot = Readonly<{
     /** Ticks since the start. The starting layout is tick 0. */
     tick: number;
-    /** Whether the run is still going, or how it ended. */
+    /** `running`, or how the run ended: `won` or `lost`. */
     status: 'running' | 'won' | 'lost';
     /** Present only when the spec declares `states`. */
     state?: string;
@@ -636,7 +638,8 @@ export function createSimulation(data: unknown) {
     /**
      * Advances one tick and returns the new snapshot. A point in arena units
      * moves the pointer there, `null` lifts it, and no argument leaves it where
-     * it was. After a win or a loss it changes nothing.
+     * it was. A point that isn't finite throws a `TypeError`. After a win or a
+     * loss it changes nothing.
      */
     function step(input?: Point | null): GameSnapshot {
         if (status !== 'running') return snapshot();

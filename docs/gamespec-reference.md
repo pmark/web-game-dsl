@@ -34,12 +34,10 @@ in and shows worked examples.
 | coins | [CounterEffect](#countereffect) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
-| combo | [CounterEffect](#countereffect) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | countdown | [Timer](#timer) |
 | damage on a steady beat | [Status](#status) |
-| door that opens later | [Transition](#transition) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | egg that hatches | [Drop](#drop) |
 | elements such as fire and ice | [Selector](#selector) |
@@ -53,12 +51,12 @@ in and shows worked examples.
 | fire that spreads | [Status](#status) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | game over | [Outcome](#outcome) |
+| goal that unlocks later | [Transition](#transition) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
-| level select | [WorldMap](#worldmap) |
 | loot | [Drop](#drop) |
 | lose | [Outcome](#outcome) |
 | objective progress | [CounterEffect](#countereffect) |
@@ -66,6 +64,7 @@ in and shows worked examples.
 | one rule for many enemies | [Selector](#selector) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| permanent upgrade during a run | [Status](#status) |
 | phases of a run | [Transition](#transition) |
 | pick up, then deliver | [Transition](#transition) |
 | pickup | [EntityKind](#entitykind) |
@@ -85,7 +84,7 @@ in and shows worked examples.
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
-| slow or freeze | [Status](#status) |
+| slow or stop movement | [Status](#status) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
 | starting layout | [Spawn](#spawn) |
@@ -95,7 +94,7 @@ in and shows worked examples.
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
-| trap that triggers once | [Proximity](#proximity) |
+| trap that springs when you come near | [Proximity](#proximity) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
@@ -126,7 +125,7 @@ One way a kind can move. A kind lists several in order, and each tick the first 
 
 #### Movement: pointer
 
-Moves toward the player's pointer at `speed` and stops on it. Applies while there is a pointer, and stays inside the arena.
+Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies while there is a pointer, and stays inside the arena.
 
 ```ts
 { type: 'pointer', speed: 0.5 }
@@ -136,7 +135,7 @@ Options: `speed: number`
 
 #### Movement: patrol
 
-Goes back and forth between the arena's edges along `axis`. A negative `speed` starts toward 0. It always applies, so rules listed after it never run.
+Goes back and forth between the arena's edges along `axis` (`x` or `y`). A negative `speed` starts toward 0, and 0 is refused. It always applies, so rules listed after it never run.
 
 ```ts
 { type: 'patrol', axis: 'x', speed: -0.2 }
@@ -155,14 +154,14 @@ Options: `axis: 'x' | 'y'`, `speed: number`
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `target` | `Selector` | yes | What to chase or run from. |
-| `range` | `number` | yes | How near a match must be, center to center. Exactly `range` counts. |
+| `range` | `number` | yes | How near a match must be, center to center. Above 0. Exactly `range` counts. |
 | `speed` | `number` | yes | Arena units per tick, above 0. |
 | `select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
-| `around` | `'owner'` | no | Measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
+| `around` | `'owner'` | no | `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
 
 #### Movement: follow
 
-Moves toward the owner at `speed`, only while the owner is farther away than `distance`. Needs a kind that something `carries`.
+Moves toward the owner at `speed`, only while the owner is farther away than `distance`. Both are above 0. Needs a kind that something `carries`.
 
 ```ts
 { type: 'follow', distance: 1.7, speed: 0.5 }
@@ -172,7 +171,7 @@ Options: `distance: number`, `speed: number`
 
 #### Movement: orbit
 
-Circles the owner at `distance` (at most 1000000), one turn per `period` ticks (at least 1). A negative period turns the other way. It may pass outside the arena. Needs a kind that something `carries`.
+Circles the owner at `distance` (above 0, at most 1000000), one turn per `period` ticks (at least 1). A negative period turns the other way. It may pass outside the arena. Needs a kind that something `carries`.
 
 ```ts
 { type: 'orbit', distance: 2.5, period: 24 }
@@ -192,7 +191,7 @@ Entities linked to their owner: born with it, able to `follow` or `orbit` it, an
 | --- | --- | --- | --- |
 | `kind` | `string` | yes | The kind it carries. |
 | `count` | `number` | no | How many, spaced evenly when they orbit. From 1 to 100, and 1 by default. |
-| `return` | `number` | no | Ticks until a lost one is replaced. Omit it to never replace one. |
+| `return` | `number` | no | Ticks until a lost one is replaced, at least 1. Omit it to never replace one. |
 
 ### RemovalCause
 
@@ -214,7 +213,7 @@ Leaves a new entity behind when an entity leaves the world. Every drop whose cau
 | --- | --- | --- | --- |
 | `on` | `RemovalCause` | yes | The cause that triggers it. On a kind, `defeat` needs `health` and `expire` needs `lifetime`. |
 | `kind` | `string` | yes | The kind to place. |
-| `offset` | `Point` | no | Moves it from where its parent was, kept inside the arena. |
+| `offset` | `Point` | no | Moves it from where its parent was. The result is kept inside the arena, even if the parent had left it. |
 | `velocity` | `Point` | no | Launches it, in arena units per tick. |
 
 ### Selector
@@ -236,18 +235,18 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name. Snapshots report it, so a renderer can pick a picture. |
-| `radius` | `number` | yes | Size for contacts, in arena units. The circle must be narrower than the arena. |
+| `radius` | `number` | yes | Size for contacts, in arena units, above 0. The circle must be narrower than the arena. |
 | `tags` | `readonly string[]` | no | Traits that rules can name instead of this kind. A tag can't share a kind's name. |
 | `movement` | `readonly Movement[]` | no | Ways to move, best first. The first that applies each tick wins. |
-| `lifetime` | `number` | no | Ticks until it expires. Give shots one, because they can leave the arena. |
+| `lifetime` | `number` | no | Ticks until it expires, at least 1. Give shots one, because they can leave the arena. |
 | `health` | `number` | no | Maximum and starting health, above 0. Without it, damage and healing do nothing. |
 | `emitter` | `object` | no | Makes entities of another kind at a steady pace. One per kind. |
 | `emitter.kind` | `string` | yes | The kind to make, placed at the emitter's center. |
-| `emitter.cooldown` | `number` | yes | Ticks between shots, and before the first one. |
-| `emitter.aim` | `object` | no | Fires only when a match is in range, and launches the shot at it. Without it, the new entity gets no launch velocity. |
+| `emitter.cooldown` | `number` | yes | Ticks between shots, and before the first one. At least 1. |
+| `emitter.aim` | `object` | no | Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. |
 | `emitter.aim.target` | `Selector` | yes | What to shoot at. |
-| `emitter.aim.range` | `number` | yes | How near a match must be, center to center. |
-| `emitter.aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. |
+| `emitter.aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
+| `emitter.aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
 | `emitter.aim.select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
 | `drops` | `readonly Drop[]` | no | What it leaves behind, depending on why it left. |
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
@@ -263,12 +262,12 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name. Snapshots list it while it is active. |
-| `duration` | `number` | no | Ticks it lasts. Applying it again restarts this. Omit it to last until cleared. |
+| `duration` | `number` | no | Ticks it lasts, at least 1. Applying it again restarts this. Omit it to last until cleared. |
 | `tags` | `readonly string[]` | no | Tags the entity has while the status lasts. |
-| `speed` | `number` | no | Multiplies the speed of movement rules, from 0 to 10. Launch velocity is unaffected. |
+| `speed` | `number` | no | Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. |
 | `damage` | `object` | no | Takes health again and again, from entities that have health. |
 | `damage.amount` | `number` | yes | Health taken each time, above 0. |
-| `damage.every` | `number` | yes | Ticks between each time. Renewing the status keeps the beat. |
+| `damage.every` | `number` | yes | Ticks between each time, at least 1. Renewing the status keeps the beat. |
 | `clears` | `readonly string[]` | no | Statuses that this one ends when it is applied. |
 | `drops` | `readonly Drop[]` | no | Placed, after the kind's own drops, when an entity leaves with this status. |
 
@@ -297,7 +296,7 @@ type Side = 'first' | 'second'
 
 ### CounterEffect
 
-Adds `amount` to `counter`. A negative amount subtracts.
+Adds `amount` to `counter`. A negative amount subtracts. Nothing can set or reset a counter.
 
 ```ts
 { type: 'add', counter: 'coins', amount: 1 }
@@ -326,7 +325,7 @@ Options: `side: Side`
 
 #### ContactEffect: damage and heal
 
-`damage` takes `amount` health from that `side` and defeats it at 0. `heal` gives health back, up to the kind's maximum. At least one kind the side can match needs `health`. The rest are passed over.
+`damage` takes `amount` health (above 0) from that `side` and defeats it at 0. `heal` gives health back, up to the kind's maximum. At least one kind the side can match needs `health`. The rest are passed over.
 
 ```ts
 { type: 'damage', side: 'second', amount: 1 }
@@ -336,7 +335,7 @@ Options: `side: Side`, `amount: number`
 
 #### ContactEffect: bounce
 
-Turns that `side`'s launch velocity around on one `axis`, only while it heads toward the other entity. Movement rules are unaffected.
+Turns that `side`'s launch velocity around on one `axis` (`x` or `y`), only while it heads toward the other entity. Movement rules are unaffected.
 
 ```ts
 { type: 'bounce', side: 'first', axis: 'x' }
@@ -366,7 +365,7 @@ Options: `side: Side`, `kind: string`
 
 ### Contact
 
-Acts on every pair of overlapping circles, on every tick they overlap. A pair that should be hit once needs a `remove` effect, or a proximity rule.
+Acts on every pair of overlapping circles, on every tick they overlap. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
 
 ```ts
 { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
@@ -381,7 +380,7 @@ Acts on every pair of overlapping circles, on every tick they overlap. A pair th
 
 ### Proximity
 
-Acts once when a pair comes into range and once when it parts again. If one of them leaves the world, `leave` doesn't run.
+Acts once when a pair comes into range and once when it parts again. If one of them leaves the world, or loses the tag that matched it, `leave` doesn't run. It acts again on each new approach. For something that works only once, add a `remove` effect. Unlike a contact, it can't be limited to one state.
 
 ```ts
 { first: 'hero', second: 'shrine', range: 3, enter: [{ type: 'heal', side: 'first', amount: 2 }] }
@@ -391,7 +390,7 @@ Acts once when a pair comes into range and once when it parts again. If one of t
 | --- | --- | --- | --- |
 | `first` | `Selector` | yes | What the first side matches. |
 | `second` | `Selector` | yes | What the second side matches. |
-| `range` | `number` | yes | How near counts, center to center. Exactly `range` is in. |
+| `range` | `number` | yes | How near counts, center to center. Above 0. Exactly `range` is in. |
 | `enter` | `readonly ContactEffect[]` | no | What happens when the pair comes into range. |
 | `leave` | `readonly ContactEffect[]` | no | What happens when the pair is out of range again. |
 
@@ -406,7 +405,7 @@ Changes counters at set times. It can't spawn or touch entities.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `at` | `number` | yes | The first tick it fires, from 1. |
-| `every` | `number` | no | Ticks between repeats. Omit it to fire once. |
+| `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `effects` | `readonly CounterEffect[]` | yes | The counters to change. |
 
 ### Condition
@@ -415,7 +414,7 @@ What a transition or an outcome waits for. Each takes exactly one.
 
 #### Condition: tick
 
-True from tick `atLeast` on.
+True from tick `atLeast` on. The first it can name is 1.
 
 ```ts
 { type: 'tick', atLeast: 720 }
@@ -425,7 +424,7 @@ Options: `atLeast: number`
 
 #### Condition: counter
 
-Compares `counter` with `value`. The `comparison` includes the value itself.
+Compares `counter` with `value`. The `comparison` is `at-least` or `at-most`, and both include the value itself.
 
 ```ts
 { type: 'counter', counter: 'coins', comparison: 'at-least', value: 10 }
@@ -435,7 +434,7 @@ Options: `counter: string`, `comparison: 'at-least' | 'at-most'`, `value: number
 
 ### Transition
 
-Moves the run from one state to another. At most one fires per tick, the first in the list that applies.
+Moves the run from one state to another. At most one fires per tick, the first in the list that applies. States only affect contacts with a `state`, transitions and outcomes. Movement, emitters and proximity ignore them.
 
 ```ts
 { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }
@@ -457,12 +456,13 @@ Ends the run. The first in the list whose condition holds decides the result.
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `result` | `'won' \| 'lost'` | yes | How the run ended. |
+| `result` | `'won' \| 'lost'` | yes | How the run ended: `won` or `lost`. |
 | `when` | `Condition \| Readonly<{ type: 'state'; state: string }>` | yes | What it waits for: a condition, or a `type` of `state` that names the `state` the run must be in. |
+| `when.state` | `string` | yes | Described above. |
 
 ### Limits
 
-Stops combined rules from growing without end. Births past a limit are skipped. Scheduled spawns are always placed. There is no limit by default.
+Stops combined rules from growing without end. Births past a limit are skipped. Scheduled spawns are always placed, but what they carry can be skipped. There is no limit by default.
 
 ```ts
 { entities: 120, chain: 6 }
@@ -470,8 +470,8 @@ Stops combined rules from growing without end. Births past a limit are skipped. 
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `entities` | `number` | no | Most entities alive at once. |
-| `chain` | `number` | no | Most births in a row that each came from the one before. A shot counts the same as whatever fired it. |
+| `entities` | `number` | no | Most entities alive at once, at least 1. |
+| `chain` | `number` | no | Most births in a row that each came from the one before, at least 1. A shot counts the same as whatever fired it. |
 
 ### GameSpec
 
@@ -484,7 +484,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `arena.width` | `number` | yes | From left to right, above 0. |
 | `arena.height` | `number` | yes | From top to bottom, above 0. |
 | `counters` | `Readonly<Record<string, number>>` | yes | Every counter's name and starting value. Use `{}` for none. |
-| `states` | `readonly string[]` | no | The run's states. It starts in the first. |
+| `states` | `readonly string[]` | no | The run's states: at least one, each with its own name. It starts in the first. |
 | `limits` | `Limits` | no | Caps on how much the rules can create. |
 | `statuses` | `readonly Status[]` | no | Conditions that `apply` effects can give. |
 | `kinds` | `readonly EntityKind[]` | yes | Every kind of thing in the game. |
@@ -514,7 +514,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `tick` | `number` | yes | Ticks since the start. The starting layout is tick 0. |
-| `status` | `'running' \| 'won' \| 'lost'` | yes | Whether the run is still going, or how it ended. |
+| `status` | `'running' \| 'won' \| 'lost'` | yes | `running`, or how the run ended: `won` or `lost`. |
 | `state` | `string` | no | Present only when the spec declares `states`. |
 | `counters` | `Readonly<Record<string, number>>` | yes | Every counter's value now. |
 | `entities` | `list` | yes | Everything alive, in the order it was born. |
@@ -533,7 +533,7 @@ createSimulation(data: unknown)
 
 Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. It reads no clock, screen or randomness, so the same spec and inputs always give the same run.
 
-- `step: (input?: Point | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, `null` lifts it, and no argument leaves it where it was. After a win or a loss it changes nothing.
+- `step: (input?: Point | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, `null` lifts it, and no argument leaves it where it was. A point that isn't finite throws a `TypeError`. After a win or a loss it changes nothing.
 - `reset: () => GameSnapshot` Goes back to tick 0 and returns the starting snapshot.
 - `snapshot: () => GameSnapshot` The current tick again, without changing anything.
 
@@ -553,7 +553,7 @@ Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
 ### interpolate
 
 ```ts
-interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): Entities
+interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): GameSnapshot['entities']
 ```
 
 Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it.
@@ -593,7 +593,7 @@ One place on a world map, such as a level or a room.
 
 ### WorldMap
 
-A campaign's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place.
+A campaign's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place. Only the exits of the last place won are open, so a won place can't be replayed and a branch that wasn't chosen closes.
 
 ```ts
 { start: 'gate', nodes: [{ id: 'gate', next: ['keep'] }, { id: 'keep', next: [] }] }

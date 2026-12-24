@@ -1,4 +1,8 @@
-/** One place on a world map, such as a level or a room. */
+/**
+ * One place on a world map, such as a level or a room.
+ *
+ * @plain
+ */
 export type MapNode = Readonly<{
     /** A unique name. */
     id: string;
@@ -8,9 +12,11 @@ export type MapNode = Readonly<{
 
 /**
  * A campaign's places and the routes between them. Every place must be
- * reachable from the start, and a route can't lead back to an earlier place.
+ * reachable from the start, and a route can't lead back to an earlier place. Only
+ * the exits of the last place won are open, so a won place can't be replayed and
+ * a branch that wasn't chosen closes.
  *
- * @ideas level select; branching paths; campaign; choose the next room
+ * @ideas branching paths; campaign; choose the next room
  * @example { start: 'gate', nodes: [{ id: 'gate', next: ['keep'] }, { id: 'keep', next: [] }] }
  */
 export type WorldMap = Readonly<{

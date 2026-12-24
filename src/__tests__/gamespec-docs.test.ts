@@ -49,7 +49,9 @@ describe('the reference', () => {
     test('refuses an option nobody described, however deep', () => {
         const errors = complaints(
             'missing',
-            `/** A kind. */
+            `/** A kind. 
+ * @plain
+ */
 export type Kind = Readonly<{
     /** Its name. */
     id: string;
@@ -61,6 +63,7 @@ export type Kind = Readonly<{
 export type Move =
     /**
      * Hops.
+     * @ideas frog
      * @example { type: 'hop', height: 1 }
      */
     | Readonly<{ type: 'hop'; height: number }>
@@ -84,11 +87,58 @@ export function start() {}
         expect(errors.trim().split('\n')).toHaveLength(7);
     });
 
+    test.each([
+        ['export { a };', 'export a where it is declared'],
+        ['export default a;', 'export default where it is declared'],
+        ["export * from './other';", 'export b where it is declared'],
+        ['/** A. */ export const f = () => 1;', 'can only show a const'],
+        ['/** A. */ export type T = Hidden;', "can't show the type Hidden"],
+        ['/** A. */ export type T = { /** B. */ b: Hidden };', 'type Hidden'],
+        ['/** A. */ export type T = { /** B. */ b: 1 };', 'or @plain'],
+        [
+            '/** A. @plain */ export type T = { /** B. */ b: Record<string, { c: 1 }> };',
+            'describe `b.*.c`',
+        ],
+        [
+            '/** A. @plain */ export type T = { /** B. */ b: 1 | { c: 1 } };',
+            'describe `b.c`',
+        ],
+        [
+            "/** A. @plain */ export type T = { /** B. */ b: 'on' | 'off' };",
+            "describe `on` in `b`'s comment",
+        ],
+        ['/** A. */ export type T = { b: 1 } & { c: 1 };', "can't show"],
+        [
+            '/** A. */ export type T = /** B. */ | { type: "b"; c: 1 } | "d";',
+            'describe `c`',
+        ],
+        [
+            '/** A. */ export function f(): { b: 1 } { return { b: 1 }; }',
+            'give what f returns',
+        ],
+    ])('leaves nothing out in silence: %s', (line, problem) => {
+        const directory = mkdtempSync(join(scratch, 'silence-'));
+        writeFileSync(
+            join(directory, 'spec.ts'),
+            `const a = 1;\ntype Hidden = { x: 1 };\n${line}\n`,
+        );
+        if (line.includes('other'))
+            writeFileSync(
+                join(directory, 'other.ts'),
+                '/** B. */ export function b(): void {}',
+            );
+        const { code, errors } = run(script, '--check', directory);
+        expect(code).toBe(1);
+        expect(errors).toContain(problem);
+        expect(errors).not.toContain('at build');
+    });
+
     test('refuses an example that does not fit its type', () => {
         const errors = complaints(
             'example',
             `/**
  * A kind.
+ * @ideas hero
  * @example { id: 'hero', size: 1 }
  */
 export type Kind = Readonly<{
@@ -102,22 +152,24 @@ export type Kind = Readonly<{
     });
 });
 
+const proseOf = (file: string) =>
+    readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+
 /** Every relative link in a Markdown file that leads nowhere. */
 function brokenLinks(file: string) {
-    const text = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
+    const text = proseOf(file);
     return [...text.matchAll(/\]\(([^)\s]+)\)/g)].flatMap(([, link]) => {
         if (/^[a-z]+:/.test(link)) return [];
         const [path, anchor] = link.split('#');
         const target = path ? resolve(dirname(file), path) : file;
         if (!existsSync(target)) return [link];
         if (!anchor || statSync(target).isDirectory()) return [];
-        const anchors = [
-            ...readFileSync(target, 'utf8').matchAll(/^#+ (.+)$/gm),
-        ].map(([, heading]) =>
-            heading
-                .toLowerCase()
-                .replace(/[^\w\- ]/g, '')
-                .replace(/ /g, '-'),
+        const anchors = [...proseOf(target).matchAll(/^#+ (.+)$/gm)].map(
+            ([, heading]) =>
+                heading
+                    .toLowerCase()
+                    .replace(/[^\w\- ]/g, '')
+                    .replace(/ /g, '-'),
         );
         return anchors.includes(anchor) ? [] : [link];
     });
@@ -133,8 +185,9 @@ describe('links', () => {
         '.agents/skills/gamespec-build/SKILL.md',
         '.agents/skills/gamespec-qa/SKILL.md',
     ])('in %s lead somewhere', (path) => {
-        const known = path === 'README.md' ? ['LICENSE'] : [];
-        expect(brokenLinks(join(root, path))).toEqual(known);
+        // The old README links to a license file that was never added.
+        const links = brokenLinks(join(root, path));
+        expect(links.filter((link) => link !== 'LICENSE')).toEqual([]);
     });
 
     test('still work in a staged copy', () => {
@@ -371,5 +424,103 @@ describe('ways around what GameSpec cannot do', () => {
         const imps = states.map((state) => count(state, 'imp'));
         expect(Math.max(...imps)).toBeLessThanOrEqual(3);
         expect(imps.slice(-10).every((amount) => amount > 0)).toBe(true);
+    });
+
+    test('an unseen finger makes a button', () => {
+        const sim = createSimulation({
+            version: 1,
+            arena: { width: 40, height: 40 },
+            counters: { presses: 0 },
+            kinds: [
+                {
+                    id: 'finger',
+                    radius: 0.1,
+                    movement: [{ type: 'pointer', speed: 60 }],
+                },
+                {
+                    id: 'hero',
+                    radius: 1,
+                    movement: [
+                        { type: 'seek', target: 'finger', range: 25, speed: 1 },
+                    ],
+                },
+                { id: 'button', radius: 1 },
+            ],
+            spawns: [
+                place('finger', 5, 5),
+                place('hero', 5, 5),
+                place('button', 38, 38),
+            ],
+            contacts: [],
+            proximity: [
+                {
+                    first: 'finger',
+                    second: 'button',
+                    range: 2,
+                    enter: [{ type: 'add', counter: 'presses', amount: 1 }],
+                },
+            ],
+            outcomes: [],
+        } satisfies GameSpec);
+        const at = ({ entities }: GameSnapshot) => entities[1].at;
+        expect(at(sim.step({ x: 10, y: 5 })).x).toBe(5);
+        expect(at(sim.step()).x).toBe(6);
+        // The button is out of the hero's range, so pressing it doesn't steer.
+        for (const presses of [1, 2]) {
+            const before = at(sim.step({ x: 10, y: 5 }));
+            const pressed = sim.step({ x: 38, y: 38 });
+            expect(pressed.counters.presses).toBe(presses);
+            expect(at(sim.step({ x: 38, y: 38 }))).toEqual(at(pressed));
+            expect(at(pressed).x).toBeGreaterThanOrEqual(before.x);
+        }
+    });
+
+    test('a pickup swaps the hero for a stronger one', () => {
+        const states = play(6, {
+            kinds: [
+                {
+                    ...hero,
+                    drops: [{ on: 'remove', kind: 'knight' }],
+                },
+                {
+                    id: 'knight',
+                    radius: 1,
+                    emitter: { kind: 'arrow', cooldown: 3 },
+                },
+                { id: 'sword', radius: 1 },
+                { id: 'arrow', radius: 0.2 },
+            ],
+            spawns: [place('hero', 5, 5), place('sword', 6, 5)],
+            contacts: [
+                {
+                    first: 'hero',
+                    second: 'sword',
+                    effects: [
+                        { type: 'remove', side: 'first' },
+                        { type: 'remove', side: 'second' },
+                    ],
+                },
+            ],
+        });
+        expect(states[1].entities.map(({ kind }) => kind)).toEqual(['knight']);
+        expect(count(end(states), 'arrow')).toBe(1);
+    });
+
+    test('an unseen wound sets the starting health', () => {
+        const states = play(3, {
+            kinds: [hero, { id: 'wound', radius: 0.1 }],
+            spawns: [place('hero', 5, 5), place('wound', 5, 5)],
+            contacts: [
+                {
+                    first: 'wound',
+                    second: 'hero',
+                    effects: [
+                        { type: 'damage', side: 'second', amount: 7 },
+                        { type: 'remove', side: 'first' },
+                    ],
+                },
+            ],
+        });
+        expect(healths(states)).toEqual([10, 3, 3, 3]);
     });
 });
