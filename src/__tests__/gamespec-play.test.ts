@@ -353,4 +353,30 @@ describe('flick', () => {
         frame(200);
         expect(places()).toEqual(before);
     });
+
+    test('a lost release or the end of the run lets the pull go', () => {
+        const { game, send, frame, frames, places } = openTable();
+        const before = places();
+        send('pointerdown', finger(5, 20));
+        send('pointermove', finger(1, 20));
+        send('lostpointercapture', finger(1, 20));
+        send('pointerdown', { ...finger(5, 20), button: 2 });
+        send('pointerup', { ...finger(1, 20), button: 2 });
+        send('pointerdown', finger(5, 20));
+        send('pointermove', finger(1, 20));
+        // The same finger again, though its release never came.
+        send('pointerdown', finger(14, 30));
+        send('pointerup', finger(14, 30));
+        frame(200);
+        expect(places()).toEqual(before);
+
+        const soon = { type: 'tick', atLeast: 1 } as const;
+        game.load({ ...table, outcomes: [{ result: 'won', when: soon }] });
+        game.start();
+        send('pointerdown', finger(5, 20));
+        send('pointermove', finger(1, 20));
+        frame(100);
+        expect(game.phase()).toBe('over');
+        expect(last(frames).flick).toBeUndefined();
+    });
 });

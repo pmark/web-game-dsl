@@ -145,7 +145,17 @@ export const pocketComet = {
                 value: 0,
             },
         },
-        // The comet is a ball too, so none left means that it went down.
+        // The comet can be pushed into a hole while it waits, too.
+        {
+            from: 'aim',
+            to: 'lost',
+            when: {
+                type: 'count',
+                of: 'comet',
+                comparison: 'at-most',
+                value: 0,
+            },
+        },
         {
             from: 'roll',
             to: 'lost',

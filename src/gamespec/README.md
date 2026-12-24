@@ -399,15 +399,15 @@ These make slingshots, golf, pool, pinball and brick breakers. Each works alone.
 ]
 ```
 
-Give the order an `aim`: `order({ command: 'flick', target: 1, aim: { x: 0, y: -0.5 } })` launches it up at half of `speed`. An aim longer than 1 counts as 1. Without an aim, or with one of no length, the order does nothing and costs nothing.
+Give the order an `aim`: `order({ command: 'flick', target: 1, aim: { x: 0, y: -0.5 } })` launches it up at half of `speed`. An aim longer than 1 counts as 1. Without an aim, or with one of no length, or on something in an orbit, the order does nothing and costs nothing.
 
 On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick', reach: 7 }` turns a press, a pull back and a release into that order, at full strength once the pull is 7 arena units long. While the player pulls, each frame has a `flick` with the `target` and `aim`, for drawing the line.
 
-- Launching lasts only while nothing steers the thing. A movement rule that applies takes over, and friction still wears the launch down meanwhile. Something with movement rules hits others as hard as it moves, like a bat, but takes no bounce itself. Something in an orbit can't be launched.
+- Launching lasts only while nothing steers the thing. A movement rule that applies takes over, and friction still wears the launch down meanwhile. Something with movement rules hits others as hard as it moves, like a bat, but takes no bounce itself. Something in an orbit can't be launched, and others bounce off it as if it stood still.
 - Only things that come closer bounce, so a touch that lasts for several ticks counts once. A `launch` in a contact has no such check, and repeats while they touch.
 - Balls that settle against each other can overlap a little. Add a `push` with a `share` of 0.5 to both sides, as [Pocket Comet](../../demos/pocket-comet/README.md) does.
 - A bounce in a tight crowd is worked out pair by pair, so a rack of balls breaks a little differently than on a real table.
-- `keep`, `share` and `friction` never add speed. Only a `launch` does.
+- `share` also sets how heavy a side seems. With 0.2 and 0.8, the second side leaves faster than the first one came. Between equal balls, no bounce adds speed.
 
 [`gamespec-flick.test.ts`](../__tests__/gamespec-flick.test.ts) covers this family.
 

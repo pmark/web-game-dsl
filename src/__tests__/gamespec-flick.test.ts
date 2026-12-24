@@ -331,6 +331,109 @@ describe('bounce off a round shape', () => {
     });
 });
 
+describe('hits that are easy to lose', () => {
+    test('a ball by the edge is hit, though the edge turns the other back', () => {
+        const spec = table([
+            ['ball', 35.7, 11.5, { x: 1.7, y: 0 }],
+            ['ball', 39, 10],
+        ]);
+        const [, after] = speeds(spec, 4);
+        expect(after.y).toBeLessThan(-0.5);
+    });
+
+    test.each([
+        ['with a push', 3.5, [{ type: 'push', side: 'second' } as const], 1],
+        ['softly, with a push', 2.5, [{ type: 'push', side: 'second' }], 0.8],
+        ['softly', 3.5, [], 0.3],
+        ['next to the edge', 5.5, [], 1],
+    ] satisfies [string, number, ContactEffect[], number][])(
+        'a fast ball bounces back from a post: %s',
+        (_, speed, more, keep) => {
+            const spec = table(
+                [
+                    ['ball', 20.4, 10, { x: speed, y: 0 }],
+                    ['post', 36.5, 10],
+                ],
+                {
+                    contacts: [
+                        {
+                            first: 'post',
+                            second: 'ball',
+                            effects: [
+                                ...more,
+                                { type: 'bounce', side: 'second', keep },
+                            ],
+                        },
+                    ],
+                },
+            );
+            const sim = createSimulation(spec);
+            for (let tick = 0; tick < 200; tick++)
+                expect(at(sim.step(), 1).x).toBeLessThan(36.5);
+        },
+    );
+
+    test('friction ends even a rattle between two posts', () => {
+        const spec = table(
+            [
+                ['post', 10, 10],
+                ['post', 14.3, 10],
+                ['ball', 12, 10, { x: 0.4, y: 0 }],
+            ],
+            { outcomes: [{ result: 'won', when: still }] },
+            { friction: 0.5 },
+        );
+        expect(run(spec, 10).status).toBe('won');
+        for (let gap = 0; gap <= 0.1; gap += 0.01)
+            for (let speed = 0.1; speed < 2; speed += 0.17)
+                expect(
+                    run(
+                        table(
+                            [
+                                ['post', 10, 10],
+                                ['post', 14 + gap, 10],
+                                [
+                                    'ball',
+                                    12 + gap / 2,
+                                    10,
+                                    { x: speed, y: 0.01 },
+                                ],
+                            ],
+                            { outcomes: [{ result: 'won', when: still }] },
+                            { friction: 0.04 },
+                        ),
+                        400,
+                    ).status,
+                ).toBe('won');
+    });
+
+    test('a huge aim counts as 1, and a tiny one as none', () => {
+        const sim = createSimulation(table([['ball', 10, 10]]));
+        const order = { command: 'flick', target: 1 };
+        expect(sim.can({ ...order, aim: { x: 1e-12, y: 0 } })).toBe(false);
+        sim.order({ ...order, aim: { x: 1e200, y: 0 } });
+        sim.step();
+        expect(at(sim.step(), 1)).toEqual({ x: 12, y: 10 });
+    });
+
+    test('an order to launch something in an orbit costs nothing', () => {
+        const spec = table([['post', 20, 10]], {
+            kinds: [
+                {
+                    id: 'ball',
+                    radius: 1,
+                    movement: [{ type: 'orbit', distance: 4, period: 16 }],
+                },
+                { id: 'post', radius: 1, carries: [{ kind: 'ball' }] },
+            ],
+        });
+        const sim = createSimulation(spec);
+        sim.step();
+        const aim = { x: 1, y: 0 };
+        expect(sim.can({ command: 'flick', target: 2, aim })).toBe(false);
+    });
+});
+
 test.each<[string, GameSpec, string]>([
     [
         'friction without an edge',

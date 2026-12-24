@@ -35,6 +35,11 @@ type Entity = {
     /** Which way each patrol rule is heading, once it has moved. */
     headings: Map<Movement, 1 | -1>;
     flight?: Point;
+    /**
+     * The launch velocity it arrived with in this tick, before the edge turned
+     * it back or friction stopped it. What it touched on the way feels this.
+     */
+    arrived?: Point;
     /** Its kind's own emitter. Statuses keep their own beside it. */
     shooter?: Shooter;
     expiresAt?: number;
@@ -335,6 +340,7 @@ export function createSimulation(data: unknown) {
         // Rounding can leave a sliver of speed where there should be none.
         const moves = flight && distance({ x: 0, y: 0 }, flight) > ROUNDING;
         entity.flight = moves ? flight : undefined;
+        entity.arrived = undefined;
         entity.traits = traitsOf(entity);
     }
 
@@ -723,18 +729,18 @@ export function createSimulation(data: unknown) {
     /** Turns a launched one back at the edge, and lets friction slow it. */
     function coast(entity: Entity) {
         const { at, flight, kind } = entity;
+        entity.arrived = undefined;
         if (!flight || !kind.edge) return;
-        let { x, y } = flight;
+        const { friction = 0, radius } = kind;
+        const speed = distance({ x: 0, y: 0 }, flight);
+        const left = speed > friction ? 1 - friction / speed : 0;
+        const arrived = { x: flight.x * left, y: flight.y * left };
+        let { x, y } = arrived;
         const { width, height } = spec.arena;
-        const { radius, friction = 0 } = kind;
         if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
         if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
-        const speed = Math.sqrt(x * x + y * y);
-        if (friction > 0 && speed <= friction) fly(entity, undefined);
-        else if (friction > 0) {
-            const left = 1 - friction / speed;
-            fly(entity, { x: x * left, y: y * left });
-        } else entity.flight = { x, y };
+        fly(entity, { x, y });
+        entity.arrived = arrived;
     }
 
     /**
@@ -856,8 +862,8 @@ export function createSimulation(data: unknown) {
 
     /** How fast something is going now, whether launched, steered or neither. */
     function velocityOf(entity: Entity): Point {
-        const { flight, was, to } = entity;
-        if (flight && canCoast(entity)) return flight;
+        const { arrived, flight, was, to } = entity;
+        if (canCoast(entity)) return arrived ?? flight ?? { x: 0, y: 0 };
         return { x: to.x - was.x, y: to.y - was.y };
     }
 
@@ -1194,7 +1200,7 @@ export function createSimulation(data: unknown) {
         second: Entity,
     ) {
         const time = crossing(first, second);
-        if (time === undefined) return;
+        if (time === undefined) return false;
         const pair = [first, second].map((entity) => {
             const { at, flight } = entity;
             return { entity, at, flight, met: partway(entity, time) };
@@ -1216,6 +1222,7 @@ export function createSimulation(data: unknown) {
                 entity.flight === flight
             )
                 entity.at = at;
+        return true;
     }
 
     function resolveContacts() {
@@ -1224,11 +1231,12 @@ export function createSimulation(data: unknown) {
                 continue;
             forEachPair(contact.first, contact.second, (first, second) => {
                 const reach = first.kind.radius + second.kind.radius;
-                if (distance(first.at, second.at) <= reach)
-                    applyEffects(contact.effects, first, second);
-                // Rules out nearly every pair cheaply.
-                else if (first.went + second.went > reach)
+                // The length of the moves rules out nearly every pair cheaply.
+                const passed =
+                    first.went + second.went > reach &&
                     touchInPassing(contact.effects, first, second);
+                if (!passed && distance(first.at, second.at) <= reach)
+                    applyEffects(contact.effects, first, second);
             });
         }
     }
@@ -1321,6 +1329,19 @@ export function createSimulation(data: unknown) {
         entities = entities.filter((entity) => !entity.removed);
     }
 
+    /** An aim at most 1 long, or nothing if it points nowhere. */
+    function readAim(aim: Point | undefined): Point | undefined {
+        if (!aim) return undefined;
+        if (!Number.isFinite(aim.x) || !Number.isFinite(aim.y))
+            throw new TypeError('An aim must be finite');
+        // Scaled down first, so that squaring a huge aim can't overflow.
+        const most = Math.max(1, Math.abs(aim.x), Math.abs(aim.y));
+        const { x, y } = { x: aim.x / most, y: aim.y / most };
+        const long = distance({ x: 0, y: 0 }, { x, y });
+        if (long <= ROUNDING) return undefined;
+        return { x: x / Math.max(1, long), y: y / Math.max(1, long) };
+    }
+
     /** The command and its target, if the order would work now. */
     function read(order: Order) {
         const command = commands.get(order.command);
@@ -1336,9 +1357,8 @@ export function createSimulation(data: unknown) {
             (command.cost &&
                 counters[command.cost.counter] <
                     command.cost.amount - ROUNDING) ||
-            (!order.aim?.x &&
-                !order.aim?.y &&
-                command.effects.some(({ type }) => type === 'launch'))
+            (command.effects.some(({ type }) => type === 'launch') &&
+                (target.circling || !readAim(order.aim)))
         )
             return undefined;
         return { command, target };
@@ -1359,7 +1379,9 @@ export function createSimulation(data: unknown) {
             busy.add(target);
             if (command.cost)
                 counters[command.cost.counter] -= command.cost.amount;
-            applyEffects(command.effects, target, target, { aim: order.aim });
+            applyEffects(command.effects, target, target, {
+                aim: readAim(order.aim),
+            });
         }
         orders = [];
     }
@@ -1368,18 +1390,8 @@ export function createSimulation(data: unknown) {
     function order(next: Order) {
         read(next); // Throws if the command has a wrong name.
         const { command, target, aim } = next;
-        if (!aim) {
-            orders.push({ command, target });
-            return;
-        }
-        if (!Number.isFinite(aim.x) || !Number.isFinite(aim.y))
-            throw new TypeError('An aim must be finite');
-        const long = Math.max(1, distance({ x: 0, y: 0 }, aim));
-        orders.push({
-            command,
-            target,
-            aim: { x: aim.x / long, y: aim.y / long },
-        });
+        readAim(aim); // Throws here, not in the middle of a step.
+        orders.push({ command, target, ...(aim && { aim: { ...aim } }) });
     }
 
     /** Changes kinds. The last change wins, so an entity turns once a tick. */

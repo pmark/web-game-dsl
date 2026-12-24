@@ -117,6 +117,7 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     function enter(next: Phase) {
         phase = next;
+        if (next === 'over') pull = undefined;
         options.changed?.(next);
         announce();
         wake();
@@ -272,9 +273,10 @@ export function play(first: GameSpec, options: PlayOptions) {
         canvas.setPointerCapture(event.pointerId);
         box = canvas.getBoundingClientRect();
         // A second finger must not start the pull again.
-        if (pull) return;
+        if (pull && event.pointerId !== puller) return;
+        pull = undefined;
         const from = place(event);
-        const held = grab(from);
+        const held = event.button ? undefined : grab(from);
         if (held) {
             pull = { target: held.id, from, aim: { x: 0, y: 0 } };
             puller = event.pointerId;
@@ -291,9 +293,11 @@ export function play(first: GameSpec, options: PlayOptions) {
         stretch(event);
         letGo();
     });
-    canvas.addEventListener('pointercancel', (event) => {
-        if (event.pointerId === puller) pull = undefined;
-    });
+    // The second one also comes when the release itself went missing.
+    for (const lost of ['pointercancel', 'lostpointercapture'] as const)
+        canvas.addEventListener(lost, (event) => {
+            if (event.pointerId === puller) pull = undefined;
+        });
     const measure = () => {
         box = canvas.getBoundingClientRect();
     };
