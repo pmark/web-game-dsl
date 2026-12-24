@@ -287,7 +287,7 @@ Effects run in order and skip a side that is already removed. A pickup that uses
 
 - Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
 - The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
-- Knockback goes in short steps, so walls and crowds in the way stop it. What it runs into gets shoved along. A knockback of more than 32 times a thing's radius can skip over a thin wall.
+- Knockback stops at whatever is solid in its way, and shoves along what can move. Several in one tick add up. One tick's knockback takes a thing at most 32 times its radius.
 - A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
 - A push doesn't change a launch velocity. Add `bounce` to turn something around.

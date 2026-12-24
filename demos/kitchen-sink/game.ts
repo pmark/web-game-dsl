@@ -445,7 +445,7 @@ export const kitchenSink = {
             first: 'splash',
             second: 'sponge',
             effects: [
-                { type: 'push', side: 'second', share: 0, distance: 1.2 },
+                { type: 'push', side: 'second', share: 0, distance: 1.8 },
             ],
         },
         {

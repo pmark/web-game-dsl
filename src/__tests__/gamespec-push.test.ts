@@ -365,6 +365,118 @@ describe('push', () => {
         },
     );
 
+    /** A walker at (11, 10), knocked right by shots, with posts at x = 12. */
+    const knock = (
+        posts: readonly number[],
+        shots: number,
+        distance: number,
+        post: Partial<Push> = {},
+    ) =>
+        at(
+            run(
+                {
+                    ...scene([], {}, {}, [
+                        ['walker', 11, 10],
+                        ...posts.map((y): [string, number, number] => [
+                            'post',
+                            12,
+                            y,
+                        ]),
+                        ...Array.from(
+                            { length: shots },
+                            (): [string, number, number] => ['shot', 10.2, 10],
+                        ),
+                    ]),
+                    kinds: [
+                        { id: 'walker', radius: 0.5 },
+                        { id: 'post', radius: 0.5 },
+                        { id: 'shot', radius: 0.4 },
+                    ],
+                    contacts: [
+                        {
+                            first: 'walker',
+                            second: 'post',
+                            effects: [push('first', post)],
+                        },
+                        {
+                            first: 'shot',
+                            second: 'walker',
+                            effects: [
+                                { type: 'remove', side: 'first' },
+                                push('second', { share: 0, distance }),
+                            ],
+                        },
+                    ],
+                },
+                1,
+            ),
+            1,
+        );
+    const wall = Array.from({ length: 21 }, (_, i) => 5 + i / 2);
+
+    test.each([1, 3, 5, 20])('%d shots at once stop at a wall', (shots) => {
+        expect(knock(wall, shots, 2)?.x).toBeCloseTo(11, 5);
+    });
+
+    test.each([
+        [0.5, false],
+        [0.9, false],
+        [1.1, true],
+    ])('knockback through a gap %d of its width wide: %s', (gapSize, fits) => {
+        const posts = [10 - 0.5 - gapSize / 2, 10 + 0.5 + gapSize / 2];
+        const x = knock(posts, 1, 5)?.x ?? Number.NaN;
+        if (fits) expect(x).toBeCloseTo(16);
+        else expect(x).toBeLessThan(12);
+    });
+
+    test('a wall that knocks back is still a wall', () => {
+        const x = knock([10], 1, 3, { distance: 0.01 })?.x;
+        expect(x).toBeLessThanOrEqual(11.0001);
+    });
+
+    test('a pull brings something solid until they touch', () => {
+        const spec = scene([push('second', { distance: -3 })], {}, {}, [
+            ['a', 10, 10],
+            ['b', 11, 10],
+        ]);
+        expect(at(run(spec, 1), 2)?.x).toBeCloseTo(12);
+    });
+
+    test('what is knocked back stops at a wall only while the state has one', () => {
+        const spec = scene([], { radius: 0.5 }, { radius: 0.5 }, [
+            ['a', 5, 10],
+            ['b', 6, 10],
+            ['wall', 8, 10],
+        ]);
+        const end = (state: string) =>
+            at(
+                run(
+                    {
+                        ...spec,
+                        kinds: [...spec.kinds, { id: 'wall', radius: 0.5 }],
+                        states: ['shut', 'open'],
+                        contacts: [
+                            {
+                                first: 'a',
+                                second: 'b',
+                                effects: [push('second', { distance: 4 })],
+                            },
+                            {
+                                first: 'wall',
+                                second: 'b',
+                                state,
+                                effects: [push('second')],
+                            },
+                        ],
+                    },
+                    1,
+                ),
+                2,
+            )?.x;
+        expect(end('shut')).toBeCloseTo(7);
+        expect(end('open')).toBeCloseTo(10);
+    });
+
     test('a push moves a launched thing without turning it', () => {
         const spec = scene([push('second')], {}, {}, [
             ['a', 10, 10],
