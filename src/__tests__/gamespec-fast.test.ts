@@ -11,12 +11,15 @@ function shoot({
     speed = 5,
     y = 10,
     effects = ENDS,
+    again = [],
     imp = {},
     ticks = 4,
 }: {
     speed?: number;
     y?: number;
     effects?: readonly ContactEffect[];
+    /** A second rule for the same pair. */
+    again?: readonly ContactEffect[];
     imp?: Partial<EntityKind>;
     ticks?: number;
 }) {
@@ -42,7 +45,11 @@ function shoot({
             },
             { kind: 'imp', tick: 0, at: { x: 10, y } },
         ],
-        contacts: [{ first: 'shot', second: 'imp', effects }],
+        contacts: [effects, again].map((effects) => ({
+            first: 'shot',
+            second: 'imp',
+            effects,
+        })),
         outcomes: [],
     };
     const sim = createSimulation(spec);
@@ -89,6 +96,19 @@ describe('fast shots', () => {
             ({ entities }) => entities[0].at.x,
         );
         [7, 9, 9, 9].forEach((x, i) => expect(xs[i]).toBeCloseTo(x));
+    });
+
+    test('every rule for the pair sees a touch that stopped one of them', () => {
+        // Speeds and heights that round differently.
+        for (let i = 0; i < 200; i++) {
+            const states = shoot({
+                speed: 3 + i * 0.0137,
+                y: 10 + (i % 7) * 0.05,
+                effects: [{ type: 'push', side: 'first' }],
+                again: [{ type: 'add', counter: 'hits', amount: 1 }],
+            });
+            expect(states[3].counters.hits).toBeGreaterThan(0);
+        }
     });
 
     test('knock things onward, not back toward the shooter', () => {

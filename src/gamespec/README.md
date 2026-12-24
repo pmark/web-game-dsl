@@ -10,7 +10,7 @@ The caller owns the clock. Each call to `step()` advances one logical tick, usin
 - Circle contact includes tangency. A pair that moves farther in one tick than its combined radii also touches if it crossed on the way, so fast shots don't skip small targets. Whatever that removes, bounces or pushes out stays where the two met. Rules still run in spec order, so list the rule for walls before the one for what stands behind them. Orbiting entities only touch where they end the tick. Rules run in spec order and visit pairs in spawn order. Same-kind pairs appear once. All effects for a contact apply in order. A removed entity is immediately ineligible for subsequent contacts. Continuing overlaps can apply again on later ticks if both entities remain.
 - The first matching outcome ends the run. Calls to `step()` then return the final state until reset.
 
-All new fields are optional. A spec without them behaves and snapshots exactly as before: snapshots only gain `state` when the spec declares `states`, an entity only gains `health` when its kind declares `health`, and it only has `statuses` while a status is active.
+All new fields are optional. A spec without them behaves as in v1, except that fast things now touch what they pass over, and its snapshots keep the same shape: snapshots only gain `state` when the spec declares `states`, an entity only gains `health` when its kind declares `health`, and it only has `statuses` while a status is active.
 
 ## Tick order and same-tick priority
 

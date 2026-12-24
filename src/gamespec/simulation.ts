@@ -158,11 +158,13 @@ function crossing(first: Entity, second: Entity): number | undefined {
     const toward = -(x * moveX + y * moveY);
     const apart = x * x + y * y - reach * reach;
     // Resting against a wall counts, but rounding can leave it just inside.
-    if (toward <= 0 || apart < -ROUNDING) return undefined;
+    if (toward <= 0 || apart < -1e-6 * reach) return undefined;
     const overlap = toward * toward - move * apart;
     if (overlap < 0) return undefined;
     const time = (toward - Math.sqrt(overlap)) / move;
-    return time <= 1 ? Math.max(0, time) : undefined;
+    if (time > 1) return undefined;
+    // A hair past the first touch, so that later rules see them touching too.
+    return clamp(time + ROUNDING / Math.sqrt(move), 0, 1);
 }
 
 function partway({ was, at }: Entity, time: number): Point {
