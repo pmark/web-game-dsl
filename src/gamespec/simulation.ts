@@ -146,7 +146,7 @@ export function createSimulation(data: unknown) {
         const entity: Entity = {
             id: nextId++,
             kind,
-            at: inside(at, kind.radius),
+            at: link ? at : inside(at, kind.radius),
             health: kind.health,
             flight: flight && { ...flight },
             nextEmission: kind.emitter && tick + kind.emitter.cooldown,
@@ -176,18 +176,20 @@ export function createSimulation(data: unknown) {
         if (orbit?.type !== 'orbit') {
             slot.held = bear(
                 slot.carry.kind,
-                owner.at,
+                inside(owner.at, kinds[slot.carry.kind].radius),
                 undefined,
                 owner.generation,
-                {
-                    owner,
-                    angle: 0,
-                },
+                { owner, angle: 0 },
             );
             return;
         }
-        // Turning with the clock keeps a replacement in step with the rest.
-        const angle = slot.angle + (tick / orbit.period) * 2 * Math.PI;
+        // Measured from one still circling, so a replacement fits its gap.
+        const other = owner.slots.find(
+            ({ carry, held }) =>
+                carry === slot.carry && held !== undefined && !held.removed,
+        );
+        const angle =
+            slot.angle + (other?.held ? other.held.angle - other.angle : 0);
         slot.held = bear(
             slot.carry.kind,
             around(owner.at, angle, orbit.distance),

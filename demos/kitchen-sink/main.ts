@@ -228,7 +228,7 @@ function drawEntity(entity: Entity, tick: number) {
     g.translate(at.x * unit, at.y * unit);
     if (kind === 'swirl') g.rotate(tick * -0.5);
     if (kind === 'marble') g.rotate((at.x + at.y) * 1.4);
-    if (kind === 'duck') {
+    if (kind === 'duck' || kind === 'duckling') {
         const old = previous.entities.find((other) => other.id === id);
         const now = current.entities.find((other) => other.id === id);
         if (old && now && now.at.x < old.at.x) g.scale(-1, 1);
@@ -280,7 +280,13 @@ function drawRanges(entities: readonly Entity[]) {
         const reach = [
             rule?.emitter?.aim?.range,
             ...(rule?.movement ?? []).map((move) =>
-                'range' in move ? move.range : undefined,
+                'range' in move && !move.around ? move.range : undefined,
+            ),
+            // A companion's range around its owner belongs to the owner.
+            ...(rule?.carries ?? []).flatMap((carry) =>
+                (kinds.get(carry.kind)?.movement ?? []).map((move) =>
+                    'range' in move && move.around ? move.range : undefined,
+                ),
             ),
             ...(spec.proximity ?? []).map(({ first, range }) =>
                 first === kind ? range : undefined,

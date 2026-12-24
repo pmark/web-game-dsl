@@ -727,6 +727,70 @@ describe('links', () => {
         expect(first.y + second.y).toBeCloseTo(20);
     });
 
+    test('a replacement fits the gap even if the owner came late and the rest were slowed', () => {
+        const sim = createSimulation({
+            ...base,
+            statuses: [{ id: 'slow', speed: 0.5 }],
+            kinds: [
+                { ...post, carries: [{ kind: 'orb', count: 2, return: 3 }] },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: 16 }],
+                },
+                { id: 'fog', radius: 9 },
+                { id: 'mine', radius: 0.5, lifetime: 2 },
+            ],
+            spawns: [
+                { ...place('post', 10), tick: 5 },
+                place('fog', 10),
+                { ...place('mine', 7.5, 8.3), tick: 6 },
+            ],
+            contacts: [
+                {
+                    first: 'fog',
+                    second: 'orb',
+                    effects: [
+                        { type: 'apply', side: 'second', status: 'slow' },
+                    ],
+                },
+                {
+                    first: 'mine',
+                    second: 'orb',
+                    effects: [{ type: 'remove', side: 'second' }],
+                },
+            ],
+        });
+        const counts = [];
+        for (let i = 0; i < 11; i++) {
+            sim.step();
+            counts.push(at(sim, 'orb').length);
+        }
+        expect(counts).toEqual([0, 0, 0, 0, 2, 1, 1, 1, 2, 2, 2]);
+        const [first, second] = at(sim, 'orb');
+        // Opposite, but for the one tick before the fog slows the new one.
+        expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeCloseTo(
+            6,
+            1,
+        );
+    });
+
+    test('an orbiter born past the wall starts on its orbit', () => {
+        const sim = createSimulation({
+            ...base,
+            kinds: [
+                { ...post, carries: [{ kind: 'orb', count: 2 }] },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 4, period: 40 }],
+                },
+            ],
+            spawns: [place('post', 1)],
+        });
+        expect(at(sim, 'orb')[1].x).toBeCloseTo(-3);
+    });
+
     test('without a wait it never returns', () => {
         const spec: GameSpec = {
             ...base,
@@ -841,6 +905,35 @@ describe('links', () => {
                     radius: 1,
                     movement: [{ type: 'orbit', distance: 1, period: 0 }],
                 },
+            ],
+        ],
+        [
+            'an orbit too fast to follow',
+            [
+                { ...post, carries: [{ kind: 'b' }] },
+                {
+                    id: 'b',
+                    radius: 1,
+                    movement: [{ type: 'orbit', distance: 1, period: 1e-320 }],
+                },
+            ],
+        ],
+        [
+            'an orbit too wide to measure',
+            [
+                { ...post, carries: [{ kind: 'b' }] },
+                {
+                    id: 'b',
+                    radius: 1,
+                    movement: [{ type: 'orbit', distance: 1.7e308, period: 9 }],
+                },
+            ],
+        ],
+        [
+            'more carried entities than a room can hold',
+            [
+                { ...post, carries: [{ kind: 'b', count: 1e10 }] },
+                { id: 'b', radius: 1 },
             ],
         ],
     ])('rejects %s', (_, kinds) => {

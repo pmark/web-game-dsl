@@ -105,7 +105,10 @@ function resize() {
     unit = width / ARENA.width;
     canvas.width = width;
     canvas.height = Math.round(ARENA.height * unit);
-    const radii = new Map(spec.kinds.map(({ id, radius }) => [id, radius]));
+    // Every power's kinds, because the choice can change without a resize.
+    const radii = new Map(
+        room(allPowers).kinds.map(({ id, radius }) => [id, radius]),
+    );
     sprites = paintSprites(radii, unit);
     const pool = spec.spawns.find(({ kind }) => kind === 'pool');
     if (pool)

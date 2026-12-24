@@ -295,6 +295,19 @@ function nonzero(value: unknown, path: string, expected: string): number {
     return result;
 }
 
+/** Bounded because extreme values would overflow into positions that aren't numbers. */
+function readOrbit(distance: unknown, period: unknown, path: string) {
+    const orbit = {
+        distance: number(distance, `${path}.distance`, true),
+        period: number(period, `${path}.period`),
+    };
+    if (orbit.distance > 1_000_000)
+        invalid(`${path}.distance`, 'at most 1000000');
+    if (Math.abs(orbit.period) < 1)
+        invalid(`${path}.period`, 'at least 1 tick, or at most -1');
+    return orbit;
+}
+
 function selection(value: unknown, path: string) {
     return value === undefined
         ? {}
@@ -360,15 +373,7 @@ function readMovement(value: unknown, path: string): Movement {
                 'distance',
                 'period',
             ]);
-            return {
-                type,
-                distance: number(distance, `${path}.distance`, true),
-                period: nonzero(
-                    period,
-                    `${path}.period`,
-                    'a nonzero number of ticks',
-                ),
-            };
+            return { type, ...readOrbit(distance, period, path) };
         }
         default:
             return invalid(
@@ -399,6 +404,8 @@ function readDrop(value: unknown, path: string): Drop {
 
 function readCarry(value: unknown, path: string): Carry {
     const fields = record(value, path, ['kind', 'count', 'return']);
+    if (typeof fields.count === 'number' && fields.count > 100)
+        invalid(`${path}.count`, 'at most 100');
     return {
         kind: name(fields.kind, `${path}.kind`),
         ...(fields.count === undefined
@@ -676,11 +683,14 @@ export function parseGameSpec(value: unknown): GameSpec {
         kinds.flatMap(({ carries }) => carries?.map(({ kind }) => kind) ?? []),
     );
     /** A kind that carried itself, even through others, would never finish being born. */
+    const loopFree = new Set<string>();
     function checkCarries(id: string, path: string, owners: readonly string[]) {
         if (owners.includes(id))
             invalid(path, 'a kind that does not carry itself');
+        if (loopFree.has(id)) return;
         for (const { kind } of declared.get(id)?.carries ?? [])
             checkCarries(kind, path, [...owners, id]);
+        loopFree.add(id);
     }
 
     kinds.forEach((kind, index) => {

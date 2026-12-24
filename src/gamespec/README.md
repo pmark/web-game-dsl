@@ -224,12 +224,12 @@ Optional `limits` stop combinations from growing without end. Births past a limi
 
 A kind's `carries` lists entities that are born with it and linked to it as their owner. A pet, a circling fireball and a boss's shield are all the same thing: ordinary entities with tags, health and rules of their own.
 
-- `kind` is what it carries, and `count` is how many (1 if omitted).
-- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost.
+- `kind` is what it carries, and `count` is how many (1 if omitted, at most 100).
+- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out counts as lost, so it appears once there is room.
 
 Three movement options use the link. They need a kind that something carries.
 
-- `orbit` circles the owner at `distance`, one turn per `period` ticks. A negative period turns the other way. Orbiters start evenly spaced and move with the owner in the same tick. An orbit may pass outside the arena.
+- `orbit` circles the owner at `distance`, one turn per `period` ticks (at least 1). A negative period turns the other way. Orbiters start evenly spaced and move with the owner in the same tick. A replacement takes the empty place among those still circling. An orbit may pass outside the arena.
 - `follow` applies only while the owner is farther away than `distance`.
 - `"around": "owner"` on `seek` or `flee` measures `range` from the owner.
 
