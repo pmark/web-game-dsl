@@ -151,7 +151,7 @@ export type Push = Readonly<{
     /**
      * How much of the overlap this side gives way by, from 0 to 1. Defaults
      * to 1, which makes the other side a wall. Give both sides 0.5 to share
-     * it. Less than that in all is softer, and lets them sink into each other.
+     * it. Less than 1 in all is softer, and more than 1 is scaled down.
      */
     share?: number;
     /**

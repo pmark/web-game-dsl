@@ -217,7 +217,71 @@ describe('push', () => {
             ['a', 17, 10],
             ['b', 18, 10, { x: 2.5, y: 0 }],
         ]);
-        expect(at(run(flown, 1), 2)).toEqual({ x: 21, y: 10 });
+        expect(at(run(flown, 1), 2)).toEqual({ x: 20.5, y: 10 });
+    });
+
+    test('a push at the edge neither throws a shot out nor farther out', () => {
+        const spec = scene(
+            [push('second', { share: 0, distance: 10 })],
+            { radius: 3 },
+            {},
+            [
+                ['a', 17, 4],
+                ['b', 19, 2, { x: 0.1, y: 0 }],
+            ],
+        );
+        expect(at(run(spec, 1), 2)).toEqual({ x: 19.1, y: 1 });
+    });
+
+    test.each([
+        [{ share: 0.25 }, 11.25],
+        [{ share: 0.5 }, 11.5],
+        [{}, 12],
+    ])('%j gives way by that much of the overlap', (more, x) => {
+        const spec = scene([push('second', more)], {}, {}, [
+            ['a', 10, 10],
+            ['b', 11, 10],
+        ]);
+        expect(at(run(spec, 1), 2)?.x).toBeCloseTo(x);
+    });
+
+    test('two full shares only part them', () => {
+        const spec = scene([push('first'), push('second')], {}, {}, [
+            ['a', 10, 10],
+            ['b', 11, 10],
+        ]);
+        const end = run(spec, 1);
+        expect(at(end, 1)).toEqual({ x: 9.5, y: 10 });
+        expect(at(end, 2)).toEqual({ x: 11.5, y: 10 });
+    });
+
+    test('an orbit born this tick keeps its shape too', () => {
+        const spec: GameSpec = {
+            ...scene([], {}, {}, [
+                ['gate', 10, 10],
+                ['wall', 9, 10],
+            ]),
+            kinds: [
+                { id: 'gate', radius: 1, emitter: { kind: 'b', cooldown: 1 } },
+                { id: 'wall', radius: 1 },
+                { id: 'b', radius: 1, carries: [{ kind: 'shield' }] },
+                {
+                    id: 'shield',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: 4 }],
+                },
+            ],
+            contacts: [
+                {
+                    first: 'wall',
+                    second: 'b',
+                    effects: [push('second', { distance: 3 })],
+                },
+            ],
+        };
+        const { entities } = run(spec, 1);
+        expect(entities[2].at).toEqual({ x: 14, y: 10 });
+        expect(entities[3].at).toEqual({ x: 17, y: 10 });
     });
 
     test('a push moves a launched thing without turning it', () => {

@@ -283,11 +283,11 @@ Effects run in order and skip a side that is already removed. A pickup that uses
 | A magnet or a whirlpool | A wide circle, with `"share": 0` and a negative `distance` |
 | A blast wave that hits once | The knockback effect, in a `proximity` rule's `enter` |
 
-`share` is how much of the overlap that side gives way by, and defaults to 1. `distance` is added to it once.
+`share` is how much of the overlap that side gives way by in a tick, and defaults to 1. Less than 1 between both sides is softer, so they sink into each other. More than 1 is scaled down, so they only part. `distance` is added to it once.
 
 - Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
 - The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
-- A push never takes anything out of the arena. Something that already flew out isn't brought back.
+- A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
 - A push doesn't change a launch velocity. Add `bounce` to turn something around.
 - There is no sweep between ticks. Something that moves farther in one tick than the two radii together can pass through a wall. One that ends up past the center is pushed out on the far side.

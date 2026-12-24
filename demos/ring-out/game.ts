@@ -3,8 +3,8 @@ import type { GameSpec } from '../../src/gamespec/spec';
 const half = { type: 'push', share: 0.5 } as const;
 
 /**
- * Nothing here can be hurt, only moved. Every rule that moves a foe moves the
- * hero too, so a crowd can shove you in just as you shove them.
+ * Nothing here can be hurt, only moved. Crowding and whirlpools move the hero
+ * as they move foes, so a crowd can shove you in.
  */
 export const ringOut = {
     version: 1,
