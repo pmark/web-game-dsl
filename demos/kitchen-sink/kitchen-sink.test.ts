@@ -1,0 +1,267 @@
+import {
+    type GameSnapshot,
+    createSimulation,
+} from '../../src/gamespec/simulation';
+import type {
+    Condition,
+    Contact,
+    ContactEffect,
+    Drop,
+    EntityKind,
+    GameSpec,
+    Movement,
+    Outcome,
+    Point,
+    Proximity,
+    RemovalCause,
+    Spawn,
+    TargetPolicy,
+    Timer,
+    Transition,
+} from '../../src/gamespec/spec';
+import { chooseTarget } from './bot';
+import { features } from './features';
+import { kitchenSink } from './game';
+
+const spec: GameSpec = kitchenSink;
+
+type Player = (snapshot: GameSnapshot) => Point | undefined;
+const idle: Player = () => undefined;
+
+/** Plays one run to its end and returns every snapshot. */
+function play(player: Player) {
+    const sim = createSimulation(spec);
+    const states = [sim.snapshot()];
+    let last = states[0];
+    while (last.status === 'running') {
+        last = sim.step(player(last));
+        states.push(last);
+    }
+    return states;
+}
+
+const won = play(chooseTarget);
+const lost = play(idle);
+const end = (states: GameSnapshot[]) => states[states.length - 1];
+
+/**
+ * `every` must name each member of T, so adding an option to `spec.ts` is a
+ * type error here until it is listed, and a failure until the game uses it.
+ */
+function expectAll<T extends string>(
+    found: readonly string[],
+    every: Record<T, true>,
+) {
+    expect([...new Set(found)].sort()).toEqual(Object.keys(every).sort());
+}
+const fields = (items: readonly object[]) =>
+    items.flatMap((item) => Object.keys(item));
+const list = <T>(items: readonly T[] | undefined) => items ?? [];
+
+describe('the game uses every GameSpec option', () => {
+    const moves = spec.kinds.flatMap(({ movement }) => list(movement));
+    const drops = spec.kinds.flatMap((kind) => list(kind.drops));
+    const emitters = spec.kinds.flatMap(({ emitter }) =>
+        emitter ? [emitter] : [],
+    );
+    const aims = emitters.flatMap(({ aim }) => (aim ? [aim] : []));
+    const effects = [
+        ...spec.contacts.flatMap((contact) => contact.effects),
+        ...list(spec.proximity).flatMap(({ enter, leave }) => [
+            ...list(enter),
+            ...list(leave),
+        ]),
+    ];
+    const conditions = [
+        ...list(spec.transitions).map(({ when }) => when),
+        ...spec.outcomes.map(({ when }) => when),
+    ];
+
+    test('top level, kinds and spawns', () => {
+        expectAll<keyof GameSpec>(Object.keys(spec), {
+            version: true,
+            arena: true,
+            counters: true,
+            states: true,
+            kinds: true,
+            spawns: true,
+            contacts: true,
+            proximity: true,
+            timers: true,
+            transitions: true,
+            outcomes: true,
+        });
+        expectAll<keyof EntityKind>(fields(spec.kinds), {
+            id: true,
+            radius: true,
+            movement: true,
+            lifetime: true,
+            health: true,
+            emitter: true,
+            drops: true,
+        });
+        expectAll<keyof Spawn>(fields(spec.spawns), {
+            tick: true,
+            kind: true,
+            at: true,
+            velocity: true,
+        });
+    });
+
+    test('movement, target selection and emitters', () => {
+        expectAll<Movement['type']>(
+            moves.map(({ type }) => type),
+            { pointer: true, patrol: true, flee: true, seek: true },
+        );
+        expectAll<'x' | 'y'>(
+            moves.flatMap((move) =>
+                move.type === 'patrol' ? [move.axis] : [],
+            ),
+            { x: true, y: true },
+        );
+        expectAll<TargetPolicy>(
+            [...moves, ...aims].flatMap((rule) =>
+                'select' in rule && rule.select ? [rule.select] : [],
+            ),
+            { nearest: true, first: true },
+        );
+        expect(aims.length).toBeGreaterThan(0);
+        expect(emitters.length).toBeGreaterThan(aims.length);
+    });
+
+    test('drops', () => {
+        expectAll<RemovalCause>(
+            drops.map(({ on }) => on),
+            { defeat: true, expire: true, remove: true },
+        );
+        expectAll<keyof Drop>(fields(drops), {
+            on: true,
+            kind: true,
+            offset: true,
+            velocity: true,
+        });
+    });
+
+    test('contacts, proximity and their effects', () => {
+        expectAll<keyof Contact>(fields(spec.contacts), {
+            first: true,
+            second: true,
+            state: true,
+            effects: true,
+        });
+        expectAll<keyof Proximity>(fields(list(spec.proximity)), {
+            first: true,
+            second: true,
+            range: true,
+            enter: true,
+            leave: true,
+        });
+        expectAll<ContactEffect['type']>(
+            effects.map(({ type }) => type),
+            {
+                add: true,
+                remove: true,
+                damage: true,
+                heal: true,
+                bounce: true,
+            },
+        );
+        expectAll<'x' | 'y'>(
+            effects.flatMap((effect) =>
+                effect.type === 'bounce' ? [effect.axis] : [],
+            ),
+            { x: true, y: true },
+        );
+    });
+
+    test('timers, transitions and outcomes', () => {
+        expectAll<keyof Timer>(fields(list(spec.timers)), {
+            at: true,
+            every: true,
+            effects: true,
+        });
+        expect(spec.timers?.some(({ every }) => every === undefined)).toBe(
+            true,
+        );
+        expectAll<keyof Transition>(fields(list(spec.transitions)), {
+            from: true,
+            to: true,
+            when: true,
+        });
+        expect(spec.transitions?.some(({ from }) => from === undefined)).toBe(
+            true,
+        );
+        expectAll<Outcome['when']['type']>(
+            conditions.map(({ type }) => type),
+            { tick: true, counter: true, state: true },
+        );
+        expectAll<Extract<Condition, { type: 'counter' }>['comparison']>(
+            conditions.flatMap((when) =>
+                when.type === 'counter' ? [when.comparison] : [],
+            ),
+            { 'at-least': true, 'at-most': true },
+        );
+        expectAll<Outcome['result']>(
+            spec.outcomes.map(({ result }) => result),
+            { won: true, lost: true },
+        );
+    });
+});
+
+describe('playing it', () => {
+    test('the bot wins by going through every state in order', () => {
+        const visited = won
+            .map(({ state }) => state)
+            .filter((state, index, all) => state !== all[index - 1]);
+        expect(visited).toEqual(['scrub', 'pull', 'clog', 'rinse']);
+        expect(end(won)).toMatchObject({ status: 'won' });
+        // Long enough to reach the dinner rush, short enough for a quick game.
+        expect(end(won).tick).toBeGreaterThan(360);
+        expect(end(won).tick).toBeLessThan(1440);
+    });
+
+    test('doing nothing wears the sponge out', () => {
+        expect(end(lost)).toMatchObject({ status: 'lost', state: 'worn' });
+    });
+
+    test.each([
+        ['the bot', chooseTarget, won],
+        ['doing nothing', idle, lost],
+    ])('replaying %s gives the same run', (_, player, states) => {
+        expect(play(player)).toEqual(states);
+    });
+
+    test('the sink never fills up without limit', () => {
+        // Kept away from everything that hurts, the run lasts to the time limit.
+        const { drops: _, ...sponge } = spec.kinds.find(
+            ({ id }) => id === 'sponge',
+        ) as EntityKind;
+        const sim = createSimulation({
+            ...spec,
+            kinds: spec.kinds.map((kind) =>
+                kind.id === 'sponge' ? { ...sponge, health: 10_000 } : kind,
+            ),
+        });
+        let most = 0;
+        let last = sim.snapshot();
+        while (last.status === 'running') {
+            last = sim.step();
+            most = Math.max(most, last.entities.length);
+        }
+        expect(last.tick).toBe(2160);
+        expect(most).toBeLessThan(100);
+    });
+
+    test.each(features.map((feature) => [feature.label, feature] as const))(
+        'a win and a loss show "%s"',
+        (_, feature) => {
+            const shown = [won, lost].some((states) =>
+                states.some(
+                    (state, index) =>
+                        index > 0 && feature.seen(states[index - 1], state),
+                ),
+            );
+            expect(shown).toBe(true);
+        },
+    );
+});

@@ -23,6 +23,10 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 
+[Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
+finished game. Its tests fail when GameSpec gains an option that the game
+doesn't use, so add new behaviors there too.
+
 The upstream repository runs the examples and traces with `npm test -- --runInBand src/__tests__/gamespec-families.test.ts`. The starter uses collectionExample. Change its data in the upstream checkout, validate with createSimulation, and replay the same pointer inputs twice. A copied Lab experiment is static output. Regenerate it from the source checkout after changes.
 
 ## Stage a Lab experiment

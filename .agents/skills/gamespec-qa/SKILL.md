@@ -9,7 +9,8 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 
 - Tests: `npm test -- --runInBand src/__tests__/gamespec`, then `npm test -- --runInBand` for the full suite.
 - Strict types (the package build leaves out tests and demos):
-  `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/main.ts`
+  `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts`
+- When `spec.ts` gains an option, `demos/kitchen-sink/kitchen-sink.test.ts` fails until the Kitchen Sink game uses it. Add the option to `game.ts` and a line to `features.ts`; don't loosen the test.
 - Lint with Biome, and **name the paths**: `npx biome check src/gamespec src/__tests__/gamespec*.ts demos`.
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
 - `npm run lint` (ESLint) has no config in this repo and always fails. Report it as baseline.
@@ -26,9 +27,9 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 
 `vite` dev cannot bind a port in the sandbox (`listen EPERM`), and sandboxed Chrome aborts on Mach ports. What works:
 
-1. `npx vite build demos/kitchen-sink --base ./ --outDir "$TMPDIR/ks" --emptyOutDir`
+1. `node demos/kitchen-sink/build.mjs "$TMPDIR/ks"` (the directory must not exist yet)
 2. Run Playwright's headless shell **outside the sandbox**, using an absolute `/tmp/claude-<uid>/…` path. The unsandboxed `$TMPDIR` is a different directory.
    `~/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell --disable-gpu --allow-file-access-from-files --user-data-dir=/tmp/claude-<uid>/hs-prof --window-size=1000,440 --virtual-time-budget=9200 --screenshot=<out.png> "file:///tmp/claude-<uid>/ks/index.html?autoplay"`
-3. `--virtual-time-budget` advances the demo's `requestAnimationFrame` clock: 12 ticks per second, so 9200 ms is about tick 110. `?autoplay` replays `kitchenSinkPlayPath`, so screenshots line up with the asserted trace.
+3. `--virtual-time-budget` advances the demo's `requestAnimationFrame` clock: 12 ticks per second, so 9200 ms is about tick 110. `?autoplay` starts the same bot run that the tests play, so a tick always shows the same scene.
 
 Autoplay screenshots do not exercise mouse or touch steering. Say so when reporting.
