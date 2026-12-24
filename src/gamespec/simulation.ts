@@ -46,16 +46,28 @@ type Slot = {
     due?: number;
 };
 
+/**
+ * Everything a renderer, sound player or bot can know about one tick. It is a
+ * detached copy, so keeping one is safe.
+ */
 export type GameSnapshot = Readonly<{
+    /** Ticks since the start. The starting layout is tick 0. */
     tick: number;
+    /** Whether the run is still going, or how it ended. */
     status: 'running' | 'won' | 'lost';
     /** Present only when the spec declares `states`. */
     state?: string;
+    /** Every counter's value now. */
     counters: Readonly<Record<string, number>>;
+    /** Everything alive, in the order it was born. */
     entities: readonly Readonly<{
+        /** Stays the same for an entity's whole life. Unique within a run. */
         id: number;
+        /** The name of its kind. */
         kind: string;
+        /** Its size, in arena units. */
         radius: number;
+        /** Its center, in arena units. */
         at: Point;
         /** Present only for kinds that declare `health`. */
         health?: number;
@@ -88,6 +100,11 @@ function approach(from: Point, to: Point, speed: number): Point {
     };
 }
 
+/**
+ * Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't
+ * valid. It reads no clock, screen or randomness, so the same spec and inputs
+ * always give the same run.
+ */
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
@@ -234,6 +251,7 @@ export function createSimulation(data: unknown) {
             add(spawn.kind, spawn.at, spawn.velocity);
     }
 
+    /** The current tick again, without changing anything. */
     function snapshot(): GameSnapshot {
         return {
             tick,
@@ -253,6 +271,7 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** Goes back to tick 0 and returns the starting snapshot. */
     function reset(): GameSnapshot {
         tick = 0;
         status = 'running';
@@ -614,6 +633,11 @@ export function createSimulation(data: unknown) {
             : total <= when.value;
     }
 
+    /**
+     * Advances one tick and returns the new snapshot. A point in arena units
+     * moves the pointer there, `null` lifts it, and no argument leaves it where
+     * it was. After a win or a loss it changes nothing.
+     */
     function step(input?: Point | null): GameSnapshot {
         if (status !== 'running') return snapshot();
         if (input === null) pointer = undefined;

@@ -1,81 +1,186 @@
+/**
+ * A place or a velocity. Distances are arena units and velocities are arena
+ * units per tick. `x` runs from 0 to the arena's width and `y` from 0 to its
+ * height. The demos draw `y` downward.
+ */
 export type Point = Readonly<{ x: number; y: number }>;
 
-/** `nearest` (the default) breaks distance ties by spawn order. `first` takes the earliest-spawned eligible entity. */
+/**
+ * Which match to pick when several are in range. `nearest` (the default)
+ * breaks distance ties by spawn order. `first` takes the earliest-spawned
+ * match, whatever its distance.
+ *
+ * @ideas tower that keeps firing at the leader; targeting priority
+ */
 export type TargetPolicy = 'nearest' | 'first';
 
+/**
+ * One way a kind can move. A kind lists several in order, and each tick the
+ * first one that applies wins. Speeds are arena units per tick. When none
+ * applies, the entity keeps its launch velocity, or stands still.
+ */
 export type Movement =
+    /**
+     * Moves toward the player's pointer at `speed` and stops on it. Applies
+     * while there is a pointer, and stays inside the arena.
+     *
+     * @ideas player follows a finger or mouse; drag to steer
+     * @example { type: 'pointer', speed: 0.5 }
+     */
     | Readonly<{ type: 'pointer'; speed: number }>
+    /**
+     * Goes back and forth between the arena's edges along `axis`. A negative
+     * `speed` starts toward 0. It always applies, so rules listed after it
+     * never run.
+     *
+     * @ideas guard or platform that goes back and forth
+     * @example { type: 'patrol', axis: 'x', speed: -0.2 }
+     */
     | Readonly<{ type: 'patrol'; axis: 'x' | 'y'; speed: number }>
+    /**
+     * `seek` moves toward a match and `flee` moves away from it. Applies while
+     * a match is in range, and stays inside the arena.
+     *
+     * @ideas enemy that chases; homing missile; prey that runs away; pickup magnet; bait and decoys
+     * @example { type: 'seek', target: 'hero', range: 8, speed: 0.2 }
+     */
     | Readonly<{
           type: 'flee' | 'seek';
+          /** What to chase or run from. */
           target: Selector;
+          /** How near a match must be, center to center. Exactly `range` counts. */
           range: number;
+          /** Arena units per tick, above 0. */
           speed: number;
+          /** Which match to pick. Defaults to `nearest`. */
           select?: TargetPolicy;
-          /** Measures `range` from the owner, to guard it instead of itself. */
+          /** Measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. */
           around?: 'owner';
       }>
-    /** Applies while the owner is farther away than `distance`. */
+    /**
+     * Moves toward the owner at `speed`, only while the owner is farther away
+     * than `distance`. Needs a kind that something `carries`.
+     *
+     * @ideas companion or pet that stays close; escort; trailing helper
+     * @example { type: 'follow', distance: 1.7, speed: 0.5 }
+     */
     | Readonly<{ type: 'follow'; distance: number; speed: number }>
-    /** Circles the owner, one turn per `period` ticks. Negative turns the other way. */
+    /**
+     * Circles the owner at `distance` (at most 1000000), one turn per `period`
+     * ticks (at least 1). A negative period turns the other way. It may pass
+     * outside the arena. Needs a kind that something `carries`.
+     *
+     * @ideas orbiting fireball; rotating shield; circling drones
+     * @example { type: 'orbit', distance: 2.5, period: 24 }
+     */
     | Readonly<{ type: 'orbit'; distance: number; period: number }>;
 
 /**
  * Entities linked to their owner: born with it, able to `follow` or `orbit`
- * it, and removed with it.
+ * it, and removed with it. They have tags, health and rules of their own. A
+ * kind can't carry itself, even through others.
+ *
+ * @ideas companion or pet; orbiting equipment; boss with a shield; second weapon on one character; aura around a character
+ * @example { kind: 'fox', return: 96 }
  */
 export type Carry = Readonly<{
+    /** The kind it carries. */
     kind: string;
-    /** How many, spaced evenly when they orbit. Defaults to 1. */
+    /** How many, spaced evenly when they orbit. From 1 to 100, and 1 by default. */
     count?: number;
     /** Ticks until a lost one is replaced. Omit it to never replace one. */
     return?: number;
 }>;
 
 /**
- * Why an entity left the world: `damage` took its last health, its `lifetime`
- * ran out, or a `remove` effect took it. The first cause in a tick wins.
+ * Why an entity left the world. `defeat`: damage took its last health.
+ * `expire`: its `lifetime` ran out. `remove`: a `remove` effect took it, or its
+ * owner left. The first cause in a tick wins.
  */
 export type RemovalCause = 'defeat' | 'expire' | 'remove';
 
-/** Spawns `kind` where the entity left the world, when it left because of `on`. */
+/**
+ * Leaves a new entity behind when an entity leaves the world. Every drop whose
+ * cause matches is placed, with no random chance. Each generation takes one
+ * tick, so a chain never finishes inside a single step.
+ *
+ * @ideas loot; enemy that splits; explosion; chain reaction; egg that hatches
+ * @example { on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 } }
+ */
 export type Drop = Readonly<{
+    /** The cause that triggers it. On a kind, `defeat` needs `health` and `expire` needs `lifetime`. */
     on: RemovalCause;
+    /** The kind to place. */
     kind: string;
+    /** Moves it from where its parent was, kept inside the arena. */
     offset?: Point;
+    /** Launches it, in arena units per tick. */
     velocity?: Point;
 }>;
 
 /**
  * A kind's name, or a tag. A tag matches every entity whose kind lists it and
- * every entity with a status that grants it.
+ * every entity with a status that grants it. Rules that look for something
+ * take a selector. Rules that create something take a kind's name.
+ *
+ * @ideas one rule for many enemies; elements such as fire and ice
  */
 export type Selector = string;
 
+/**
+ * A kind of thing in the game, such as the hero, a bolt or a coin. Every
+ * entity is a circle of one kind.
+ *
+ * @ideas player; enemy; bullet; pickup; hazard; wall that only bounces shots
+ * @example { id: 'slime', radius: 1, tags: ['enemy'], health: 2, movement: [{ type: 'seek', target: 'hero', range: 30, speed: 0.1 }] }
+ */
 export type EntityKind = Readonly<{
+    /** A unique name. Snapshots report it, so a renderer can pick a picture. */
     id: string;
+    /** Size for contacts, in arena units. The circle must be narrower than the arena. */
     radius: number;
-    /** Traits that rules can name instead of this kind. */
+    /** Traits that rules can name instead of this kind. A tag can't share a kind's name. */
     tags?: readonly string[];
+    /** Ways to move, best first. The first that applies each tick wins. */
     movement?: readonly Movement[];
+    /** Ticks until it expires. Give shots one, because they can leave the arena. */
     lifetime?: number;
+    /** Maximum and starting health, above 0. Without it, damage and healing do nothing. */
     health?: number;
+    /** Makes entities of another kind at a steady pace. One per kind. */
     emitter?: Readonly<{
+        /** The kind to make, placed at the emitter's center. */
         kind: string;
+        /** Ticks between shots, and before the first one. */
         cooldown: number;
+        /** Fires only when a match is in range, and launches the shot at it. Without it, the new entity gets no launch velocity. */
         aim?: Readonly<{
+            /** What to shoot at. */
             target: Selector;
+            /** How near a match must be, center to center. */
             range: number;
+            /** The shot's launch speed, in arena units per tick. */
             speed: number;
+            /** Which match to pick. Defaults to `nearest`. */
             select?: TargetPolicy;
         }>;
     }>;
+    /** What it leaves behind, depending on why it left. */
     drops?: readonly Drop[];
+    /** Helpers or equipment linked to it. */
     carries?: readonly Carry[];
 }>;
 
-/** A condition one entity can have for a while, such as burning or chilled. */
+/**
+ * A condition one entity can have for a while, given by an `apply` effect. It
+ * changes nothing until the tick after it is applied. Several can be active at
+ * once.
+ *
+ * @ideas burning, poison or bleeding; slow or freeze; speed boost; fire that spreads; damage on a steady beat
+ * @example { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
+ */
 export type Status = Readonly<{
+    /** A unique name. Snapshots list it while it is active. */
     id: string;
     /** Ticks it lasts. Applying it again restarts this. Omit it to last until cleared. */
     duration?: number;
@@ -83,61 +188,171 @@ export type Status = Readonly<{
     tags?: readonly string[];
     /** Multiplies the speed of movement rules, from 0 to 10. Launch velocity is unaffected. */
     speed?: number;
-    /** Takes `amount` health every `every` ticks, from entities that have health. */
-    damage?: Readonly<{ amount: number; every: number }>;
+    /** Takes health again and again, from entities that have health. */
+    damage?: Readonly<{
+        /** Health taken each time, above 0. */
+        amount: number;
+        /** Ticks between each time. Renewing the status keeps the beat. */
+        every: number;
+    }>;
     /** Statuses that this one ends when it is applied. */
     clears?: readonly string[];
     /** Placed, after the kind's own drops, when an entity leaves with this status. */
     drops?: readonly Drop[];
 }>;
 
+/**
+ * Places one entity at a set time. For endless spawning, give a kind that
+ * stands still an `emitter`.
+ *
+ * @ideas starting layout; enemy waves; boss that arrives late
+ * @example { kind: 'slime', tick: 60, at: { x: 22, y: 2 } }
+ */
 export type Spawn = Readonly<{
+    /** When it appears. 0 is the starting layout. */
     tick: number;
+    /** The kind to place. */
     kind: string;
+    /** Where its center goes. The whole circle must be inside the arena. */
     at: Point;
+    /** Launches it, in arena units per tick. Used whenever no movement rule applies. */
     velocity?: Point;
 }>;
 
+/** Which entity of a rule's pair an effect acts on: the `first` or the `second`. */
 export type Side = 'first' | 'second';
 
+/**
+ * Adds `amount` to `counter`. A negative amount subtracts.
+ *
+ * @ideas score; coins; combo; objective progress
+ * @example { type: 'add', counter: 'coins', amount: 1 }
+ */
 export type CounterEffect = Readonly<{
     type: 'add';
+    /** A name declared in the spec's `counters`. */
     counter: string;
+    /** How much to add. */
     amount: number;
 }>;
 
+/**
+ * What a contact or proximity rule does to its pair. Effects apply in listed
+ * order. `side` picks which entity, and a side that was already removed is
+ * passed over.
+ */
 export type ContactEffect =
+    /** Changes a counter, even if an earlier effect in the list removed a side. */
     | CounterEffect
+    /**
+     * Takes that `side` out of the world at once.
+     *
+     * @ideas collect a pickup; use up a bullet
+     * @example { type: 'remove', side: 'second' }
+     */
     | Readonly<{ type: 'remove'; side: Side }>
+    /**
+     * `damage` takes `amount` health from that `side` and defeats it at 0.
+     * `heal` gives health back, up to the kind's maximum. At least one kind the
+     * side can match needs `health`. The rest are passed over.
+     *
+     * @ideas attack; hazard; health potion
+     * @example { type: 'damage', side: 'second', amount: 1 }
+     */
     | Readonly<{ type: 'damage' | 'heal'; side: Side; amount: number }>
+    /**
+     * Turns that `side`'s launch velocity around on one `axis`, only while it
+     * heads toward the other entity. Movement rules are unaffected.
+     *
+     * @ideas ball and paddle; pinball bumper; ricochet
+     * @example { type: 'bounce', side: 'first', axis: 'x' }
+     */
     | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>
+    /**
+     * Gives that `side` a `status`, from the next tick on.
+     *
+     * @ideas set on fire; freeze on hit; power-up that lasts a while
+     * @example { type: 'apply', side: 'second', status: 'burning' }
+     */
     | Readonly<{ type: 'apply'; side: Side; status: string }>
-    /** Places `kind` where that side is, at the end of the tick. */
+    /**
+     * Places `kind` where that `side` is, at the end of the tick. It has no
+     * launch velocity.
+     *
+     * @ideas spark on a hit; puddle where a shot lands; trap that releases enemies
+     * @example { type: 'spawn', side: 'second', kind: 'spark' }
+     */
     | Readonly<{ type: 'spawn'; side: Side; kind: string }>;
 
+/**
+ * Acts on every pair of overlapping circles, on every tick they overlap. A
+ * pair that should be hit once needs a `remove` effect, or a proximity rule.
+ *
+ * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick
+ * @example { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
+ */
 export type Contact = Readonly<{
+    /** What the first side matches. */
     first: Selector;
+    /** What the second side matches. */
     second: Selector;
+    /** Limits the rule to ticks that start in this state. */
     state?: string;
+    /** What happens, in order. */
     effects: readonly ContactEffect[];
 }>;
 
+/**
+ * Acts once when a pair comes into range and once when it parts again. If one
+ * of them leaves the world, `leave` doesn't run.
+ *
+ * @ideas trap that triggers once; checkpoint; bonus for a near miss; one hit per approach
+ * @example { first: 'hero', second: 'shrine', range: 3, enter: [{ type: 'heal', side: 'first', amount: 2 }] }
+ */
 export type Proximity = Readonly<{
+    /** What the first side matches. */
     first: Selector;
+    /** What the second side matches. */
     second: Selector;
+    /** How near counts, center to center. Exactly `range` is in. */
     range: number;
+    /** What happens when the pair comes into range. */
     enter?: readonly ContactEffect[];
+    /** What happens when the pair is out of range again. */
     leave?: readonly ContactEffect[];
 }>;
 
+/**
+ * Changes counters at set times. It can't spawn or touch entities.
+ *
+ * @ideas countdown; clock; score that grows while you survive; wave number
+ * @example { at: 12, every: 12, effects: [{ type: 'add', counter: 'seconds', amount: 1 }] }
+ */
 export type Timer = Readonly<{
+    /** The first tick it fires, from 1. */
     at: number;
+    /** Ticks between repeats. Omit it to fire once. */
     every?: number;
+    /** The counters to change. */
     effects: readonly CounterEffect[];
 }>;
 
+/** What a transition or an outcome waits for. Each takes exactly one. */
 export type Condition =
+    /**
+     * True from tick `atLeast` on.
+     *
+     * @ideas time limit; survive for a while
+     * @example { type: 'tick', atLeast: 720 }
+     */
     | Readonly<{ type: 'tick'; atLeast: number }>
+    /**
+     * Compares `counter` with `value`. The `comparison` includes the value
+     * itself.
+     *
+     * @ideas reach a score; run out of lives
+     * @example { type: 'counter', counter: 'coins', comparison: 'at-least', value: 10 }
+     */
     | Readonly<{
           type: 'counter';
           counter: string;
@@ -145,41 +360,86 @@ export type Condition =
           value: number;
       }>;
 
+/**
+ * Moves the run from one state to another. At most one fires per tick, the
+ * first in the list that applies.
+ *
+ * @ideas phases of a run; pick up, then deliver; door that opens later; several goals in order
+ * @example { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }
+ */
 export type Transition = Readonly<{
+    /** The state it leaves. Omit it to leave any state. */
     from?: string;
+    /** The state it enters. */
     to: string;
+    /** What it waits for. */
     when: Condition;
 }>;
 
+/**
+ * Ends the run. The first in the list whose condition holds decides the
+ * result.
+ *
+ * @ideas win; lose; game over
+ * @example { result: 'won', when: { type: 'state', state: 'done' } }
+ */
 export type Outcome = Readonly<{
+    /** How the run ended. */
     result: 'won' | 'lost';
+    /** What it waits for: a condition, or a `type` of `state` that names the `state` the run must be in. */
     when: Condition | Readonly<{ type: 'state'; state: string }>;
 }>;
 
 /**
  * Stops combined rules from growing without end. Births past a limit are
- * skipped. Scheduled spawns are always placed.
+ * skipped. Scheduled spawns are always placed. There is no limit by default.
+ *
+ * @ideas cap on enemies; end to a chain reaction
+ * @example { entities: 120, chain: 6 }
  */
 export type Limits = Readonly<{
     /** Most entities alive at once. */
     entities?: number;
-    /** Most births in a row that each came from the one before. */
+    /** Most births in a row that each came from the one before. A shot counts the same as whatever fired it. */
     chain?: number;
 }>;
 
+/**
+ * A whole game's rules as plain data, the same as decoded JSON. Unknown
+ * fields, functions and class instances are refused. Times count ticks in
+ * whole numbers, except an orbit's `period`.
+ */
 export type GameSpec = Readonly<{
+    /** Always 1. */
     version: 1;
-    arena: Readonly<{ width: number; height: number }>;
+    /** The size of the play area, in arena units. */
+    arena: Readonly<{
+        /** From left to right, above 0. */
+        width: number;
+        /** From top to bottom, above 0. */
+        height: number;
+    }>;
+    /** Every counter's name and starting value. Use `{}` for none. */
     counters: Readonly<Record<string, number>>;
+    /** The run's states. It starts in the first. */
     states?: readonly string[];
+    /** Caps on how much the rules can create. */
     limits?: Limits;
+    /** Conditions that `apply` effects can give. */
     statuses?: readonly Status[];
+    /** Every kind of thing in the game. */
     kinds: readonly EntityKind[];
+    /** What appears, when and where. */
     spawns: readonly Spawn[];
+    /** Rules for circles that overlap. */
     contacts: readonly Contact[];
+    /** Rules for pairs that come into range or part. */
     proximity?: readonly Proximity[];
+    /** Counter changes at set times. */
     timers?: readonly Timer[];
+    /** Moves between states. */
     transitions?: readonly Transition[];
+    /** How the run is won or lost. Without a match, it never ends. */
     outcomes: readonly Outcome[];
 }>;
 
@@ -417,7 +677,12 @@ function readCarry(value: unknown, path: string): Carry {
     };
 }
 
-/** Validates decoded data and copies the fields the simulation will use. */
+/**
+ * Checks decoded data and returns a detached copy. Throws a `TypeError` that
+ * names the field and what it expected, such as `Invalid GameSpec at
+ * kinds[0].radius: expected a positive finite number`. `createSimulation`
+ * calls this for you. Call it alone to check a generated spec.
+ */
 export function parseGameSpec(value: unknown): GameSpec {
     const spec = record(value, 'spec', [
         'version',

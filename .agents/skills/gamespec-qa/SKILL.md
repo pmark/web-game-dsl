@@ -15,6 +15,7 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
 - `npm run lint` (ESLint) has no config in this repo and always fails. Report it as baseline.
 - `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` must exit 0. CI runs the same build, so any error is new. Keep browser code outside `src/` (for example `demos/`).
+- Reference: after changing anything exported from `src/gamespec`, describe it in its comment and run `npm run docs:reference`. [Add an option to the engine](../../../docs/gamespec-authoring.md#add-an-option-to-the-engine) lists every step.
 - Frame rate: `npm run check:fps` plays every demo and the scaffold in Chrome and fails under 50 moving frames per second. Run it after any change to a page or renderer, and report the numbers. Run it outside a sandbox that blocks ports or Chrome.
 
 ## Writing trace tests
