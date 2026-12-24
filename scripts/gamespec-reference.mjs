@@ -29,7 +29,7 @@ const OPTIONS = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Node10,
-    lib: ['lib.es2023.d.ts'],
+    lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'],
     types: [],
     strict: true,
     noEmit: true,
@@ -38,7 +38,10 @@ const OPTIONS = {
 const problems = [];
 const ideas = [];
 const examples = [];
-/** Exported type names, which get a section of their own. */
+/** The program that holds the source files, once `build` has made it. */
+let program;
+let checker;
+/** Exported names, which get a section of their own. */
 const exported = new Set();
 
 /** Splits the last comment in `text` into its description and tags. */
@@ -76,13 +79,6 @@ function where(node, file) {
 }
 
 const BUILT_IN = ['Readonly', 'ReadonlyArray', 'Array', 'Record'];
-/** Types of the browser, JavaScript and React, which readers know or can look up. */
-const KNOWN_ELSEWHERE = [
-    'Float32Array',
-    'HTMLCanvasElement',
-    'HTMLElement',
-    'ReactNode',
-];
 const PLAIN_TYPES = [
     ts.SyntaxKind.StringKeyword,
     ts.SyntaxKind.NumberKeyword,
@@ -91,6 +87,33 @@ const PLAIN_TYPES = [
     ts.SyntaxKind.UnknownKeyword,
     ts.SyntaxKind.VoidKeyword,
 ];
+
+/**
+ * Whether a type comes from the browser, JavaScript or a package such as
+ * React. Readers can look those up elsewhere.
+ */
+function isFromElsewhere(type, file) {
+    const [first] = type.typeName.getText(file).split('.');
+    const isImported = file.statements.some(
+        (node) =>
+            ts.isImportDeclaration(node) &&
+            !node.moduleSpecifier.text.startsWith('.') &&
+            [
+                node.importClause?.name,
+                node.importClause?.namedBindings?.name,
+                ...(node.importClause?.namedBindings?.elements ?? []).map(
+                    ({ name }) => name,
+                ),
+            ].some((name) => name?.text === first),
+    );
+    if (isImported) return true;
+    const places = checker.getSymbolAtLocation(type.typeName)?.declarations;
+    return (
+        places?.every((node) =>
+            program.isSourceFileDefaultLibrary(node.getSourceFile()),
+        ) ?? false
+    );
+}
 
 /** Whether `name` is a type parameter, such as T, of something around `node`. */
 function isTypeParameter(name, node) {
@@ -109,6 +132,13 @@ function literalsIn(type, file, suffix = '') {
         types.flatMap((inner) => literalsIn(inner, file, `${suffix}${more}`));
     if (ts.isTypeLiteralNode(type)) return [{ literal: type, suffix }];
     if (ts.isArrayTypeNode(type)) return inside([type.elementType], '[]');
+    if (ts.isTupleTypeNode(type)) return inside([...type.elements], '[]');
+    if (
+        ts.isNamedTupleMember(type) ||
+        ts.isRestTypeNode(type) ||
+        ts.isOptionalTypeNode(type)
+    )
+        return inside([type.type]);
     if (ts.isParenthesizedTypeNode(type) || ts.isTypeOperatorNode(type))
         return inside([type.type]);
     if (ts.isUnionTypeNode(type)) return inside(type.types);
@@ -129,17 +159,13 @@ function literalsIn(type, file, suffix = '') {
         return [];
     if (ts.isTypeReferenceNode(type)) {
         const name = type.typeName.getText(file);
-        if (
-            exported.has(name) ||
-            KNOWN_ELSEWHERE.includes(name) ||
-            isTypeParameter(name, type)
-        )
-            return [];
-        if (name === 'ReturnType') return inside(type.typeArguments ?? []);
+        if (exported.has(name) || isTypeParameter(name, type)) return [];
         if (BUILT_IN.includes(name)) {
             const more = { Record: '.*', Readonly: '' }[name] ?? '[]';
             return inside(type.typeArguments ?? [], more);
         }
+        if (isFromElsewhere(type, file))
+            return inside(type.typeArguments ?? []);
     }
     if (ts.isLiteralTypeNode(type) || PLAIN_TYPES.includes(type.kind))
         return [];
@@ -358,7 +384,7 @@ function typeSection(node, file) {
     ];
 }
 
-function functionSection(node, file, checker) {
+function functionSection(node, file) {
     const name = node.name.text;
     const signature = checker.getSignatureFromDeclaration(node);
     const parameters = node.parameters
@@ -401,7 +427,11 @@ function functionSection(node, file, checker) {
             ? checker.getShorthandAssignmentValueSymbol(declaration)
                   .valueDeclaration
             : declaration;
-        const { text } = commentOf(target, file);
+        // A variable's comment comes before its `const`.
+        const commented = ts.isVariableDeclaration(target)
+            ? target.parent.parent
+            : target;
+        const { text } = commentOf(commented, file);
         const call = `${name}().${property.name}`;
         if (!text)
             problems.push(
@@ -423,7 +453,7 @@ const isExported = (node) =>
         .getModifiers(node)
         ?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword);
 
-function fileSections(file, checker) {
+function fileSections(file) {
     const lines = [];
     const shown = new Set();
     for (const node of file.statements) {
@@ -433,7 +463,7 @@ function fileSections(file, checker) {
         if (ts.isTypeAliasDeclaration(node))
             lines.push(...typeSection(node, file));
         else if (ts.isFunctionDeclaration(node))
-            lines.push(...functionSection(node, file, checker));
+            lines.push(...functionSection(node, file));
         else if (ts.isVariableStatement(node)) {
             const { text } = commentOf(node, file);
             for (const { name, initializer } of node.declarationList
@@ -523,11 +553,11 @@ function build() {
         .map(({ name }) => name)
         .filter((name) => name.endsWith('.ts'))
         .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    const program = ts.createProgram(
+    program = ts.createProgram(
         names.map((name) => join(source, name)),
         OPTIONS,
     );
-    const checker = program.getTypeChecker();
+    checker = program.getTypeChecker();
     for (const name of names)
         for (const node of program.getSourceFile(join(source, name)).statements)
             if (
@@ -541,7 +571,7 @@ function build() {
         '',
         `Source: [\`src/gamespec/${name}\`](../src/gamespec/${name})`,
         '',
-        ...fileSections(program.getSourceFile(join(source, name)), checker),
+        ...fileSections(program.getSourceFile(join(source, name))),
     ]);
     checkExamples();
     const index = ideas

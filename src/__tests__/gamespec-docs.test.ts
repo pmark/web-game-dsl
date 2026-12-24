@@ -93,6 +93,7 @@ export function start() {}
         ["export * from './other';", 'export b where it is declared'],
         ['/** A. */ export const f = () => 1;', 'can only show a const'],
         ['/** A. */ export type T = Hidden;', "can't show the type Hidden"],
+        ['/** A. */ export type T = Pick<Hidden, "x">;', 'type Hidden'],
         ['/** A. */ export type T = { /** B. */ b: Hidden };', 'type Hidden'],
         ['/** A. */ export type T = { /** B. */ b: 1 };', 'or @plain'],
         [
@@ -145,7 +146,8 @@ export function start() {}
         const directory = mkdtempSync(join(scratch, 'page-'));
         writeFileSync(
             join(directory, 'spec.ts'),
-            `/** Options.
+            `import type { Scene } from 'some-package';
+/** Options.
  * @plain
  */
 export type Options = Readonly<{
@@ -156,8 +158,16 @@ export type Options = Readonly<{
 }>;
 /** A page. */
 export type Page = ReturnType<typeof start>;
+/** Loads a picture of some size. */
+export type Load = (size: [number, ...number[]]) => Promise<Pick<Options, 'canvas'>>;
 /** Starts. */
 export function start(options: Options) { return () => {}; }
+/** Makes a world. */
+export function world() {
+    /** What it holds. */
+    const scene: Scene | undefined = undefined;
+    return { scene };
+}
 /** Reads. */
 export function read<T>(pick: (page: Page) => T): T { return pick(start); }
 `,
