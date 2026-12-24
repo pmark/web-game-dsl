@@ -18,7 +18,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 
 1. Advance `tick`, then place the spawns scheduled for it. Scheduled births move on their birth tick.
 2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
-3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
+3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
 6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
@@ -81,7 +81,7 @@ A kind may declare `health`, which is its maximum and its starting value. Effect
 - `spawn` places a kind where that side is, at the end of the tick.
 - `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
 
-Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back.
+Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back. The exception is `spawn`, which still places its kind there, so a spark on every hit also shows on the killing blow.
 
 ```json
 { "first": "dart", "second": "imp", "effects": [
@@ -213,9 +213,9 @@ With a torch and three logs in a row, each touching the next, fire passes along 
 9: -log#4
 ```
 
-Optional `limits` stop combinations from growing without end. Births past a limit are skipped, and scheduled spawns are always placed.
+Optional `limits` stop combinations from growing without end. Births past a limit are skipped, except that an emitter stays ready until there is room. Scheduled spawns are always placed.
 
-- `entities` is the most that can be alive at once.
+- `entities` is the most that can be alive at once. It defaults to 1000, a backstop that keeps a runaway rule from freezing the page.
 - `chain` is the most births in a row that each came from the one before, through `drops` or `spawn`. A shot counts as the same generation as whatever fired it, so a kind that emits its own kind needs `entities` to stop it.
 
 [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts) covers this family. [Tinderbox](../../demos/tinderbox/README.md) is a room built around it.
@@ -225,7 +225,7 @@ Optional `limits` stop combinations from growing without end. Births past a limi
 A kind's `carries` lists entities that are born with it and linked to it as their owner. A pet, a circling fireball and a boss's shield are all the same thing: ordinary entities with tags, health and rules of their own.
 
 - `kind` is what it carries, and `count` is how many (1 if omitted, at most 100).
-- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out counts as lost, so it appears once there is room.
+- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out appears once there is room, after `return` if there is one.
 
 Three movement options use the link. They need a kind that something carries.
 
