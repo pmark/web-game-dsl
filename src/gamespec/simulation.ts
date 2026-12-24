@@ -1,5 +1,7 @@
+import { randomFrom } from './random.js';
 import {
     type Carry,
+    type Chance,
     type Command,
     type ContactEffect,
     type Emitter,
@@ -11,6 +13,7 @@ import {
     type Push,
     type RemovalCause,
     type Selector,
+    type Side,
     type Spawn,
     type Status,
     type TargetPolicy,
@@ -21,6 +24,10 @@ type Entity = {
     id: number;
     kind: EntityKind;
     at: Point;
+    /** Where this tick's straight move began, to catch what it passed over. */
+    was: Point;
+    /** How far that move went. */
+    went: number;
     health?: number;
     /** Which way each patrol rule is heading, once it has moved. */
     headings: Map<Movement, 1 | -1>;
@@ -47,11 +54,11 @@ type Entity = {
 
 /** The pushes of one touching pair. */
 type Shove = {
-    /** The effects it came from, which tell one rule's pairs from another's. */
-    source: readonly ContactEffect[];
     first: Entity;
     second: Entity;
     pushes: readonly Push[];
+    /** Which way they faced as they met, if they were too fast to overlap. */
+    facing?: Readonly<{ gap: number; x: number; y: number }>;
     /** What the shares add up to. */
     total: number;
     /** The part of the overlap to close in each pass. */
@@ -78,6 +85,28 @@ type Slot = {
     due?: number;
 };
 
+/**
+ * An entity that left the world, as it was then. Sounds and effects use it to
+ * tell a defeat from a shot that ran out.
+ *
+ * @plain
+ */
+export type Departure = Readonly<{
+    /** Its number, never used again in the run. */
+    id: number;
+    /** Its kind's name. */
+    kind: string;
+    /** Its size in arena units. */
+    radius: number;
+    /** Where it was. */
+    at: Point;
+    /** What it had left. Present only for kinds that declare `health`. */
+    health?: number;
+    /** Present only if it had a status, in the order they began. */
+    statuses?: readonly string[];
+    /** Why it left. */
+    cause: RemovalCause;
+}>;
 /** Gives one of the spec's commands to the entity with this id. */
 export type Order = Readonly<{ command: string; target: number }>;
 
@@ -86,9 +115,6 @@ export type Order = Readonly<{ command: string; target: number }>;
  * `Shove.close` relies on there being four.
  */
 const PUSH_PASSES = 4;
-/** Most steps one knockback takes, each up to half a radius. Longer ones are cut. */
-const KNOCK_STEPS = 64;
-
 export type GameSnapshot = Readonly<{
     tick: number;
     status: 'running' | 'won' | 'lost';
@@ -105,6 +131,11 @@ export type GameSnapshot = Readonly<{
         /** Present only while it has a status, in the order they began. */
         statuses?: readonly string[];
     }>[];
+    /**
+     * What left the world in this tick. Present only when something did.
+     * Unlike `entities`, it shows something born and removed in one tick.
+     */
+    left?: readonly Departure[];
 }>;
 
 /** Most entities alive at once when a spec sets no limit, so none can freeze a page. */
@@ -140,6 +171,38 @@ function approach(from: Point, to: Point, speed: number): Point {
     };
 }
 
+/**
+ * How far into this tick's move, from 0 to 1, two circles first touched. Only
+ * for a pair that moved farther than its combined radii, which could otherwise
+ * pass through each other between ticks.
+ */
+function crossing(first: Entity, second: Entity): number | undefined {
+    const reach = first.kind.radius + second.kind.radius;
+    const x = second.was.x - first.was.x;
+    const y = second.was.y - first.was.y;
+    const moveX = second.at.x - first.at.x - x;
+    const moveY = second.at.y - first.at.y - y;
+    const move = moveX * moveX + moveY * moveY;
+    if (move <= reach * reach) return undefined;
+    const toward = -(x * moveX + y * moveY);
+    const apart = x * x + y * y - reach * reach;
+    // Resting against a wall counts, but rounding can leave it just inside.
+    if (toward <= 0 || apart < -1e-6 * reach) return undefined;
+    const overlap = toward * toward - move * apart;
+    if (overlap < 0) return undefined;
+    const time = (toward - Math.sqrt(overlap)) / move;
+    if (time > 1) return undefined;
+    // A hair past the first touch, so that later rules see them touching too.
+    return clamp(time + ROUNDING / Math.sqrt(move), 0, 1);
+}
+
+function partway({ was, at }: Entity, time: number): Point {
+    return {
+        x: was.x + (at.x - was.x) * time,
+        y: was.y + (at.y - was.y) * time,
+    };
+}
+
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
@@ -171,15 +234,65 @@ export function createSimulation(data: unknown) {
         else scheduled.set(spawn.tick, [spawn]);
     }
 
-    /** Contacts that can stop something, with only what they do about overlap. */
-    const solids = spec.contacts.flatMap((contact) => {
-        const pushes = contact.effects.flatMap((effect) =>
-            effect.type === 'push' && effect.share !== 0
-                ? [{ ...effect, distance: 0 }]
-                : [],
+    /** Numbers each part of the spec that rolls, so two never share their luck. */
+    const rollers = new Map<object, number>(
+        [
+            ...spec.contacts.flatMap(({ effects }) => effects),
+            ...(spec.proximity ?? []).flatMap(({ enter = [], leave = [] }) => [
+                ...enter,
+                ...leave,
+            ]),
+            ...[...spec.kinds, ...(spec.statuses ?? [])].flatMap(
+                ({ drops = [], emitter }) => [
+                    ...drops,
+                    ...(emitter ? [emitter] : []),
+                ],
+            ),
+            ...(spec.commands ?? []).flatMap(({ effects }) => effects),
+        ]
+            .filter((part) => 'chance' in part || 'place' in part)
+            .map((part, index) => [part, index]),
+    );
+    /** Luck for one part of the spec, one tick and the entities involved. */
+    function randomFor(
+        use: 'chance' | 'place',
+        part: object,
+        ...ids: number[]
+    ) {
+        const roller = rollers.get(part) ?? 'none';
+        return randomFrom(spec.seed ?? 0, use, roller, tick, ...ids);
+    }
+
+    /** Whether something with a `chance` happens this time. */
+    function lucky(part: Readonly<{ chance?: Chance }>, ...ids: number[]) {
+        const { chance = 1 } = part;
+        return (
+            chance === 1 || randomFor('chance', part, ...ids).next() < chance
         );
-        return pushes.length > 0 ? [{ contact, pushes }] : [];
-    });
+    }
+
+    /** Contacts that part things all the way, with each side's part in it. */
+    const solids = spec.contacts.flatMap(
+        ({ first, second, state, effects }) => {
+            const shareOf = (side: Side) =>
+                effects.reduce(
+                    (sum, effect) =>
+                        effect.type === 'push' &&
+                        effect.side === side &&
+                        (effect.chance ?? 1) === 1
+                            ? sum + (effect.share ?? 1)
+                            : sum,
+                    0,
+                );
+            const shares = {
+                first: shareOf('first'),
+                second: shareOf('second'),
+            };
+            return shares.first + shares.second >= 1
+                ? [{ first, second, state, shares }]
+                : [];
+        },
+    );
 
     let tick: number;
     let status: GameSnapshot['status'];
@@ -195,6 +308,8 @@ export function createSimulation(data: unknown) {
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
+    /** What was removed in this tick. */
+    let left: Entity[];
     let orders: Order[];
     let turning: { entity: Entity; kind: string }[];
     let shoves: Shove[];
@@ -219,10 +334,13 @@ export function createSimulation(data: unknown) {
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity {
         const kind = kinds[kindId];
+        const place = link ? at : inside(at, kind.radius);
         const entity: Entity = {
             id: nextId++,
             kind,
-            at: link ? at : inside(at, kind.radius),
+            at: place,
+            was: place,
+            went: 0,
             health: kind.health,
             flight: flight && { ...flight },
             shooter: ready(kind.emitter),
@@ -360,22 +478,32 @@ export function createSimulation(data: unknown) {
         return total;
     }
 
+    function describe({ id, kind, at, health, statuses }: Entity) {
+        return {
+            id,
+            kind: kind.id,
+            radius: kind.radius,
+            at: { ...at },
+            ...(health === undefined ? {} : { health }),
+            ...(statuses.size === 0 ? {} : { statuses: [...statuses.keys()] }),
+        };
+    }
+
     function snapshot(): GameSnapshot {
         return {
             tick,
             status,
             ...(state === undefined ? {} : { state }),
             counters: { ...counters },
-            entities: entities.map(({ id, kind, at, health, statuses }) => ({
-                id,
-                kind: kind.id,
-                radius: kind.radius,
-                at: { ...at },
-                ...(health === undefined ? {} : { health }),
-                ...(statuses.size === 0
-                    ? {}
-                    : { statuses: [...statuses.keys()] }),
-            })),
+            entities: entities.map(describe),
+            ...(left.length === 0
+                ? {}
+                : {
+                      left: left.map((entity) => ({
+                          ...describe(entity),
+                          cause: entity.removed ?? 'remove',
+                      })),
+                  }),
         };
     }
 
@@ -391,6 +519,7 @@ export function createSimulation(data: unknown) {
         near = new Map(spec.proximity?.map((rule) => [rule, new Map()]));
         applied = [];
         born = [];
+        left = [];
         turning = [];
         orders = [];
         shoves = [];
@@ -451,15 +580,38 @@ export function createSimulation(data: unknown) {
         // With no room, it stays ready instead of losing its turn.
         if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
+        const from = placeOf(entity, emitter);
         let flight: Point | undefined;
         if (emitter.aim) {
             const { aim } = emitter;
             const target = select(entity, aim.target, aim.range, aim.select);
             if (!target) return;
-            flight = launchVelocity(entity.at, target.at, aim.speed);
+            flight = launchVelocity(from, target.at, aim.speed);
         }
-        bear(emitter.kind, entity.at, flight, entity.generation);
         shooter.due = tick + emitter.cooldown;
+        if (!lucky(emitter, entity.id)) return;
+        bear(emitter.kind, from, flight, entity.generation);
+    }
+
+    /** Where an emitter puts what it makes. */
+    function placeOf({ id, at }: Entity, emitter: Emitter): Point {
+        const { kind, place } = emitter;
+        if (!place) return at;
+        const { radius } = kinds[kind];
+        const width = spec.arena.width - 2 * radius;
+        const height = spec.arena.height - 2 * radius;
+        const random = randomFor('place', emitter, id);
+        if (place === 'anywhere')
+            return {
+                x: radius + random.next() * width,
+                y: radius + random.next() * height,
+            };
+        // Every spot is as likely as any other, so long sides get more.
+        const along = random.next() * (width + height);
+        const far = random.next() < 0.5 ? 0 : 1;
+        return along < width
+            ? { x: radius + along, y: radius + far * height }
+            : { x: radius + far * width, y: radius + along - width };
     }
 
     /** A status can overrule how a kind moves, and the newest status goes first. */
@@ -479,6 +631,7 @@ export function createSimulation(data: unknown) {
     ): Point {
         const { at, kind, owner } = entity;
         entity.circling = false;
+        entity.was = at;
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
@@ -499,6 +652,7 @@ export function createSimulation(data: unknown) {
                 const period = 2 * span;
                 // A shot or an orbiter can be outside when a status sends it here.
                 const from = inside(at, kind.radius);
+                entity.was = from;
                 const offset = from[rule.axis] - kind.radius;
                 const direction =
                     entity.headings.get(rule) ?? Math.sign(rule.speed);
@@ -517,11 +671,13 @@ export function createSimulation(data: unknown) {
                 entity.circling = true;
                 entity.angle += ((2 * Math.PI) / rule.period) * pace;
                 // The owner's new position, so an orbit never trails behind.
-                return around(
+                // A straight line would cut across the circle, so it has no path.
+                entity.was = around(
                     moved.get(owner) ?? owner.at,
                     entity.angle,
                     rule.distance,
                 );
+                return entity.was;
             }
             if (rule.type === 'follow') {
                 if (!owner) continue;
@@ -568,20 +724,23 @@ export function createSimulation(data: unknown) {
      * leaving. Such shots would fill the population limit.
      */
     function isGone(entity: Entity): boolean {
-        const { at, flight, expiresAt, shooter, slots, statuses } = entity;
+        // Where it was, so that it can still touch what it passed this tick.
+        const { was, flight, expiresAt, shooter, slots, statuses } = entity;
         if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
         if (shooter || slots.length > 0 || statuses.size > 0) return false;
         const { width, height } = spec.arena;
         const leaving =
-            (flight.x < 0 && at.x < -width) ||
-            (flight.x > 0 && at.x > 2 * width) ||
-            (flight.y < 0 && at.y < -height) ||
-            (flight.y > 0 && at.y > 2 * height);
+            (flight.x < 0 && was.x < -width) ||
+            (flight.x > 0 && was.x > 2 * width) ||
+            (flight.y < 0 && was.y < -height) ||
+            (flight.y > 0 && was.y > 2 * height);
         return (
             leaving &&
             movementOf(entity).every(
-                ({ type }) => type === 'seek' || type === 'flee',
+                (rule) =>
+                    (rule.type === 'seek' || rule.type === 'flee') &&
+                    !select(entity, rule.target, rule.range),
             )
         );
     }
@@ -600,6 +759,7 @@ export function createSimulation(data: unknown) {
     ) {
         const pushes: Push[] = [];
         for (const effect of effects) {
+            if (!lucky(effect, first.id, second.id)) continue;
             if (effect.type === 'add') {
                 counters[effect.counter] += effect.amount;
                 continue;
@@ -645,12 +805,10 @@ export function createSimulation(data: unknown) {
                 }
             }
         }
-        if (pushes.length > 0)
-            shoves.push(shoveOf(effects, pushes, first, second));
+        if (pushes.length > 0) shoves.push(shoveOf(pushes, first, second));
     }
 
     function shoveOf(
-        source: readonly ContactEffect[],
         pushes: readonly Push[],
         first: Entity,
         second: Entity,
@@ -659,59 +817,7 @@ export function createSimulation(data: unknown) {
         // Four equal parts that close `total` of the overlap between them.
         // More than all of it is scaled down.
         const close = 1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - total)));
-        return { source, first, second, pushes, total, close };
-    }
-
-    const keyOf = ({ source, first, second }: Omit<Shove, 'pushes'>) =>
-        `${solids.findIndex(({ contact }) => contact.effects === source)}:${
-            first.id
-        }:${second.id}`;
-
-    /**
-     * Finds the solid things that something knocked away has just landed in,
-     * such as a wall, so that they stop it in this same tick.
-     */
-    function findLandings(
-        knocked: ReadonlySet<Entity>,
-        listed: Set<string>,
-    ): Shove[] {
-        const found: Shove[] = [];
-        for (const one of knocked) {
-            for (const two of entities) {
-                if (one === two || one.removed || two.removed) continue;
-                const reach = one.kind.radius + two.kind.radius;
-                const x = one.at.x - two.at.x;
-                const y = one.at.y - two.at.y;
-                if (x * x + y * y >= reach * reach) continue;
-                const [early, late] = one.id < two.id ? [one, two] : [two, one];
-                for (const { contact, pushes } of solids) {
-                    if (contact.state !== undefined && contact.state !== state)
-                        continue;
-                    for (const [first, second] of [
-                        [early, late],
-                        [late, early],
-                    ]) {
-                        if (
-                            !first.traits.has(contact.first) ||
-                            !second.traits.has(contact.second) ||
-                            (contact.first === contact.second && first === late)
-                        )
-                            continue;
-                        const shove = shoveOf(
-                            contact.effects,
-                            pushes,
-                            first,
-                            second,
-                        );
-                        const key = keyOf(shove);
-                        if (listed.has(key)) continue;
-                        listed.add(key);
-                        found.push(shove);
-                    }
-                }
-            }
-        }
-        return found;
+        return { first, second, pushes, total, close };
     }
 
     /**
@@ -727,29 +833,38 @@ export function createSimulation(data: unknown) {
             if (!from.has(target)) from.set(target, at);
             target.at = kept(target, { x: at.x + x, y: at.y + y });
         };
-        /** What knockback has moved, and what those things ran into. */
-        const knocked = new Set<Entity>();
 
-        function part(pairs: readonly Shove[]) {
+        /** The unmoving walls that each thing is up against. */
+        const walls = new Map<Entity, Entity[]>();
+        for (const { first, second } of shoves)
+            for (const [target, wall] of [
+                [first, second],
+                [second, first],
+            ])
+                if (isWall(wall, target))
+                    walls.set(target, [...(walls.get(target) ?? []), wall]);
+
+        const pairs = wallsLast(shoves);
+        for (let pass = 0; pass < PUSH_PASSES; pass++)
             for (const { first, second, pushes, total, close } of pairs) {
                 const { gap, x, y } = between(first, second);
                 const overlap = first.kind.radius + second.kind.radius - gap;
                 if (overlap <= 0 || total === 0) continue;
-                const hit = knocked.has(first) || knocked.has(second);
                 for (const { side, share = 1 } of pushes) {
                     const target = side === 'first' ? first : second;
                     if (!share || target.removed || target.circling) continue;
                     const by = (overlap * close * share) / total;
-                    const way = side === 'first' ? -by : by;
-                    move(target, x * way, y * way);
-                    if (hit) knocked.add(target);
+                    const signed = side === 'first' ? -by : by;
+                    const other = side === 'first' ? second : first;
+                    const near = walls.get(target) ?? [];
+                    // Only a wall may press something against another wall.
+                    const way = near.includes(other)
+                        ? { x: x * signed, y: y * signed }
+                        : along(target, { x: x * signed, y: y * signed }, near);
+                    move(target, way.x, way.y);
                 }
             }
-        }
-
-        const pairs = wallsLast(shoves);
-        for (let pass = 0; pass < PUSH_PASSES; pass++) part(pairs);
-        knockBack(move, part, knocked);
+        knockBack(move);
 
         shoves = [];
         // An orbit keeps its shape when its owner is pushed. Owners come first.
@@ -777,6 +892,29 @@ export function createSimulation(data: unknown) {
         return [...pairs.filter((pair) => !held(pair)), ...pairs.filter(held)];
     }
 
+    /** Whether `other` stands still and stops `target` dead. */
+    function isWall(other: Entity, target: Entity): boolean {
+        return (
+            !other.flight &&
+            movementOf(other).length === 0 &&
+            stopAt(target, other) === target.kind.radius + other.kind.radius
+        );
+    }
+
+    /** Turns a push into a wall into one along it, and cuts what still hits. */
+    function along(target: Entity, push: Point, walls: readonly Entity[]) {
+        let way = push;
+        for (const wall of walls) {
+            const { gap, x, y } = between(target, wall);
+            const into = way.x * x + way.y * y;
+            if (into <= 0 || gap >= target.kind.radius + wall.kind.radius)
+                continue;
+            way = { x: way.x - x * into, y: way.y - y * into };
+        }
+        const free = freePart(target, way, walls);
+        return { x: way.x * free, y: way.y * free };
+    }
+
     /** How far apart two things are, and the direction from first to second. */
     function between(first: Entity, second: Entity) {
         const gap = distance(first.at, second.at);
@@ -791,71 +929,137 @@ export function createSimulation(data: unknown) {
 
     /** Adds up where this tick's knockback would take each thing it moves. */
     function knocksOf(pairs: readonly Shove[]): Map<Entity, Point> {
-        const knocks = new Map<Entity, Point>();
-        for (const { first, second, pushes } of pairs) {
+        const sums = new Map<Entity, { out: Point; in: Point; most: number }>();
+        for (const { first, second, pushes, facing } of pairs) {
             for (const { side, distance: extra = 0 } of pushes) {
                 const target = side === 'first' ? first : second;
                 if (!extra || target.removed || target.circling) continue;
-                const { gap, x, y } = between(first, second);
+                const { gap, x, y } = facing ?? between(first, second);
                 const by = Math.max(-gap, extra) * (side === 'first' ? -1 : 1);
-                const sum = knocks.get(target) ?? { x: 0, y: 0 };
-                knocks.set(target, { x: sum.x + x * by, y: sum.y + y * by });
+                const sum = sums.get(target) ?? {
+                    out: { x: 0, y: 0 },
+                    in: { x: 0, y: 0 },
+                    most: 0,
+                };
+                const way = extra > 0 ? 'out' : 'in';
+                sum[way] = { x: sum[way].x + x * by, y: sum[way].y + y * by };
+                if (extra < 0) sum.most = Math.max(sum.most, gap);
+                sums.set(target, sum);
             }
         }
-        for (const [target, { x, y }] of knocks) {
-            const far = Math.hypot(x, y);
-            const most = (KNOCK_STEPS / 2) * target.kind.radius;
-            if (far > most)
-                knocks.set(target, {
-                    x: (x / far) * most,
-                    y: (y / far) * most,
-                });
-        }
-        return knocks;
+        return new Map(
+            [...sums].map(([target, { out, in: pull, most }]) => {
+                // Pulls that agree still stop at the farthest center.
+                const far = Math.sqrt(pull.x * pull.x + pull.y * pull.y);
+                const part = far > most ? most / far : 1;
+                return [
+                    target,
+                    { x: out.x + pull.x * part, y: out.y + pull.y * part },
+                ];
+            }),
+        );
     }
 
     /**
-     * Knocks things back in steps of at most half their radius. After each
-     * step, solid things stop them or are shoved along.
+     * How close `target` can come to `other` when knocked into it, or 0 when
+     * nothing stops it. A wall stops it at the edge. Something that can give
+     * way lets it sink in a little, and is shoved along from the next tick.
      */
-    function knockBack(
-        move: (target: Entity, x: number, y: number) => void,
-        part: (pairs: readonly Shove[]) => void,
-        knocked: Set<Entity>,
-    ) {
-        const knocks = knocksOf(shoves);
-        if (knocks.size === 0) return;
-        let steps = 1;
-        for (const [target, { x, y }] of knocks) {
-            knocked.add(target);
-            const far = Math.hypot(x, y) / (target.kind.radius / 2);
-            steps = Math.max(steps, Math.min(KNOCK_STEPS, Math.ceil(far)));
-        }
-        const listed = new Set(shoves.map(keyOf));
-        // Something soft that did the knocking has parted as far as it should.
-        let pairs = shoves.filter(
-            ({ pushes, total }) =>
-                total >= 1 || pushes.every(({ distance: extra }) => !extra),
-        );
-        for (let step = 0; step < steps; step++) {
-            const before = new Map([...knocked].map((one) => [one, one.at]));
-            for (const [target, { x, y }] of knocks)
-                move(target, x / steps, y / steps);
-            pairs = wallsLast([...pairs, ...findLandings(knocked, listed)]);
-            part(pairs);
-            // Something still stuck in a wall can't fit there, so it stays put.
-            for (const { first, second, pushes, total } of pairs) {
-                if (total < 1 || pushes.length > 1) continue;
-                const target = pushes[0].side === 'first' ? first : second;
-                const back = before.get(target);
-                if (!back) continue;
-                const { gap } = between(first, second);
-                if (first.kind.radius + second.kind.radius - gap > 1e-6) {
-                    target.at = back;
-                    knocks.delete(target);
-                }
+    function stopAt(target: Entity, other: Entity): number {
+        const { radius } = target.kind;
+        const reach = radius + other.kind.radius;
+        let stop = 0;
+        for (const { first, second, state: only, shares } of solids) {
+            if (only !== undefined && only !== state) continue;
+            for (const [side, facing, mine, its] of [
+                ['first', 'second', first, second],
+                ['second', 'first', second, first],
+            ] as const) {
+                if (!target.traits.has(mine) || !other.traits.has(its))
+                    continue;
+                const gives = shares[facing] > 0 && !other.circling;
+                const sink = Math.min(radius, other.kind.radius) / 2;
+                if (gives) stop = Math.max(stop, reach - sink);
+                else if (shares[side] > 0) return reach;
             }
         }
+        return stop;
+    }
+
+    /**
+     * Throws each thing in a straight line until something solid stops it. At
+     * the arena's edge it goes on along the edge. What still has a way to go
+     * tries again once the others have moved.
+     */
+    function knockBack(move: (target: Entity, x: number, y: number) => void) {
+        const knocks = knocksOf(shoves);
+        for (let pass = 0; pass < PUSH_PASSES && knocks.size > 0; pass++) {
+            for (const [target, knock] of knocks) {
+                const { part, edge } = toEdge(target, knock);
+                const way = { x: knock.x * part, y: knock.y * part };
+                const free = freePart(target, way, entities);
+                move(target, way.x * free, way.y * free);
+                const left = 1 - part * free;
+                const rest = { x: knock.x * left, y: knock.y * left };
+                if (edge && free === 1) rest[edge] = 0;
+                if (rest.x === 0 && rest.y === 0) knocks.delete(target);
+                else knocks.set(target, rest);
+            }
+        }
+    }
+
+    /** How much of a move fits in the arena, and which way it would leave. */
+    function toEdge(target: Entity, way: Point) {
+        const { at } = target;
+        const end = kept(target, { x: at.x + way.x, y: at.y + way.y });
+        let part = 1;
+        let edge: 'x' | 'y' | undefined;
+        for (const axis of ['x', 'y'] as const) {
+            if (end[axis] === at[axis] + way[axis]) continue;
+            const fits = (end[axis] - at[axis]) / way[axis];
+            if (edge && fits >= part) continue;
+            part = fits;
+            edge = axis;
+        }
+        return { part, edge };
+    }
+
+    /** Whether `other` circles `owner`, or something that `owner` carries. */
+    function circles(other: Entity, owner: Entity): boolean {
+        let link: Entity | undefined = other;
+        while (link?.circling) {
+            link = link.owner;
+            if (link === owner) return true;
+        }
+        return false;
+    }
+
+    /** How much of a straight move, from 0 to 1, is clear of solid things. */
+    function freePart(
+        target: Entity,
+        way: Point,
+        others: readonly Entity[],
+    ): number {
+        const length = Math.sqrt(way.x * way.x + way.y * way.y);
+        if (length === 0) return 1;
+        let free = length;
+        for (const other of others) {
+            // Its own shields come along, so they can't be in its way.
+            if (other === target || other.removed || circles(other, target))
+                continue;
+            const x = other.at.x - target.at.x;
+            const y = other.at.y - target.at.y;
+            const ahead = (x * way.x + y * way.y) / length;
+            const reach = target.kind.radius + other.kind.radius;
+            if (ahead <= 0 || ahead - reach >= free) continue;
+            const aside = x * x + y * y - ahead * ahead;
+            if (aside >= reach * reach) continue;
+            // The sliver keeps rounding from holding what only brushes past.
+            const stop = stopAt(target, other) - 1e-9;
+            if (stop <= 0 || aside >= stop * stop) continue;
+            free = Math.min(free, ahead - Math.sqrt(stop * stop - aside));
+        }
+        return Math.max(0, free) / length;
     }
 
     /** Keeps a push inside the arena, or no farther out than it already was. */
@@ -896,16 +1100,51 @@ export function createSimulation(data: unknown) {
         }
     }
 
+    /**
+     * Runs effects where a fast pair met. Whatever left, bounced or was pushed
+     * out stays there, and the rest goes on to where it was heading.
+     */
+    function touchInPassing(
+        effects: readonly ContactEffect[],
+        first: Entity,
+        second: Entity,
+    ) {
+        const time = crossing(first, second);
+        if (time === undefined) return;
+        const pair = [first, second].map((entity) => {
+            const { at, flight } = entity;
+            return { entity, at, flight, met: partway(entity, time) };
+        });
+        for (const { entity, met } of pair) entity.at = met;
+        const facing = between(first, second);
+        const others = shoves.length;
+        applyEffects(effects, first, second);
+        const stopped = new Set<Entity>();
+        for (const shove of shoves.slice(others)) {
+            shove.facing = facing;
+            for (const { side, share = 1 } of shove.pushes)
+                if (share) stopped.add(side === 'first' ? first : second);
+        }
+        for (const { entity, at, flight } of pair)
+            if (
+                !entity.removed &&
+                !stopped.has(entity) &&
+                entity.flight === flight
+            )
+                entity.at = at;
+    }
+
     function resolveContacts() {
         for (const contact of spec.contacts) {
             if (contact.state !== undefined && contact.state !== state)
                 continue;
             forEachPair(contact.first, contact.second, (first, second) => {
-                if (
-                    distance(first.at, second.at) <=
-                    first.kind.radius + second.kind.radius
-                )
+                const reach = first.kind.radius + second.kind.radius;
+                if (distance(first.at, second.at) <= reach)
                     applyEffects(contact.effects, first, second);
+                // Rules out nearly every pair cheaply.
+                else if (first.went + second.went > reach)
+                    touchInPassing(contact.effects, first, second);
             });
         }
     }
@@ -977,11 +1216,12 @@ export function createSimulation(data: unknown) {
         for (const entity of entities.slice()) {
             const { at, kind, removed, generation } = entity;
             if (!removed) continue;
+            left.push(entity);
             const drops = [...entity.statuses.values()].flatMap(
                 ({ status }) => status.drops ?? [],
             );
             for (const drop of [...(kind.drops ?? []), ...drops]) {
-                if (drop.on !== removed) continue;
+                if (drop.on !== removed || !lucky(drop, entity.id)) continue;
                 if ('counter' in drop) {
                     counters[drop.counter] += drop.amount;
                     continue;
@@ -1159,11 +1399,15 @@ export function createSimulation(data: unknown) {
         }
 
         tick++;
+        left = [];
         spawnScheduled();
         const moved = new Map<Entity, Point>();
         for (const entity of entities)
             moved.set(entity, nextPosition(entity, moved));
-        for (const [entity, at] of moved) entity.at = at;
+        for (const [entity, at] of moved) {
+            entity.at = at;
+            entity.went = distance(entity.was, at);
+        }
         for (const entity of entities) {
             if (entity.expiresAt === tick || isGone(entity))
                 entity.removed = 'expire';

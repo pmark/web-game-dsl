@@ -46,9 +46,15 @@ export type Drop =
           kind: string;
           offset?: Point;
           velocity?: Point;
+          chance?: Chance;
       }>
     /** Adds `amount` to a counter, such as a reward for a defeat. */
-    | Readonly<{ on: RemovalCause; counter: string; amount: number }>;
+    | Readonly<{
+          on: RemovalCause;
+          counter: string;
+          amount: number;
+          chance?: Chance;
+      }>;
 
 /**
  * A kind's name, or a tag. A tag matches every entity whose kind lists it and
@@ -56,10 +62,26 @@ export type Drop =
  */
 export type Selector = string;
 
+/**
+ * How often something happens when it could, from 0 to 1. Leave it out for
+ * always. The spec's `seed` decides which times, so a run can be repeated.
+ *
+ * @ideas loot chance, critical hits, lucky pickups, unpredictable waves
+ * @example 0.25
+ */
+export type Chance = number;
+
 /** Places `kind` every `cooldown` ticks, launched at a target if it has an `aim`. */
 export type Emitter = Readonly<{
     kind: string;
     cooldown: number;
+    /** Rolled each time it is ready. A miss waits for another `cooldown`. */
+    chance?: Chance;
+    /**
+     * Places what it makes at a random spot along the arena's edge, or
+     * `anywhere` in it, instead of where the emitter is.
+     */
+    place?: 'edge' | 'anywhere';
     aim?: Readonly<{
         target: Selector;
         range: number;
@@ -139,19 +161,30 @@ export type CounterEffect = Readonly<{
     amount: number;
 }>;
 
+/** An effect with a `chance` rolls by itself, every time its rule applies. */
 export type ContactEffect =
-    | CounterEffect
-    | Readonly<{ type: 'remove'; side: Side }>
-    | Readonly<{ type: 'damage' | 'heal'; side: Side; amount: number }>
-    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>
-    | Readonly<{ type: 'apply'; side: Side; status: string }>
+    | Readonly<{
+          type: 'add';
+          counter: string;
+          amount: number;
+          chance?: Chance;
+      }>
+    | Readonly<{ type: 'remove'; side: Side; chance?: Chance }>
+    | Readonly<{
+          type: 'damage' | 'heal';
+          side: Side;
+          amount: number;
+          chance?: Chance;
+      }>
+    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y'; chance?: Chance }>
+    | Readonly<{ type: 'apply'; side: Side; status: string; chance?: Chance }>
     /** Places `kind` where that side is, at the end of the tick. */
-    | Readonly<{ type: 'spawn'; side: Side; kind: string }>
+    | Readonly<{ type: 'spawn'; side: Side; kind: string; chance?: Chance }>
     /**
      * Turns that side into another kind at the end of the tick. It keeps its
      * place, statuses, owner and any damage it has taken.
      */
-    | Readonly<{ type: 'become'; side: Side; kind: string }>
+    | Readonly<{ type: 'become'; side: Side; kind: string; chance?: Chance }>
     | Push;
 
 /**
@@ -165,6 +198,7 @@ export type ContactEffect =
 export type Push = Readonly<{
     type: 'push';
     side: Side;
+    chance?: Chance;
     /**
      * How much of the overlap this side gives way by, from 0 to 1. Defaults
      * to 1, which makes the other side a wall. Give both sides 0.5 to share
@@ -258,6 +292,11 @@ export type Limits = Readonly<{
 
 export type GameSpec = Readonly<{
     version: 1;
+    /**
+     * Decides every `chance` and random `place`. The same seed gives the same
+     * run, so change it for a new one. Defaults to 0.
+     */
+    seed?: number;
     arena: Readonly<{ width: number; height: number }>;
     counters: Readonly<Record<string, number>>;
     states?: readonly string[];
@@ -476,14 +515,21 @@ function readMovement(value: unknown, path: string): Movement {
     }
 }
 
+function readChance(value: unknown, path: string): { chance?: Chance } {
+    if (value === undefined) return {};
+    const chance = number(value, path);
+    if (chance < 0 || chance > 1) invalid(path, 'a chance from 0 to 1');
+    return { chance };
+}
+
 function readDrop(value: unknown, path: string): Drop {
     const reward = Object.hasOwn(record(value, path), 'counter');
-    const { on, kind, offset, velocity, counter, amount } = record(
+    const { on, kind, offset, velocity, counter, amount, chance } = record(
         value,
         path,
         reward
-            ? ['on', 'counter', 'amount']
-            : ['on', 'kind', 'offset', 'velocity'],
+            ? ['on', 'counter', 'amount', 'chance']
+            : ['on', 'kind', 'offset', 'velocity', 'chance'],
     );
     const cause = choice(on, `${path}.on`, ['defeat', 'expire', 'remove']);
     if (reward)
@@ -491,6 +537,7 @@ function readDrop(value: unknown, path: string): Drop {
             on: cause,
             counter: name(counter, `${path}.counter`),
             amount: number(amount, `${path}.amount`),
+            ...readChance(chance, `${path}.chance`),
         };
     return {
         on: cause,
@@ -501,6 +548,7 @@ function readDrop(value: unknown, path: string): Drop {
         ...(velocity === undefined
             ? {}
             : { velocity: point(velocity, `${path}.velocity`) }),
+        ...readChance(chance, `${path}.chance`),
     };
 }
 
@@ -520,14 +568,25 @@ function readCarry(value: unknown, path: string): Carry {
 }
 
 function readEmitter(value: unknown, path: string): Emitter {
-    const { kind, cooldown, aim } = record(value, path, [
+    const { kind, cooldown, chance, place, aim } = record(value, path, [
         'kind',
         'cooldown',
+        'chance',
+        'place',
         'aim',
     ]);
     const emitter = {
         kind: name(kind, `${path}.kind`),
         cooldown: tick(cooldown, `${path}.cooldown`, 1),
+        ...readChance(chance, `${path}.chance`),
+        ...(place === undefined
+            ? {}
+            : {
+                  place: choice(place, `${path}.place`, [
+                      'edge',
+                      'anywhere',
+                  ] as const),
+              }),
     };
     if (aim === undefined) return emitter;
     const { target, range, speed, select } = record(aim, `${path}.aim`, [
@@ -571,6 +630,7 @@ function readPush(
 export function parseGameSpec(value: unknown): GameSpec {
     const spec = record(value, 'spec', [
         'version',
+        'seed',
         'arena',
         'counters',
         'states',
@@ -586,6 +646,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         'outcomes',
     ]);
     if (spec.version !== 1) invalid('version', '1');
+    const seed =
+        spec.seed === undefined ? {} : { seed: tick(spec.seed, 'seed', 0) };
     const arena = record(spec.arena, 'arena', ['width', 'height']);
     const width = number(arena.width, 'arena.width', true);
     const height = number(arena.height, 'arena.height', true);
@@ -953,6 +1015,18 @@ export function parseGameSpec(value: unknown): GameSpec {
     /** Kinds that something turns into, so they can have an owner too. */
     const becomes = new Set<string>();
     function effectsFor(first: string, second: string) {
+        const read = readEffectFor(first, second);
+        return (value: unknown, path: string): ContactEffect => {
+            // Every effect can have a chance, so it is taken off before the rest.
+            const { chance, ...effect } = record(value, path);
+            return {
+                ...read(effect, path),
+                ...readChance(chance, `${path}.chance`),
+            };
+        };
+    }
+
+    function readEffectFor(first: string, second: string) {
         return (value: unknown, path: string): ContactEffect => {
             const { type } = record(value, path);
             if (type === 'add') return readCounterEffect(value, path);
@@ -1249,6 +1323,7 @@ export function parseGameSpec(value: unknown): GameSpec {
 
     return {
         version: 1,
+        ...seed,
         arena: { width, height },
         counters,
         ...(states ? { states } : {}),

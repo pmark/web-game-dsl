@@ -20,12 +20,15 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Timers and cooldowns | defenseExample |
 | Spawning and expiry | defenseExample |
 | Drops: loot, splitting and chain reactions | chainReactionExample |
+| Pictures and sound | [Chain Reaction](../demos/chain-reaction/art.ts) |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
+| Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
+| Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -59,7 +62,10 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
   does, so one `walker` and `bog` rule covers every bog on every map.
 - `cell` sets the size of a cell in arena units. A wall's `radius` should be half
   of it. Make walls solid with a `push` contact.
-- Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
+- Use an object in the legend to say more: `{ kind: 'bat', tick: 120 }` starts
+  later, `state` puts it in a wave and `health` starts it wounded.
+- Use a list for a gate that every wave comes through:
+  `G: [{ kind: 'imp', state: 'one' }, { kind: 'bat', state: 'two', tick: 24 }]`.
 - To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
   `readMap` returns its corners as points. No rule follows them yet. The road
   must be one cell wide and can't run beside itself.
@@ -106,7 +112,7 @@ renderer limited to snapshot drawing and input.
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
-instructions and colors. Press Start to begin, or Restart to reset the run.
+instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Start to begin, or Restart to reset the run.
 The renderer reads arena dimensions and displays all snapshot counters.
 Rules advance 12 times a second. The renderer draws every display frame and
 glides entities between ticks with [interpolate](../src/gamespec/interpolate.ts),
@@ -120,6 +126,66 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## Pictures and sound
+
+A game names its pictures and sounds in two tables, next to its spec. Give them
+to the scaffold as `sprites` and `sound` in place of `colors`.
+[Chain Reaction](../demos/chain-reaction/art.ts) is a complete example to copy.
+The spec stays free of both, so the rules run the same without them.
+
+```ts
+const sprites: SpriteTable = {
+    pictures: {
+        slime: {
+            pixels: ['.ggg.', 'gwgwg', 'ggggg'],
+            colors: { g: '#36a76e', w: '#fff' },
+        },
+        flame: { circle: '#ff7a2f88' },
+    },
+    // Every kind needs a line. Later kinds are drawn on top. null hides one.
+    kinds: { slime: { pictures: ['slime'], faces: 'right' }, tally: null },
+    // Drawn over whoever has the status.
+    statuses: { burning: 'flame' },
+};
+const sound: SoundTable = {
+    sounds: {
+        thud: { wave: 'triangle', notes: [240], slide: 0.5, seconds: 0.1 },
+        jingle: { wave: 'square', notes: [523, 659, 784], seconds: 0.6, volume: 0.25 },
+    },
+    cues: [
+        { on: 'hurt', who: 'enemy', sound: 'thud' },
+        { on: 'won', sound: 'jingle' },
+    ],
+};
+```
+
+- **Name tags in cues**, as in rules. A new kind tagged `enemy` then has every
+  sound that names `enemy`.
+- **A cue's `on`** is `spawn`, `hurt`, `heal`, `defeat`, `expire`, `remove`,
+  `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
+  `defeat` and not also `hurt`.
+- **Make assets in code first.** Pixel pictures and tones need no download and
+  no license. Shots repeat most, so keep them short and near 0.15 in volume.
+- **Files work too.** Put one beside the game, `import slime from './slime.png'`
+  and use `{ file: slime }`. For a sheet, add a `tile`. Staging packs the file
+  into the page. Before you add one, check its license, and record its source and
+  license in the game's README. [Kenney](https://kenney.nl/support) packs are
+  public domain (CC0). OpenGameArt and Freesound mix licenses, so check each
+  file there.
+- **Mistakes stop the game at once.** Staging refuses a missing picture, an
+  unknown tag or field, a row of the wrong length or a file it can't pack, and
+  says where. It can't check that a color's name is spelled right.
+- **Test cues without a browser.** `soundsFor(spec, cues, before, after)` lists
+  what one tick plays.
+
+A custom page calls [createSprites](../src/gamespec/sprites.ts) and
+[createSounds](../src/gamespec/sound.ts), and passes `resize` and `ticked` on
+from `play`. [scaffold/main.ts](../scaffold/main.ts) shows both, with a button
+that turns sound off. Tinderbox draws its own art and uses only `createSounds`.
+
+Phones allow sound only after a tap, which the Start button provides. An iPhone's
+silent switch can also mute it. There is no music or looping yet.
 
 ## Add a HUD or menus with React
 

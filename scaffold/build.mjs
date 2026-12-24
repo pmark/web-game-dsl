@@ -8,7 +8,12 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = process.argv[2] && resolve(process.argv[2]);
 if (!destination || existsSync(destination)) throw new Error('Pass a new output directory');
 const definition = process.argv[3] ? resolve(process.argv[3]) : join(root, 'scaffold/game.ts');
+/** Pictures and sounds a game imports become part of its one file. */
+const loader = Object.fromEntries(
+    ['.png', '.webp', '.gif', '.jpg', '.svg', '.mp3', '.wav', '.ogg', '.m4a'].map((type) => [type, 'dataurl']),
+);
 const bundle = await build({
+    loader,
     absWorkingDir: root, alias: { '#game-definition': definition }, entryPoints: ['scaffold/main.ts'], bundle: true,
     write: false, format: 'iife', target: 'es2020', minify: true,
 });
@@ -18,14 +23,22 @@ const metadata = await build({
     stdin: {
         contents: `import { game } from '#game-definition';
             import { createSimulation } from './src/gamespec/simulation';
+            import { checkSounds } from './src/gamespec/sound';
+            import { checkSprites } from './src/gamespec/sprites';
             createSimulation(game.spec);
-            if (!game.title || !game.instructions || !game.colors) throw new Error('Invalid game definition');
+            if (game.sprites) checkSprites(game.spec, game.sprites);
+            if (game.sound) checkSounds(game.spec, game.sound);
+            if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,
     },
+    loader,
     alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
 });
 const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`);
+for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
+    if (file && !/^(data|https?):/.test(file))
+        throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
 mkdirSync(destination, { recursive: true });
 writeFileSync(join(destination, 'index.html'), html);
 writeFileSync(join(destination, 'experiment.json'), `${JSON.stringify({

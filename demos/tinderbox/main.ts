@@ -4,6 +4,7 @@
  */
 import { type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import { createSounds } from '../../src/gamespec/sound.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseTarget } from './bot.js';
 import { discoveries } from './discoveries.js';
@@ -17,6 +18,7 @@ import {
     room,
 } from './game.js';
 import { createScene } from './scene.js';
+import { sound } from './sounds.js';
 
 const LOG_LINES = 60;
 
@@ -126,7 +128,11 @@ function showCover(phase: Phase) {
 
 // ----------------------------------------------------------------------- run
 
+// Every power's kinds, because the choice can change between runs.
+const sounds = createSounds(room(allPowers), sound);
+
 function ticked(before: GameSnapshot, after: GameSnapshot) {
+    sounds.ticked(before, after);
     const changes = describeChanges(before, after);
     if (changes.length > 0)
         lines = [`${after.tick}: ${changes.join(', ')}`, ...lines].slice(
@@ -167,6 +173,15 @@ function start() {
     load();
     game.start();
 }
+
+function showMute() {
+    put('mute', sounds.muted() ? 'Sound: off' : 'Sound: on');
+}
+find('mute').addEventListener('click', () => {
+    sounds.mute(!sounds.muted());
+    showMute();
+});
+showMute();
 
 find('start').addEventListener('click', start);
 find('change').addEventListener('click', load);

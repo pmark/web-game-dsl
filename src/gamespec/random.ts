@@ -1,7 +1,7 @@
 /**
- * Repeatable randomness for making rooms. GameSpec's own rules have none, so
- * all of a run's luck is in its seed. Each use names itself, so a change to
- * one part of a run doesn't reshuffle the others.
+ * Repeatable randomness. The same seed and names always give the same luck.
+ * Each use names itself, so a change to one part of a run doesn't reshuffle
+ * the others.
  */
 export function randomFrom(seed: number, ...names: (string | number)[]) {
     // FNV-1a turns the seed and names into a starting point for mulberry32.
