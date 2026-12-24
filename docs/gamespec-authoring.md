@@ -75,6 +75,7 @@ handles drawing, input and frame rate.
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
+| Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -90,7 +91,7 @@ them and show how to write each one.
 | --- | --- |
 | Random chance, random spawns, generated levels | Runs are the same every time by design. Make the spec's `spawns` with your own seeded generator before you call `createSimulation`. |
 | Keys, buttons or a second pointer | `step` takes one point at a time. For a button, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. The page can jump the point there for a key too. |
-| Editing the spec during a run | An upgrade can be a status without a `duration`. Or swap kinds: `remove` the hero and drop a stronger one on `remove`, which starts with full health and no statuses. Bigger changes go into the next run's spec. |
+| Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or swap kinds: `remove` the hero and drop a stronger one on `remove`, which starts with full health and no statuses. Bigger changes go into the next run's spec. |
 | Setting a starting health below the maximum | `health` is both. Put an unseen kind on the hero at tick 0 that deals the missing damage and removes itself. |
 | Saving a run halfway | Store the points you passed to `step` and replay them. The same spec and points always give the same run. |
 | Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
@@ -98,10 +99,10 @@ them and show how to write each one.
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | Counting a defeat | Effects can count a hit, but not whether it was the last one. Drop a tiny kind on `defeat` with `lifetime` 2, and count it with a `proximity` rule that reaches across the arena. The rule's other side must match exactly one living entity. A defeat isn't counted if `limits` stops the drop. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
-| Two weapons, or an aura, on one kind | Carry a second kind that has its own `emitter` or a wide `radius`. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
+| Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
 | Movement, emitters or proximity that depend on the state | Only contacts take a `state`. |
-| Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. |
+| Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once. Give an `emitter` to a kind that stands still, and set `limits`. |
 | Timers that spawn or hurt things | Timers only change counters. Use `spawns`, an `emitter` or a status. |

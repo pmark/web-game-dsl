@@ -1,7 +1,9 @@
 import {
     type Carry,
     type ContactEffect,
+    type Emitter,
     type EntityKind,
+    type Movement,
     type Outcome,
     type Point,
     type Proximity,
@@ -20,14 +22,15 @@ type Entity = {
     health?: number;
     patrolDirection?: number;
     flight?: Point;
-    nextEmission?: number;
+    /** Its kind's own emitter. Statuses keep their own beside it. */
+    shooter?: Shooter;
     expiresAt?: number;
     /** Set once, by whatever removes the entity first in its last tick. */
     removed?: RemovalCause;
     /** How many births in a row led here. Scheduled entities start at 0. */
     generation: number;
     /** Statuses it has now, in the order they began. */
-    statuses: Map<string, { status: Status; since: number; until?: number }>;
+    statuses: Map<string, Held>;
     /** Every selector that matches it now: its kind, its tags and its statuses' tags. */
     traits: ReadonlySet<string>;
     /** What carries it. Always earlier in the list, because it was born first. */
@@ -37,9 +40,20 @@ type Entity = {
     slots: Slot[];
 };
 
+type Shooter = { emitter: Emitter; due: number };
+
+type Held = {
+    status: Status;
+    since: number;
+    until?: number;
+    shooter?: Shooter;
+};
+
 /** One place for a carried entity. */
 type Slot = {
     carry: Carry;
+    /** The status that grants it, unless it comes with the kind. */
+    status?: string;
     angle: number;
     held?: Entity;
     /** When an empty place fills again. */
@@ -168,23 +182,39 @@ export function createSimulation(data: unknown) {
             at: link ? at : inside(at, kind.radius),
             health: kind.health,
             flight: flight && { ...flight },
-            nextEmission: kind.emitter && tick + kind.emitter.cooldown,
+            shooter: ready(kind.emitter),
             expiresAt: kind.lifetime && tick + kind.lifetime,
             generation,
             statuses: new Map(),
             traits: kindTraits.get(kindId) ?? new Set([kindId]),
             owner: link?.owner,
             angle: link?.angle ?? 0,
-            slots: (kind.carries ?? []).flatMap((carry) =>
-                Array.from({ length: carry.count ?? 1 }, (_, index) => ({
-                    carry,
-                    angle: (index / (carry.count ?? 1)) * 2 * Math.PI,
-                })),
-            ),
+            slots: [],
         };
         entities.push(entity);
-        for (const slot of entity.slots) fill(entity, slot);
+        equip(entity, kind.carries);
         return entity;
+    }
+
+    function ready(emitter?: Emitter): Shooter | undefined {
+        return emitter && { emitter, due: tick + emitter.cooldown };
+    }
+
+    /** Gives an entity places for what it carries, and fills them. */
+    function equip(
+        owner: Entity,
+        carries: readonly Carry[] = [],
+        status?: string,
+    ) {
+        for (const carry of carries) {
+            const count = carry.count ?? 1;
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * 2 * Math.PI;
+                const slot: Slot = { carry, status, angle };
+                owner.slots.push(slot);
+                fill(owner, slot);
+            }
+        }
     }
 
     /** Puts a carried entity in an empty place, on its orbit if it has one. */
@@ -331,29 +361,35 @@ export function createSimulation(data: unknown) {
 
     function emit() {
         for (const entity of entities.slice()) {
-            const emitter = entity.kind.emitter;
-            if (
-                entity.removed ||
-                !emitter ||
-                entity.nextEmission === undefined ||
-                entity.nextEmission > tick
-            )
-                continue;
-            let flight: Point | undefined;
-            if (emitter.aim) {
-                const { aim } = emitter;
-                const target = select(
-                    entity,
-                    aim.target,
-                    aim.range,
-                    aim.select,
-                );
-                if (!target) continue;
-                flight = launchVelocity(entity.at, target.at, aim.speed);
-            }
-            bear(emitter.kind, entity.at, flight, entity.generation);
-            entity.nextEmission = tick + emitter.cooldown;
+            if (entity.removed) continue;
+            shoot(entity, entity.shooter);
+            for (const { shooter } of entity.statuses.values())
+                shoot(entity, shooter);
         }
+    }
+
+    function shoot(entity: Entity, shooter?: Shooter) {
+        if (!shooter || shooter.due > tick) return;
+        const { emitter } = shooter;
+        let flight: Point | undefined;
+        if (emitter.aim) {
+            const { aim } = emitter;
+            const target = select(entity, aim.target, aim.range, aim.select);
+            if (!target) return;
+            flight = launchVelocity(entity.at, target.at, aim.speed);
+        }
+        bear(emitter.kind, entity.at, flight, entity.generation);
+        shooter.due = tick + emitter.cooldown;
+    }
+
+    /** A status can overrule how a kind moves, and the newest status goes first. */
+    function movementOf({ kind, statuses }: Entity): readonly Movement[] {
+        const own = kind.movement ?? [];
+        if (statuses.size === 0) return own;
+        const granted = [...statuses.values()]
+            .reverse()
+            .flatMap(({ status }) => status.movement ?? []);
+        return [...granted, ...own];
     }
 
     /** `moved` holds the new positions of entities earlier in the list. */
@@ -365,7 +401,7 @@ export function createSimulation(data: unknown) {
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
-        for (const rule of kind.movement ?? []) {
+        for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
                 if (pointer)
                     return approach(
@@ -563,6 +599,11 @@ export function createSimulation(data: unknown) {
         for (const { kind, from } of born)
             bear(kind, from.at, undefined, from.generation + 1);
         born = [];
+        depart();
+    }
+
+    /** Takes out what was removed, with everything it carried, and leaves drops. */
+    function depart() {
         // Owners come first in the list, so one pass also reaches what theirs carry.
         for (const entity of entities)
             if (entity.owner?.removed) entity.removed ??= 'remove';
@@ -583,6 +624,15 @@ export function createSimulation(data: unknown) {
                 );
             }
         }
+        entities = entities.filter((entity) => !entity.removed);
+    }
+
+    /** Ends a status, and with it whatever the status let the entity carry. */
+    function end(entity: Entity, id: string) {
+        entity.statuses.delete(id);
+        for (const { status, held } of entity.slots)
+            if (status === id && held) held.removed ??= 'remove';
+        entity.slots = entity.slots.filter(({ status }) => status !== id);
     }
 
     /** Starts or renews the statuses applied this tick, then ends those that ran out. */
@@ -591,21 +641,23 @@ export function createSimulation(data: unknown) {
         for (const { entity, status: id } of applied) {
             const status = statuses.get(id);
             if (!status || entity.removed) continue;
-            for (const cleared of status.clears ?? [])
-                entity.statuses.delete(cleared);
+            for (const cleared of status.clears ?? []) end(entity, cleared);
             // Keeping `since` lets damage tick on while a touch keeps renewing it.
+            const had = entity.statuses.get(id);
             entity.statuses.set(id, {
                 status,
-                since: entity.statuses.get(id)?.since ?? tick,
+                since: had?.since ?? tick,
                 until: status.duration && tick + status.duration,
+                shooter: had ? had.shooter : ready(status.emitter),
             });
+            if (!had) equip(entity, status.carries, id);
             changed.add(entity);
         }
         applied = [];
         for (const entity of entities) {
             for (const [id, { until }] of entity.statuses) {
                 if (until === undefined || until > tick) continue;
-                entity.statuses.delete(id);
+                end(entity, id);
                 changed.add(entity);
             }
         }
@@ -665,9 +717,10 @@ export function createSimulation(data: unknown) {
         runStatuses();
         runTimers();
         placeBirths();
-        entities = entities.filter((entity) => !entity.removed);
         refill();
         updateStatuses();
+        // Again, for what ended statuses had let entities carry.
+        depart();
         for (const [key, { rule, first, second }] of near) {
             if (
                 first.removed ||

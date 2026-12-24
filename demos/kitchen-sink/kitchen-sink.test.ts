@@ -163,6 +163,9 @@ describe('the game uses every GameSpec option', () => {
             damage: true,
             clears: true,
             drops: true,
+            movement: true,
+            emitter: true,
+            carries: true,
         });
         const named = [...spec.contacts, ...list(spec.proximity)].flatMap(
             ({ first, second }) => [first, second],

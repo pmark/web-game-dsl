@@ -3,7 +3,8 @@
  *
  * Each power only adds its own data to the base room. No rule names two powers
  * or a power and an enemy, so whatever they do together comes from the shared
- * tags `hot`, `flammable`, `creature`, `friend` and `enemy`.
+ * tags `hot`, `cold`, `flammable`, `creature`, `friend` and `enemy`. Power-ups
+ * in the room grant statuses, to enemies as well.
  *
  * Speeds are arena units per tick and durations are ticks, at 12 per second.
  */
@@ -116,37 +117,33 @@ export const powers: Record<Power, Addition> = {
         name: 'Fireball',
         about: 'Circles you. Lights anything flammable.',
         carries: [{ kind: 'fireball' }],
-        kinds: [
-            {
-                id: 'fireball',
-                radius: 0.6,
-                tags: ['hot'],
-                movement: [{ type: 'orbit', distance: 2.6, period: 40 }],
-            },
-        ],
     },
     iceball: {
         name: 'Iceballs',
         about: 'Two circle you. Chill any creature.',
         carries: [{ kind: 'iceball', count: 2 }],
-        kinds: [
-            {
-                id: 'iceball',
-                radius: 0.6,
-                tags: ['cold'],
-                movement: [{ type: 'orbit', distance: 3.6, period: -52 }],
-            },
-        ],
-        contacts: [
-            {
-                first: 'cold',
-                second: 'creature',
-                effects: [{ type: 'apply', side: 'second', status: 'chilled' }],
-            },
-        ],
     },
 };
 export const allPowers = Object.keys(powers) as Power[];
+
+/** Power-ups to grab, in the order they appear, and where. */
+export const PICKUPS = ['flameCharm', 'star', 'frostCharm', 'bell'] as const;
+const PICKUP_SPOTS: readonly Point[] = [
+    { x: 9, y: 7 },
+    { x: 14.5, y: 13 },
+    { x: 4, y: 13 },
+    { x: 9, y: 20 },
+    { x: 5, y: 10 },
+    { x: 13, y: 16 },
+    { x: 9, y: 4 },
+    { x: 8, y: 17 },
+];
+const pickups = (): Spawn[] =>
+    PICKUP_SPOTS.map((at, i) => ({
+        kind: PICKUPS[i % PICKUPS.length],
+        tick: 60 + i * 120,
+        at,
+    }));
 
 /** A new enemy every so often, walking in from around the edge. */
 function waves(): Spawn[] {
@@ -164,13 +161,22 @@ function waves(): Spawn[] {
     return spawns;
 }
 
-export function room(chosen: readonly Power[]): GameSpec {
+/** `powerUps` false leaves the pickups out, to compare powers on their own. */
+export function room(chosen: readonly Power[], powerUps = true): GameSpec {
     const added = chosen.map((power) => powers[power]);
     const hurtsOnTouch = (first: string, range: number) => ({
         first,
         second: 'friend',
         range,
         enter: [{ type: 'damage', side: 'second', amount: 1 } as const],
+    });
+    const grants = (first: string, second: string, status: string) => ({
+        first,
+        second,
+        effects: [
+            { type: 'remove', side: 'first' } as const,
+            { type: 'apply', side: 'second', status } as const,
+        ],
     });
     return {
         version: 1,
@@ -194,6 +200,43 @@ export function room(chosen: readonly Power[]): GameSpec {
             },
             { id: 'oily', duration: 12, tags: ['flammable'], speed: 0.75 },
             { id: 'wet', duration: 12, clears: ['burning', 'oily'] },
+
+            // What power-ups grant, for as long as the status lasts.
+            {
+                id: 'flaming',
+                duration: 144,
+                carries: [{ kind: 'fireball', count: 2 }],
+            },
+            {
+                id: 'frosty',
+                duration: 144,
+                carries: [{ kind: 'iceball', count: 2 }],
+            },
+            {
+                id: 'rapid',
+                duration: 144,
+                emitter: {
+                    kind: 'bolt',
+                    cooldown: 5,
+                    aim: { target: 'enemy', range: 8, speed: 0.9 },
+                },
+            },
+            {
+                id: 'spitting',
+                duration: 144,
+                emitter: {
+                    kind: 'spit',
+                    cooldown: 20,
+                    aim: { target: 'friend', range: 9, speed: 0.35 },
+                },
+            },
+            {
+                id: 'scared',
+                duration: 48,
+                movement: [
+                    { type: 'flee', target: 'friend', range: 40, speed: 0.2 },
+                ],
+            },
         ],
         kinds: [
             {
@@ -289,6 +332,23 @@ export function room(chosen: readonly Power[]): GameSpec {
             // Touches things on exactly one tick, the one after it appears.
             { id: 'blast', radius: 2.2, lifetime: 2, tags: ['hot'] },
 
+            // Equipment, whether a power or a power-up provides it.
+            {
+                id: 'fireball',
+                radius: 0.6,
+                tags: ['hot'],
+                movement: [{ type: 'orbit', distance: 2.6, period: 40 }],
+            },
+            {
+                id: 'iceball',
+                radius: 0.6,
+                tags: ['cold'],
+                movement: [{ type: 'orbit', distance: 3.6, period: -52 }],
+            },
+            ...PICKUPS.map((id) => ({ id, radius: 0.8, lifetime: 168 })),
+            { id: 'spit', radius: 0.4, lifetime: 30 },
+            { id: 'toll', radius: 7, lifetime: 2 },
+
             // Never drawn: a wide proximity rule counts each one once.
             { id: 'tally', radius: 0.1, lifetime: 2 },
             { id: 'ash', radius: 0.8 },
@@ -301,6 +361,7 @@ export function room(chosen: readonly Power[]): GameSpec {
             { kind: 'barrel', tick: 0, at: { x: 13.6, y: 19.6 } },
             { kind: 'hero', tick: 0, at: { x: 9, y: 14 } },
             ...waves(),
+            ...(powerUps ? pickups() : []),
         ],
         contacts: [
             // The one rule that spreads fire.
@@ -334,6 +395,38 @@ export function room(chosen: readonly Power[]): GameSpec {
                 ],
             },
             ...added.flatMap(({ contacts }) => contacts ?? []),
+            {
+                first: 'cold',
+                second: 'creature',
+                effects: [{ type: 'apply', side: 'second', status: 'chilled' }],
+            },
+
+            // Whoever gets there first takes a power-up, friend or enemy.
+            grants('flameCharm', 'creature', 'flaming'),
+            grants('frostCharm', 'creature', 'frosty'),
+            grants('star', 'friend', 'rapid'),
+            grants('star', 'enemy', 'spitting'),
+            {
+                first: 'bell',
+                second: 'creature',
+                effects: [
+                    { type: 'spawn', side: 'first', kind: 'toll' },
+                    { type: 'remove', side: 'first' },
+                ],
+            },
+            {
+                first: 'toll',
+                second: 'enemy',
+                effects: [{ type: 'apply', side: 'second', status: 'scared' }],
+            },
+            {
+                first: 'spit',
+                second: 'friend',
+                effects: [
+                    { type: 'remove', side: 'first' },
+                    { type: 'damage', side: 'second', amount: 1 },
+                ],
+            },
             {
                 first: 'bolt',
                 second: 'barrel',

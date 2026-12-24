@@ -523,4 +523,48 @@ describe('ways around what GameSpec cannot do', () => {
         });
         expect(healths(states)).toEqual([10, 3, 3, 3]);
     });
+
+    test('clearing a status takes its weapon away', () => {
+        const states = play(20, {
+            statuses: [
+                { id: 'armed', emitter: { kind: 'arrow', cooldown: 4 } },
+                { id: 'disarmed', duration: 1, clears: ['armed'] },
+            ],
+            kinds: [
+                {
+                    ...hero,
+                    movement: [{ type: 'patrol', axis: 'x', speed: 1 }],
+                },
+                { id: 'bow', radius: 1 },
+                { id: 'magnet', radius: 1 },
+                { id: 'arrow', radius: 0.2 },
+            ],
+            spawns: [
+                place('hero', 5, 5),
+                place('bow', 5, 5),
+                place('magnet', 18, 5),
+            ],
+            contacts: [
+                {
+                    first: 'hero',
+                    second: 'bow',
+                    effects: [
+                        { type: 'apply', side: 'first', status: 'armed' },
+                        { type: 'remove', side: 'second' },
+                    ],
+                },
+                {
+                    first: 'hero',
+                    second: 'magnet',
+                    effects: [
+                        { type: 'apply', side: 'first', status: 'disarmed' },
+                    ],
+                },
+            ],
+        });
+        // Armed on tick 1 and disarmed on tick 11, so it fires on 5 and 9.
+        const arrows = states.map((state) => count(state, 'arrow'));
+        expect([arrows[4], arrows[5], arrows[9]]).toEqual([0, 1, 2]);
+        expect(arrows[20]).toBe(2);
+    });
 });

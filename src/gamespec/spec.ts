@@ -130,6 +130,31 @@ export type Drop = Readonly<{
 export type Selector = string;
 
 /**
+ * Makes entities of another kind at a steady pace, placed at the center of
+ * whatever has the emitter. A kind has at most one, and each status can add one.
+ *
+ * @ideas shooting; automatic weapon; turret; enemy nest; endless spawning
+ * @example { kind: 'bolt', cooldown: 10, aim: { target: 'enemy', range: 9, speed: 1 } }
+ */
+export type Emitter = Readonly<{
+    /** The kind to make. */
+    kind: string;
+    /** Ticks between shots, and before the first one. At least 1. */
+    cooldown: number;
+    /** Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. */
+    aim?: Readonly<{
+        /** What to shoot at. */
+        target: Selector;
+        /** How near a match must be, center to center. Above 0. */
+        range: number;
+        /** The shot's launch speed, in arena units per tick. Above 0. */
+        speed: number;
+        /** Which match to pick. Defaults to `nearest`. */
+        select?: TargetPolicy;
+    }>;
+}>;
+
+/**
  * A kind of thing in the game, such as the hero, a bolt or a coin. Every
  * entity is a circle of one kind.
  *
@@ -149,24 +174,8 @@ export type EntityKind = Readonly<{
     lifetime?: number;
     /** Maximum and starting health, above 0. Without it, damage and healing do nothing. */
     health?: number;
-    /** Makes entities of another kind at a steady pace. One per kind. */
-    emitter?: Readonly<{
-        /** The kind to make, placed at the emitter's center. */
-        kind: string;
-        /** Ticks between shots, and before the first one. At least 1. */
-        cooldown: number;
-        /** Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. */
-        aim?: Readonly<{
-            /** What to shoot at. */
-            target: Selector;
-            /** How near a match must be, center to center. Above 0. */
-            range: number;
-            /** The shot's launch speed, in arena units per tick. Above 0. */
-            speed: number;
-            /** Which match to pick. Defaults to `nearest`. */
-            select?: TargetPolicy;
-        }>;
-    }>;
+    /** Shoots or releases other entities. */
+    emitter?: Emitter;
     /** What it leaves behind, depending on why it left. */
     drops?: readonly Drop[];
     /** Helpers or equipment linked to it. */
@@ -176,9 +185,9 @@ export type EntityKind = Readonly<{
 /**
  * A condition one entity can have for a while, given by an `apply` effect. It
  * changes nothing until the tick after it is applied. Several can be active at
- * once.
+ * once. It can also grant abilities, which makes it a power-up.
  *
- * @ideas burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat
+ * @ideas power-up that adds a weapon, a shield or a new way to move; burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat
  * @example { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
  */
 export type Status = Readonly<{
@@ -201,6 +210,24 @@ export type Status = Readonly<{
     clears?: readonly string[];
     /** Placed, after the kind's own drops, when an entity leaves with this status. */
     drops?: readonly Drop[];
+    /**
+     * Rules tried before the kind's own, newest status first. If none applies,
+     * the kind's rules do. Rules that need an owner are skipped on an entity
+     * that nothing carries.
+     */
+    movement?: readonly Movement[];
+    /**
+     * Fires as well as the kind's emitter, on its own cooldown, which starts
+     * with the status. Applying the status again doesn't restart it. It can't
+     * switch off the kind's own emitter.
+     */
+    emitter?: Emitter;
+    /**
+     * Entities it carries as well as the kind's own. They arrive with the
+     * status and are removed when it ends. Applying the status again keeps the
+     * same ones.
+     */
+    carries?: readonly Carry[];
 }>;
 
 /**
@@ -688,6 +715,34 @@ function readCarry(value: unknown, path: string): Carry {
     };
 }
 
+function readEmitter(value: unknown, path: string): Emitter {
+    const { kind, cooldown, aim } = record(value, path, [
+        'kind',
+        'cooldown',
+        'aim',
+    ]);
+    const emitter = {
+        kind: name(kind, `${path}.kind`),
+        cooldown: tick(cooldown, `${path}.cooldown`, 1),
+    };
+    if (aim === undefined) return emitter;
+    const { target, range, speed, select } = record(aim, `${path}.aim`, [
+        'target',
+        'range',
+        'speed',
+        'select',
+    ]);
+    return {
+        ...emitter,
+        aim: {
+            target: name(target, `${path}.aim.target`),
+            range: number(range, `${path}.aim.range`, true),
+            speed: number(speed, `${path}.aim.speed`, true),
+            ...selection(select, `${path}.aim.select`),
+        },
+    };
+}
+
 /**
  * Checks decoded data and returns a detached copy. Throws a `TypeError` that
  * names the field and what it expected, such as `Invalid GameSpec at
@@ -760,6 +815,9 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'damage',
                 'clears',
                 'drops',
+                'movement',
+                'emitter',
+                'carries',
             ]);
             const id = name(fields.id, `${path}.id`);
             if (statusNames.has(id))
@@ -803,6 +861,32 @@ export function parseGameSpec(value: unknown): GameSpec {
                 }),
                 clears: optionalList(fields.clears, `${path}.clears`, name),
                 drops: optionalList(fields.drops, `${path}.drops`, readDrop),
+                ...(fields.movement === undefined
+                    ? {}
+                    : {
+                          movement: list(
+                              fields.movement,
+                              `${path}.movement`,
+                              readMovement,
+                          ),
+                      }),
+                ...(fields.emitter === undefined
+                    ? {}
+                    : {
+                          emitter: readEmitter(
+                              fields.emitter,
+                              `${path}.emitter`,
+                          ),
+                      }),
+                ...(fields.carries === undefined
+                    ? {}
+                    : {
+                          carries: list(
+                              fields.carries,
+                              `${path}.carries`,
+                              readCarry,
+                          ),
+                      }),
             };
         },
     );
@@ -847,40 +931,11 @@ export function parseGameSpec(value: unknown): GameSpec {
             ...lifetime,
             ...health,
         };
-        if (fields.emitter !== undefined) {
-            const emitterPath = `${path}.emitter`;
-            const emitter = record(fields.emitter, emitterPath, [
-                'kind',
-                'cooldown',
-                'aim',
-            ]);
-            const shot = {
-                kind: name(emitter.kind, `${emitterPath}.kind`),
-                cooldown: tick(emitter.cooldown, `${emitterPath}.cooldown`, 1),
+        if (fields.emitter !== undefined)
+            kind = {
+                ...kind,
+                emitter: readEmitter(fields.emitter, `${path}.emitter`),
             };
-            if (emitter.aim === undefined) kind = { ...kind, emitter: shot };
-            else {
-                const aimPath = `${emitterPath}.aim`;
-                const aim = record(emitter.aim, aimPath, [
-                    'target',
-                    'range',
-                    'speed',
-                    'select',
-                ]);
-                kind = {
-                    ...kind,
-                    emitter: {
-                        ...shot,
-                        aim: {
-                            target: name(aim.target, `${aimPath}.target`),
-                            range: number(aim.range, `${aimPath}.range`, true),
-                            speed: number(aim.speed, `${aimPath}.speed`, true),
-                            ...selection(aim.select, `${aimPath}.select`),
-                        },
-                    },
-                };
-            }
-        }
         if (fields.drops !== undefined)
             kind = {
                 ...kind,
@@ -956,7 +1011,9 @@ export function parseGameSpec(value: unknown): GameSpec {
     }
 
     const carried = new Set(
-        kinds.flatMap(({ carries }) => carries?.map(({ kind }) => kind) ?? []),
+        [...kinds, ...statuses].flatMap(
+            ({ carries }) => carries?.map(({ kind }) => kind) ?? [],
+        ),
     );
     /** A kind that carried itself, even through others, would never finish being born. */
     const loopFree = new Set<string>();
@@ -968,6 +1025,28 @@ export function parseGameSpec(value: unknown): GameSpec {
             checkCarries(kind, path, [...owners, id]);
         loopFree.add(id);
     }
+
+    /** Checks the names in abilities, whether a kind has them or a status grants them. */
+    function checkTargets(
+        { movement, emitter }: Pick<EntityKind, 'movement' | 'emitter'>,
+        path: string,
+    ) {
+        movement?.forEach((rule, index) => {
+            if (rule.type === 'seek' || rule.type === 'flee')
+                knownSelector(rule.target, `${path}.movement[${index}].target`);
+        });
+        if (!emitter) return;
+        knownKind(emitter.kind, `${path}.emitter.kind`);
+        if (emitter.aim)
+            knownSelector(emitter.aim.target, `${path}.emitter.aim.target`);
+    }
+
+    statuses.forEach((status, index) => {
+        checkTargets(status, `statuses[${index}]`);
+        status.carries?.forEach(({ kind }, carryIndex) =>
+            knownKind(kind, `statuses[${index}].carries[${carryIndex}].kind`),
+        );
+    });
 
     kinds.forEach((kind, index) => {
         kind.carries?.forEach((carry, carryIndex) => {
@@ -987,22 +1066,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 );
         });
         checkTags(kind.tags, `kinds[${index}].tags`);
-        kind.movement?.forEach((rule, ruleIndex) => {
-            if (rule.type === 'seek' || rule.type === 'flee') {
-                knownSelector(
-                    rule.target,
-                    `kinds[${index}].movement[${ruleIndex}].target`,
-                );
-            }
-        });
-        if (kind.emitter) {
-            knownKind(kind.emitter.kind, `kinds[${index}].emitter.kind`);
-            if (kind.emitter.aim)
-                knownSelector(
-                    kind.emitter.aim.target,
-                    `kinds[${index}].emitter.aim.target`,
-                );
-        }
+        checkTargets(kind, `kinds[${index}]`);
         kind.drops?.forEach((drop, dropIndex) => {
             const path = `kinds[${index}].drops[${dropIndex}]`;
             knownKind(drop.kind, `${path}.kind`);

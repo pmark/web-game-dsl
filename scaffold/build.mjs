@@ -39,8 +39,9 @@ const copied = [
 ];
 /** Turns links to files that stay behind into plain text that says where they are. */
 function keepWorkingLinks(text, path) {
-    return text.replace(/\[([^\]]+)\]\(([^)#\s]+)(#[^)]*)?\)/g, (link, label, href) => {
-        if (/^[a-z]+:/.test(href)) return link;
+    return text.replace(/```[\s\S]*?```|\[([^\]]+)\]\(([^)#\s]+)(#[^)]*)?\)/g, (link, label, href) => {
+        // Code blocks match too, so that nothing inside them changes.
+        if (!href || /^[a-z]+:/.test(href)) return link;
         const target = normalize(join(dirname(path), href));
         return copied.includes(target) ? link : `${label} (\`${target}\` in the source checkout)`;
     });

@@ -15,6 +15,7 @@ in and shows worked examples.
 | attack | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | aura around a character | [Carry](#carry) |
 | aura that acts every tick | [Contact](#contact) |
+| automatic weapon | [Emitter](#emitter) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [ContactEffect: bounce](#contacteffect-bounce) |
 | bonus for a near miss | [Proximity](#proximity) |
@@ -42,7 +43,9 @@ in and shows worked examples.
 | egg that hatches | [Drop](#drop) |
 | elements such as fire and ice | [Selector](#selector) |
 | end to a chain reaction | [Limits](#limits) |
+| endless spawning | [Emitter](#emitter) |
 | enemy | [EntityKind](#entitykind) |
+| enemy nest | [Emitter](#emitter) |
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy that splits | [Drop](#drop) |
 | enemy waves | [Spawn](#spawn) |
@@ -72,6 +75,7 @@ in and shows worked examples.
 | pinball bumper | [ContactEffect: bounce](#contacteffect-bounce) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -84,6 +88,7 @@ in and shows worked examples.
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| shooting | [Emitter](#emitter) |
 | slow or stop movement | [Status](#status) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
@@ -95,6 +100,7 @@ in and shows worked examples.
 | trailing helper | [Movement: follow](#movement-follow) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
+| turret | [Emitter](#emitter) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
@@ -224,6 +230,24 @@ A kind's name, or a tag. A tag matches every entity whose kind lists it and ever
 type Selector = string
 ```
 
+### Emitter
+
+Makes entities of another kind at a steady pace, placed at the center of whatever has the emitter. A kind has at most one, and each status can add one.
+
+```ts
+{ kind: 'bolt', cooldown: 10, aim: { target: 'enemy', range: 9, speed: 1 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `kind` | `string` | yes | The kind to make. |
+| `cooldown` | `number` | yes | Ticks between shots, and before the first one. At least 1. |
+| `aim` | `object` | no | Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. |
+| `aim.target` | `Selector` | yes | What to shoot at. |
+| `aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
+| `aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
+| `aim.select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
+
 ### EntityKind
 
 A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is a circle of one kind.
@@ -240,20 +264,13 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `movement` | `readonly Movement[]` | no | Ways to move, best first. The first that applies each tick wins. |
 | `lifetime` | `number` | no | Ticks until it expires, at least 1. Give shots one, because they can leave the arena. |
 | `health` | `number` | no | Maximum and starting health, above 0. Without it, damage and healing do nothing. |
-| `emitter` | `object` | no | Makes entities of another kind at a steady pace. One per kind. |
-| `emitter.kind` | `string` | yes | The kind to make, placed at the emitter's center. |
-| `emitter.cooldown` | `number` | yes | Ticks between shots, and before the first one. At least 1. |
-| `emitter.aim` | `object` | no | Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. |
-| `emitter.aim.target` | `Selector` | yes | What to shoot at. |
-| `emitter.aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
-| `emitter.aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
-| `emitter.aim.select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
+| `emitter` | `Emitter` | no | Shoots or releases other entities. |
 | `drops` | `readonly Drop[]` | no | What it leaves behind, depending on why it left. |
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
 
 ### Status
 
-A condition one entity can have for a while, given by an `apply` effect. It changes nothing until the tick after it is applied. Several can be active at once.
+A condition one entity can have for a while, given by an `apply` effect. It changes nothing until the tick after it is applied. Several can be active at once. It can also grant abilities, which makes it a power-up.
 
 ```ts
 { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
@@ -270,6 +287,9 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | `damage.every` | `number` | yes | Ticks between each time, at least 1. Renewing the status keeps the beat. |
 | `clears` | `readonly string[]` | no | Statuses that this one ends when it is applied. |
 | `drops` | `readonly Drop[]` | no | Placed, after the kind's own drops, when an entity leaves with this status. |
+| `movement` | `readonly Movement[]` | no | Rules tried before the kind's own, newest status first. If none applies, the kind's rules do. Rules that need an owner are skipped on an entity that nothing carries. |
+| `emitter` | `Emitter` | no | Fires as well as the kind's emitter, on its own cooldown, which starts with the status. Applying the status again doesn't restart it. It can't switch off the kind's own emitter. |
+| `carries` | `readonly Carry[]` | no | Entities it carries as well as the kind's own. They arrive with the status and are removed when it ends. Applying the status again keeps the same ones. |
 
 ### Spawn
 

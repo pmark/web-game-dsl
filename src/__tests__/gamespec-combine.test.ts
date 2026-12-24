@@ -1018,3 +1018,243 @@ describe('validation', () => {
         expect(() => parseGameSpec(spec)).toThrow(/Invalid GameSpec/);
     });
 });
+
+describe('abilities from a status', () => {
+    /** A hero who touches a pickup at tick 1 and holds `power` for 4 ticks. */
+    const pickup = (power: object, more: readonly EntityKind[] = []) =>
+        ({
+            ...base,
+            statuses: [{ id: 'power', duration: 4, ...power }],
+            kinds: [
+                { id: 'hero', radius: 1 },
+                { id: 'gem', radius: 1 },
+                ...more,
+            ],
+            spawns: [place('hero', 10), place('gem', 10)],
+            contacts: [
+                {
+                    first: 'hero',
+                    second: 'gem',
+                    effects: [
+                        { type: 'apply', side: 'first', status: 'power' },
+                        { type: 'remove', side: 'second' },
+                    ],
+                },
+            ],
+        }) as GameSpec;
+
+    test('an emitter starts its cooldown with the status and stops with it', () => {
+        const spark = { id: 'spark', radius: 0.1, lifetime: 1 };
+        expect(
+            trace(
+                pickup({ emitter: { kind: 'spark', cooldown: 2 } }, [spark]),
+                9,
+            ),
+        ).toEqual([
+            '1: hero#1 +power, -gem#2',
+            '3: +spark#3',
+            '4: -spark#3',
+            '5: hero#1 -power, +spark#4',
+            '6: -spark#4',
+        ]);
+    });
+
+    test('it shoots beside the kind’s own emitter, and renewing keeps the beat', () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [
+                {
+                    id: 'armed',
+                    duration: 2,
+                    emitter: { kind: 'fast', cooldown: 3 },
+                },
+            ],
+            kinds: [
+                {
+                    id: 'hero',
+                    radius: 1,
+                    emitter: { kind: 'slow', cooldown: 4 },
+                },
+                { id: 'aura', radius: 1 },
+                { id: 'fast', radius: 0.1, lifetime: 1 },
+                { id: 'slow', radius: 0.1, lifetime: 1 },
+            ],
+            spawns: [place('hero', 10), place('aura', 10)],
+            contacts: [
+                {
+                    first: 'aura',
+                    second: 'hero',
+                    effects: [
+                        { type: 'apply', side: 'second', status: 'armed' },
+                    ],
+                },
+            ],
+        };
+        // The status began at 1, so its shots come at 4, 7 and 10.
+        expect(
+            trace(spec, 10).filter((line) => /\+(fast|slow)/.test(line)),
+        ).toEqual([
+            '4: +slow#3, +fast#4',
+            '7: +fast#5',
+            '8: +slow#6, -fast#5',
+            '10: +fast#7',
+        ]);
+    });
+
+    test('its movement overrules the kind’s, and the newest status goes first', () => {
+        const push = (id: string, speed: number) => ({
+            id,
+            duration: id === 'long' ? 6 : 2,
+            movement: [
+                { type: 'seek', target: 'post', range: 40, speed } as const,
+            ],
+        });
+        const sim = createSimulation({
+            ...base,
+            statuses: [push('long', 1), push('short', 2)],
+            kinds: [
+                {
+                    id: 'walker',
+                    radius: 0.5,
+                    movement: [
+                        { type: 'flee', target: 'post', range: 40, speed: 0.5 },
+                    ],
+                },
+                { id: 'post', radius: 0.5 },
+                { id: 'a', radius: 0.5, lifetime: 2 },
+                { id: 'b', radius: 0.5, lifetime: 2 },
+            ],
+            spawns: [
+                place('walker', 10),
+                place('post', 0.5),
+                place('a', 10),
+                { ...place('b', 9), tick: 2 },
+            ],
+            contacts: [
+                ['a', 'long'],
+                ['b', 'short'],
+            ].map(([first, status]) => ({
+                first,
+                second: 'walker',
+                effects: [{ type: 'apply', side: 'second', status } as const],
+            })),
+        });
+        const steps = [];
+        let x = 10;
+        for (let i = 0; i < 9; i++) {
+            const now = sim.step().entities[0].at.x;
+            steps.push(now - x);
+            x = now;
+        }
+        expect(steps).toEqual([0.5, -1, -2, -2, -1, -1, -1, 0.5, 0.5]);
+    });
+
+    test('what it carries arrives and leaves with it, and leaves drops', () => {
+        const orb: EntityKind = {
+            id: 'orb',
+            radius: 0.5,
+            movement: [{ type: 'orbit', distance: 3, period: 8 }],
+            drops: [{ on: 'remove', kind: 'dust' }],
+            carries: [{ kind: 'moon' }],
+        };
+        const spec = pickup({ carries: [{ kind: 'orb', count: 2 }] }, [
+            orb,
+            { id: 'moon', radius: 0.2 },
+            { id: 'dust', radius: 0.2 },
+        ]);
+        expect(trace(spec, 7)).toEqual([
+            '1: hero#1 +power, +orb#3, +moon#4, +orb#5, +moon#6, -gem#2',
+            '5: hero#1 -power, +dust#7, +dust#8, -orb#3, -moon#4, -orb#5, -moon#6',
+        ]);
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 3; i++) sim.step();
+        const orbs = sim
+            .snapshot()
+            .entities.filter(({ kind }) => kind === 'orb')
+            .map(({ at }) => at);
+        expect(orbs[0].y).toBeCloseTo(13);
+        expect(orbs[1].y).toBeCloseTo(7);
+    });
+
+    test('it leaves what the kind carries alone, and replaces its own losses', () => {
+        const spec: GameSpec = {
+            ...pickup(
+                { duration: 6, carries: [{ kind: 'spark', return: 2 }] },
+                [
+                    { id: 'spark', radius: 0.1, lifetime: 1 },
+                    { id: 'pet', radius: 0.1 },
+                ],
+            ),
+        };
+        const kinds = spec.kinds.map((kind) =>
+            kind.id === 'hero' ? { ...kind, carries: [{ kind: 'pet' }] } : kind,
+        );
+        expect(trace({ ...spec, kinds }, 12)).toEqual([
+            '1: hero#1 +power, +spark#4, -gem#3',
+            '2: -spark#4',
+            '4: +spark#5',
+            '5: -spark#5',
+            '7: hero#1 -power',
+        ]);
+    });
+
+    test('a status cleared and applied again in one tick starts its abilities afresh', () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [
+                { id: 'lit', carries: [{ kind: 'orb' }] },
+                { id: 'wet', duration: 1, clears: ['lit'] },
+            ],
+            kinds: [
+                { id: 'hero', radius: 1 },
+                { id: 'rain', radius: 1, lifetime: 3 },
+                { id: 'lamp', radius: 1 },
+                { id: 'orb', radius: 0.1 },
+            ],
+            spawns: [
+                place('hero', 10),
+                place('lamp', 10),
+                { ...place('rain', 10), tick: 2 },
+            ],
+            contacts: [
+                ['rain', 'wet'],
+                ['lamp', 'lit'],
+            ].map(([first, status]) => ({
+                first,
+                second: 'hero',
+                effects: [{ type: 'apply', side: 'second', status } as const],
+            })),
+        };
+        const sim = createSimulation(spec);
+        const orbs = [];
+        for (let i = 0; i < 5; i++)
+            orbs.push(
+                sim
+                    .step()
+                    .entities.filter(({ kind }) => kind === 'orb')
+                    .map(({ id }) => id),
+            );
+        expect(orbs).toEqual([[3], [5], [6], [7], [7]]);
+    });
+
+    test.each([
+        ['an unknown emitted kind', { emitter: { kind: 'x', cooldown: 1 } }],
+        ['an unknown carried kind', { carries: [{ kind: 'x' }] }],
+        [
+            'an unknown target',
+            { movement: [{ type: 'seek', target: 'x', range: 1, speed: 1 }] },
+        ],
+        [
+            'an unknown aim',
+            {
+                emitter: {
+                    kind: 'gem',
+                    cooldown: 1,
+                    aim: { target: 'x', range: 1, speed: 1 },
+                },
+            },
+        ],
+    ])('rejects %s', (_, power) => {
+        expect(() => parseGameSpec(pickup(power))).toThrow(/Invalid GameSpec/);
+    });
+});

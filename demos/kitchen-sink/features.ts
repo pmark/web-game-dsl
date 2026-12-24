@@ -227,6 +227,31 @@ export const features: readonly Feature[] = [
             of(a, 'clog').length > 0 && born(a, b, 'gunk').length > 0,
     },
     {
+        family: 'Power-ups',
+        label: 'Emitter: a tablet gives the sponge a second shooter',
+        seen: (a, b) =>
+            of(a, 'sponge').some((sponge) => has(sponge, 'sudsy')) &&
+            born(a, b, 'bubble').length > 1,
+    },
+    {
+        family: 'Power-ups',
+        label: 'Carries: suds circle the sponge for a while',
+        seen: (a, b) =>
+            gone(a, b, 'suds').length > 0 && of(b, 'sponge').length > 0,
+    },
+    {
+        family: 'Power-ups',
+        label: 'Movement: suds scare grease away',
+        seen: (a, b) =>
+            kept(a, b, 'grease').some(
+                ([old, now]) =>
+                    has(old, 'scared') &&
+                    of(a, 'sponge').some(
+                        ({ at }) => gap(now.at, at) > gap(old.at, at),
+                    ),
+            ),
+    },
+    {
         family: 'Timers',
         label: 'Repeating: the clock counts seconds',
         seen: (a, b) => b.counters.seconds > a.counters.seconds,

@@ -9,7 +9,7 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 
 - Tests: `npm test -- --runInBand src/__tests__/gamespec`, then `npm test -- --runInBand` for the full suite.
 - Strict types (the package build leaves out tests and demos):
-  `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts`
+  `npx tsc --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts`
 - When `spec.ts` gains an option, `demos/kitchen-sink/kitchen-sink.test.ts` fails until the Kitchen Sink game uses it. Add the option to `game.ts` and a line to `features.ts`; don't loosen the test.
 - Lint with Biome, and **name the paths**: `npx biome check src/gamespec src/__tests__/gamespec*.ts demos`.
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
