@@ -15,6 +15,7 @@ import type {
     Outcome,
     Point,
     Proximity,
+    Push,
     RemovalCause,
     Spawn,
     Status,
@@ -215,7 +216,12 @@ describe('the game uses every GameSpec option', () => {
                 bounce: true,
                 apply: true,
                 spawn: true,
+                push: true,
             },
+        );
+        expectAll<keyof Push>(
+            fields(effects.filter(({ type }) => type === 'push')),
+            { type: true, side: true, share: true, distance: true },
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>

@@ -7,6 +7,7 @@ import {
     type Outcome,
     type Point,
     type Proximity,
+    type Push,
     type RemovalCause,
     type Selector,
     type Spawn,
@@ -38,7 +39,20 @@ type Entity = {
     owner?: Entity;
     /** Where it is on its orbit, in radians. */
     angle: number;
+    /** Whether it is where an `orbit` puts it. */
+    circling: boolean;
     slots: Slot[];
+};
+
+/** The pushes of one touching pair. */
+type Shove = {
+    first: Entity;
+    second: Entity;
+    pushes: readonly Push[];
+    /** What the shares add up to. */
+    total: number;
+    /** The part of the overlap to close in each pass. */
+    close: number;
 };
 
 type Shooter = { emitter: Emitter; due: number };
@@ -60,6 +74,12 @@ type Slot = {
     /** When an empty place fills again. */
     due?: number;
 };
+
+/**
+ * Parting one pair can press another together. A few passes keep a crowd calm.
+ * `Shove.close` relies on there being four.
+ */
+const PUSH_PASSES = 4;
 
 export type GameSnapshot = Readonly<{
     tick: number;
@@ -137,6 +157,7 @@ export function createSimulation(data: unknown) {
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
+    let shoves: Shove[];
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
         const traits =
@@ -171,6 +192,9 @@ export function createSimulation(data: unknown) {
             traits: kindTraits.get(kindId) ?? new Set([kindId]),
             owner: link?.owner,
             angle: link?.angle ?? 0,
+            circling:
+                link !== undefined &&
+                (kind.movement ?? []).some(({ type }) => type === 'orbit'),
             slots: [],
             headings: new Map(),
         };
@@ -287,6 +311,7 @@ export function createSimulation(data: unknown) {
         near = new Map();
         applied = [];
         born = [];
+        shoves = [];
         spawnScheduled();
         return snapshot();
     }
@@ -370,6 +395,7 @@ export function createSimulation(data: unknown) {
         moved: ReadonlyMap<Entity, Point>,
     ): Point {
         const { at, kind, owner } = entity;
+        entity.circling = false;
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
@@ -405,6 +431,7 @@ export function createSimulation(data: unknown) {
 
             if (rule.type === 'orbit') {
                 if (!owner) continue;
+                entity.circling = true;
                 entity.angle += ((2 * Math.PI) / rule.period) * pace;
                 // The owner's new position, so an orbit never trails behind.
                 return around(
@@ -465,6 +492,7 @@ export function createSimulation(data: unknown) {
         first: Entity,
         second: Entity,
     ) {
+        const pushes: Push[] = [];
         for (const effect of effects) {
             if (effect.type === 'add') {
                 counters[effect.counter] += effect.amount;
@@ -482,6 +510,9 @@ export function createSimulation(data: unknown) {
                     break;
                 case 'apply':
                     applied.push({ entity: target, status: effect.status });
+                    break;
+                case 'push':
+                    pushes.push(effect);
                     break;
                 case 'spawn':
                     born.push({ kind: effect.kind, from: target });
@@ -504,6 +535,83 @@ export function createSimulation(data: unknown) {
                 }
             }
         }
+        if (pushes.length === 0) return;
+        const total = pushes.reduce((sum, { share = 1 }) => sum + share, 0);
+        // Four equal parts that close `total` of the overlap between them.
+        // More than all of it is scaled down.
+        const close = 1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - total)));
+        shoves.push({ first, second, pushes, total, close });
+    }
+
+    /**
+     * Moves what was pushed this tick, one touching pair after another. Each
+     * pair is measured where the last one left it, so two overlapping walls
+     * don't push twice as far.
+     */
+    function resolvePushes() {
+        if (shoves.length === 0) return;
+        const from = new Map<Entity, Point>();
+        for (let pass = 0; pass < PUSH_PASSES; pass++) {
+            for (const { first, second, pushes, total, close } of shoves) {
+                const a = first.at;
+                const b = second.at;
+                const gap = distance(a, b);
+                const overlap = Math.max(
+                    0,
+                    first.kind.radius + second.kind.radius - gap,
+                );
+                if (pass > 0 && overlap === 0) continue;
+                // Things in exactly the same place part sideways, first one left.
+                const x = gap === 0 ? 1 : (b.x - a.x) / gap;
+                const y = gap === 0 ? 0 : (b.y - a.y) / gap;
+                let left = gap;
+                for (const { side, share = 1, distance: extra = 0 } of pushes) {
+                    const target = side === 'first' ? first : second;
+                    if (target.removed || target.circling) continue;
+                    const by = Math.max(
+                        -left,
+                        (share && (overlap * close * share) / total) +
+                            (pass === 0 ? extra : 0),
+                    );
+                    left += by;
+                    const sign = side === 'first' ? -1 : 1;
+                    if (!from.has(target)) from.set(target, target.at);
+                    target.at = kept(target, {
+                        x: target.at.x + x * by * sign,
+                        y: target.at.y + y * by * sign,
+                    });
+                }
+            }
+        }
+        shoves = [];
+        // An orbit keeps its shape when its owner is pushed. Owners come first.
+        for (const entity of entities) {
+            const { owner, circling, at } = entity;
+            const old = owner && from.get(owner);
+            if (!old || !circling) continue;
+            from.set(entity, at);
+            entity.at = {
+                x: at.x + owner.at.x - old.x,
+                y: at.y + owner.at.y - old.y,
+            };
+        }
+    }
+
+    /** Keeps a push inside the arena, or no farther out than it already was. */
+    function kept({ at, kind: { radius } }: Entity, to: Point): Point {
+        const { width, height } = spec.arena;
+        return {
+            x: clamp(
+                to.x,
+                Math.min(radius, at.x),
+                Math.max(width - radius, at.x),
+            ),
+            y: clamp(
+                to.y,
+                Math.min(radius, at.y),
+                Math.max(height - radius, at.y),
+            ),
+        };
     }
 
     /** Visits live pairs in spawn order; same-selector pairs appear once and removal is immediate. */
@@ -692,6 +800,7 @@ export function createSimulation(data: unknown) {
         resolveProximity();
         runStatuses();
         runTimers();
+        resolvePushes();
         placeBirths();
         updateStatuses();
         // Again, for what ended statuses had let entities carry.
