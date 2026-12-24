@@ -458,6 +458,24 @@ export const kitchenSink = {
             second: 'grease',
             effects: [{ type: 'damage', side: 'second', amount: 2 }],
         },
+        // A burst also throws the sponge clear. Cups stand in the way of both.
+        {
+            first: 'splash',
+            second: 'sponge',
+            effects: [
+                { type: 'push', side: 'second', share: 0, distance: 1.8 },
+            ],
+        },
+        {
+            first: 'cup',
+            second: 'sponge',
+            effects: [{ type: 'push', side: 'second' }],
+        },
+        {
+            first: 'cup',
+            second: 'grease',
+            effects: [{ type: 'push', side: 'second' }],
+        },
         {
             first: 'splash',
             second: 'soda',

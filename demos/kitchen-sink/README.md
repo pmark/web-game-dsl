@@ -25,6 +25,8 @@ bubbles that circle you and scare grease away.
 
 Soap heals. Soda cans burst, and a burst sets off other cans and hurts everyone.
 It also leaves greasy things foaming. Foam eats at them and spreads by touch.
+Cups are solid, so you and the grease have to go around them, and a burst
+throws you back.
 Grease and the clog's spit slow you for a second, or until you reach soap.
 Marbles hurt you, but they also flatten grease. You lose when your health runs
 out or after three minutes.
@@ -52,6 +54,8 @@ option that the game doesn't use. To fix it, use the option in
 | Loot that drifts to the player | `sparkle` seeks the sponge at short range |
 | A reward or state change when something is defeated | A drop with a `counter`, or a `count` condition that no more are left |
 | A purchase | The `swap` command costs points, and soap becomes a tablet |
+| Something solid | A `push` on the side that has to give way, as with cups |
+| Knockback | A `push` with a `distance`, as with a burst |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
 | Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
 | A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |

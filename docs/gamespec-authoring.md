@@ -24,6 +24,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
+| Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 | Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |

@@ -140,12 +140,12 @@ export function play(first: GameSpec, options: PlayOptions) {
             sim = createSimulation(spec);
             arena = spec.arena;
             if (arena.width !== width || arena.height !== height) unit = 0;
-            fit();
         }
         current = sim.reset();
         previous = current;
         target = undefined;
         sinceTick = 0;
+        if (spec) fit(); // Draws, so the new run has to be in place.
         enter('ready');
     }
 
@@ -226,7 +226,11 @@ export function play(first: GameSpec, options: PlayOptions) {
     addEventListener('keyup', (event) => {
         if (held.delete(event.key)) steer();
     });
-    addEventListener('blur', () => held.clear());
+    addEventListener('blur', () => {
+        if (held.size === 0) return;
+        held.clear();
+        steer(); // Stops, because the keyup will go to another window.
+    });
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && phase === 'playing') togglePause();
     });

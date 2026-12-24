@@ -16,6 +16,7 @@ import type {
     Outcome,
     Point,
     Proximity,
+    Push,
     RemovalCause,
     Spawn,
     Status,
@@ -50,6 +51,10 @@ const won = play(chooseTarget);
 const lost = play(idle);
 /** The same bot without orders, so the clog lasts long enough to show itself. */
 const thrifty = play((snapshot) => chooseTarget(snapshot));
+/** Wins that start late, so one lucky or unlucky run doesn't decide what shows. */
+const late = [12, 24, 36].map((wait) =>
+    play((now) => (now.tick < wait ? undefined : chooseTarget(now))),
+);
 const end = (states: GameSnapshot[]) => states[states.length - 1];
 
 /**
@@ -229,7 +234,12 @@ describe('the game uses every GameSpec option', () => {
                 apply: true,
                 spawn: true,
                 become: true,
+                push: true,
             },
+        );
+        expectAll<keyof Push>(
+            fields(effects.filter(({ type }) => type === 'push')),
+            { type: true, side: true, share: true, distance: true },
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>
@@ -328,9 +338,9 @@ describe('playing it', () => {
     });
 
     test.each(features.map((feature) => [feature.label, feature] as const))(
-        'play shows "%s"',
+        'a few runs show "%s"',
         (_, feature) => {
-            const shown = [won, lost, thrifty].some((states) =>
+            const shown = [won, lost, thrifty, ...late].some((states) =>
                 states.some(
                     (state, index) =>
                         index > 0 && feature.seen(states[index - 1], state),

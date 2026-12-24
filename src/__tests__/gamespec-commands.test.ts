@@ -385,6 +385,7 @@ test.each([
         'an effect on the other side',
         { effects: [{ type: 'remove', side: 'second' }] },
     ],
+    ['a push', { effects: [{ type: 'push', side: 'first' }] }],
     ['a bounce', { effects: [{ type: 'bounce', side: 'first', axis: 'x' }] }],
     ['a repeated name', { id: 'sell' }],
 ])('rejects a command with %s', (_, wrong) => {
