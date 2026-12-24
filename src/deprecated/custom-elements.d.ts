@@ -14,7 +14,7 @@ import type {
   SystemProps,
 } from "./elements";
 
-// Add all element types from src/elements to the JSX namespace
+// Add all element types from src/deprecated/elements to the JSX namespace
 declare global {
   namespace JSX {
     interface IntrinsicElements {
