@@ -149,9 +149,35 @@ test('a creature turns the way it moves, and stays turned when it stops', () => 
             snapshot(i, entity(1, 'slime', steps[i])),
             snapshot(i + 1, entity(1, 'slime', x)),
         );
-        return flipped(0, x);
+        return flipped(i + 1, x);
     });
     expect(seen).toEqual([true, true, false]);
+});
+
+test('a creature keeps facing its way in the tick it dies', () => {
+    const { screen, g } = browser();
+    const sprites = createSprites(spec, table);
+    sprites.resize(10);
+    const [far, near] = [entity(1, 'slime', 5), entity(1, 'slime', 4)];
+    sprites.ticked(snapshot(1, far), snapshot(2, near));
+    sprites.ticked(snapshot(2, near), {
+        ...snapshot(3),
+        left: [{ ...near, cause: 'defeat' }],
+    });
+    sprites.draw(g, frame(2.5, [near]));
+    expect(screen).toContain('scale -1');
+});
+
+test('a character outside the basic alphabet is one pixel', () => {
+    const { screen, g } = browser();
+    const slime = { pixels: ['🟩.🟩'], colors: { '🟩': 'green' } };
+    const sprites = createSprites(spec, {
+        ...table,
+        pictures: { ...table.pictures, slime },
+    });
+    sprites.resize(10);
+    sprites.draw(g, frame(0, [entity(1, 'slime')]));
+    expect(screen.slice(0, 2)).toEqual(['green 0,0', 'green 2,0']);
 });
 
 test('a hurt entity flinches, then recovers, and a new run forgets it', () => {
@@ -168,15 +194,32 @@ test('a hurt entity flinches, then recovers, and a new run forgets it', () => {
     sprites.ticked(snapshot(4, whole), snapshot(5, wounded));
     expect(drawn(5)).toBe('at 38,42,24,16');
     expect(drawn(7)).toBe('at 40,40,20,20');
+    sprites.ticked(snapshot(8, whole), snapshot(9, wounded));
+    expect(drawn(0)).toBe('at 40,40,20,20');
     sprites.ticked(snapshot(0, wounded), snapshot(1, wounded));
-    expect(drawn(5)).toBe('at 40,40,20,20');
+    expect(drawn(9)).toBe('at 40,40,20,20');
 });
 
 test.each<[string, Partial<SpriteTable>]>([
     ['kinds.slime', { kinds: { floor: 'floor', tally: null } }],
     ['kinds.goblin', { kinds: { ...table.kinds, goblin: 'slime' } }],
     ['kinds.slime', { kinds: { ...table.kinds, slime: 'nope' } }],
-    ['kinds.slime', { kinds: { ...table.kinds, slime: { pictures: [] } } }],
+    [
+        'kinds.slime.pictures',
+        { kinds: { ...table.kinds, slime: { pictures: [] } } },
+    ],
+    // Mistakes that types would catch, but staging doesn't check types.
+    ['kinds.slime.faces', look({ pictures: ['slime'], faces: 'up' })],
+    ['kinds.slime.picture', look({ picture: 'slime' })],
+    ['kinds.slime.pictures', look({ pictures: 'slime' })],
+    ['pictures.slime', art({})],
+    ['pictures.slime', art({ pixel: ['g'] })],
+    ['pictures.slime.colors', art({ pixels: ['g'] })],
+    ['pictures.slime.tile.w', art({ file: 'a.png', tile: { x: 0, w: 8 } })],
+    [
+        'pictures.slime.tile',
+        art({ file: 'a.png', tile: { x: 0, y: 0, width: 0, height: 8 } }),
+    ],
     [
         'kinds.slime.every',
         { kinds: { ...table.kinds, slime: { pictures: ['slime'], every: 0 } } },
@@ -209,3 +252,10 @@ test.each<[string, Partial<SpriteTable>]>([
 test('Chain Reaction has a picture for every kind', () => {
     checkSprites(chainReactionExample, chainSprites);
 });
+
+function look(slime: object) {
+    return { kinds: { ...table.kinds, slime } } as Partial<SpriteTable>;
+}
+function art(slime: object) {
+    return { pictures: { ...table.pictures, slime } } as Partial<SpriteTable>;
+}

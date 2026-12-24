@@ -39,10 +39,10 @@ export type Tones = readonly Tone[];
  * A recorded sound. Check that its license allows your use.
  *
  * @ideas recorded sound effect; voice line; sound pack
- * @example { file: './door.mp3', volume: 0.8 }
+ * @example { file: 'https://example.com/door.mp3', volume: 0.8 }
  */
 export type SoundFile = Readonly<{
-    /** A URL, or a file imported by a game that is staged. MP3 plays everywhere. */
+    /** A URL. For a file beside the game, write `import door from './door.mp3'` and pass `door`. MP3 plays everywhere. */
     file: string;
     /** From 0 to 1. Defaults to 0.5. */
     volume?: number;
@@ -135,49 +135,110 @@ const isFile = (sound: Sound): sound is SoundFile => 'file' in sound;
 const layers = (sound: Tone | Tones): Tones =>
     'wave' in sound ? [sound] : sound;
 
+const WAVES = ['sine', 'triangle', 'square', 'sawtooth', 'noise'];
+/** The field each kind of cue needs besides `on` and `sound`. */
+const CUE_FIELDS = {
+    spawn: 'who',
+    hurt: 'who',
+    heal: 'who',
+    defeat: 'who',
+    expire: 'who',
+    remove: 'who',
+    status: 'status',
+    counter: 'counter',
+    state: 'state',
+    won: undefined,
+    lost: undefined,
+} as const satisfies Record<Cue['on'], string | undefined>;
+
 function invalid(path: string, expected: string): never {
     throw new TypeError(`Invalid sounds at ${path}: expected ${expected}`);
 }
 
-/** Throws if a cue names something the spec or the sounds don't have. */
+function inRange(value: unknown, path: string, low: number, high: number) {
+    if (!(typeof value === 'number' && value >= low && value <= high))
+        invalid(path, `a number from ${low} to ${high}`);
+}
+
+function onlyFields(value: object, path: string, fields: readonly string[]) {
+    for (const key of Object.keys(value))
+        if (!fields.includes(key))
+            invalid(`${path}.${key}`, `one of these fields: ${fields.join()}`);
+}
+
+function checkTone(tone: Tone, path: string) {
+    if (!tone || typeof tone !== 'object') invalid(path, 'a tone');
+    onlyFields(tone, path, ['wave', 'notes', 'seconds', 'slide', 'volume']);
+    const { wave, notes, seconds, slide = 1, volume = DEFAULT_VOLUME } = tone;
+    if (!WAVES.includes(wave)) invalid(`${path}.wave`, WAVES.join(' or '));
+    if (!Array.isArray(notes) || notes.length === 0)
+        invalid(`${path}.notes`, 'a list of pitches');
+    notes.forEach((note, i) => inRange(note, `${path}.notes[${i}]`, 20, 20000));
+    inRange(seconds, `${path}.seconds`, 0.01, 5);
+    inRange(slide, `${path}.slide`, 0.01, 100);
+    inRange(volume, `${path}.volume`, 0, 1);
+}
+
+/**
+ * Throws if a sound is malformed, or a cue names something the spec or the
+ * sounds don't have.
+ */
 export function checkSounds(spec: GameSpec, { sounds, cues }: SoundTable) {
-    const inRange = (value: number, low: number, high: number) =>
-        value >= low && value <= high;
     for (const [name, sound] of Object.entries(sounds)) {
-        const parts = isFile(sound) ? [sound] : layers(sound);
-        if (parts.length === 0) invalid(`sounds.${name}`, 'at least one tone');
-        for (const { volume = DEFAULT_VOLUME } of parts)
-            if (!inRange(volume, 0, 1))
-                invalid(`sounds.${name}.volume`, 'a number from 0 to 1');
-        if (isFile(sound)) continue;
-        for (const { notes, seconds, slide = 1 } of layers(sound)) {
-            if (!inRange(seconds, 0.01, 5))
-                invalid(`sounds.${name}.seconds`, 'a number from 0.01 to 5');
-            if (!inRange(slide, 0.01, 100))
-                invalid(`sounds.${name}.slide`, 'a number from 0.01 to 100');
-            if (!notes.length || !notes.every((n) => inRange(n, 20, 20000)))
-                invalid(`sounds.${name}.notes`, 'pitches from 20 to 20000');
-        }
+        const path = `sounds.${name}`;
+        if (!sound || typeof sound !== 'object')
+            invalid(path, 'a tone, a list of tones or a file');
+        if (Array.isArray(sound)) {
+            if (sound.length === 0) invalid(path, 'at least one tone');
+            sound.forEach((tone, i) => checkTone(tone, `${path}[${i}]`));
+        } else if (isFile(sound)) {
+            onlyFields(sound, path, ['file', 'volume']);
+            if (!sound.file || typeof sound.file !== 'string')
+                invalid(`${path}.file`, 'a URL');
+            inRange(sound.volume ?? DEFAULT_VOLUME, `${path}.volume`, 0, 1);
+        } else checkTone(sound as Tone, path);
     }
-    const statuses = new Set(spec.statuses?.map(({ id }) => id));
-    const selectors = new Set(
-        [...spec.kinds, ...(spec.statuses ?? [])].flatMap(
-            ({ tags }) => tags ?? [],
+    const names = {
+        who: new Set(
+            [...spec.kinds, ...(spec.statuses ?? [])].flatMap(
+                ({ tags }) => tags ?? [],
+            ),
         ),
-    );
-    for (const { id } of spec.kinds) selectors.add(id);
+        status: new Set(spec.statuses?.map(({ id }) => id)),
+        counter: new Set(Object.keys(spec.counters)),
+        state: new Set(spec.states),
+    };
+    for (const { id } of spec.kinds) names.who.add(id);
     cues.forEach((cue, index) => {
         const path = `cues[${index}]`;
+        if (!Object.hasOwn(CUE_FIELDS, cue.on))
+            invalid(`${path}.on`, Object.keys(CUE_FIELDS).join(' or '));
+        const field = CUE_FIELDS[cue.on];
+        onlyFields(cue, path, [
+            'on',
+            'sound',
+            ...(field ? [field] : []),
+            ...(cue.on === 'status' ? ['who'] : []),
+        ]);
         if (!Object.hasOwn(sounds, cue.sound))
             invalid(`${path}.sound`, `a name in sounds, not "${cue.sound}"`);
-        if ('who' in cue && cue.who !== undefined && !selectors.has(cue.who))
-            invalid(`${path}.who`, `a kind or tag, not "${cue.who}"`);
-        if (cue.on === 'status' && !statuses.has(cue.status))
-            invalid(`${path}.status`, `a status, not "${cue.status}"`);
-        if (cue.on === 'counter' && !Object.hasOwn(spec.counters, cue.counter))
-            invalid(`${path}.counter`, `a counter, not "${cue.counter}"`);
-        if (cue.on === 'state' && !spec.states?.includes(cue.state))
-            invalid(`${path}.state`, `a state, not "${cue.state}"`);
+        const values: Readonly<Record<string, string | undefined>> = cue;
+        for (const key of ['who', 'status', 'counter', 'state'] as const) {
+            const value = values[key];
+            if (value === undefined && key !== field) continue;
+            if (value === undefined || !names[key].has(value))
+                invalid(
+                    `${path}.${key}`,
+                    `a ${
+                        key === 'who' ? 'kind or tag' : key
+                    } in the spec, not "${value}"`,
+                );
+        }
+        if (cue.on !== 'hurt' && cue.on !== 'heal' && cue.on !== 'defeat')
+            return;
+        const kind = spec.kinds.find(({ id }) => id === cue.who);
+        if (kind && kind.health === undefined)
+            invalid(`${path}.who`, `something with health, not "${cue.who}"`);
     });
 }
 
@@ -293,6 +354,18 @@ export function renderTone(
     return samples.map((value) => Math.max(-1, Math.min(1, value)));
 }
 
+/** Reads a packed file here, because some hosts don't let a page fetch one. */
+async function read(file: string): Promise<ArrayBuffer> {
+    const packed = /^data:[^,]*;base64,/.exec(file);
+    if (packed) {
+        const bytes = atob(file.slice(packed[0].length));
+        return Uint8Array.from(bytes, (byte) => byte.charCodeAt(0)).buffer;
+    }
+    const response = await fetch(file);
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    return response.arrayBuffer();
+}
+
 function readMuted() {
     try {
         return localStorage.getItem(MUTED) === 'yes';
@@ -316,12 +389,7 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
 
     async function decode(audio: AudioContext, name: string, file: string) {
         try {
-            const response = await fetch(file);
-            if (!response.ok) throw new Error(`status ${response.status}`);
-            buffers.set(
-                name,
-                await audio.decodeAudioData(await response.arrayBuffer()),
-            );
+            buffers.set(name, await audio.decodeAudioData(await read(file)));
         } catch (error) {
             console.error(`Could not load the sound "${name}": ${error}`);
         }

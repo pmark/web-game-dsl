@@ -151,17 +151,36 @@ test.each<[string, Partial<SoundTable>]>([
     ],
     ['cues[0].state', { cues: [{ on: 'state', state: 'boss', sound: 'a' }] }],
     ['sounds.a.notes', { sounds: { a: { ...tone(), notes: [] } } }],
-    ['sounds.a.notes', { sounds: { a: { ...tone(), notes: [5] } } }],
+    ['sounds.a.notes[0]', { sounds: { a: { ...tone(), notes: [5] } } }],
     ['sounds.a.seconds', { sounds: { a: { ...tone(), seconds: 9 } } }],
     ['sounds.a.slide', { sounds: { a: { ...tone(), slide: 0 } } }],
     ['sounds.a.volume', { sounds: { a: { file: 'a.mp3', volume: 2 } } }],
     ['sounds.a', { sounds: { a: [] } }],
+    [
+        'sounds.a[1].seconds',
+        { sounds: { a: [tone(), { ...tone(), seconds: 9 }] } },
+    ],
+    ['cues[0].who', { cues: [{ on: 'hurt', who: 'torch', sound: 'a' }] }],
+    // Mistakes that types would catch, but staging doesn't check types.
+    ['sounds.a.wave', loose({ sounds: { a: { ...tone(), wave: 'saw' } } })],
+    ['sounds.a.note', loose({ sounds: { a: { wave: 'sine', note: [440] } } })],
+    ['sounds.a', loose({ sounds: { a: 'beep' } })],
+    ['cues[0].on', loose({ cues: [{ on: 'hit', who: 'enemy', sound: 'a' }] })],
+    [
+        'cues[0].tag',
+        loose({ cues: [{ on: 'hurt', tag: 'enemy', sound: 'a' }] }),
+    ],
+    ['cues[0].who', loose({ cues: [{ on: 'hurt', sound: 'a' }] })],
 ])('a mistake is refused at %s', (path, change) => {
     const table = { sounds: { a: tone() }, cues: [], ...change };
     expect(() => checkSounds(spec, table)).toThrow(
         `Invalid sounds at ${path}:`,
     );
 });
+
+function loose(table: object) {
+    return table as Partial<SoundTable>;
+}
 
 function tone() {
     return { wave: 'sine', notes: [440], seconds: 0.1 } as const;

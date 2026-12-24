@@ -126,7 +126,8 @@ const sound: SoundTable = {
   public domain (CC0). OpenGameArt and Freesound mix licenses, so check each
   file there.
 - **Mistakes stop the game at once.** Staging refuses a missing picture, an
-  unknown tag or a row of the wrong length, and names the line.
+  unknown tag or field, a row of the wrong length or a file it can't pack, and
+  says where. It can't check that a color's name is spelled right.
 - **Test cues without a browser.** `soundsFor(spec, cues, before, after)` lists
   what one tick plays.
 

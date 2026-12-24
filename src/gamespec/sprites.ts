@@ -20,10 +20,10 @@ export type PixelPicture = Readonly<{
  * An image, or one tile of a sheet. Check that its license allows your use.
  *
  * @ideas sprite sheet; tile set; downloaded art pack
- * @example { file: './creatures.png', tile: { x: 16, y: 0, width: 16, height: 16 } }
+ * @example { file: 'https://example.com/creatures.png', tile: { x: 16, y: 0, width: 16, height: 16 } }
  */
 export type ImagePicture = Readonly<{
-    /** A URL, or a file imported by a game that is staged. */
+    /** A URL. For a file beside the game, write `import sheet from './sheet.png'` and pass `sheet`. */
     file: string;
     /** The part of the image to use. Defaults to all of it. */
     tile?: Readonly<{
@@ -93,6 +93,8 @@ export type SpriteTable = Readonly<{
 
 /** How long a hurt entity stays squashed, in ticks. */
 const FLINCH = 2;
+/** Characters that stand for a see-through pixel. */
+const CLEAR = ['.', ' '];
 
 const lookOf = (look: Look | string): Look =>
     typeof look === 'string' ? { pictures: [look] } : look;
@@ -101,32 +103,64 @@ function invalid(path: string, expected: string): never {
     throw new TypeError(`Invalid sprites at ${path}: expected ${expected}`);
 }
 
-/** Throws if a kind has no look, or a look names something that is missing. */
+function onlyFields(value: object, path: string, fields: readonly string[]) {
+    for (const key of Object.keys(value))
+        if (!fields.includes(key))
+            invalid(`${path}.${key}`, `one of these fields: ${fields.join()}`);
+}
+
+function checkPicture(picture: Picture, path: string) {
+    if (!picture || typeof picture !== 'object') invalid(path, 'a picture');
+    if ('pixels' in picture) {
+        onlyFields(picture, path, ['pixels', 'colors']);
+        const { pixels, colors } = picture;
+        if (!Array.isArray(pixels) || !pixels[0])
+            invalid(`${path}.pixels`, 'a list of rows');
+        if (!colors) invalid(`${path}.colors`, 'a color for each character');
+        const width = [...pixels[0]].length;
+        pixels.forEach((row, y) => {
+            const keys = [...row];
+            if (keys.length !== width)
+                invalid(
+                    `${path}.pixels[${y}]`,
+                    `${width} characters, like row 0, not ${keys.length}`,
+                );
+            for (const key of keys)
+                if (!CLEAR.includes(key) && !Object.hasOwn(colors, key))
+                    invalid(`${path}.pixels[${y}]`, `a color for "${key}"`);
+        });
+    } else if ('file' in picture) {
+        onlyFields(picture, path, ['file', 'tile', 'smooth']);
+        const { file, tile } = picture;
+        if (!file || typeof file !== 'string') invalid(`${path}.file`, 'a URL');
+        if (!tile) return;
+        onlyFields(tile, `${path}.tile`, ['x', 'y', 'width', 'height']);
+        if (!(tile.x >= 0 && tile.y >= 0 && tile.width > 0 && tile.height > 0))
+            invalid(`${path}.tile`, 'x, y, and a width and height above 0');
+    } else if ('circle' in picture) {
+        onlyFields(picture, path, ['circle']);
+    } else invalid(path, 'pixels, a file or a circle');
+}
+
+/**
+ * Throws if a kind has no look, a picture is malformed, or a look names
+ * something that is missing.
+ */
 export function checkSprites(spec: GameSpec, table: SpriteTable) {
     const { pictures, kinds, statuses = {} } = table;
-    for (const [name, picture] of Object.entries(pictures)) {
-        if (!('pixels' in picture)) continue;
-        const path = `pictures.${name}.pixels`;
-        const width = picture.pixels[0]?.length;
-        if (!width) invalid(path, 'at least one row');
-        picture.pixels.forEach((row, y) => {
-            if (row.length !== width)
-                invalid(`${path}[${y}]`, `${width} characters, like row 0`);
-            for (const key of row)
-                if (
-                    key !== '.' &&
-                    key !== ' ' &&
-                    !Object.hasOwn(picture.colors, key)
-                )
-                    invalid(`${path}[${y}]`, `a color for "${key}"`);
-        });
-    }
+    for (const [name, picture] of Object.entries(pictures))
+        checkPicture(picture, `pictures.${name}`);
     const check = (path: string, value: Look | string | null) => {
         if (value === null) return;
-        const { pictures: names, every = 1, size = 1 } = lookOf(value);
-        if (names.length === 0) invalid(path, 'at least one picture');
+        const look = lookOf(value);
+        onlyFields(look, path, ['pictures', 'every', 'size', 'faces']);
+        const { pictures: names, every = 1, size = 1, faces = 'left' } = look;
+        if (!Array.isArray(names) || names.length === 0)
+            invalid(`${path}.pictures`, 'a list of picture names');
         if (!(every > 0)) invalid(`${path}.every`, 'a positive number');
         if (!(size > 0)) invalid(`${path}.size`, 'a positive number');
+        if (faces !== 'left' && faces !== 'right')
+            invalid(`${path}.faces`, 'left or right');
         for (const name of names)
             if (!Object.hasOwn(pictures, name))
                 invalid(path, `a name in pictures, not "${name}"`);
@@ -207,14 +241,14 @@ export function createSprites(
             return { image, tile, smooth: picture.smooth ?? false };
         }
         const { pixels, colors } = picture;
-        const width = pixels[0].length;
+        const width = [...pixels[0]].length;
         const { canvas, g } = blank(width, pixels.length);
         pixels.forEach((row, y) => {
-            for (let x = 0; x < width; x++) {
-                if (row[x] === '.' || row[x] === ' ') continue;
-                g.fillStyle = colors[row[x]];
+            [...row].forEach((key, x) => {
+                if (CLEAR.includes(key)) return;
+                g.fillStyle = colors[key];
                 g.fillRect(x, y, 1, 1);
-            }
+            });
         });
         const tile = { x: 0, y: 0, width, height: pixels.length };
         return { image: canvas, tile, smooth: false };
@@ -300,7 +334,11 @@ export function createSprites(
             const old = new Map(before.entities.map((e) => [e.id, e]));
             hurt = new Map();
             leftward = new Map();
-            for (const { id, health = 0, at } of after.entities) {
+            // One that just left is still drawn until the next tick.
+            for (const { id, health = 0, at } of [
+                ...after.entities,
+                ...(after.left ?? []),
+            ]) {
                 const last = old.get(id);
                 const since =
                     health < (last?.health ?? 0) ? after.tick : wasHurt.get(id);
@@ -312,6 +350,11 @@ export function createSprites(
         },
         /** Draws every entity. Clear the canvas first. */
         draw(g: CanvasRenderingContext2D, { entities, tick }: Frame) {
+            if (tick === 0) {
+                // A new run uses the same numbers for its entities.
+                hurt.clear();
+                leftward.clear();
+            }
             g.imageSmoothingEnabled = false;
             for (const { kind, look } of layers)
                 for (const entity of entities) {

@@ -42,12 +42,15 @@ const sprites = createSprites(
 );
 const sounds = game.sound && createSounds(game.spec, game.sound);
 
+let phase: Phase = 'ready';
+
 function showStatus() {
     const { tick, counters, state, status: result } = run.snapshot();
     const totals = Object.entries(counters).map(
         ([key, value]) => `${key}: ${value}`,
     );
-    status.textContent = [`Tick ${tick}`, ...totals, state, result]
+    const now = phase === 'paused' ? phase : result;
+    status.textContent = [`Tick ${tick}`, ...totals, state, now]
         .filter(Boolean)
         .join(' · ');
 }
@@ -68,11 +71,18 @@ const run = play(game.spec, {
         sounds?.ticked(before, after);
         showStatus();
     },
-    changed(phase: Phase) {
-        if (phase === 'playing') start.textContent = 'Restart';
+    changed(next) {
+        // Leaving the page pauses, so the button has to bring the run back.
+        phase = next;
+        if (phase === 'paused') start.textContent = 'Resume';
+        else if (phase === 'playing') start.textContent = 'Restart';
+        if (phase !== 'ready') showStatus();
     },
 });
-start.addEventListener('click', () => run.start());
+start.addEventListener('click', () => {
+    if (phase === 'paused') run.togglePause();
+    else run.start();
+});
 if (sounds) {
     const label = () => {
         mute.textContent = `Sound: ${sounds.muted() ? 'off' : 'on'}`;
