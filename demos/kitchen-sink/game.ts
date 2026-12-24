@@ -1,0 +1,491 @@
+/**
+ * Kitchen Sink: a sponge cleans a greasy sink. One arena that uses every
+ * GameSpec behavior, so it doubles as the engine's sample and its test game.
+ * `kitchen-sink.test.ts` fails if a GameSpec option is missing here.
+ *
+ * Speeds are arena units per tick and durations are ticks, at 12 per second.
+ */
+import type { GameSpec } from '../../src/gamespec/spec.js';
+
+export const TICKS_PER_SECOND = 12;
+
+export const kitchenSink = {
+    version: 1,
+    arena: { width: 18, height: 26 },
+    counters: {
+        spots: 15,
+        score: 0,
+        pulled: 0,
+        unclogged: 0,
+        rinsed: 0,
+        fallen: 0,
+        seconds: 0,
+        rush: 0,
+    },
+    states: ['scrub', 'pull', 'clog', 'rinse', 'worn'],
+    kinds: [
+        {
+            id: 'sponge',
+            radius: 0.9,
+            health: 8,
+            movement: [{ type: 'pointer', speed: 0.55 }],
+            emitter: {
+                kind: 'bubble',
+                cooldown: 7,
+                aim: {
+                    target: 'grease',
+                    range: 8,
+                    speed: 0.9,
+                    select: 'nearest',
+                },
+            },
+            drops: [{ on: 'defeat', kind: 'rag' }],
+        },
+        { id: 'bubble', radius: 0.35, lifetime: 14 },
+
+        // Popped grease leaves one droplet, which runs away and grows back if you
+        // let it. One for one, so neglected grease never multiplies.
+        {
+            id: 'grease',
+            radius: 0.9,
+            health: 2,
+            movement: [
+                { type: 'seek', target: 'sponge', range: 40, speed: 0.12 },
+            ],
+            drops: [
+                { on: 'defeat', kind: 'droplet', offset: { x: -1, y: 0 } },
+                { on: 'defeat', kind: 'sparkle', offset: { x: 1, y: 0 } },
+            ],
+        },
+        {
+            id: 'droplet',
+            radius: 0.5,
+            lifetime: 108,
+            movement: [
+                { type: 'flee', target: 'sponge', range: 3.5, speed: 0.3 },
+                { type: 'patrol', axis: 'y', speed: 0.1 },
+            ],
+            drops: [{ on: 'expire', kind: 'grease' }],
+        },
+        // Bonus points that drift to a nearby sponge.
+        {
+            id: 'sparkle',
+            radius: 0.4,
+            lifetime: 96,
+            movement: [
+                { type: 'seek', target: 'sponge', range: 4, speed: 0.5 },
+            ],
+        },
+
+        // Both make more grease. Pans can be scrubbed away; the tap cannot.
+        { id: 'tap', radius: 0.9, emitter: { kind: 'grease', cooldown: 96 } },
+        {
+            id: 'pan',
+            radius: 1.5,
+            health: 6,
+            emitter: { kind: 'grease', cooldown: 144 },
+            drops: [{ on: 'defeat', kind: 'soap' }],
+        },
+
+        // Hazards that hurt grease as much as they hurt you.
+        { id: 'cup', radius: 1 },
+        { id: 'marble', radius: 0.6 },
+        {
+            id: 'soda',
+            radius: 0.7,
+            health: 1,
+            drops: [{ on: 'defeat', kind: 'splash' }],
+        },
+        // Touches things on exactly one tick, the one after it appears.
+        { id: 'splash', radius: 2.4, lifetime: 2 },
+
+        // Helpers: soap heals, and the duck leaves tablets that launch rockets.
+        { id: 'soap', radius: 0.8 },
+        {
+            id: 'duck',
+            radius: 0.9,
+            movement: [{ type: 'patrol', axis: 'x', speed: 0.12 }],
+            emitter: { kind: 'tablet', cooldown: 96 },
+        },
+        {
+            id: 'tablet',
+            radius: 0.6,
+            lifetime: 120,
+            drops: [
+                { on: 'remove', kind: 'fizz', velocity: { x: -0.5, y: -0.4 } },
+                { on: 'remove', kind: 'fizz', velocity: { x: 0, y: -0.65 } },
+                { on: 'remove', kind: 'fizz', velocity: { x: 0.5, y: -0.4 } },
+            ],
+        },
+        // Flies straight until something is in range. The clog comes first.
+        {
+            id: 'fizz',
+            radius: 0.4,
+            lifetime: 48,
+            movement: [
+                { type: 'seek', target: 'clog', range: 40, speed: 0.6 },
+                {
+                    type: 'seek',
+                    target: 'grease',
+                    range: 7,
+                    speed: 0.6,
+                    select: 'first',
+                },
+            ],
+        },
+
+        // The finale: plug, a warning gurgle, the clog, then the way out.
+        {
+            id: 'plug',
+            radius: 1.1,
+            drops: [
+                { on: 'remove', kind: 'gurgle' },
+                { on: 'remove', kind: 'soap', offset: { x: 0, y: 6 } },
+            ],
+        },
+        {
+            id: 'gurgle',
+            radius: 1.6,
+            lifetime: 30,
+            drops: [{ on: 'expire', kind: 'clog' }],
+        },
+        {
+            id: 'clog',
+            radius: 1.9,
+            health: 24,
+            movement: [
+                { type: 'seek', target: 'sponge', range: 40, speed: 0.1 },
+            ],
+            emitter: {
+                kind: 'spit',
+                cooldown: 34,
+                aim: { target: 'sponge', range: 40, speed: 0.34 },
+            },
+            drops: [{ on: 'defeat', kind: 'swirl' }],
+        },
+        { id: 'spit', radius: 0.4, lifetime: 60 },
+        { id: 'swirl', radius: 1.4 },
+        { id: 'rag', radius: 0.9 },
+    ],
+    spawns: [
+        { kind: 'tap', tick: 0, at: { x: 9, y: 1.6 } },
+        { kind: 'pan', tick: 0, at: { x: 3, y: 5.5 } },
+        { kind: 'pan', tick: 0, at: { x: 15, y: 5.5 } },
+        { kind: 'cup', tick: 0, at: { x: 1.2, y: 11 } },
+        { kind: 'cup', tick: 0, at: { x: 16.8, y: 11 } },
+        {
+            kind: 'marble',
+            tick: 0,
+            at: { x: 5, y: 11 },
+            velocity: { x: 0.35, y: 0 },
+        },
+        { kind: 'cup', tick: 0, at: { x: 15.4, y: 14 } },
+        { kind: 'cup', tick: 0, at: { x: 15.4, y: 22 } },
+        {
+            kind: 'marble',
+            tick: 0,
+            at: { x: 15.4, y: 18 },
+            velocity: { x: 0, y: 0.3 },
+        },
+        { kind: 'soda', tick: 0, at: { x: 6.2, y: 7.4 } },
+        { kind: 'soda', tick: 0, at: { x: 11.8, y: 7.4 } },
+        { kind: 'soda', tick: 0, at: { x: 9, y: 7 } },
+        { kind: 'soda', tick: 0, at: { x: 3, y: 15.5 } },
+        { kind: 'plug', tick: 0, at: { x: 9, y: 14.5 } },
+        { kind: 'soap', tick: 0, at: { x: 2.6, y: 21 } },
+        { kind: 'duck', tick: 0, at: { x: 6, y: 24.6 } },
+        { kind: 'sponge', tick: 0, at: { x: 9, y: 20 } },
+        { kind: 'grease', tick: 6, at: { x: 6, y: 13.5 } },
+        { kind: 'grease', tick: 48, at: { x: 1.2, y: 14 } },
+        // Dinner rush, announced by the one-shot timer.
+        { kind: 'grease', tick: 360, at: { x: 1.2, y: 1.2 } },
+        { kind: 'grease', tick: 360, at: { x: 6, y: 1.2 } },
+        { kind: 'grease', tick: 360, at: { x: 12, y: 1.2 } },
+        { kind: 'grease', tick: 360, at: { x: 16.8, y: 1.2 } },
+        { kind: 'soda', tick: 360, at: { x: 9, y: 9 } },
+        { kind: 'soap', tick: 360, at: { x: 2.6, y: 21 } },
+    ],
+    contacts: [
+        // Only counts while scrubbing. The rule below still wipes the droplet.
+        {
+            first: 'sponge',
+            second: 'droplet',
+            state: 'scrub',
+            effects: [{ type: 'add', counter: 'spots', amount: -1 }],
+        },
+        {
+            first: 'sponge',
+            second: 'droplet',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'score', amount: 10 },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'sparkle',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'score', amount: 5 },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'grease',
+            effects: [
+                { type: 'damage', side: 'first', amount: 1 },
+                { type: 'remove', side: 'second' },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'spit',
+            effects: [
+                { type: 'damage', side: 'first', amount: 1 },
+                { type: 'remove', side: 'second' },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'splash',
+            effects: [{ type: 'damage', side: 'first', amount: 1 }],
+        },
+        {
+            first: 'sponge',
+            second: 'tablet',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'score', amount: 5 },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'plug',
+            state: 'pull',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'pulled', amount: 1 },
+                { type: 'add', counter: 'score', amount: 50 },
+            ],
+        },
+        {
+            first: 'sponge',
+            second: 'swirl',
+            state: 'rinse',
+            effects: [{ type: 'add', counter: 'rinsed', amount: 1 }],
+        },
+        {
+            first: 'bubble',
+            second: 'grease',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'bubble',
+            second: 'pan',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+                { type: 'add', counter: 'score', amount: 1 },
+            ],
+        },
+        {
+            first: 'bubble',
+            second: 'soda',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'bubble',
+            second: 'clog',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+                { type: 'add', counter: 'score', amount: 1 },
+            ],
+        },
+        {
+            first: 'fizz',
+            second: 'clog',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 3 },
+                { type: 'add', counter: 'score', amount: 3 },
+            ],
+        },
+        {
+            first: 'fizz',
+            second: 'grease',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 2 },
+            ],
+        },
+        {
+            first: 'fizz',
+            second: 'pan',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 2 },
+                { type: 'add', counter: 'score', amount: 2 },
+            ],
+        },
+        {
+            first: 'fizz',
+            second: 'soda',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'splash',
+            second: 'grease',
+            effects: [{ type: 'damage', side: 'second', amount: 2 }],
+        },
+        {
+            first: 'splash',
+            second: 'soda',
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'splash',
+            second: 'pan',
+            effects: [{ type: 'damage', side: 'second', amount: 3 }],
+        },
+        {
+            first: 'splash',
+            second: 'clog',
+            effects: [{ type: 'damage', side: 'second', amount: 4 }],
+        },
+        {
+            first: 'marble',
+            second: 'grease',
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'marble',
+            second: 'cup',
+            effects: [
+                { type: 'bounce', side: 'first', axis: 'x' },
+                { type: 'bounce', side: 'first', axis: 'y' },
+            ],
+        },
+        {
+            first: 'marble',
+            second: 'sponge',
+            effects: [
+                { type: 'bounce', side: 'first', axis: 'x' },
+                { type: 'bounce', side: 'first', axis: 'y' },
+            ],
+        },
+    ],
+    proximity: [
+        // Entering range fires once, so an overlap can't drain health every tick.
+        {
+            first: 'marble',
+            second: 'sponge',
+            range: 1.5,
+            enter: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'clog',
+            second: 'sponge',
+            range: 2.8,
+            enter: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        // Soap heals on arrival and is used up when you leave.
+        {
+            first: 'sponge',
+            second: 'soap',
+            range: 2,
+            enter: [{ type: 'heal', side: 'first', amount: 3 }],
+            leave: [{ type: 'remove', side: 'second' }],
+        },
+        // The range covers the whole sink, so these count that a thing appeared.
+        {
+            first: 'swirl',
+            second: 'tap',
+            range: 40,
+            enter: [
+                { type: 'add', counter: 'unclogged', amount: 1 },
+                { type: 'add', counter: 'score', amount: 100 },
+            ],
+        },
+        {
+            first: 'rag',
+            second: 'tap',
+            range: 40,
+            enter: [{ type: 'add', counter: 'fallen', amount: 1 }],
+        },
+    ],
+    timers: [
+        {
+            at: 12,
+            every: 12,
+            effects: [{ type: 'add', counter: 'seconds', amount: 1 }],
+        },
+        { at: 360, effects: [{ type: 'add', counter: 'rush', amount: 1 }] },
+    ],
+    transitions: [
+        // No `from`: the sponge can wear out in any state.
+        {
+            to: 'worn',
+            when: {
+                type: 'counter',
+                counter: 'fallen',
+                comparison: 'at-least',
+                value: 1,
+            },
+        },
+        {
+            from: 'scrub',
+            to: 'pull',
+            when: {
+                type: 'counter',
+                counter: 'spots',
+                comparison: 'at-most',
+                value: 0,
+            },
+        },
+        {
+            from: 'pull',
+            to: 'clog',
+            when: {
+                type: 'counter',
+                counter: 'pulled',
+                comparison: 'at-least',
+                value: 1,
+            },
+        },
+        {
+            from: 'clog',
+            to: 'rinse',
+            when: {
+                type: 'counter',
+                counter: 'unclogged',
+                comparison: 'at-least',
+                value: 1,
+            },
+        },
+    ],
+    outcomes: [
+        { result: 'lost', when: { type: 'state', state: 'worn' } },
+        {
+            result: 'won',
+            when: {
+                type: 'counter',
+                counter: 'rinsed',
+                comparison: 'at-least',
+                value: 1,
+            },
+        },
+        { result: 'lost', when: { type: 'tick', atLeast: 2160 } },
+    ],
+} as const satisfies GameSpec;
+
+export type Kind = (typeof kitchenSink.kinds)[number]['id'];

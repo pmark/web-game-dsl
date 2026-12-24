@@ -3,9 +3,6 @@ import {
     collectionExample,
     courierExample,
     defenseExample,
-    kitchenSinkExample,
-    kitchenSinkPlayPath,
-    playPathInputs,
 } from '../gamespec/examples.js';
 import { type GameSnapshot, createSimulation } from '../gamespec/simulation.js';
 import type { GameSpec, Point } from '../gamespec/spec.js';
@@ -1121,59 +1118,6 @@ describe('documented examples', () => {
         sim.reset();
         for (let tick = 0; tick < 720; tick++) state = sim.step();
         expect(state).toMatchObject({ status: 'lost', counters: { gems: 0 } });
-    });
-
-    test('kitchen sink: the scripted play path shows all seven families', () => {
-        const sim = createSimulation(kitchenSinkExample);
-        const path = playPathInputs(kitchenSinkPlayPath);
-        const trace = traceTicks(sim, path);
-        expect(trace).toEqual([
-            '10: beacon 0→1',
-            '12: +core#13, beat 0→1',
-            '17: beacon 1→0',
-            '18: +bolt#14',
-            '24: beat 1→2',
-            '31: player#1 hp 5→3, -ember#4',
-            '33: drone#11 hp 3→2, -bolt#14',
-            '36: +core#15, +bolt#16, beat 2→3',
-            '46: player#1 hp 3→5, -herb#5',
-            '48: beat 3→4',
-            '51: drone#11 hp 2→1, -bolt#16',
-            '54: +bolt#17',
-            '60: +core#18, beat 4→5',
-            '68: -core#18, cores 0→1',
-            '69: -drone#11, -bolt#17',
-            '72: +bolt#19, beat 5→6',
-            '80: drone#12 hp 3→2, -bolt#19',
-            '84: -core#13, beat 6→7',
-            '90: +bolt#20',
-            '91: -core#15, cores 1→2',
-            '96: +core#21, beat 7→8',
-            '98: drone#12 hp 2→1, -bolt#20',
-            '104: -core#21, cores 2→3, state collect→armed',
-            '108: +bolt#22, beat 8→9',
-            '116: -drone#12, -bolt#22',
-            '120: beat 9→10',
-            '132: +core#23, beat 10→11',
-            '143: beacon 0→1',
-            '144: beat 11→12',
-            '155: beacon 1→0',
-            '156: beat 12→13',
-            '157: escaped 0→1, state armed→clear, won',
-        ]);
-        // The ball has bounced between its bumpers without leaving the lane.
-        sim.reset();
-        const xs = path.map((input) => {
-            const state = sim.step(input);
-            return (
-                state.entities.find(({ kind }) => kind === 'ball')?.at.x ?? 0
-            );
-        });
-        expect(Math.min(...xs)).toBeGreaterThanOrEqual(17.5);
-        expect(Math.max(...xs)).toBeLessThanOrEqual(28.5);
-        expect(xs.slice(0, 20).some((x, i) => i > 0 && x < xs[i - 1])).toBe(
-            true,
-        );
     });
 });
 

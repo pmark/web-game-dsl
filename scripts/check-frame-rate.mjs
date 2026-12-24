@@ -135,27 +135,33 @@ async function measure(browser, url) {
     }
 }
 
-/** Every directory under demos/ is a game, so a new demo cannot be missed. */
+/**
+ * Every directory under demos/ is a game, so a new demo cannot be missed.
+ * Each is a name and a function that builds it if needed and returns its URL.
+ */
 function repositoryGames(origin, scratch) {
-    const built = (name, ...command) => {
-        const output = join(scratch, name);
-        execFileSync(
-            process.execPath,
-            [command[0], output, ...command.slice(1)],
-            {
-                cwd: root,
-                stdio: ['ignore', 'ignore', 'inherit'],
-            },
-        );
-        return pathToFileURL(join(output, 'index.html')).href;
-    };
+    const built =
+        (name, ...command) =>
+        () => {
+            const output = join(scratch, name);
+            execFileSync(
+                process.execPath,
+                [command[0], output, ...command.slice(1)],
+                {
+                    cwd: root,
+                    stdio: ['ignore', 'ignore', 'inherit'],
+                },
+            );
+            return pathToFileURL(join(output, 'index.html')).href;
+        };
     const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map(({ name }) => {
             const has = (file) => existsSync(join(root, 'demos', name, file));
             if (has('build.mjs'))
                 return [name, built(name, `demos/${name}/build.mjs`)];
-            if (has('index.html')) return [name, `${origin}demos/${name}/`];
+            if (has('index.html'))
+                return [name, () => `${origin}demos/${name}/`];
             return [
                 name,
                 built(name, 'scaffold/build.mjs', `demos/${name}/game.ts`),
@@ -178,7 +184,7 @@ try {
     await server?.listen();
     const games = server
         ? repositoryGames(server.resolvedUrls.local[0], scratch)
-        : pages.map((page) => [page, pathToFileURL(resolve(page)).href]);
+        : pages.map((page) => [page, () => pathToFileURL(resolve(page)).href]);
 
     const blank = await openPage(browser, 'about:blank');
     await blank.waitForTimeout(1000);
@@ -193,10 +199,21 @@ try {
             )} fps on a blank page, so it cannot judge a game`,
         );
 
-    for (const [name, url] of games) {
-        const { fps, display, worstGap } = await measure(browser, url);
+    let unmeasured = 0;
+    let slowGames = 0;
+    for (const [name, open] of games) {
+        let result;
+        try {
+            result = await measure(browser, open());
+        } catch (error) {
+            // One broken game must not hide the results of the others.
+            unmeasured++;
+            console.error(`FAIL ${name}: ${error.message}`);
+            continue;
+        }
+        const { fps, display, worstGap } = result;
         const slow = fps < MINIMUM_FPS;
-        if (slow) process.exitCode = 1;
+        if (slow) slowGames++;
         console.log(
             `${slow ? 'SLOW' : 'ok  '} ${name}: ${fps.toFixed(
                 0,
@@ -205,7 +222,8 @@ try {
             )}, longest pause ${worstGap.toFixed(0)} ms)`,
         );
     }
-    if (process.exitCode)
+    if (slowGames || unmeasured) process.exitCode = 1;
+    if (slowGames)
         console.error(
             `\nA game must move at ${MINIMUM_FPS} or more frames per second. See "Frame rate" in docs/gamespec-authoring.md.`,
         );

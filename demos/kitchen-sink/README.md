@@ -1,0 +1,62 @@
+# Kitchen Sink
+
+You are a sponge in a greasy sink. The game uses every GameSpec option, so it is
+both the sample to copy from and the place to try an engine change.
+
+```sh
+npm ci
+npm run demo:kitchen-sink                          # Vite opens the page
+node demos/kitchen-sink/build.mjs <new-directory>  # one self-contained file
+```
+
+## How to play
+
+Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
+
+1. **Scrub.** Pop the brown grease, then wipe up the orange droplet it leaves.
+   A droplet grows back into grease when its ring runs out. Wipe up 15.
+2. **Pull.** The plug comes loose. Touch it.
+3. **Clog.** The drain gurgles, then the clog comes out. Grab the duck's
+   tablets to launch homing fizz at it.
+4. **Rinse.** Touch the whirlpool to win.
+
+Soap heals. Soda cans burst, and a burst sets off other cans and hurts everyone.
+Marbles hurt you, but they also flatten grease. You lose when your health runs
+out or after three minutes.
+
+## Using it as a test game
+
+- The page ticks off each engine feature when it happens in play. The list is
+  [`features.ts`](features.ts).
+- Pause, then use **Step one tick** with the event log to inspect a rule.
+- **Show hit circles and ranges** draws what the rules see.
+- Add `?autoplay` to the address to watch the bot from [`bot.ts`](bot.ts), which
+  the tests also use. It plays the same winning run each time.
+
+[`kitchen-sink.test.ts`](kitchen-sink.test.ts) fails when `spec.ts` gains an
+option that the game doesn't use. To fix it, use the option in
+[`game.ts`](game.ts) and add a line to `features.ts`.
+
+## Patterns worth copying
+
+| To get this | The rules do this |
+| --- | --- |
+| Damage once per touch, not every tick | A `proximity` rule with `enter` |
+| A warning before a boss appears | `gurgle` has a `lifetime` and drops the clog on `expire` |
+| Homing shots that fly straight until they lock on | `fizz` lists `seek` rules, then falls back to its launch `velocity` |
+| Loot that drifts to the player | `sparkle` seeks the sponge at short range |
+| A state change when something is defeated | It drops a kind, and a `proximity` rule as wide as the arena counts it |
+| Splitting without endless growth | One popped grease leaves one droplet that can grow back |
+
+## Files
+
+`game.ts` holds all the rules. `main.ts` draws snapshots and handles input,
+`sprites.ts` paints the pictures once at start-up, and neither changes the rules.
+
+## Checks
+
+```sh
+npx jest --runInBand demos/kitchen-sink
+npm run check:fps
+npx biome check demos/kitchen-sink
+```

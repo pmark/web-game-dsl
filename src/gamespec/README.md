@@ -183,28 +183,10 @@ This family uses the `select` policy from family 1. In [`defenseExample`](./exam
   `2: -parcel#2, carried 0→1, state pickup→deliver` · `4: delivered 0→1, state deliver→done, won`.
   Visiting the dropoff first scores nothing (the contact is gated to `deliver`). The one-shot deadline then gives `6: late 0→1, lost`.
 - `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](../../demos/chain-reaction/) stages it as a playable page.
-- `kitchenSinkExample` and `kitchenSinkPlayPath`: every family in one arena (see the demo below).
 
-## Kitchen Sink demo
+## Kitchen Sink
 
-```sh
-npm ci
-npm run demo:kitchen-sink   # Vite opens /demos/kitchen-sink/
-```
-
-The page at [`demos/kitchen-sink/`](../../demos/kitchen-sink/) renders `kitchenSinkExample` at 12 ticks per second. It only reads snapshots, and its event log is `describeChanges` between consecutive snapshots. Steer with the mouse or a finger. Restart with **R** or the button, and pause with **Space**. Add `?autoplay` to the URL to replay `kitchenSinkPlayPath`, the waypoint script whose full trace is asserted in the tests.
-
-QA walkthrough (tick numbers from autoplay):
-
-| Family | What to observe |
-| --- | --- |
-| Movement and steering | The purple sprite patrols vertically and flees when the player is inside its dashed ring. The player follows the pointer and stays in the arena. |
-| Contact and proximity | Crossing the dashed beacon ring logs `beacon 0→1` (tick 10), and leaving logs `beacon 1→0` (tick 17). |
-| Effects | Ember: `player#1 hp 5→3` (tick 31). Herb: `hp 3→5`, clamped from 6 (tick 46). The yellow ball reflects off the grey bumpers, or off the player if you block it, once per touch. |
-| Timers and cooldowns | `beat` advances every 12 ticks. The tower fires every 18 ticks, and "tower ready in" counts down. |
-| Spawning and expiry | Gold cores appear on a schedule, and their ring shrinks over 72 ticks. Core #13 expires uncollected (`-core#13` at tick 84 with no `cores` change). |
-| Counters and state | The third core logs `state collect→armed` (tick 104), and the exit ring turns green. Touching the exit logs `state armed→clear, won` (tick 157). |
-| Target selection | The tower damages drone #11, the first spawned, before the nearer #12 (ticks 33, 51, 69, then 80). |
+[`demos/kitchen-sink/`](../../demos/kitchen-sink/README.md) is a complete small game that uses every GameSpec option. Run it with `npm run demo:kitchen-sink`. When you add an option to `spec.ts`, its coverage test fails until the game uses the option too.
 
 ## Reference ECS sources
 
@@ -228,6 +210,6 @@ From the PR branch, run these:
 
 - `npm test -- --runInBand src/__tests__/gamespec` runs the GameSpec fixtures and family tests.
 - `npm test -- --runInBand` runs the full configured suite.
-- `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/main.ts` is the focused strict check.
+- `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts` is the focused strict check.
 - `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
 - `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It exits 0; the six baseline diagnostics above are fixed. Tests and demos are outside this build.

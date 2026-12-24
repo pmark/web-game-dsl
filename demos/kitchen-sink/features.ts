@@ -1,0 +1,207 @@
+/**
+ * The engine features a run of Kitchen Sink can show. The page ticks each one
+ * off when it happens in play, and the tests check that it can happen.
+ * Each `seen` compares two consecutive snapshots and nothing else.
+ */
+import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import type { Point } from '../../src/gamespec/spec.js';
+import type { Kind } from './game.js';
+
+type Entity = GameSnapshot['entities'][number];
+type Feature = Readonly<{
+    family: string;
+    label: string;
+    seen(before: GameSnapshot, after: GameSnapshot): boolean;
+}>;
+
+const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const of = ({ entities }: GameSnapshot, kind: Kind) =>
+    entities.filter((entity) => entity.kind === kind);
+
+/** Entities of `kind` present in `from` but not in `other`. */
+function only(from: GameSnapshot, other: GameSnapshot, kind: Kind) {
+    const ids = new Set(other.entities.map(({ id }) => id));
+    return of(from, kind).filter(({ id }) => !ids.has(id));
+}
+const born = (before: GameSnapshot, after: GameSnapshot, kind: Kind) =>
+    only(after, before, kind);
+const gone = (before: GameSnapshot, after: GameSnapshot, kind: Kind) =>
+    only(before, after, kind);
+
+/** Pairs of the same entity in both snapshots. */
+function kept(before: GameSnapshot, after: GameSnapshot, kind: Kind) {
+    const later = new Map(after.entities.map((entity) => [entity.id, entity]));
+    return of(before, kind).flatMap((old): [Entity, Entity][] => {
+        const now = later.get(old.id);
+        return now ? [[old, now]] : [];
+    });
+}
+
+const health = (snapshot: GameSnapshot) => of(snapshot, 'sponge')[0]?.health;
+
+/** Something of `kind` moved toward (1) or away from (-1) an old `target`. */
+const steers = (
+    before: GameSnapshot,
+    after: GameSnapshot,
+    kind: Kind,
+    target: Kind,
+    sign: 1 | -1,
+) =>
+    kept(before, after, kind).some(([old, now]) =>
+        of(before, target).some(
+            ({ at }) => sign * (gap(old.at, at) - gap(now.at, at)) > 0.05,
+        ),
+    );
+
+const bounces = (after: GameSnapshot, axis: 'x' | 'y') =>
+    of(after, 'marble').some(({ at, radius }) =>
+        of(after, 'cup').some(
+            (cup) =>
+                gap(at, cup.at) <= radius + cup.radius &&
+                Math.abs(at[axis] - cup.at[axis]) > radius,
+        ),
+    );
+
+export const features: readonly Feature[] = [
+    {
+        family: 'Movement',
+        label: 'Pointer: the sponge follows your finger',
+        seen: (a, b) =>
+            kept(a, b, 'sponge').some(([old, now]) => gap(old.at, now.at) > 0),
+    },
+    {
+        family: 'Movement',
+        label: 'Patrol: the duck paddles side to side',
+        seen: (a, b) =>
+            kept(a, b, 'duck').some(([old, now]) => now.at.x < old.at.x),
+    },
+    {
+        family: 'Movement',
+        label: 'Seek: grease comes for the sponge',
+        seen: (a, b) => steers(a, b, 'grease', 'sponge', 1),
+    },
+    {
+        family: 'Movement',
+        label: 'Flee: droplets run from the sponge',
+        seen: (a, b) =>
+            kept(a, b, 'droplet').some(([old, now]) =>
+                of(a, 'sponge').some(
+                    ({ at }) =>
+                        gap(old.at, at) <= 3.5 &&
+                        gap(now.at, at) > gap(old.at, at),
+                ),
+            ),
+    },
+    {
+        family: 'Contact',
+        label: 'Remove: wiping up a droplet',
+        seen: (a, b) =>
+            gone(a, b, 'droplet').length > 0 &&
+            b.counters.spots < a.counters.spots,
+    },
+    {
+        family: 'Contact',
+        label: 'Damage: the sponge gets hurt',
+        seen: (a, b) => (health(b) ?? 0) < (health(a) ?? 0),
+    },
+    {
+        family: 'Contact',
+        label: 'Bounce on x: a marble hits a cup',
+        seen: (_, b) => bounces(b, 'x'),
+    },
+    {
+        family: 'Contact',
+        label: 'Bounce on y: a marble hits a cup',
+        seen: (_, b) => bounces(b, 'y'),
+    },
+    {
+        family: 'Proximity',
+        label: 'Enter: soap heals when you reach it',
+        seen: (a, b) => (health(b) ?? 0) > (health(a) ?? 0),
+    },
+    {
+        family: 'Proximity',
+        label: 'Leave: soap is used up when you go',
+        seen: (a, b) => gone(a, b, 'soap').length > 0,
+    },
+    {
+        family: 'Emitters',
+        label: 'Aimed at the nearest: bubbles',
+        seen: (a, b) => born(a, b, 'bubble').length > 0,
+    },
+    {
+        family: 'Emitters',
+        label: 'On a cooldown: the duck lays a tablet',
+        seen: (a, b) => born(a, b, 'tablet').length > 0,
+    },
+    {
+        family: 'Emitters',
+        label: 'Homing on the first in range: fizz',
+        seen: (a, b) =>
+            steers(a, b, 'fizz', 'grease', 1) ||
+            steers(a, b, 'fizz', 'clog', 1),
+    },
+    {
+        family: 'Drops',
+        label: 'On defeat: grease leaves a droplet',
+        seen: (a, b) =>
+            gone(a, b, 'grease').length > 0 && born(a, b, 'droplet').length > 0,
+    },
+    {
+        family: 'Drops',
+        label: 'On expiry: a gurgle becomes the clog',
+        seen: (a, b) => born(a, b, 'clog').length > 0,
+    },
+    {
+        family: 'Drops',
+        label: 'On removal: a tablet launches fizz',
+        seen: (a, b) => born(a, b, 'fizz').length > 0,
+    },
+    {
+        family: 'Drops',
+        label: 'Chain reaction: a splash bursts another soda',
+        seen: (a, b) =>
+            gone(a, b, 'soda').some((soda) =>
+                of(a, 'splash').some(
+                    (splash) =>
+                        gap(soda.at, splash.at) <= soda.radius + splash.radius,
+                ),
+            ),
+    },
+    {
+        family: 'Timers',
+        label: 'Repeating: the clock counts seconds',
+        seen: (a, b) => b.counters.seconds > a.counters.seconds,
+    },
+    {
+        family: 'Timers',
+        label: 'One-shot: the dinner rush',
+        seen: (a, b) => b.counters.rush > a.counters.rush,
+    },
+    {
+        family: 'States',
+        label: 'Counter at zero: the plug comes loose',
+        seen: (a, b) => a.state === 'scrub' && b.state === 'pull',
+    },
+    {
+        family: 'States',
+        label: 'Contact only in one state: pulling the plug',
+        seen: (a, b) => b.counters.pulled > a.counters.pulled,
+    },
+    {
+        family: 'States',
+        label: 'From any state: the sponge wears out',
+        seen: (a, b) => a.state !== 'worn' && b.state === 'worn',
+    },
+    {
+        family: 'Outcomes',
+        label: 'Won: down the drain',
+        seen: (a, b) => a.status !== 'won' && b.status === 'won',
+    },
+    {
+        family: 'Outcomes',
+        label: 'Lost: worn out, or out of time',
+        seen: (a, b) => a.status !== 'lost' && b.status === 'lost',
+    },
+];

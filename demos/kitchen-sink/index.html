@@ -2,87 +2,114 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>GameSpec Kitchen Sink</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Kitchen Sink</title>
         <style>
             :root {
-                color-scheme: dark;
-                font-family: ui-monospace, Menlo, Consolas, monospace;
-                background: #14161c;
-                color: #e8e6df;
+                font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+                background: #21414d;
+                color: #f2f8fa;
             }
+            * { box-sizing: border-box; }
             body {
                 margin: 0;
-                padding: 16px;
+                padding: 10px;
                 display: flex;
                 flex-wrap: wrap;
-                gap: 16px;
+                gap: 20px;
+                justify-content: center;
                 align-items: flex-start;
             }
-            canvas {
-                background: #1d2029;
-                border: 1px solid #3a3f4d;
-                border-radius: 6px;
-                cursor: crosshair;
-                touch-action: none;
-                max-width: 100%;
+            main { width: min(100%, 480px, calc((100dvh - 160px) * 18 / 26)); min-width: 280px; }
+            aside { width: 370px; max-width: 100%; font-size: 14px; line-height: 1.4; }
+            h1 { font-size: 20px; margin: 0; }
+            h2 { font-size: 15px; margin: 14px 0 4px; }
+            header, .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+            #goal { font-size: 17px; margin: 4px 0; min-height: 24px; font-weight: 700; }
+            #health { font-size: 17px; letter-spacing: 1px; color: #ff8fb1; }
+            #clock, #score { font-variant-numeric: tabular-nums; }
+            #stage { position: relative; margin: 10px 0 12px; border: 5px solid #dfe9ec; border-radius: 10px; }
+            canvas { display: block; width: 100%; aspect-ratio: 18 / 26; touch-action: none; }
+            #arena { position: relative; }
+            #sink { position: absolute; inset: 0; }
+            #cover {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: 12px;
+                padding: 24px;
+                text-align: center;
+                background: rgba(16, 41, 51, 0.84);
             }
-            aside {
-                width: 300px;
-                font-size: 13px;
-                line-height: 1.45;
-            }
-            h1 {
-                font-size: 16px;
-                margin: 0 0 8px;
-            }
+            #cover[hidden] { display: none; }
+            #cover p { margin: 0; line-height: 1.45; max-width: 32ch; }
+            #title { font-size: 30px; font-weight: 800; }
             button {
                 font: inherit;
-                background: #2b3040;
-                color: inherit;
-                border: 1px solid #4a5166;
-                border-radius: 4px;
-                padding: 4px 10px;
-                margin-right: 6px;
+                min-height: 44px;
+                padding: 8px 16px;
+                border: 0;
+                border-radius: 12px;
+                background: #dfe9ec;
+                color: #17323c;
                 cursor: pointer;
             }
-            #status {
-                margin: 10px 0;
-                white-space: pre;
-            }
+            button:disabled { opacity: 0.45; cursor: default; }
+            #start { background: #ffd23f; font-size: 20px; font-weight: 800; padding: 12px 34px; }
+            :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+            ul { list-style: none; margin: 0; padding: 0; }
+            #features li { color: #a9c3cc; }
+            #features li::before { content: "○ "; }
+            #features li.seen { color: #fff; }
+            #features li.seen::before { content: "● "; color: #ffd23f; }
             #log {
                 margin: 0;
                 padding: 8px;
-                height: 210px;
-                overflow: hidden;
-                background: #1d2029;
-                border: 1px solid #3a3f4d;
-                border-radius: 6px;
+                height: 190px;
+                overflow: auto;
+                background: #17323c;
+                border-radius: 10px;
+                font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
                 white-space: pre-wrap;
-            }
-            ol {
-                padding-left: 18px;
-                margin: 10px 0 0;
             }
         </style>
     </head>
     <body>
-        <canvas id="arena" width="640" height="400" aria-label="GameSpec kitchen sink arena"></canvas>
+        <main>
+            <header>
+                <h1>Kitchen Sink</h1>
+                <span id="clock"></span>
+            </header>
+            <div id="goal" role="status"></div>
+            <div class="bar">
+                <span id="health" role="img"></span>
+                <span id="score"></span>
+            </div>
+            <div id="stage">
+                <canvas id="sink" aria-hidden="true"></canvas>
+                <canvas id="arena" aria-label="A greasy sink seen from above"></canvas>
+                <div id="cover">
+                    <div id="title"></div>
+                    <p id="story"></p>
+                    <button id="start" type="button">Start</button>
+                </div>
+            </div>
+            <div class="bar">
+                <button id="pause" type="button">Pause</button>
+                <button id="step" type="button" disabled>Step one tick</button>
+                <button id="restart" type="button">Restart</button>
+            </div>
+        </main>
         <aside>
-            <h1>GameSpec Kitchen Sink</h1>
-            <button id="restart" type="button">Restart (R)</button>
-            <button id="pause" type="button">Pause (Space)</button>
-            <div id="status"></div>
-            <pre id="log" aria-live="polite" aria-label="Event log, newest first"></pre>
-            <p>Steer with the mouse or a finger. Add <code>?autoplay</code> to the URL to watch the scripted path the tests check.</p>
-            <ol>
-                <li>Hold the pointer near the purple sprite: it flees, then resumes its patrol.</li>
-                <li>Cross the dashed beacon ring: <code>beacon 0→1</code>, then <code>1→0</code> on leaving.</li>
-                <li>Touch the red ember (hp 5→3), then the green herb (hp clamps at 5). Block the yellow ball: it bounces once.</li>
-                <li>Watch <code>beat</code> tick every 12, the tower fire every 18, and a gold core fade out if you leave it.</li>
-                <li>The tower targets the first-spawned drone (#11), not the nearer #12.</li>
-                <li>Collect 3 cores: state collect→armed. Then touch the exit (top left) to win.</li>
-            </ol>
+            <h2 id="count"></h2>
+            <ul id="features"></ul>
+            <h2>Event log, newest first</h2>
+            <pre id="log" tabindex="0" aria-label="Event log, newest first"></pre>
+            <p><label><input id="ranges" type="checkbox" /> Show hit circles and ranges</label></p>
+            <p>Keys: arrows steer, P pauses, R restarts. Add <code>?autoplay</code> to the address to watch the bot that the tests use.</p>
         </aside>
         <script type="module" src="./main.ts"></script>
     </body>
