@@ -26,6 +26,8 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
+| Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
+| Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 | Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |

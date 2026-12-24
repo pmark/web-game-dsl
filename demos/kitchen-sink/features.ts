@@ -168,6 +168,17 @@ export const features: readonly Feature[] = [
             steers(a, b, 'fizz', 'clog', 1),
     },
     {
+        family: 'Emitters',
+        label: 'Chance and place: a sparkle turns up somewhere',
+        seen: (a, b) =>
+            b.tick % 120 === 0 &&
+            born(a, b, 'sparkle').some(({ at }) =>
+                (['grease', 'clog'] as const).every((kind) =>
+                    of(a, kind).every((old) => gap(old.at, at) > 1.5),
+                ),
+            ),
+    },
+    {
         family: 'Drops',
         label: 'On defeat: grease leaves a droplet',
         seen: (a, b) =>
