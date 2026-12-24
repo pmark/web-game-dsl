@@ -16,10 +16,10 @@ import {
     WAVES,
     fullHealth,
     keepRoom,
-    orderFor,
     refundFor,
     upgrades,
 } from './game.js';
+import { ACTIONS, type Action, orderNow, spotFor } from './pads.js';
 import { newRun, nextRoom, offers, progress, readSave } from './run.js';
 import { extras } from './sprites.js';
 
@@ -71,45 +71,20 @@ const boltLook = () =>
 
 // --------------------------------------------------------------------- pads
 
-const ACTIONS = ['build', 'upgrade', 'sell'] as const;
-type Action = (typeof ACTIONS)[number];
 const buttons = new Map(
     ACTIONS.map((action) => [action, find<HTMLButtonElement>(action)]),
 );
+/** What each button would act on now, which has a ring. */
+let marked = new Map<number, 'change' | 'sell'>();
 
-const isBuilt = (kind: string) => refundFor(kind) !== undefined;
-
-/** Buttons act on the pad or totem nearest to the player, which has a ring. */
-function nearest({ entities }: Pick<GameSnapshot, 'entities'>) {
-    const hero = entities.find(({ kind }) => kind === 'hero');
-    if (!hero) return undefined;
-    let best: (typeof entities)[number] | undefined;
-    let least = Number.POSITIVE_INFINITY;
-    for (const entity of entities) {
-        if (entity.kind !== 'pad' && !isBuilt(entity.kind)) continue;
-        const gap = Math.hypot(
-            entity.at.x - hero.at.x,
-            entity.at.y - hero.at.y,
-        );
-        if (gap >= least) continue;
-        least = gap;
-        best = entity;
-    }
-    return best;
+function ready(action: Action, now = game.snapshot()) {
+    const order = phase === 'playing' ? orderNow(now, action) : undefined;
+    return order && game.can(order) ? order : undefined;
 }
-
-function orderNow(action: Action) {
-    const spot = nearest(game.snapshot());
-    return spot && { command: commandFor(spot.kind, action), target: spot.id };
-}
-
-/** Selling an empty pad isn't a command, so ask for one that can't work. */
-const commandFor = (kind: string, action: Action) =>
-    action === 'sell' && !isBuilt(kind) ? 'sell-totem' : orderFor(kind, action);
 
 function act(action: Action) {
-    const order = orderNow(action);
-    if (order && phase === 'playing' && game.can(order)) game.order(order);
+    const order = ready(action);
+    if (order) game.order(order);
 }
 
 // --------------------------------------------------------------------- text
@@ -124,7 +99,7 @@ function showText(now: GameSnapshot) {
     const hero = now.entities.find(({ kind }) => kind === 'hero');
     const full = fullHealth(plan.upgrades);
     const health = Math.max(0, hero?.health ?? 0);
-    put('health', '♥'.repeat(health) + '♡'.repeat(full - health));
+    put('health', '♥'.repeat(health) + '♡'.repeat(Math.max(0, full - health)));
     find('health').setAttribute('aria-label', `Health ${health} of ${full}`);
     const wave = WAVES.findIndex((state) => state === now.state) + 1;
     put(
@@ -134,17 +109,17 @@ function showText(now: GameSnapshot) {
         }`,
     );
     put('gold', `${now.counters.gold} gold`);
-    const spot = nearest(now);
-    put(
-        'sell',
-        `Sell${
-            spot && isBuilt(spot.kind) ? ` (+${refundFor(spot.kind)})` : ''
-        }`,
-    );
+    const sell = spotFor(now, 'sell');
+    const pad = spotFor(now, 'build');
+    put('sell', sell ? `Sell (+${refundFor(sell.kind)})` : 'Sell');
+    put('build', pad || !hero ? `Build (${PRICES.build})` : 'No free pad');
+    marked = new Map();
+    // Selling comes last, so a totem to upgrade keeps its solid ring.
     for (const [action, button] of buttons) {
-        const order = orderNow(action);
-        const off = phase !== 'playing' || !order || !game.can(order);
-        if (button.disabled !== off) button.disabled = off;
+        const order = ready(action, now);
+        if (button.disabled !== !order) button.disabled = !order;
+        if (order && !marked.has(order.target))
+            marked.set(order.target, action === 'sell' ? 'sell' : 'change');
     }
 }
 
@@ -264,20 +239,25 @@ function roomOver(end: GameSnapshot) {
 
 function draw(frame: Frame) {
     scene.draw(frame, boltLook());
-    const spot = nearest(frame);
     const g = canvas.getContext('2d');
-    if (!spot || !g) return;
-    g.beginPath();
-    g.arc(
-        spot.at.x * frame.unit,
-        spot.at.y * frame.unit,
-        spot.radius * 1.35 * frame.unit,
-        0,
-        Math.PI * 2,
-    );
+    if (!g) return;
     g.lineWidth = 0.14 * frame.unit;
     g.strokeStyle = '#fffbe6';
-    g.stroke();
+    for (const { id, at, radius } of frame.entities) {
+        const mark = marked.get(id);
+        if (!mark) continue;
+        g.setLineDash(mark === 'sell' ? [0.4 * frame.unit] : []);
+        g.beginPath();
+        g.arc(
+            at.x * frame.unit,
+            at.y * frame.unit,
+            radius * 1.35 * frame.unit,
+            0,
+            Math.PI * 2,
+        );
+        g.stroke();
+    }
+    g.setLineDash([]);
 }
 
 // Every kind that any upgrade adds, because upgrades arrive without a resize.
@@ -308,7 +288,6 @@ const game = play(keepRoom(plan), {
     changed,
 });
 
-put('build', `Build (${PRICES.build})`);
 put('upgrade', `Upgrade (${PRICES.upgrade})`);
 for (const [action, element] of buttons)
     element.addEventListener('click', () => act(action));
@@ -320,6 +299,7 @@ addEventListener('keydown', (event) => {
 pauseButton.addEventListener('click', game.togglePause);
 find('replay').addEventListener('submit', (event) => {
     event.preventDefault();
+    seedBox.blur(); // Or keys 1, 2 and 3 would go on typing in it.
     begin(Math.trunc(Number(seedBox.value)) || 0);
 });
 

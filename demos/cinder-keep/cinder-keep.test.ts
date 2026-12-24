@@ -9,6 +9,7 @@ import {
     keepRoom,
     upgrades,
 } from './game';
+import { ACTIONS, orderNow } from './pads';
 import { newRun, newSave, nextRoom, offers, progress, readSave } from './run';
 
 const everything = { unlocked: ['iceball'], best: 0 } as const;
@@ -144,6 +145,32 @@ describe('totems', () => {
         expect(sold.kind).toBe('pad');
         expect(sold.gold).toBeGreaterThan(0);
         expect(sold.gold).toBeLessThan(PRICES.build + PRICES.upgrade);
+    });
+
+    test('each button finds the nearest thing it works on', () => {
+        const spot = (id: number, kind: string, x: number) => ({
+            id,
+            kind,
+            radius: 0.9,
+            at: { x, y: 0 },
+        });
+        const hero = spot(1, 'hero', 0);
+        const targets = (...spots: ReturnType<typeof spot>[]) =>
+            ACTIONS.map(
+                (action) =>
+                    orderNow({ entities: [hero, ...spots] }, action)?.target,
+            );
+        // Standing beside a tower must not stop the other two.
+        expect(
+            targets(
+                spot(2, 'pad', 9),
+                spot(3, 'pad', 8),
+                spot(4, 'totem', 5),
+                spot(5, 'tower', 1),
+            ),
+        ).toEqual([3, 4, 5]);
+        expect(targets(spot(6, 'totem', 5))).toEqual([undefined, 6, 6]);
+        expect(targets(spot(7, 'pad', 5))).toEqual([7, undefined, undefined]);
     });
 
     test('need enough gold', () => {
