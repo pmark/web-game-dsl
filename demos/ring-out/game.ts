@@ -116,14 +116,14 @@ export const ringOut = {
             first: 'whirl',
             second: 'body',
             effects: [
-                { type: 'push', side: 'second', share: 0, distance: -0.11 },
+                { type: 'push', side: 'second', share: 0, distance: -0.1 },
             ],
         },
         {
             first: 'whirl',
             second: 'heavy',
             effects: [
-                { type: 'push', side: 'second', share: 0, distance: -0.11 },
+                { type: 'push', side: 'second', share: 0, distance: -0.1 },
             ],
         },
         // The hero bumps a foe harder than plain crowding does.
