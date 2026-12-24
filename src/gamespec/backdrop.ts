@@ -371,6 +371,7 @@ export function createWorld(
     spec: GameSpec,
     { look, build }: Pick<BackdropOptions, 'look' | 'build'>,
 ) {
+    /** The ThreeJS scene, for a renderer to draw. */
     const scene = new Scene();
     const { arena } = spec;
     const long = Math.max(arena.width, arena.height);
@@ -402,7 +403,6 @@ export function createWorld(
     const animate = build?.(scene, arena);
     let seconds = 0;
     return {
-        /** The ThreeJS scene. */
         scene,
         /** Moves lights and rising scenery on by one frame. */
         frame(frame: Frame, view: CameraView) {
