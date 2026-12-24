@@ -247,6 +247,7 @@ describe('a backdrop', () => {
         load: jest.fn(),
         ticked: jest.fn(),
         draw: jest.fn(() => false),
+        hide: jest.fn(),
     });
 
     it('is loaded when it is ready, then ticks and draws with the game', async () => {
@@ -257,7 +258,11 @@ describe('a backdrop', () => {
         expect(backdrop.load).not.toHaveBeenCalled();
         await Promise.resolve();
         await Promise.resolve();
-        expect(backdrop.load).toHaveBeenCalledWith(spec, canvas);
+        expect(backdrop.load).toHaveBeenCalledWith(
+            spec,
+            canvas,
+            expect.any(Function),
+        );
         game.start();
         frame(0);
         frame(100);
@@ -268,7 +273,11 @@ describe('a backdrop', () => {
         );
         const next = { ...spec, arena: { width: 30, height: 40 } };
         game.load(next);
-        expect(backdrop.load).toHaveBeenLastCalledWith(next, canvas);
+        expect(backdrop.load).toHaveBeenLastCalledWith(
+            next,
+            canvas,
+            expect.any(Function),
+        );
     });
 
     it('keeps drawing while its camera is still moving', async () => {
@@ -295,6 +304,25 @@ describe('a backdrop', () => {
         frame(0);
         frame(100);
         expect(frames.length).toBeGreaterThan(1);
+        warn.mockRestore();
+    });
+
+    it('is dropped when it breaks later, and the game goes on', async () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const part of ['load', 'ticked', 'draw'] as const) {
+            const backdrop = layer();
+            const { game, frame, ticks } = open({ backdrop });
+            await new Promise((done) => setImmediate(done));
+            game.start();
+            frame(0);
+            backdrop[part].mockImplementation(() => {
+                throw new Error('broken');
+            });
+            game.start({ ...spec });
+            for (let i = 0; i < 4; i++) frame(100);
+            expect(backdrop.hide).toHaveBeenCalledTimes(1);
+            expect(ticks.length).toBeGreaterThan(2);
+        }
         warn.mockRestore();
     });
 });

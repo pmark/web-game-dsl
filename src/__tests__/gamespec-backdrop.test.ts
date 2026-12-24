@@ -1,4 +1,13 @@
-import { InstancedMesh, PerspectiveCamera, PointLight, Vector3 } from 'three';
+import {
+    BufferGeometry,
+    InstancedMesh,
+    PerspectiveCamera,
+    PointLight,
+    Points,
+    PointsMaterial,
+    Texture,
+    Vector3,
+} from 'three';
 import { type Look, aimCamera, createWorld } from '../gamespec/backdrop';
 import { createCamera, createMatcher, findBoss } from '../gamespec/camera';
 import { createPace } from '../gamespec/pace';
@@ -259,10 +268,81 @@ describe('createWorld', () => {
             world.frame(frame([]), view);
             for (const { z } of positions(sparks)) {
                 expect(z).toBeLessThanOrEqual(-1);
-                expect(z).toBeGreaterThanOrEqual(-9.001);
+                expect(z).toBeGreaterThanOrEqual(-9.101);
             }
         }
         expect(positions(sparks)).not.toEqual(before);
+    });
+
+    it('raises tall scenery without lifting it over the arena', () => {
+        const world = createWorld(spec, {
+            look: {
+                ...look,
+                scenery: [
+                    {
+                        shape: 'pillar',
+                        count: 9,
+                        color: '#fff',
+                        size: [1, 1],
+                        tall: 10,
+                        depth: [2, 10],
+                        where: 'anywhere',
+                        rise: 1,
+                    },
+                ],
+            },
+        });
+        for (let i = 0; i < 100; i++) {
+            world.frame(frame([]), view);
+            for (const { z } of positions(meshes(world)[1]))
+                expect(z + 5).toBeLessThanOrEqual(-1.999);
+        }
+    });
+
+    it('finds room around the arena for scenery of any size', () => {
+        const huge: Look = {
+            ...look,
+            scenery: [
+                {
+                    shape: 'rock',
+                    count: 5,
+                    color: '#fff',
+                    size: [90, 90],
+                    depth: [0, 0],
+                    where: 'around',
+                },
+            ],
+        };
+        expect(meshes(createWorld(spec, { look: huge }))[1].count).toBe(5);
+    });
+
+    it('holds scenery still for reduced motion', () => {
+        const world = createWorld(spec, { look, camera: { still: true } });
+        const sparks = meshes(world)[2];
+        world.frame(frame([]), view);
+        const before = positions(sparks);
+        world.frame(frame([]), view);
+        expect(positions(sparks)).toEqual(before);
+    });
+
+    it('frees what `build` added, including points and textures', () => {
+        const points = new Points(
+            new BufferGeometry(),
+            new PointsMaterial({ map: new Texture() }),
+        );
+        const freed: string[] = [];
+        points.geometry.addEventListener('dispose', () => freed.push('shape'));
+        points.material.addEventListener('dispose', () => freed.push('paint'));
+        points.material.map?.addEventListener('dispose', () =>
+            freed.push('picture'),
+        );
+        createWorld(spec, {
+            look,
+            build(scene) {
+                scene.add(points);
+            },
+        }).dispose();
+        expect(freed.sort()).toEqual(['paint', 'picture', 'shape']);
     });
 
     it('lights up around glowing entities, and fades when they are gone', () => {
@@ -337,6 +417,23 @@ describe('createPace', () => {
 
     it('brings it back if hiding it did not help', () => {
         expect(run(() => 1 / 30)).toEqual([2, 1, 0, 3]);
+    });
+
+    it('hides one that is slower than any gap from loading', () => {
+        expect(run((level) => (level > 0 ? 1 / 8 : 1 / 60))).toEqual([2, 1, 0]);
+    });
+
+    it('leaves a 50 Hz display alone', () => {
+        expect(run(() => 1 / 49.5)).toEqual([]);
+    });
+
+    it('judges again if frames become slower still', () => {
+        const used: number[] = [];
+        const frame = createPace([1, 0], (next) => used.push(next));
+        for (let i = 0; i < 300; i++) frame(1 / 30);
+        expect(used).toEqual([0, 1]);
+        for (let i = 0; i < 20; i++) frame(1 / 20);
+        expect(used).toEqual([0, 1, 0]);
     });
 
     it('ignores the gaps that loading leaves', () => {

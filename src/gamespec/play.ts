@@ -25,12 +25,17 @@ export type Frame = Readonly<{
  * @plain
  */
 export type Backdrop = Readonly<{
-    /** Runs when a run loads, with the canvas that the game is drawn on. */
-    load: (spec: GameSpec, game: HTMLCanvasElement) => void;
+    /**
+     * Runs when a run loads, with the canvas that the game is drawn on.
+     * `wake` asks for a frame, for a change while nothing is playing.
+     */
+    load: (spec: GameSpec, game: HTMLCanvasElement, wake: () => void) => void;
     /** Runs after each tick with the snapshots before and after it. */
     ticked: (before: GameSnapshot, after: GameSnapshot) => void;
     /** Draws one frame. Returns true to be called again when nothing is playing. */
     draw: (frame: Frame, playing: boolean) => boolean;
+    /** Hides it for good, after an error in it. */
+    hide: () => void;
 }>;
 
 /** What a page tells `play` about its game. */
@@ -102,12 +107,26 @@ export function play(first: GameSpec, options: PlayOptions) {
         wake();
     }
 
+    /** The backdrop is decoration, so the game goes on without a broken one. */
+    function behind<Result>(use: (layer: Backdrop) => Result) {
+        if (!backdrop) return undefined;
+        const layer = backdrop;
+        try {
+            return use(layer);
+        } catch (error) {
+            console.warn('No backdrop:', error);
+            backdrop = undefined;
+            layer.hide();
+            return undefined;
+        }
+    }
+
     function tick() {
         previous = current;
         current = sim.step(bot ? bot(current) : target);
         target = undefined;
         options.ticked?.(previous, current);
-        backdrop?.ticked(previous, current);
+        behind((layer) => layer.ticked(previous, current));
         if (current.status !== 'running') enter('over');
     }
 
@@ -120,7 +139,9 @@ export function play(first: GameSpec, options: PlayOptions) {
             unit,
             seconds,
         };
-        const moving = backdrop?.draw(shown, phase === 'playing');
+        const moving = behind((layer) =>
+            layer.draw(shown, phase === 'playing'),
+        );
         return options.draw(shown) === true || moving === true;
     }
 
@@ -160,7 +181,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         previous = current;
         target = undefined;
         sinceTick = 0;
-        backdrop?.load(loaded, canvas);
+        behind((layer) => layer.load(loaded, canvas, wake));
         enter('ready');
     }
 
@@ -194,7 +215,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         canvas.width = width;
         canvas.height = Math.round(arena.height * unit);
         options.resize?.(unit);
-        draw(0);
+        if (draw(0)) wake();
     }
 
     function aim(event: PointerEvent) {
@@ -247,15 +268,12 @@ export function play(first: GameSpec, options: PlayOptions) {
     });
     Promise.resolve(options.backdrop)
         .then((ready) => {
+            if (!ready) return;
             backdrop = ready;
-            backdrop?.load(loaded, canvas);
+            behind((layer) => layer.load(loaded, canvas, wake));
             wake();
         })
-        .catch((error) => {
-            // It is decoration, so the game goes on without it.
-            backdrop = undefined;
-            console.warn('No backdrop:', error);
-        });
+        .catch((error) => console.warn('No backdrop:', error));
     // Its first call comes once the page has finished setting up.
     new ResizeObserver(fit).observe(canvas);
 

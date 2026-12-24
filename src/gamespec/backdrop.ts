@@ -18,6 +18,7 @@ import {
     PointLight,
     Quaternion,
     Scene,
+    Texture,
     Vector3,
     WebGLRenderer,
 } from 'three';
@@ -271,7 +272,8 @@ function addScenery(
         const size = between(scenery.size);
         const tall = size * (scenery.tall ?? 1);
         const depth = between(scenery.depth);
-        const margin = MARGIN + Math.max(0, depth);
+        // Counting its size leaves room beside the arena for any copy.
+        const margin = MARGIN + Math.max(0, depth) + size;
         const spot = () => {
             // This sequence fills the space evenly, where chance leaves holes.
             step++;
@@ -307,8 +309,10 @@ function addScenery(
     const place = new Vector3();
     return (seconds: number) => {
         boxes.forEach(({ at, size, turn }, i) => {
-            const fallen = (top - at.z - seconds * rise) % span;
-            place.set(at.x, at.y, top - (fallen < 0 ? fallen + span : fallen));
+            const half = size.z / 2;
+            const fallen = (top - at.z - half - seconds * rise) % span;
+            const below = fallen < 0 ? fallen + span : fallen;
+            place.set(at.x, at.y, top - below - half);
             mesh.setMatrixAt(i, matrix.compose(place, turn, size));
         });
         mesh.instanceMatrix.needsUpdate = true;
@@ -316,7 +320,12 @@ function addScenery(
 }
 
 /** Lights that stay with their entity for as long as it glows. */
-function addGlows(scene: Scene, glows: readonly Glow[], spec: GameSpec) {
+function addGlows(
+    scene: Scene,
+    glows: readonly Glow[],
+    spec: GameSpec,
+    still: boolean,
+) {
     const { width, height } = spec.arena;
     const matches = createMatcher(spec);
     const lights = Array.from({ length: glows.length ? LIGHTS : 0 }, () => {
@@ -324,13 +333,16 @@ function addGlows(scene: Scene, glows: readonly Glow[], spec: GameSpec) {
         scene.add(light);
         return { light, id: -1, full: 0 };
     });
+    const flicker = still ? 0 : 0.1;
+    let started = false;
     return ({ entities, seconds, tick }: Frame) => {
         const waiting = new Map<number, Glow & { x: number; y: number }>();
         for (const entity of entities) {
             const glow = glows.find(({ from }) => matches(entity, from));
             if (glow) waiting.set(entity.id, { ...glow, ...entity.at });
         }
-        const share = 1 - Math.exp(-8 * seconds);
+        // What glows from the start is lit from the start.
+        const share = started ? 1 - Math.exp(-8 * seconds) : 1;
         for (const slot of lights) {
             const { light } = slot;
             const here = waiting.get(slot.id);
@@ -342,7 +354,8 @@ function addGlows(scene: Scene, glows: readonly Glow[], spec: GameSpec) {
                     1.6,
                 );
             const goal = here
-                ? slot.full * (0.9 + 0.1 * Math.sin(tick * 1.3 + slot.id))
+                ? slot.full *
+                  (1 - flicker + flicker * Math.sin(tick * 1.3 + slot.id))
                 : 0;
             light.intensity += (goal - light.intensity) * share;
             if (!here && light.intensity < slot.full * 0.05) slot.id = -1;
@@ -357,9 +370,10 @@ function addGlows(scene: Scene, glows: readonly Glow[], spec: GameSpec) {
             slot.full = reach * 2.5;
             slot.light.color.set(color);
             slot.light.distance = reach;
-            slot.light.intensity = 0;
+            slot.light.intensity = started ? 0 : slot.full;
             slot.light.position.set(x - width / 2, height / 2 - y, 1.6);
         }
+        started = true;
     };
 }
 
@@ -369,7 +383,7 @@ function addGlows(scene: Scene, glows: readonly Glow[], spec: GameSpec) {
  */
 export function createWorld(
     spec: GameSpec,
-    { look, build }: Pick<BackdropOptions, 'look' | 'build'>,
+    { look, build, camera }: BackdropOptions,
 ) {
     /** The ThreeJS scene, for a renderer to draw. */
     const scene = new Scene();
@@ -381,7 +395,8 @@ export function createWorld(
         ...(look.scenery ?? []).map(({ depth }) => depth[1]),
     );
     scene.background = new Color(look.haze);
-    scene.fog = new Fog(look.haze, long * 0.8, long + deepest * 1.6);
+    const high = camera?.height ?? long;
+    scene.fog = new Fog(look.haze, high * 0.8, high + deepest * 1.6);
     scene.add(new HemisphereLight(look.light, look.haze, 1.1));
     const sun = new DirectionalLight(look.light, 1.8);
     sun.position.set(-0.6, 0.8, 1);
@@ -399,14 +414,19 @@ export function createWorld(
     const risers = (look.scenery ?? []).map((scenery, i) =>
         addScenery(scene, scenery, arena, 101 + i),
     );
-    const shine = addGlows(scene, look.glows ?? [], spec);
+    const shine = addGlows(
+        scene,
+        look.glows ?? [],
+        spec,
+        camera?.still ?? false,
+    );
     const animate = build?.(scene, arena);
     let seconds = 0;
     return {
         scene,
         /** Moves lights and rising scenery on by one frame. */
         frame(frame: Frame, view: CameraView) {
-            seconds += frame.seconds;
+            if (!camera?.still) seconds += frame.seconds;
             for (const rise of risers) rise?.(seconds);
             shine(frame);
             animate?.(frame, view);
@@ -414,10 +434,14 @@ export function createWorld(
         /** Frees the graphics memory. */
         dispose() {
             scene.traverse((thing) => {
-                if (!(thing instanceof Mesh)) return;
-                thing.geometry.dispose();
-                for (const material of [thing.material].flat())
-                    material.dispose();
+                // Lines, points and sprites that `build` added have these too.
+                const { geometry, material } = thing as Partial<Mesh>;
+                geometry?.dispose();
+                for (const surface of [material ?? []].flat()) {
+                    for (const value of Object.values(surface))
+                        if (value instanceof Texture) value.dispose();
+                    surface.dispose();
+                }
                 if (thing instanceof InstancedMesh) thing.dispose();
             });
         },
@@ -504,11 +528,16 @@ export function createBackdrop(
     if (!context || (!options.force && isSoftware(context))) return undefined;
     const renderer = new WebGLRenderer({ canvas, context });
     const camera = new PerspectiveCamera();
-    const director = createCamera({
-        still: matchMedia('(prefers-reduced-motion: reduce)').matches,
-        ...options.camera,
-    });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const settings: BackdropOptions = {
+        ...options,
+        camera: { ...options.camera, still: calm || options.camera?.still },
+    };
+    const director = createCamera(settings.camera);
     let world: ReturnType<typeof createWorld> | undefined;
+    /** The last run's scene, kept until the next one has used its shaders. */
+    let old: typeof world;
+    let wake = () => {};
     let arena: GameSpec['arena'] = { width: 1, height: 1 };
     let game: HTMLCanvasElement | undefined;
     let placement: Placement | undefined;
@@ -553,15 +582,30 @@ export function createBackdrop(
     });
     canvas.addEventListener('webglcontextrestored', () => {
         lost = false;
+        wake();
     });
+    // A drawing measures again when nothing is playing.
+    const moved = () => {
+        measure();
+        wake();
+    };
+    const sizes = new ResizeObserver(moved);
+    addEventListener('resize', moved);
 
     return {
-        load(spec, over) {
+        load(spec, over, redraw) {
+            wake = redraw;
+            if (game !== over) {
+                sizes.disconnect();
+                sizes.observe(canvas);
+                sizes.observe(over);
+            }
             game = over;
             arena = spec.arena;
             director.load(spec);
-            world?.dispose();
-            world = createWorld(spec, options);
+            old?.dispose();
+            old = world;
+            world = createWorld(spec, settings);
             measure();
         },
         ticked(before, after) {
@@ -573,12 +617,19 @@ export function createBackdrop(
             if (playing && !options.force) pace(frame.seconds);
             if (sharpness === 0) return false;
             show(true);
+            if (!playing) measure();
             const view = director.move(frame);
             if (!placement?.width || !placement.arenaWidth) return false;
             world.frame(frame, view);
             aimCamera(camera, arena, view, placement);
             renderer.render(world.scene, camera);
+            old?.dispose();
+            old = undefined;
             return view.moving;
+        },
+        hide() {
+            lost = true;
+            show(false);
         },
     };
 }

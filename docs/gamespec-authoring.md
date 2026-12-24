@@ -125,8 +125,8 @@ main { position: relative; }
   leans towards a boss and drops lower, shakes when the player is hurt, rises
   on a win and sinks on a loss. With no player it drifts slowly. The boss is
   the kind with three times the health of any other, or name one with
-  `camera: { boss: 'king' }`. It holds still for people who ask for reduced
-  motion.
+  `camera: { boss: 'king' }`. The whole scene holds still for people who ask
+  for reduced motion.
 - **The floor stays put.** The camera moves but never turns, so the arena is
   always exactly under the game's own drawing. What is deeper shifts more. For a
   sense of depth, leave out `ground` or give it `grates`.
