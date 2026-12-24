@@ -297,7 +297,7 @@ describe('effects', () => {
             ...base,
             limits: { chain: 3 },
             kinds: [
-                { id: 'cell', radius: 1, tags: ['live'], lifetime: 2 },
+                { id: 'cell', radius: 1, lifetime: 2 },
                 { id: 'dish', radius: 1 },
             ],
             spawns: [place('dish', 10), place('cell', 10)],
@@ -396,7 +396,7 @@ describe('statuses', () => {
 });
 
 describe('links', () => {
-    test('what is defeated along with its owner counts as defeated', () => {
+    test('a carried entity defeated in the same tick as its owner leaves its defeat drops', () => {
         const spec: GameSpec = {
             ...base,
             kinds: [
@@ -431,6 +431,57 @@ describe('links', () => {
             ],
         };
         expect(trace(spec, 1)).toEqual(['1: +bones#4, -ship#1, -crew#2']);
+    });
+
+    test('what an expiring owner carries still acts in that tick, then leaves', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                {
+                    id: 'ship',
+                    radius: 1,
+                    lifetime: 2,
+                    carries: [{ kind: 'gun' }],
+                },
+                {
+                    id: 'gun',
+                    radius: 1,
+                    emitter: { kind: 'shot', cooldown: 2 },
+                },
+                { id: 'shot', radius: 0.5 },
+                { id: 'rock', radius: 1 },
+            ],
+            spawns: [place('ship', 10), { ...place('rock', 10), tick: 2 }],
+            contacts: [
+                {
+                    first: 'gun',
+                    second: 'rock',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        };
+        expect(trace(spec, 4)).toEqual([
+            '2: +rock#3, +shot#4, -ship#1, -gun#2, hits 0→1',
+        ]);
+    });
+
+    test('what a newborn carries does not count as another birth in the chain', () => {
+        const spec: GameSpec = {
+            ...base,
+            limits: { chain: 1 },
+            kinds: [
+                {
+                    id: 'egg',
+                    radius: 1,
+                    lifetime: 1,
+                    drops: [{ on: 'expire', kind: 'chick' }],
+                },
+                { id: 'chick', radius: 1, carries: [{ kind: 'hat' }] },
+                { id: 'hat', radius: 0.5 },
+            ],
+            spawns: [place('egg', 10)],
+        };
+        expect(trace(spec, 1)).toEqual(['1: +chick#2, +hat#3, -egg#1']);
     });
 
     test('replacements fit their gaps after the first orbiter was lost', () => {
@@ -573,11 +624,6 @@ describe('validation', () => {
             'kinds[0].radius',
         ],
         [
-            'an arena too large to measure',
-            { ...valid, arena: { width: 2 ** 53, height: 20 } },
-            'arena',
-        ],
-        [
             'a patrol that never moves',
             hero({ movement: [{ type: 'patrol', axis: 'x', speed: 0 }] }),
             'kinds[0].movement[0].speed',
@@ -650,5 +696,11 @@ describe('validation', () => {
         expect(() => parseGameSpec(spec)).toThrow(
             `Invalid GameSpec at ${where}:`,
         );
+    });
+
+    test('rejects an arena too large to measure', () => {
+        expect(() =>
+            parseGameSpec({ ...valid, arena: { width: 2 ** 53, height: 20 } }),
+        ).toThrow('Invalid GameSpec at arena');
     });
 });

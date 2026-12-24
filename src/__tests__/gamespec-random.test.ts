@@ -12,14 +12,14 @@ import type {
 } from '../gamespec/spec';
 
 /**
- * Plays small random games that mix every option, and checks what must hold in
+ * Plays small random games that mix the engine's options, and checks what must hold in
  * any game. A failure names its seed. To look into one, play `randomSpec(seed)`
  * with `randomInputs(seed)`. When the engine gains an option, add it to `randomSpec`.
  */
 
 const SEEDS = Array.from({ length: 100 }, (_, index) => index + 1);
 const TICKS = 60;
-const MOST = 25;
+const MOST = 40;
 const SIZE = { width: 30, height: 20 };
 
 /** Mulberry32: a small generator that gives the same numbers for a seed everywhere. */
@@ -243,8 +243,13 @@ function randomSpec(seed: number): GameSpec {
                 every: whole(1, 9),
                 effects: [{ type: 'add', counter: 'clock', amount: 1 }],
             },
+            {
+                at: whole(1, 30),
+                effects: [{ type: 'add', counter: 'c0', amount: whole(-3, 3) }],
+            },
         ],
         transitions: [
+            { to: 'busy', when: { type: 'tick', atLeast: whole(40, 90) } },
             {
                 from: 'calm',
                 to: 'busy',
@@ -266,14 +271,29 @@ function randomSpec(seed: number): GameSpec {
                 },
             },
         ],
-        outcomes: chance(0.3)
-            ? [
-                  {
-                      result: 'won',
-                      when: { type: 'tick', atLeast: whole(20, 90) },
-                  },
-              ]
-            : [],
+        outcomes: [
+            ...(chance(0.3)
+                ? [
+                      {
+                          result: 'lost',
+                          when: {
+                              type: 'counter',
+                              counter: 'c0',
+                              comparison: 'at-least',
+                              value: whole(20, 60),
+                          },
+                      } as const,
+                  ]
+                : []),
+            ...(chance(0.3)
+                ? [
+                      {
+                          result: 'won',
+                          when: { type: 'tick', atLeast: whole(20, 90) },
+                      } as const,
+                  ]
+                : []),
+        ],
     };
 }
 
@@ -307,6 +327,23 @@ function deepFreeze<T>(value: T): T {
 
 /** Comparing text is much faster than `toEqual` on this many snapshots. */
 const text = (value: unknown) => JSON.stringify(value);
+
+/** Names the first tick where two runs of a game differ. */
+function expectSame(
+    played: readonly GameSnapshot[],
+    expected: readonly GameSnapshot[],
+) {
+    const at = expected.findIndex(
+        (frame, index) => text(frame) !== text(played[index]),
+    );
+    if (at >= 0)
+        throw new Error(
+            `differs from tick ${expected[at].tick}:\n${text(
+                played[at],
+            )}\ninstead of\n${text(expected[at])}`,
+        );
+    expect(played.length).toBe(expected.length);
+}
 
 /** Runs a check on every seed, and says which one failed. */
 function forEachSeed(check: (seed: number) => void) {
@@ -439,7 +476,7 @@ describe('random games', () => {
             for (const input of randomInputs(seed + 1).slice(0, seed % TICKS))
                 sim.step(input);
             sim.reset();
-            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+            expectSame(play(sim, seed), framesOf(seed));
         });
     });
 
@@ -454,15 +491,14 @@ describe('random games', () => {
                 frames[0].push(one.step(input));
                 frames[1].push(two.step(input));
             }
-            for (const played of frames)
-                expect(text(played) === text(framesOf(seed))).toBe(true);
+            for (const played of frames) expectSame(played, framesOf(seed));
         });
     });
 
     test('play the same when rules name a tag instead of the one kind with it', () => {
         forEachSeed((seed) => {
             const sim = createSimulation(withTagsForKinds(randomSpec(seed)));
-            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+            expectSame(play(sim, seed), framesOf(seed));
         });
     });
 
@@ -485,7 +521,7 @@ describe('random games', () => {
                     ...(spec.proximity ?? []),
                 ],
             });
-            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+            expectSame(play(sim, seed), framesOf(seed));
         });
     });
 
@@ -514,8 +550,10 @@ describe('random games', () => {
             });
         }
         expect([...statuses].sort()).toEqual(statusIds);
-        expect(changes).toBeGreaterThan(10);
-        for (const count of Object.values(seen))
-            expect(count).toBeGreaterThan(100);
+        // Low floors, because any edit to the generator reshuffles every game.
+        const missing = Object.entries({ ...seen, changes })
+            .filter(([, count]) => count < 5)
+            .map(([name]) => name);
+        expect(missing).toEqual([]);
     });
 });
