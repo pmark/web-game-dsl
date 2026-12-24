@@ -10,6 +10,7 @@ import type {
     Outcome,
     Point,
     Status,
+    Transition,
 } from '../gamespec/spec';
 import { compareWithGameSpec } from './specOptions';
 
@@ -53,6 +54,7 @@ function randomFrom(seed: number) {
 const kindIds = ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'];
 const statusIds = ['s0', 's1', 's2'];
 const tags = ['t0', 't1', 't2'];
+const commandIds = ['o0', 'o1', 'o2'];
 
 function randomSpec(seed: number): GameSpec {
     const { chance, between, whole, pick, some, maybe } = randomFrom(seed);
@@ -103,7 +105,11 @@ function randomSpec(seed: number): GameSpec {
             },
         }),
     });
-    const drop = (causes: readonly Drop['on'][]): Drop => ({
+    const drop = (causes: readonly Drop['on'][]): Drop =>
+        chance(0.2)
+            ? { on: pick(causes), counter: 'c0', amount: whole(-1, 2) }
+            : place(causes);
+    const place = (causes: readonly Drop['on'][]): Drop => ({
         on: pick(causes),
         kind: pick(kindIds),
         ...(chance(0.5) && { offset: velocity() }),
@@ -177,6 +183,7 @@ function randomSpec(seed: number): GameSpec {
             'add',
             'apply',
             'spawn',
+            'become',
             'bounce',
             'push',
             'remove',
@@ -188,6 +195,7 @@ function randomSpec(seed: number): GameSpec {
             case 'apply':
                 return { type, side, status: pick(statusIds) };
             case 'spawn':
+            case 'become':
                 return { type, side, kind: pick(kindIds) };
             case 'bounce':
                 return { type, side, axis: pick(['x', 'y']) };
@@ -208,6 +216,41 @@ function randomSpec(seed: number): GameSpec {
         return { first, second, effects };
     };
 
+    const spawn = () => {
+        const kind = pick(kinds);
+        return {
+            kind: kind.id,
+            tick: chance(0.7) ? 0 : whole(1, 40),
+            at: {
+                x: between(2, SIZE.width - 2),
+                y: between(2, SIZE.height - 2),
+            },
+            ...(chance(0.4) && { velocity: velocity() }),
+            ...(chance(0.3) && { state: pick(['calm', 'busy']) }),
+            ...(kind.health !== undefined &&
+                chance(0.3) && { health: kind.health / 2 }),
+        };
+    };
+    /** Its effects can only be on the target, and need no other side. */
+    const command = (id: string) => {
+        const target = pick(selectors);
+        return {
+            id,
+            target,
+            ...(chance(0.3) && { state: pick(['calm', 'busy']) }),
+            ...(chance(0.5) && {
+                cost: { counter: 'c0', amount: whole(1, 3) },
+            }),
+            effects: some(3, () => effect(target, target)).filter(
+                (item) =>
+                    item.type === 'add' ||
+                    (item.side === 'first' &&
+                        item.type !== 'bounce' &&
+                        item.type !== 'push'),
+            ),
+        };
+    };
+
     return {
         version: 1,
         arena: SIZE,
@@ -216,15 +259,8 @@ function randomSpec(seed: number): GameSpec {
         limits: { entities: MOST, ...(chance(0.7) && { chain: whole(1, 6) }) },
         statuses,
         kinds,
-        spawns: Array.from({ length: 12 }, () => ({
-            kind: pick(kindIds),
-            tick: chance(0.7) ? 0 : whole(1, 40),
-            at: {
-                x: between(2, SIZE.width - 2),
-                y: between(2, SIZE.height - 2),
-            },
-            ...(chance(0.4) && { velocity: velocity() }),
-        })),
+        spawns: Array.from({ length: 12 }, spawn),
+        commands: commandIds.map(command),
         contacts: Array.from({ length: 5 }, () => {
             const { first, second, effects } = pair();
             return {
@@ -256,6 +292,16 @@ function randomSpec(seed: number): GameSpec {
             },
         ],
         transitions: [
+            ...maybe<Transition>(0.3, () => ({
+                from: 'calm',
+                to: 'busy',
+                when: {
+                    type: 'count',
+                    of: pick(selectors),
+                    comparison: pick(['at-least', 'at-most']),
+                    value: whole(0, 4),
+                },
+            })),
             { to: 'busy', when: { type: 'tick', atLeast: whole(40, 90) } },
             {
                 from: 'calm',
@@ -279,6 +325,15 @@ function randomSpec(seed: number): GameSpec {
             },
         ],
         outcomes: [
+            ...maybe<Outcome>(0.2, () => ({
+                result: 'won',
+                when: {
+                    type: 'count',
+                    of: pick(selectors),
+                    comparison: pick(['at-least', 'at-most']),
+                    value: pick([0, 15]),
+                },
+            })),
             ...maybe<Outcome>(0.3, () => ({
                 result: 'lost',
                 when: {
@@ -310,22 +365,40 @@ function randomSpec(seed: number): GameSpec {
 }
 
 /** What the player does before one tick. */
-type Turn = Readonly<{ pointer: Point | null | undefined }>;
+type Turn = Readonly<{
+    pointer: Point | null | undefined;
+    /** Commands, each for the entity at a place in the snapshot's list. */
+    orders: readonly Readonly<{ command: string; place: number }>[];
+}>;
 
 /** Drags that move, hold still and let go. */
 function randomInputs(seed: number): Turn[] {
-    const { chance, between } = randomFrom(seed + 1_000_000);
+    const { chance, between, pick, some, whole } = randomFrom(seed + 1_000_000);
     return Array.from({ length: TICKS }, () => {
-        if (chance(0.5)) return { pointer: undefined };
-        if (chance(0.2)) return { pointer: null };
+        const orders = some(2, () => ({
+            command: pick(commandIds),
+            place: whole(0, 20),
+        }));
+        if (chance(0.5)) return { pointer: undefined, orders };
+        if (chance(0.2)) return { pointer: null, orders };
         // Past the walls too, because a finger can leave the canvas.
-        return { pointer: { x: between(-5, 35), y: between(-5, 25) } };
+        return { pointer: { x: between(-5, 35), y: between(-5, 25) }, orders };
     });
 }
 
 type Player = ReturnType<typeof createSimulation>;
 
-const take = (sim: Player, { pointer }: Turn) => sim.step(pointer);
+function take(sim: Player, { pointer, orders }: Turn): GameSnapshot {
+    const { entities } = sim.snapshot();
+    for (const { command, place } of orders) {
+        // Past the end of the list, it names an entity that isn't there.
+        const order = { command, target: entities[place]?.id ?? 0 };
+        // Asking first must not change anything.
+        sim.can(order);
+        sim.order(order);
+    }
+    return sim.step(pointer);
+}
 
 function play(sim: Player, seed: number): GameSnapshot[] {
     return [
@@ -378,7 +451,10 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
     const problems: string[] = [];
     const kinds = new Map(spec.kinds.map((kind) => [kind.id, kind]));
     const born = new Map<number, number>();
+    const turned = new Map<number, string>();
     let newest = 0;
+    /** When the state began. */
+    let since = 0;
     frames.forEach((frame, index) => {
         const say = (problem: string) =>
             problems.push(`tick ${frame.tick}: ${problem}`);
@@ -389,7 +465,13 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
         for (const [name, value] of Object.entries(frame.counters))
             if (!Number.isFinite(value)) say(`${name} is ${value}`);
         // Scheduled spawns are always placed, even past the limit.
-        const due = spec.spawns.filter(({ tick }) => tick === frame.tick);
+        const old = since;
+        if (frame.state !== frames[index - 1]?.state) since = frame.tick;
+        const due = spec.spawns.filter(({ tick, state }) =>
+            state === undefined
+                ? tick === frame.tick
+                : tick === frame.tick - old || tick === frame.tick - since,
+        );
         const already = Math.max(MOST, frames[index - 1]?.entities.length ?? 0);
         if (frame.entities.length > already + due.length)
             say('too many entities');
@@ -405,6 +487,9 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
                 if (id <= newest) say(`${label} came back`);
                 born.set(id, frame.tick);
             }
+            // Turning into another kind starts its lifetime again.
+            if (turned.get(id) !== kind) born.set(id, frame.tick);
+            turned.set(id, kind);
             if (!Number.isFinite(at.x) || !Number.isFinite(at.y))
                 say(`${label} is at ${at.x}, ${at.y}`);
             if ((health === undefined) !== (most === undefined))
@@ -426,7 +511,7 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
 }
 
 /** Every field of a spec that takes a `Selector`, wherever it is. */
-const selectorFields = ['first', 'second', 'target'];
+const selectorFields = ['first', 'of', 'second', 'target'];
 
 /** Points every rule at a tag that only one kind has, instead of at that kind. */
 function withTagsForKinds(spec: GameSpec): GameSpec {
@@ -524,11 +609,22 @@ describe('random games', () => {
             SEEDS.map(randomSpec),
         );
         // Add whatever is named here to `randomSpec`.
-        expect(unused).toEqual([]);
+        // The rest can't be used: a command has no second side.
+        expect(unused).toEqual([
+            'commands[].effects[].apply.side = second',
+            'commands[].effects[].become.side = second',
+            'commands[].effects[].bounce',
+            'commands[].effects[].damage|heal.side = second',
+            'commands[].effects[].push',
+            'commands[].effects[].remove.side = second',
+            'commands[].effects[].spawn.side = second',
+        ]);
         // A new one goes in `selectorFields`.
         expect(selectors).toEqual(selectorFields);
         // `take` should use anything new here, as a player would.
         expect(Object.keys(createSimulation(randomSpec(1))).sort()).toEqual([
+            'can',
+            'order',
             'reset',
             'snapshot',
             'step',
@@ -537,7 +633,14 @@ describe('random games', () => {
 
     test('exercise what the checks above are meant to cover', () => {
         // Otherwise a dull generator could pass everything by doing nothing.
-        const seen = { births: 0, leaves: 0, wounds: 0, heals: 0, full: 0 };
+        const seen = {
+            births: 0,
+            leaves: 0,
+            wounds: 0,
+            heals: 0,
+            full: 0,
+            turns: 0,
+        };
         const statuses = new Set<string>();
         let changes = 0;
         for (const seed of SEEDS) {
@@ -548,10 +651,16 @@ describe('random games', () => {
                 );
                 if (frame.entities.length >= MOST) seen.full++;
                 if (frame.state !== frames[index].state) changes++;
-                for (const { id, health, statuses: has } of frame.entities) {
+                for (const {
+                    id,
+                    kind,
+                    health,
+                    statuses: has,
+                } of frame.entities) {
                     for (const status of has ?? []) statuses.add(status);
                     const old = before.get(id);
                     before.delete(id);
+                    if (old && old.kind !== kind) seen.turns++;
                     if (!old) seen.births++;
                     else if ((health ?? 0) < (old.health ?? 0)) seen.wounds++;
                     else if ((health ?? 0) > (old.health ?? 0)) seen.heals++;
