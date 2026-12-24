@@ -273,7 +273,7 @@ function next() {
     give(startCommand(waveOf(state).wave), gate?.id);
 }
 function start() {
-    scene.clear();
+    scene.begin(emberRoad);
     game.start();
     // The first pad on the middle stretch, so the buttons work at once.
     choose(spots()[2]?.id);

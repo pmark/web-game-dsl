@@ -164,7 +164,7 @@ function load() {
     active = chosen();
     spec = room(active);
     lines = [];
-    scene.clear();
+    scene.begin(spec);
     game.load(spec);
     showText(game.snapshot());
 }

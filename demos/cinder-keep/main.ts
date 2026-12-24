@@ -184,10 +184,11 @@ function begin(seed: number) {
 }
 
 function enterRoom() {
-    scene.clear();
+    const next = keepRoom(plan);
+    scene.begin(next);
     showUpgrades();
     showSave();
-    game.start(keepRoom(plan));
+    game.start(next);
 }
 
 const again = () => [

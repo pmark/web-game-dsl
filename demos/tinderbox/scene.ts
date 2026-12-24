@@ -33,6 +33,9 @@ export type Extras = Readonly<{
     above: Readonly<Record<string, Paint>>;
 }>;
 
+const healthsOf = ({ kinds }: GameSpec) =>
+    new Map(kinds.map(({ id, health }) => [id, health]));
+
 /** `spec` must have every kind that will ever be drawn, at its size. */
 export function createScene(
     canvas: HTMLCanvasElement,
@@ -45,7 +48,7 @@ export function createScene(
     if (!context) throw new Error('No 2D canvas context');
     const g: CanvasRenderingContext2D = context;
     const radii = new Map(spec.kinds.map(({ id, radius }) => [id, radius]));
-    const healths = new Map(spec.kinds.map(({ id, health }) => [id, health]));
+    let healths = healthsOf(spec);
     const GROUND_LAYERS = [...Object.keys(extras.ground), ...GROUND];
     const ABOVE_LAYERS = [...Object.keys(extras.above), ...ABOVE];
     let unit = 1;
@@ -78,8 +81,10 @@ export function createScene(
             if ((health ?? 0) < (old.get(id) ?? 0)) hurt.set(id, after.tick);
     }
 
-    function clear() {
+    /** For a new run, whose kinds may have other healths than `spec`. */
+    function begin(next: GameSpec) {
         hurt = new Map();
+        healths = healthsOf(next);
     }
 
     /**
@@ -187,5 +192,5 @@ export function createScene(
         drawLayers(ABOVE_LAYERS);
     }
 
-    return { resize, ticked, clear, draw };
+    return { resize, ticked, begin, draw };
 }
