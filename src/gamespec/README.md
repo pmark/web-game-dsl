@@ -21,7 +21,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `spawn` effects place their entities in the order they happened. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Last, statuses applied this tick begin or renew, and those that ran out end. They first count on the next tick.
+6. `spawn` effects place their entities in the order they happened. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Last, statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -184,7 +184,7 @@ A status is a condition on one entity, given by an `apply` effect:
 - `tags` are held while it lasts.
 - `speed`, from 0 to 10, multiplies movement rules, not launch velocity. Several statuses multiply together.
 - `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
-- `clears` ends other statuses when this one is applied. Within one tick, the later effect wins.
+- `clears` ends other statuses when this one is applied. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
 - `drops` add to the kind's own drops when an entity leaves with the status.
 
 A status changes nothing until the tick after it is applied, so fire spreads one touch per tick whatever the spawn order. Losing a tag ends a proximity pair without a leave.
