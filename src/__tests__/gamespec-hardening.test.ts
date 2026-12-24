@@ -66,24 +66,55 @@ describe('growth', () => {
         expect(start({ entities: 1500 })).toBe(1500);
     });
 
+    const dust = {
+        ...base,
+        kinds: [{ id: 'dust', radius: 1 }],
+        contacts: [
+            {
+                first: 'dust',
+                second: 'dust',
+                effects: [{ type: 'spawn', side: 'first', kind: 'dust' }],
+            },
+        ],
+    } satisfies Omit<GameSpec, 'spawns'>;
+
     test('a crowd that spawns on every touch stays within the limit', () => {
-        const dust: GameSpec = {
-            ...base,
-            kinds: [{ id: 'dust', radius: 1 }],
-            spawns: [at('dust', 10), at('dust', 10)],
-            contacts: [
-                {
-                    first: 'dust',
-                    second: 'dust',
-                    effects: [{ type: 'spawn', side: 'first', kind: 'dust' }],
-                },
-            ],
-        };
         const started = performance.now();
-        const states = run(dust, 9);
+        const states = run(
+            { ...dust, spawns: [at('dust', 10), at('dust', 10)] },
+            9,
+        );
         expect(states[8].entities).toHaveLength(1000);
         // About half a million births are asked for in each full tick.
         expect(performance.now() - started).toBeLessThan(4000);
+    });
+
+    test('births refused by the chain limit cost little in a crowd', () => {
+        const spec: GameSpec = {
+            ...dust,
+            limits: { chain: 1 },
+            kinds: [
+                ...dust.kinds,
+                {
+                    id: 'ember',
+                    radius: 1,
+                    lifetime: 1,
+                    drops: [{ on: 'expire', kind: 'dust' }],
+                },
+                { id: 'fly', radius: 1, lifetime: 1 },
+            ],
+            spawns: [
+                ...Array.from({ length: 800 }, () => at('ember', 10)),
+                ...Array.from({ length: 300 }, () => ({
+                    ...at('fly', 10),
+                    tick: 2,
+                })),
+            ],
+        };
+        const started = performance.now();
+        // On tick 3 the flies are leaving, so the list is long but not full.
+        expect(run(spec, 3)[2].entities).toHaveLength(800);
+        expect(performance.now() - started).toBeLessThan(1500);
     });
 
     test('scheduled spawns are placed past the default limit', () => {
@@ -142,7 +173,10 @@ describe('shots without a lifetime', () => {
         run(
             {
                 ...base,
-                kinds: [{ id: 'shot', radius: 1, ...kind }],
+                kinds: [
+                    { id: 'shot', radius: 1, ...kind },
+                    { id: 'flag', radius: 1 },
+                ],
                 spawns: [{ ...at('shot', 10), velocity }],
             },
             20,
@@ -162,6 +196,7 @@ describe('shots without a lifetime', () => {
         expect(flying({ movement: [{ type: 'pointer', speed: 1 }] })).toBe(0);
         const emitter = { kind: 'shot', cooldown: 99 };
         expect(flying({ emitter })).toBe(0);
+        expect(flying({ carries: [{ kind: 'flag' }] })).toBe(0);
     });
 });
 

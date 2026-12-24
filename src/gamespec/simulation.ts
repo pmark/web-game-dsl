@@ -115,6 +115,7 @@ function approach(from: Point, to: Point, speed: number): Point {
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
+    const mostInChain = spec.limits?.chain ?? Number.POSITIVE_INFINITY;
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
     const statuses = new Map(
         spec.statuses?.map((status) => [status.id, status]),
@@ -261,9 +262,7 @@ export function createSimulation(data: unknown) {
         generation: number,
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity | undefined {
-        const chain = spec.limits?.chain;
-        if (chain !== undefined && generation > chain) return undefined;
-        if (isFull()) return undefined;
+        if (generation > mostInChain || isFull()) return undefined;
         return add(kindId, at, flight, generation, link);
     }
 
@@ -474,9 +473,10 @@ export function createSimulation(data: unknown) {
      * leaving. Such shots would fill the population limit.
      */
     function isGone(entity: Entity): boolean {
-        const { at, flight, expiresAt, shooter } = entity;
+        const { at, flight, expiresAt, shooter, slots, statuses } = entity;
+        if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
-        if (!flight || expiresAt !== undefined || shooter) return false;
+        if (shooter || slots.length > 0 || statuses.size > 0) return false;
         const { width, height } = spec.arena;
         const leaving =
             (flight.x < 0 && at.x < -width) ||
@@ -629,7 +629,9 @@ export function createSimulation(data: unknown) {
     /** Runs after all effects, so a birth first moves and touches on the next tick. */
     function placeBirths() {
         for (const { kind, from } of born) {
-            // A crowd can ask for far more births than there is room for.
+            // A crowd can ask for far more births than there is room for, so
+            // skip them before counting who is alive.
+            if (from.generation >= mostInChain) continue;
             if (isFull()) break;
             bear(kind, from.at, undefined, from.generation + 1);
         }
