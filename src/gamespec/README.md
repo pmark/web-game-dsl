@@ -42,6 +42,10 @@ Each family below gives a data-only fragment and the trace it produces. Trace li
 
 - `nearest` is the default. It picks the closest target in range and breaks distance ties by spawn order.
 - `first` picks the earliest-spawned target in range, regardless of distance.
+- `furthest-along` picks the one with the least of its path left to walk (family 15). Anything that isn't on a path comes last.
+- `strongest` and `weakest` pick the one with the most or the least health. Anything without health comes last.
+
+Nearest, and then spawn order, settle ties in the last three.
 
 `emitter.aim` accepts the same `select`. A spawn may carry an initial `velocity`.
 
@@ -376,6 +380,27 @@ Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapsho
 For luck outside the rules, such as choosing rooms or upgrades, use [`randomFrom`](./random.ts) with the same seed and names of your own.
 
 [`gamespec-chance.test.ts`](../__tests__/gamespec-chance.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is a merging game that uses it.
+
+### 15. Paths
+
+`paths` names routes through the arena, each a list of corners. A `path` movement rule walks one at a steady speed, from wherever the entity is to the first corner and on to the last. Corners may lie outside the arena.
+
+```json
+"paths": [{ "id": "road", "points": [{ "x": 2, "y": 2 }, { "x": 8, "y": 2 }, { "x": 8, "y": 6 }] }],
+"kinds": [{ "id": "ant", "radius": 1, "movement": [
+  { "type": "seek", "target": "sugar", "range": 3, "speed": 1 },
+  { "type": "path", "path": "road", "speed": 1 }
+] }]
+```
+
+- Whatever takes an entity off its path only delays it. This ant leaves the road for sugar nearby, then heads for the corner it was walking to.
+- At the end of the path the rule stops applying, and the next one does.
+- What comes from an entity on a path goes on from the same corner: its drops, its `spawn` effects, its shots and what it carries. So do its own other forms after a `become`.
+- An entity remembers its corner on each path, so a status can send it along another one for a while.
+
+Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
+
+[`gamespec-paths.test.ts`](../__tests__/gamespec-paths.test.ts) covers this family. [Ember Road](../../demos/ember-road/README.md) is a tower defense built on it.
 
 ## What left the world
 

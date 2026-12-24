@@ -50,6 +50,10 @@ type Entity = {
     /** Whether it is where an `orbit` puts it. */
     circling: boolean;
     slots: Slot[];
+    /** How many corners of each path it has reached. */
+    corners: Map<string, number>;
+    /** The path it walked last. */
+    path?: string;
 };
 
 /** The pushes of one touching pair. */
@@ -247,6 +251,15 @@ export function createSimulation(data: unknown) {
             new Set([kind.id, ...(kind.tags ?? [])]),
         ]),
     );
+    const paths = new Map(
+        spec.paths?.map(({ id, points }) => {
+            // How far it is from each corner to the end.
+            const left = points.map(() => 0);
+            for (let i = points.length - 2; i >= 0; i--)
+                left[i] = left[i + 1] + distance(points[i], points[i + 1]);
+            return [id, { points, left }];
+        }),
+    );
     const commands = new Map<string, Command>(
         spec.commands?.map((command) => [command.id, command]),
     );
@@ -385,6 +398,7 @@ export function createSimulation(data: unknown) {
                 link !== undefined &&
                 (kind.movement ?? []).some(({ type }) => type === 'orbit'),
             slots: [],
+            corners: new Map(),
             headings: new Map(),
         };
         entities.push(entity);
@@ -434,6 +448,7 @@ export function createSimulation(data: unknown) {
                 ? around(owner.at, angle, orbit.distance)
                 : inside(owner.at, radius),
             undefined,
+            owner,
             owner.generation,
             { owner, angle },
         );
@@ -468,11 +483,16 @@ export function createSimulation(data: unknown) {
         kindId: string,
         at: Point,
         flight: Point | undefined,
+        parent: Entity,
         generation: number,
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity | undefined {
         if (generation > mostInChain || isFull()) return undefined;
-        return add(kindId, at, flight, generation, link);
+        const entity = add(kindId, at, flight, generation, link);
+        // It goes on along a path from where its parent had got to.
+        entity.corners = new Map(parent.corners);
+        entity.path = parent.path;
+        return entity;
     }
 
     function spawnScheduled() {
@@ -567,6 +587,51 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** How far an entity still has to walk on the path it is on. */
+    function remaining({ at, path, corners }: Entity): number {
+        const route = paths.get(path ?? '');
+        if (!route) return Number.MAX_VALUE;
+        const next = corners.get(path ?? '') ?? 0;
+        if (next >= route.points.length) return 0;
+        return distance(at, route.points[next]) + route.left[next];
+    }
+
+    /** Lower is better. Equal ones are settled by distance. */
+    function rank(entity: Entity, policy: TargetPolicy): number {
+        switch (policy) {
+            case 'furthest-along':
+                return remaining(entity);
+            case 'strongest':
+                return -(entity.health ?? 0);
+            case 'weakest':
+                return entity.health ?? Number.MAX_VALUE;
+            default:
+                return 0;
+        }
+    }
+
+    /** Walks towards the next corners, and past them if there is time left. */
+    function walk(entity: Entity, id: string, pace: number): Point | undefined {
+        const points = paths.get(id)?.points ?? [];
+        let next = entity.corners.get(id) ?? 0;
+        if (next >= points.length) return undefined;
+        let { at } = entity;
+        let left = pace;
+        while (next < points.length) {
+            const gap = distance(at, points[next]);
+            if (gap > left) {
+                at = approach(at, points[next], left);
+                break;
+            }
+            at = points[next];
+            left -= gap;
+            next++;
+        }
+        entity.path = id;
+        entity.corners.set(id, next);
+        return at;
+    }
+
     /** Finds a live target matching `wanted` within `range`, iterating in spawn order. */
     function select(
         entity: Entity,
@@ -576,6 +641,7 @@ export function createSimulation(data: unknown) {
         from: Point = entity.at,
     ) {
         let target: Entity | undefined;
+        let best = Number.POSITIVE_INFINITY;
         let gap = Number.POSITIVE_INFINITY;
         for (const other of entities) {
             if (entity === other || other.removed || !other.traits.has(wanted))
@@ -583,10 +649,11 @@ export function createSimulation(data: unknown) {
             const candidate = distance(from, other.at);
             if (candidate > range) continue;
             if (policy === 'first') return other;
-            if (candidate < gap) {
-                target = other;
-                gap = candidate;
-            }
+            const score = rank(other, policy);
+            if (score > best || (score === best && candidate >= gap)) continue;
+            target = other;
+            best = score;
+            gap = candidate;
         }
         return target;
     }
@@ -623,7 +690,7 @@ export function createSimulation(data: unknown) {
         }
         shooter.due = tick + emitter.cooldown;
         if (!lucky(emitter, entity.id)) return;
-        bear(emitter.kind, from, flight, entity.generation);
+        bear(emitter.kind, from, flight, entity, entity.generation);
     }
 
     /** Where an emitter puts what it makes. */
@@ -699,6 +766,11 @@ export function createSimulation(data: unknown) {
                 };
             }
 
+            if (rule.type === 'path') {
+                const to = walk(entity, rule.path, rule.speed * pace);
+                if (!to) continue;
+                return to;
+            }
             if (rule.type === 'orbit') {
                 if (!owner) continue;
                 entity.circling = true;
@@ -1240,7 +1312,7 @@ export function createSimulation(data: unknown) {
             // skip them before counting who is alive.
             if (from.generation >= mostInChain) continue;
             if (isFull()) break;
-            bear(kind, from.at, undefined, from.generation + 1);
+            bear(kind, from.at, undefined, from, from.generation + 1);
         }
         born = [];
         depart();
@@ -1269,6 +1341,7 @@ export function createSimulation(data: unknown) {
                     drop.kind,
                     { x: at.x + x, y: at.y + y },
                     drop.velocity,
+                    entity,
                     generation + 1,
                 );
             }

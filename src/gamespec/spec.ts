@@ -8,13 +8,41 @@
 export type Point = Readonly<{ x: number; y: number }>;
 
 /**
- * Which match to pick when several are in range. `nearest` (the default)
- * breaks distance ties by spawn order. `first` takes the earliest-spawned
- * match, whatever its distance.
+ * Which match to pick when several are in range. `nearest` is the default, and
+ * also settles ties in the others, after which the earliest-spawned wins.
  *
- * @ideas tower that keeps firing at the leader; targeting priority
+ * - `first` takes the earliest-spawned, whatever its distance.
+ * - `furthest-along` takes the one with the least of its path left.
+ * - `strongest` and `weakest` take the one with the most or least health.
+ *
+ * @ideas tower that keeps firing at the leader; tower that stops leaks; sniper for the toughest enemy; finishing off the weak
  */
-export type TargetPolicy = 'nearest' | 'first';
+export type TargetPolicy =
+    | 'nearest'
+    | 'first'
+    | 'furthest-along'
+    | 'strongest'
+    | 'weakest';
+const POLICIES: readonly TargetPolicy[] = [
+    'nearest',
+    'first',
+    'furthest-along',
+    'strongest',
+    'weakest',
+];
+
+/**
+ * A route through the arena. A kind walks it with a `path` movement rule.
+ *
+ * @ideas road for tower defense enemies; patrol route with corners; race track; conveyor
+ * @example { id: 'road', points: [{ x: 0, y: 3 }, { x: 12, y: 3 }, { x: 12, y: 18 }] }
+ */
+export type Path = Readonly<{
+    /** The name that `path` movement rules use. */
+    id: string;
+    /** The corners to walk to, in order. They may lie outside the arena. */
+    points: readonly Point[];
+}>;
 
 /**
  * One way a kind can move. A kind lists several in order, and each tick the
@@ -39,6 +67,15 @@ export type Movement =
      * @example { type: 'patrol', axis: 'x', speed: -0.2 }
      */
     | Readonly<{ type: 'patrol'; axis: 'x' | 'y'; speed: number }>
+    /**
+     * Walks a path from wherever it is to the next corner and on to the last,
+     * at `speed` (above 0), the way `path` names. At the end it stops applying, so the next rule
+     * does. It remembers its corner if something takes it off the path.
+     *
+     * @ideas tower defense enemy on a road; delivery cart; guard on a route
+     * @example { type: 'path', path: 'road', speed: 0.2 }
+     */
+    | Readonly<{ type: 'path'; path: string; speed: number }>
     /**
      * `seek` moves toward a match and `flee` moves away from it. Applies while
      * a match is in range, and stays inside the arena.
@@ -661,6 +698,8 @@ export type GameSpec = Readonly<{
     limits?: Limits;
     /** Conditions that `apply` effects can give. */
     statuses?: readonly Status[];
+    /** Routes that kinds can walk with a `path` movement rule. */
+    paths?: readonly Path[];
     /** Every kind of thing in the game. */
     kinds: readonly EntityKind[];
     /** What appears, when and where. */
@@ -849,9 +888,7 @@ function readOrbit(distance: unknown, period: unknown, path: string) {
 }
 
 function selection(value: unknown, path: string) {
-    return value === undefined
-        ? {}
-        : { select: choice(value, path, ['nearest', 'first'] as const) };
+    return value === undefined ? {} : { select: choice(value, path, POLICIES) };
 }
 
 function readMovement(value: unknown, path: string): Movement {
@@ -871,6 +908,14 @@ function readMovement(value: unknown, path: string): Movement {
                 type,
                 axis: choice(axis, `${path}.axis`, ['x', 'y']),
                 speed: nonzero(speed, `${path}.speed`, 'a nonzero speed'),
+            };
+        }
+        case 'path': {
+            const fields = record(value, path, ['type', 'path', 'speed']);
+            return {
+                type,
+                path: name(fields.path, `${path}.path`),
+                speed: number(fields.speed, `${path}.speed`, true),
             };
         }
         case 'flee':
@@ -918,7 +963,7 @@ function readMovement(value: unknown, path: string): Movement {
         default:
             return invalid(
                 `${path}.type`,
-                'pointer, patrol, flee, seek, follow or orbit',
+                'pointer, patrol, path, flee, seek, follow or orbit',
                 type,
             );
     }
@@ -1050,6 +1095,7 @@ export function parseGameSpec(value: unknown): GameSpec {
         'states',
         'limits',
         'statuses',
+        'paths',
         'kinds',
         'spawns',
         'contacts',
@@ -1331,6 +1377,27 @@ export function parseGameSpec(value: unknown): GameSpec {
         return id;
     }
 
+    const paths = optionalList(spec.paths, 'paths', (value, path): Path => {
+        const { id, points } = record(value, path, ['id', 'points']);
+        const corners = list(points, `${path}.points`, (item, itemPath) => {
+            const corner = point(item, itemPath);
+            if (
+                Math.max(Math.abs(corner.x), Math.abs(corner.y)) >
+                Number.MAX_SAFE_INTEGER
+            )
+                invalid(itemPath, 'a point within the safe integer range');
+            return corner;
+        });
+        if (corners.length === 0)
+            invalid(`${path}.points`, 'at least one point');
+        return { id: name(id, `${path}.id`), points: corners };
+    });
+    const routes = new Set<string>();
+    paths.forEach(({ id }, index) => {
+        if (routes.has(id)) invalid(`paths[${index}].id`, 'a unique ID', id);
+        routes.add(id);
+    });
+
     const carried = new Set(
         [...kinds, ...statuses].flatMap(
             ({ carries }) => carries?.map(({ kind }) => kind) ?? [],
@@ -1353,6 +1420,12 @@ export function parseGameSpec(value: unknown): GameSpec {
         path: string,
     ) {
         movement?.forEach((rule, index) => {
+            if (rule.type === 'path' && !routes.has(rule.path))
+                invalid(
+                    `${path}.movement[${index}].path`,
+                    oneOf('a declared path', routes),
+                    rule.path,
+                );
             if (rule.type === 'seek' || rule.type === 'flee')
                 knownSelector(rule.target, `${path}.movement[${index}].target`);
         });
@@ -1804,6 +1877,7 @@ export function parseGameSpec(value: unknown): GameSpec {
         ...(states ? { states } : {}),
         limits,
         statuses,
+        paths,
         kinds,
         spawns,
         contacts,

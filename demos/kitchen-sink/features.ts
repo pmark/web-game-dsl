@@ -315,6 +315,15 @@ export const features: readonly Feature[] = [
         seen: (a, b) => a.state === 'clog' && b.state === 'rinse',
     },
     {
+        family: 'Paths',
+        label: 'Droplets trickle towards the plughole',
+        seen: (a, b) =>
+            of(b, 'droplet').some(({ id, at }) => {
+                const old = of(a, 'droplet').find((entity) => entity.id === id);
+                return at.x === 9 && old?.at.x === 9 && at.y > old.at.y;
+            }),
+    },
+    {
         family: 'Timers',
         label: 'Repeating: the clock counts seconds',
         seen: (a, b) => b.counters.seconds > a.counters.seconds,

@@ -88,6 +88,7 @@ handles drawing, input and frame rate.
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -106,7 +107,7 @@ them and show how to write each one.
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
-| Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
+| Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. For a route around things, draw it as a [path](gamespec-reference.md#path). Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
@@ -160,8 +161,9 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
 - Use a list for a gate that every wave comes through:
   `G: [{ kind: 'imp', state: 'one' }, { kind: 'bat', state: 'two', tick: 24 }]`.
 - To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
-  `readMap` returns its corners as points. No rule follows them yet. The road
-  must be one cell wide and can't run beside itself.
+  `readMap` returns its corners in `paths`, ready for the spec's own `paths`.
+  Kinds follow it with a [path](gamespec-reference.md#path) movement rule. The
+  road must be one cell wide and can't run beside itself.
 - Check your work without seeing it. A bad drawing throws an error that lists
   every wrong row and letter. Then print
   `describeMap(map, { from: 'P', blocks: ['#'] })`, which counts each letter and
@@ -442,6 +444,10 @@ number:
 npm run check:fps                       # every demo and the scaffold
 npm run check:fps -- /path/to/index.html   # a staged experiment
 ```
+
+The check presses the first button and steers. If nothing moves until the player
+does more, such as building a tower, it opens the page with `?autoplay` instead,
+so give such a game a bot.
 
 The check plays each game in Chrome at phone size with the CPU slowed four
 times. It counts frames in which the drawn shapes changed, so a page that

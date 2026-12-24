@@ -30,5 +30,6 @@ export default {
     "<rootDir>/demos/cinder-keep/*.test.ts",
     "<rootDir>/demos/huddle/*.test.ts",
     "<rootDir>/demos/fathom/*.test.ts",
+    "<rootDir>/demos/ember-road/*.test.ts",
   ],
 };

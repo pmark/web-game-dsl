@@ -57,6 +57,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | collision | [Contact](#contact) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
+| conveyor | [Path](#path) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
 | creature that faces where it goes | [Look](#look) |
@@ -65,6 +66,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | damage on a steady beat | [Status](#status) |
 | deep sea | [Look](#look) |
+| delivery cart | [Movement: path](#movement-path) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
@@ -87,6 +89,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [Tone](#tone) |
 | explosion | [CirclePicture](#circlepicture) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
 | floating islands | [Scenery](#scenery) |
@@ -99,6 +102,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
 | gratings to see through | [Ground](#ground) |
+| guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -133,6 +137,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
 | parallax | [CameraOptions](#cameraoptions) |
+| patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
 | phases of a run | [Transition](#transition) |
@@ -154,6 +159,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
+| race track | [Path](#path) |
 | random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
@@ -163,6 +169,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
 | rising embers or bubbles | [Scenery](#scenery) |
 | rivers | [MapPath](#mappath) |
+| road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
@@ -184,6 +191,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | sky | [Look](#look) |
 | slow or stop movement | [Status](#status) |
+| sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
 | solid enemies | [Push](#push) |
 | sound effect without a file | [Tone](#tone) |
 | sound pack | [SoundFile](#soundfile) |
@@ -198,15 +206,16 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
-| targeting priority | [TargetPolicy](#targetpolicy) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
 | too many enemies | [Condition: count](#condition-count) |
 | torchlight | [Glow](#glow) |
 | tower defense | [Command](#command) |
+| tower defense enemy on a road | [Movement: path](#movement-path) |
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
+| tower that stops leaks | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
@@ -237,11 +246,24 @@ Options: `x: number`, `y: number`
 
 ### TargetPolicy
 
-Which match to pick when several are in range. `nearest` (the default) breaks distance ties by spawn order. `first` takes the earliest-spawned match, whatever its distance.
+Which match to pick when several are in range. `nearest` is the default, and also settles ties in the others, after which the earliest-spawned wins. - `first` takes the earliest-spawned, whatever its distance. - `furthest-along` takes the one with the least of its path left. - `strongest` and `weakest` take the one with the most or least health.
 
 ```ts
-type TargetPolicy = 'nearest' | 'first'
+type TargetPolicy = | 'nearest' | 'first' | 'furthest-along' | 'strongest' | 'weakest'
 ```
+
+### Path
+
+A route through the arena. A kind walks it with a `path` movement rule.
+
+```ts
+{ id: 'road', points: [{ x: 0, y: 3 }, { x: 12, y: 3 }, { x: 12, y: 18 }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `string` | yes | The name that `path` movement rules use. |
+| `points` | `readonly Point[]` | yes | The corners to walk to, in order. They may lie outside the arena. |
 
 ### Movement
 
@@ -266,6 +288,16 @@ Goes back and forth between the arena's edges along `axis` (`x` or `y`). A negat
 ```
 
 Options: `axis: 'x' | 'y'`, `speed: number`
+
+#### Movement: path
+
+Walks a path from wherever it is to the next corner and on to the last, at `speed` (above 0), the way `path` names. At the end it stops applying, so the next rule does. It remembers its corner if something takes it off the path.
+
+```ts
+{ type: 'path', path: 'road', speed: 0.2 }
+```
+
+Options: `path: string`, `speed: number`
 
 #### Movement: flee and seek
 
@@ -759,6 +791,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `states` | `readonly string[]` | no | The run's states: at least one, each with its own name. It starts in the first. |
 | `limits` | `Limits` | no | Caps on how much the rules can create. |
 | `statuses` | `readonly Status[]` | no | Conditions that `apply` effects can give. |
+| `paths` | `readonly Path[]` | no | Routes that kinds can walk with a `path` movement rule. |
 | `kinds` | `readonly EntityKind[]` | yes | Every kind of thing in the game. |
 | `spawns` | `readonly Spawn[]` | yes | What appears, when and where. |
 | `contacts` | `readonly Contact[]` | yes | Rules for circles that overlap. |

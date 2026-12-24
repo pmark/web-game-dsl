@@ -19,6 +19,7 @@ import { createServer } from 'vite';
 const MINIMUM_FPS = 50;
 const SAMPLE_MS = 2000;
 const MINIMUM_CHANGES = 10;
+const AUTOPLAY = '?autoplay';
 /** Slows the page's CPU to stand in for a mid-range phone. */
 const CPU_SLOWDOWN = 4;
 
@@ -97,8 +98,9 @@ async function measure(browser, url) {
         await session.send('Emulation.setCPUThrottlingRate', {
             rate: CPU_SLOWDOWN,
         });
+        const watching = url.endsWith(AUTOPLAY);
         const start = page.locator('button:visible:enabled').first();
-        if (await start.count()) await start.click();
+        if (!watching && (await start.count())) await start.click();
         const box = await page.locator('canvas:visible').first().boundingBox();
         if (!box) throw new Error('No visible canvas after pressing start');
         // Keep the target ahead of the player so that something should always move.
@@ -109,6 +111,8 @@ async function measure(browser, url) {
             );
         await steer(0);
         await page.mouse.down();
+        // Time for the bot to set up, when nothing is meant to move yet.
+        if (watching) await page.waitForTimeout(SAMPLE_MS);
         await page.evaluate(() => window.frameRate.clear());
         const end = Date.now() + SAMPLE_MS;
         for (let angle = 0; Date.now() < end; angle += 0.4) {
@@ -118,9 +122,12 @@ async function measure(browser, url) {
         const { frames, changes } = await page.evaluate(() =>
             window.frameRate.read(),
         );
+        // Some games stay still until the player builds something, so watch the bot.
+        if (changes.length < MINIMUM_CHANGES && !watching)
+            return await measure(browser, url + AUTOPLAY);
         if (changes.length < MINIMUM_CHANGES)
             throw new Error(
-                `Saw only ${changes.length} moving frames at ${url}, too few to judge. Check that the first button starts play. WebGL games need their own check`,
+                `Saw only ${changes.length} moving frames at ${url}, too few to judge. Check that the first button or ?autoplay starts play. WebGL games need their own check`,
             );
         return {
             // Up to the last change, because a round may end during the sample.

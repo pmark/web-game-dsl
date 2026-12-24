@@ -26,6 +26,16 @@ export const kitchenSink = {
     states: ['scrub', 'pull', 'clog', 'rinse', 'worn'],
     // A backstop: normal play stays well below both.
     limits: { entities: 100, chain: 48 },
+    // Where loose droplets trickle: around the sodas, then to the plughole.
+    paths: [
+        {
+            id: 'trickle',
+            points: [
+                { x: 9, y: 11 },
+                { x: 9, y: 14.5 },
+            ],
+        },
+    ],
     statuses: [
         // Soda foam eats grease, and foaming grease passes it on.
         {
@@ -45,7 +55,12 @@ export const kitchenSink = {
             emitter: {
                 kind: 'bubble',
                 cooldown: 16,
-                aim: { target: 'greasy', range: 8, speed: 0.9 },
+                aim: {
+                    target: 'greasy',
+                    range: 8,
+                    speed: 0.9,
+                    select: 'weakest',
+                },
             },
             carries: [{ kind: 'suds', count: 3 }],
         },
@@ -112,6 +127,7 @@ export const kitchenSink = {
             lifetime: 108,
             movement: [
                 { type: 'flee', target: 'sponge', range: 3.5, speed: 0.3 },
+                { type: 'path', path: 'trickle', speed: 0.07 },
                 { type: 'patrol', axis: 'y', speed: 0.1 },
             ],
             drops: [{ on: 'expire', kind: 'grease' }],
@@ -168,11 +184,20 @@ export const kitchenSink = {
             emitter: { kind: 'tablet', cooldown: 96 },
             carries: [{ kind: 'duckling' }],
         },
-        // Paddles after the duck, but breaks off for a sparkle near it.
+        // Paddles after the duck, but breaks off for a droplet or sparkle near it.
+        // It gobbles droplets, and goes first for the one nearest the plughole.
         {
             id: 'duckling',
             radius: 0.5,
             movement: [
+                {
+                    type: 'seek',
+                    target: 'droplet',
+                    range: 5,
+                    speed: 0.25,
+                    around: 'owner',
+                    select: 'furthest-along',
+                },
                 {
                     type: 'seek',
                     target: 'sparkle',
@@ -199,7 +224,20 @@ export const kitchenSink = {
             radius: 0.4,
             lifetime: 48,
             movement: [
-                { type: 'seek', target: 'clog', range: 40, speed: 0.6 },
+                {
+                    type: 'seek',
+                    target: 'clog',
+                    range: 40,
+                    speed: 0.6,
+                },
+                // Then a pan, which is tougher than any grease.
+                {
+                    type: 'seek',
+                    target: 'greasy',
+                    range: 4,
+                    speed: 0.6,
+                    select: 'strongest',
+                },
                 {
                     type: 'seek',
                     target: 'grease',
@@ -312,6 +350,11 @@ export const kitchenSink = {
             second: 'droplet',
             state: 'scrub',
             effects: [{ type: 'add', counter: 'spots', amount: -1 }],
+        },
+        {
+            first: 'duckling',
+            second: 'droplet',
+            effects: [{ type: 'remove', side: 'second' }],
         },
         {
             first: 'sponge',
