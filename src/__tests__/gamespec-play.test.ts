@@ -1,0 +1,260 @@
+import { type Frame, type Phase, play } from '../gamespec/play';
+import type { GameSnapshot } from '../gamespec/simulation';
+import type { GameSpec } from '../gamespec/spec';
+
+/** Ten ticks a second, so a tick is 100 ms. */
+const spec: GameSpec = {
+    version: 1,
+    arena: { width: 20, height: 40 },
+    counters: {},
+    kinds: [
+        {
+            id: 'hero',
+            radius: 1,
+            movement: [{ type: 'pointer', speed: 1 }],
+        },
+    ],
+    spawns: [{ kind: 'hero', tick: 0, at: { x: 10, y: 20 } }],
+    contacts: [],
+    outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 8 } }],
+};
+
+type Listener = (event: object) => void;
+
+/** The few parts of a browser that `play` uses, with a clock the test moves. */
+function browser() {
+    const listeners = new Map<string, Listener[]>();
+    const listen = (type: string, listener: Listener) =>
+        listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    let now = 0;
+    let next: ((time: number) => void) | undefined;
+    let resized = () => {};
+    const canvas = {
+        clientWidth: 100,
+        width: 0,
+        height: 0,
+        addEventListener: listen,
+        setPointerCapture() {},
+        getBoundingClientRect: () => ({
+            left: 10,
+            top: 0,
+            width: 100,
+            height: 200,
+        }),
+    };
+    const page = { hidden: false, addEventListener: listen };
+    Object.assign(globalThis, {
+        document: page,
+        devicePixelRatio: 3,
+        addEventListener: listen,
+        requestAnimationFrame(callback: (time: number) => void) {
+            next = callback;
+            return 1;
+        },
+        ResizeObserver: class {
+            constructor(callback: () => void) {
+                resized = callback;
+            }
+            observe() {}
+        },
+    });
+    jest.spyOn(performance, 'now').mockImplementation(() => now);
+    return {
+        canvas,
+        page,
+        resize: () => resized(),
+        /** Moves the clock and draws, if a frame was asked for. */
+        frame(ms: number) {
+            now += ms;
+            const callback = next;
+            next = undefined;
+            callback?.(now);
+            return callback !== undefined;
+        },
+        send(type: string, event: object = {}) {
+            for (const listener of listeners.get(type) ?? [])
+                listener({ preventDefault() {}, ...event });
+        },
+    };
+}
+
+function open(more: Partial<Parameters<typeof play>[1]> = {}) {
+    const view = browser();
+    const frames: Frame[] = [];
+    const phases: Phase[] = [];
+    const ticks: number[] = [];
+    const units: number[] = [];
+    const game = play(spec, {
+        canvas: view.canvas as unknown as HTMLCanvasElement,
+        ticksPerSecond: 10,
+        player: 'hero',
+        resize: (unit) => units.push(unit),
+        draw: (frame) => {
+            frames.push(frame);
+        },
+        ticked: (_, after) => ticks.push(after.tick),
+        changed: (phase) => phases.push(phase),
+        ...more,
+    });
+    view.resize();
+    const x = () => game.snapshot().entities[0].at.x;
+    return { ...view, game, frames, phases, ticks, units, x };
+}
+const last = <T>(items: readonly T[]) => items[items.length - 1];
+
+afterEach(() => jest.restoreAllMocks());
+
+test('it fits the canvas at up to twice its size, and only when that changes', () => {
+    const { canvas, resize, units, frames } = open();
+    expect([canvas.width, canvas.height]).toEqual([200, 400]);
+    resize();
+    expect(units).toEqual([10]);
+    canvas.clientWidth = 50;
+    resize();
+    expect(units).toEqual([10, 5]);
+    expect(last(frames).unit).toBe(5);
+});
+
+test('ticks are fixed, and each frame shows the way between two of them', () => {
+    const { game, frame, send, frames, ticks } = open();
+    game.start();
+    // The canvas starts 10 pixels in, so this is the right edge.
+    send('pointermove', { clientX: 110, clientY: 100, pointerType: 'mouse' });
+    frame(0);
+    frame(100);
+    expect(ticks).toEqual([1]);
+    frame(50);
+    expect(ticks).toEqual([1]);
+    expect(last(frames).tick).toBeCloseTo(0.5);
+    expect(last(frames).entities[0].at.x).toBeCloseTo(10.5);
+    frame(160);
+    expect(ticks).toEqual([1, 2, 3]);
+});
+
+test('a long gap catches up a little instead of racing ahead', () => {
+    const { game, frame, ticks } = open();
+    game.start();
+    frame(60_000);
+    expect(ticks).toEqual([1, 2]);
+});
+
+test('pausing stops the ticks, and one step at a time runs one', () => {
+    const { game, frame, frames, phases, ticks, send, page } = open();
+    game.start();
+    frame(100);
+    send('keydown', { key: 'p' });
+    frame(100);
+    expect(frame(100)).toBe(false);
+    expect(ticks).toEqual([1]);
+    game.stepOnce();
+    frame(0);
+    expect(ticks).toEqual([1, 2]);
+    expect(last(frames).tick).toBe(2);
+    game.togglePause();
+    page.hidden = true;
+    send('visibilitychange');
+    game.togglePause();
+    expect(phases).toEqual([
+        'playing',
+        'paused',
+        'playing',
+        'paused',
+        'playing',
+    ]);
+    // Stepping is only for a paused run.
+    game.stepOnce();
+    expect(ticks).toEqual([1, 2]);
+});
+
+test('arrow keys steer the player and letting go stops it', () => {
+    const { game, frame, send, x } = open();
+    game.start();
+    send('keydown', { key: 'ArrowLeft' });
+    frame(100);
+    frame(100);
+    expect(x()).toBe(8);
+    send('keyup', { key: 'ArrowLeft' });
+    frame(100);
+    expect(x()).toBe(8);
+    send('keydown', { key: 'ArrowRight', ctrlKey: true });
+    frame(100);
+    expect(x()).toBe(8);
+});
+
+test('a touch steers only while it is down, and a bot replaces the person', () => {
+    const touch = { clientX: 110, clientY: 100, pointerType: 'touch' };
+    const person = open();
+    person.game.start();
+    person.send('pointermove', { ...touch, buttons: 0 });
+    person.frame(100);
+    expect(person.x()).toBe(10);
+    person.send('pointerdown', { ...touch, pointerId: 1 });
+    person.frame(100);
+    expect(person.x()).toBe(11);
+
+    const robot = open({ bot: () => ({ x: 0, y: 20 }) });
+    robot.game.start();
+    robot.send('pointerdown', { ...touch, pointerId: 1 });
+    robot.frame(100);
+    expect(robot.x()).toBe(9);
+});
+
+test('a finished run stops drawing, and starting again plays a fresh one', () => {
+    const { game, frame, frames, phases, ticks } = open();
+    game.start();
+    for (let i = 0; i < 8; i++) frame(100);
+    expect(last(phases)).toBe('over');
+    expect(last(frames).tick).toBe(8);
+    expect(frame(100)).toBe(true); // The change of phase asked for one more.
+    expect(frame(100)).toBe(false);
+    game.start();
+    expect(game.snapshot().tick).toBe(0);
+    frame(100);
+    expect(last(ticks)).toBe(1);
+});
+
+test('drawing goes on while the page says something still moves', () => {
+    let left = 3;
+    const { game, frame } = open({ draw: () => left-- > 0 });
+    left = 3;
+    game.wake();
+    expect([frame(16), frame(16), frame(16), frame(16), frame(16)]).toEqual([
+        true,
+        true,
+        true,
+        true,
+        false,
+    ]);
+});
+
+test('loading another spec shows it without starting it', () => {
+    const seen: GameSnapshot[] = [];
+    const { game, frame, frames, units } = open({
+        ticked: (_, after) => seen.push(after),
+    });
+    game.load({ ...spec, arena: { width: 50, height: 50 } });
+    expect(units).toEqual([10, 4]);
+    frame(100);
+    expect(seen).toEqual([]);
+    expect(last(frames).tick).toBe(0);
+    game.start();
+    frame(100);
+    expect(seen).toHaveLength(1);
+});
+
+test('a listener may subscribe again while it is being told', () => {
+    const { game } = open();
+    let calls = 0;
+    let stop = () => {};
+    const listener = () => {
+        if (++calls > 5) throw new Error('It never ends');
+        stop();
+        stop = game.subscribe(listener);
+    };
+    stop = game.subscribe(listener);
+    game.start();
+    expect([calls, game.phase()]).toEqual([1, 'playing']);
+    stop();
+    game.togglePause();
+    expect(calls).toBe(1);
+});
