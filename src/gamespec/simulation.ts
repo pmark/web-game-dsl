@@ -79,6 +79,12 @@ export type GameSnapshot = Readonly<{
     }>[];
 }>;
 
+/** Most entities alive at once when a spec sets no limit, so none can freeze a page. */
+const MOST_ENTITIES = 1000;
+
+/** Absorbs rounding, so ten hits of 0.1 take all of 1 health. */
+const ROUNDING = 1e-9;
+
 function distance(first: Point, second: Point): number {
     // Not `Math.hypot`: it is slower, and browsers may round it differently.
     const x = second.x - first.x;
@@ -108,6 +114,7 @@ function approach(from: Point, to: Point, speed: number): Point {
 
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
+    const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
     const statuses = new Map(
         spec.statuses?.map((status) => [status.id, status]),
@@ -227,13 +234,23 @@ export function createSimulation(data: unknown) {
         for (const owner of entities.slice()) {
             for (const slot of owner.slots) {
                 if (slot.held && !slot.held.removed) continue;
-                if (slot.carry.return === undefined) continue;
-                slot.due ??= tick + slot.carry.return;
-                if (slot.due > tick) continue;
+                // Without `return`, only one that a limit kept out still comes.
+                const wait = slot.carry.return ?? (slot.held ? undefined : 0);
+                if (wait === undefined) continue;
+                slot.due ??= tick + wait;
+                if (slot.due > tick || isFull()) continue;
                 fill(owner, slot);
                 if (slot.held && !slot.held.removed) slot.due = undefined;
             }
         }
+    }
+
+    function isFull(): boolean {
+        // The list also holds what this tick removed, so count only when it matters.
+        return (
+            entities.length >= mostEntities &&
+            entities.filter(({ removed }) => !removed).length >= mostEntities
+        );
     }
 
     /** Adds an entity that came from another one, unless a limit forbids it. */
@@ -244,11 +261,9 @@ export function createSimulation(data: unknown) {
         generation: number,
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity | undefined {
-        const { entities: most = Number.POSITIVE_INFINITY, chain } =
-            spec.limits ?? {};
+        const chain = spec.limits?.chain;
         if (chain !== undefined && generation > chain) return undefined;
-        if (entities.filter(({ removed }) => !removed).length >= most)
-            return undefined;
+        if (isFull()) return undefined;
         return add(kindId, at, flight, generation, link);
     }
 
@@ -341,7 +356,8 @@ export function createSimulation(data: unknown) {
     }
 
     function shoot(entity: Entity, shooter?: Shooter) {
-        if (!shooter || shooter.due > tick) return;
+        // With no room, it stays ready instead of losing its turn.
+        if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
         let flight: Point | undefined;
         if (emitter.aim) {
@@ -453,11 +469,32 @@ export function createSimulation(data: unknown) {
         return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
     }
 
+    /**
+     * Whether a shot that nothing will retire is a whole arena away and still
+     * leaving. Such shots would fill the population limit.
+     */
+    function isGone(entity: Entity): boolean {
+        const { at, flight, expiresAt, owner } = entity;
+        if (!flight || expiresAt !== undefined || owner) return false;
+        const { width, height } = spec.arena;
+        const leaving =
+            (flight.x < 0 && at.x < -width) ||
+            (flight.x > 0 && at.x > 2 * width) ||
+            (flight.y < 0 && at.y < -height) ||
+            (flight.y > 0 && at.y > 2 * height);
+        return (
+            leaving &&
+            movementOf(entity).every(
+                ({ type }) => type === 'seek' || type === 'flee',
+            )
+        );
+    }
+
     /** A tag can match kinds without health. Damage passes over those. */
     function hurt(target: Entity, amount: number) {
         if (target.health === undefined) return;
         target.health -= amount;
-        if (target.health <= 0) target.removed = 'defeat';
+        if (target.health <= ROUNDING) target.removed = 'defeat';
     }
 
     function applyEffects(
@@ -684,8 +721,8 @@ export function createSimulation(data: unknown) {
         if (when.type === 'state') return state === when.state;
         const total = counters[when.counter];
         return when.comparison === 'at-least'
-            ? total >= when.value
-            : total <= when.value;
+            ? total >= when.value - ROUNDING
+            : total <= when.value + ROUNDING;
     }
 
     function step(input?: Point | null): GameSnapshot {
@@ -704,7 +741,8 @@ export function createSimulation(data: unknown) {
             moved.set(entity, nextPosition(entity, moved));
         for (const [entity, at] of moved) entity.at = at;
         for (const entity of entities) {
-            if (entity.expiresAt === tick) entity.removed = 'expire';
+            if (entity.expiresAt === tick || isGone(entity))
+                entity.removed = 'expire';
         }
         emit();
         resolveContacts();
