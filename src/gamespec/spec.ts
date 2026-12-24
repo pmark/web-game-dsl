@@ -12,7 +12,25 @@ export type Movement =
           range: number;
           speed: number;
           select?: TargetPolicy;
-      }>;
+          /** Measures `range` from the owner, to guard it instead of itself. */
+          around?: 'owner';
+      }>
+    /** Applies while the owner is farther away than `distance`. */
+    | Readonly<{ type: 'follow'; distance: number; speed: number }>
+    /** Circles the owner, one turn per `period` ticks. Negative turns the other way. */
+    | Readonly<{ type: 'orbit'; distance: number; period: number }>;
+
+/**
+ * Entities linked to their owner: born with it, able to `follow` or `orbit`
+ * it, and removed with it.
+ */
+export type Carry = Readonly<{
+    kind: string;
+    /** How many, spaced evenly when they orbit. Defaults to 1. */
+    count?: number;
+    /** Ticks until a lost one is replaced. Omit it to never replace one. */
+    return?: number;
+}>;
 
 /**
  * Why an entity left the world: `damage` took its last health, its `lifetime`
@@ -53,6 +71,7 @@ export type EntityKind = Readonly<{
         }>;
     }>;
     drops?: readonly Drop[];
+    carries?: readonly Carry[];
 }>;
 
 /** A condition one entity can have for a while, such as burning or chilled. */
@@ -269,6 +288,13 @@ function point(value: unknown, path: string): Point {
     return { x: number(x, `${path}.x`), y: number(y, `${path}.y`) };
 }
 
+/** A signed value that sets a direction, so zero means nothing. */
+function nonzero(value: unknown, path: string, expected: string): number {
+    const result = number(value, path);
+    if (result === 0) invalid(path, expected);
+    return result;
+}
+
 function selection(value: unknown, path: string) {
     return value === undefined
         ? {}
@@ -288,33 +314,67 @@ function readMovement(value: unknown, path: string): Movement {
                 'axis',
                 'speed',
             ]);
-            const signedSpeed = number(speed, `${path}.speed`);
-            if (signedSpeed === 0) invalid(`${path}.speed`, 'a nonzero speed');
             return {
                 type,
                 axis: choice(axis, `${path}.axis`, ['x', 'y']),
-                speed: signedSpeed,
+                speed: nonzero(speed, `${path}.speed`, 'a nonzero speed'),
             };
         }
         case 'flee':
         case 'seek': {
-            const { target, range, speed, select } = record(value, path, [
-                'type',
-                'target',
-                'range',
-                'speed',
-                'select',
-            ]);
+            const { target, range, speed, select, around } = record(
+                value,
+                path,
+                ['type', 'target', 'range', 'speed', 'select', 'around'],
+            );
             return {
                 type,
                 target: name(target, `${path}.target`),
                 range: number(range, `${path}.range`, true),
                 speed: number(speed, `${path}.speed`, true),
                 ...selection(select, `${path}.select`),
+                ...(around === undefined
+                    ? {}
+                    : {
+                          around: choice(around, `${path}.around`, [
+                              'owner',
+                          ] as const),
+                      }),
+            };
+        }
+        case 'follow': {
+            const { distance, speed } = record(value, path, [
+                'type',
+                'distance',
+                'speed',
+            ]);
+            return {
+                type,
+                distance: number(distance, `${path}.distance`, true),
+                speed: number(speed, `${path}.speed`, true),
+            };
+        }
+        case 'orbit': {
+            const { distance, period } = record(value, path, [
+                'type',
+                'distance',
+                'period',
+            ]);
+            return {
+                type,
+                distance: number(distance, `${path}.distance`, true),
+                period: nonzero(
+                    period,
+                    `${path}.period`,
+                    'a nonzero number of ticks',
+                ),
             };
         }
         default:
-            return invalid(`${path}.type`, 'pointer, patrol, flee or seek');
+            return invalid(
+                `${path}.type`,
+                'pointer, patrol, flee, seek, follow or orbit',
+            );
     }
 }
 
@@ -334,6 +394,19 @@ function readDrop(value: unknown, path: string): Drop {
         ...(velocity === undefined
             ? {}
             : { velocity: point(velocity, `${path}.velocity`) }),
+    };
+}
+
+function readCarry(value: unknown, path: string): Carry {
+    const fields = record(value, path, ['kind', 'count', 'return']);
+    return {
+        kind: name(fields.kind, `${path}.kind`),
+        ...(fields.count === undefined
+            ? {}
+            : { count: tick(fields.count, `${path}.count`, 1) }),
+        ...(fields.return === undefined
+            ? {}
+            : { return: tick(fields.return, `${path}.return`, 1) }),
     };
 }
 
@@ -462,6 +535,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'health',
             'emitter',
             'drops',
+            'carries',
         ]);
         const id = name(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
@@ -529,6 +603,11 @@ export function parseGameSpec(value: unknown): GameSpec {
                 ...kind,
                 drops: list(fields.drops, `${path}.drops`, readDrop),
             };
+        if (fields.carries !== undefined)
+            kind = {
+                ...kind,
+                carries: list(fields.carries, `${path}.carries`, readCarry),
+            };
         declared.set(id, kind);
         return kind;
     });
@@ -593,7 +672,34 @@ export function parseGameSpec(value: unknown): GameSpec {
         return id;
     }
 
+    const carried = new Set(
+        kinds.flatMap(({ carries }) => carries?.map(({ kind }) => kind) ?? []),
+    );
+    /** A kind that carried itself, even through others, would never finish being born. */
+    function checkCarries(id: string, path: string, owners: readonly string[]) {
+        if (owners.includes(id))
+            invalid(path, 'a kind that does not carry itself');
+        for (const { kind } of declared.get(id)?.carries ?? [])
+            checkCarries(kind, path, [...owners, id]);
+    }
+
     kinds.forEach((kind, index) => {
+        kind.carries?.forEach((carry, carryIndex) => {
+            const path = `kinds[${index}].carries[${carryIndex}].kind`;
+            knownKind(carry.kind, path);
+            checkCarries(carry.kind, path, [kind.id]);
+        });
+        kind.movement?.forEach((rule, ruleIndex) => {
+            const linked =
+                rule.type === 'follow' ||
+                rule.type === 'orbit' ||
+                ('around' in rule && rule.around !== undefined);
+            if (linked && !carried.has(kind.id))
+                invalid(
+                    `kinds[${index}].movement[${ruleIndex}]`,
+                    'a rule without an owner, because no kind carries this one',
+                );
+        });
         checkTags(kind.tags, `kinds[${index}].tags`);
         kind.movement?.forEach((rule, ruleIndex) => {
             if (rule.type === 'seek' || rule.type === 'flee') {

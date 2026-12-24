@@ -109,6 +109,52 @@ const paints: Record<string, Paint> = {
         disc(g, 0.27, '#ffcf5c', 0.86, 0.3);
         outline(g, 0.09);
     },
+    fox(g) {
+        // Tail, ears, head and muzzle.
+        g.beginPath();
+        g.ellipse(0.75, 0.55, 0.5, 0.26, -0.7, 0, Math.PI * 2);
+        g.fillStyle = '#f08a3c';
+        g.fill();
+        outline(g, 0.1);
+        disc(g, 0.17, '#fff3e0', 1.02, 0.3);
+        for (const side of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(side * 0.2, -0.6);
+            g.lineTo(side * 0.68, -1.12);
+            g.lineTo(side * 0.8, -0.35);
+            g.closePath();
+            g.fillStyle = '#f08a3c';
+            g.fill();
+            outline(g, 0.1);
+        }
+        disc(g, 0.82, '#f08a3c');
+        outline(g, 0.12);
+        g.beginPath();
+        g.ellipse(0, 0.36, 0.5, 0.36, 0, 0, Math.PI * 2);
+        g.fillStyle = '#fff3e0';
+        g.fill();
+        eyes(g, -0.1, 0.32, 1.1);
+        disc(g, 0.13, INK, 0, 0.3);
+    },
+    bite(g) {
+        for (const turn of [-0.35, 0, 0.35]) {
+            g.beginPath();
+            g.moveTo(turn - 0.25, -0.7);
+            g.quadraticCurveTo(turn + 0.3, 0, turn - 0.25, 0.7);
+            outline(g, 0.15, '#fffbe6');
+        }
+    },
+    fireball(g) {
+        disc(g, 1, '#f0531d');
+        disc(g, 0.7, '#ff9d2e');
+        disc(g, 0.38, '#ffe58a');
+    },
+    iceball(g) {
+        blob(g, 6, 0.09, '#8fd8ff');
+        outline(g, 0.14, '#e8f9ff');
+        disc(g, 0.5, '#c6eeff');
+        disc(g, 0.18, '#ffffff', -0.35, -0.35);
+    },
     moth(g) {
         for (const side of [-1, 1]) {
             g.save();

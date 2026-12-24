@@ -23,6 +23,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
+| Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game

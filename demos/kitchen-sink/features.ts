@@ -209,6 +209,24 @@ export const features: readonly Feature[] = [
             ),
     },
     {
+        family: 'Links',
+        label: 'Follow: a duckling trails the duck',
+        seen: (a, b) => steers(a, b, 'duckling', 'duck', 1),
+    },
+    {
+        family: 'Links',
+        label: 'Orbit: gunk circles the clog',
+        seen: (a, b) =>
+            of(a, 'clog').length > 0 &&
+            kept(a, b, 'gunk').some(([old, now]) => gap(old.at, now.at) > 0.1),
+    },
+    {
+        family: 'Links',
+        label: 'Return: lost gunk grows back',
+        seen: (a, b) =>
+            of(a, 'clog').length > 0 && born(a, b, 'gunk').length > 0,
+    },
+    {
         family: 'Timers',
         label: 'Repeating: the clock counts seconds',
         seen: (a, b) => b.counters.seconds > a.counters.seconds,

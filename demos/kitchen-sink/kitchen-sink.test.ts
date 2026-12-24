@@ -3,6 +3,7 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation';
 import type {
+    Carry,
     Condition,
     Contact,
     ContactEffect,
@@ -104,6 +105,7 @@ describe('the game uses every GameSpec option', () => {
             health: true,
             emitter: true,
             drops: true,
+            carries: true,
         });
         expectAll<keyof Spawn>(fields(spec.spawns), {
             tick: true,
@@ -116,7 +118,14 @@ describe('the game uses every GameSpec option', () => {
     test('movement, target selection and emitters', () => {
         expectAll<Movement['type']>(
             moves.map(({ type }) => type),
-            { pointer: true, patrol: true, flee: true, seek: true },
+            {
+                pointer: true,
+                patrol: true,
+                flee: true,
+                seek: true,
+                follow: true,
+                orbit: true,
+            },
         );
         expectAll<'x' | 'y'>(
             moves.flatMap((move) =>
@@ -129,6 +138,13 @@ describe('the game uses every GameSpec option', () => {
                 'select' in rule && rule.select ? [rule.select] : [],
             ),
             { nearest: true, first: true },
+        );
+        expect(moves.some((move) => 'around' in move && move.around)).toBe(
+            true,
+        );
+        expectAll<keyof Carry>(
+            fields(spec.kinds.flatMap((kind) => list(kind.carries))),
+            { kind: true, count: true, return: true },
         );
         expect(aims.length).toBeGreaterThan(0);
         expect(emitters.length).toBeGreaterThan(aims.length);

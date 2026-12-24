@@ -32,6 +32,9 @@ const runs = new Map(
             ['ember'],
             ['oil', 'ember'],
             ['ember', 'frost'],
+            ['fox'],
+            ['fireball'],
+            ['oil', 'fox', 'fireball'],
             allPowers,
         ] as Power[][]
     ).map((chosen) => [
@@ -102,6 +105,25 @@ describe('combinations appear anyway', () => {
         expect(found('')).not.toContain('beetle');
         expect(found('')).not.toContain('blast');
         expect(found('')).not.toContain('frost');
+    });
+
+    test('the fox, its enemies and the equipment meet through tags alone', () => {
+        const alone = found('fox');
+        expect(alone).toContain('decoy');
+        expect(alone).not.toContain('foxfire');
+        expect(found('oil+fox+fireball')).toEqual(
+            expect.arrayContaining(['beetle', 'decoy', 'foxfire']),
+        );
+        expect(found('fireball')).toContain('lure');
+    });
+
+    test('a lost fox comes back', () => {
+        const ids = new Set(
+            of('fox')[0].flatMap(({ entities }) =>
+                entities.filter(({ kind }) => kind === 'fox').map((e) => e.id),
+            ),
+        );
+        expect(ids.size).toBeGreaterThan(1);
     });
 
     test('oil and embers burn beetles more than both do separately', () => {

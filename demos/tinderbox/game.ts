@@ -1,15 +1,18 @@
 /**
- * Tinderbox: one room for trying tags, statuses, triggers and chain limits.
+ * Tinderbox: one room for trying tags, statuses, triggers, links and limits.
  *
  * Each power only adds its own data to the base room. No rule names two powers
  * or a power and an enemy, so whatever they do together comes from the shared
- * tags `hot`, `flammable`, `creature` and `enemy`.
+ * tags `hot`, `flammable`, `creature`, `friend` and `enemy`.
  *
  * Speeds are arena units per tick and durations are ticks, at 12 per second.
  */
 import type {
+    Carry,
+    Contact,
     ContactEffect,
     Drop,
+    EntityKind,
     GameSpec,
     Point,
     Spawn,
@@ -21,7 +24,14 @@ export const ARENA = { width: 18, height: 26 } as const;
 export const GOAL = 45;
 export const TIME_LIMIT = 90 * TICKS_PER_SECOND;
 
-export type Power = 'oil' | 'ember' | 'frost' | 'volatile';
+export type Power =
+    | 'oil'
+    | 'ember'
+    | 'frost'
+    | 'volatile'
+    | 'fox'
+    | 'fireball'
+    | 'iceball';
 
 type Addition = Readonly<{
     name: string;
@@ -30,13 +40,17 @@ type Addition = Readonly<{
     boltDrops?: readonly Drop[];
     hitEffects?: readonly ContactEffect[];
     burningDrops?: readonly Drop[];
+    /** Kinds it adds, what the hero carries, and rules for them. */
+    kinds?: readonly EntityKind[];
+    carries?: readonly Carry[];
+    contacts?: readonly Contact[];
 }>;
 
 /** Everything a power changes. Powers don't know about each other. */
 export const powers: Record<Power, Addition> = {
     oil: {
         name: 'Oil shots',
-        about: 'Shots leave a slippery puddle where they land.',
+        about: 'Shots leave slippery puddles.',
         boltDrops: [
             { on: 'remove', kind: 'oil' },
             { on: 'expire', kind: 'oil' },
@@ -44,18 +58,92 @@ export const powers: Record<Power, Addition> = {
     },
     ember: {
         name: 'Ember shots',
-        about: 'Shots are hot, so they light anything flammable.',
+        about: 'Shots light anything flammable.',
         boltTags: ['hot'],
     },
     frost: {
         name: 'Frost shots',
-        about: 'Shots chill. Cold things crawl, and stop burning.',
+        about: 'Shots slow enemies and put out fire.',
         hitEffects: [{ type: 'apply', side: 'second', status: 'chilled' }],
     },
     volatile: {
         name: 'Volatile fire',
         about: 'Whatever burns away explodes.',
         burningDrops: [{ on: 'defeat', kind: 'blast' }],
+    },
+    fox: {
+        name: 'Fox',
+        about: 'Guards you, bites, and comes back.',
+        carries: [{ kind: 'fox', return: 96 }],
+        kinds: [
+            {
+                id: 'fox',
+                radius: 0.7,
+                health: 5,
+                tags: ['friend', 'creature'],
+                // Stay close, then go for whatever nears the hero, then heel.
+                movement: [
+                    { type: 'follow', distance: 5, speed: 0.6 },
+                    {
+                        type: 'seek',
+                        target: 'enemy',
+                        range: 5,
+                        speed: 0.4,
+                        around: 'owner',
+                    },
+                    { type: 'follow', distance: 1.7, speed: 0.5 },
+                ],
+                emitter: {
+                    kind: 'bite',
+                    cooldown: 7,
+                    aim: { target: 'enemy', range: 2, speed: 0.5 },
+                },
+            },
+            { id: 'bite', radius: 0.5, lifetime: 3 },
+        ],
+        contacts: [
+            {
+                first: 'bite',
+                second: 'enemy',
+                effects: [
+                    { type: 'remove', side: 'first' },
+                    { type: 'damage', side: 'second', amount: 1 },
+                ],
+            },
+        ],
+    },
+    fireball: {
+        name: 'Fireball',
+        about: 'Circles you. Lights anything flammable.',
+        carries: [{ kind: 'fireball' }],
+        kinds: [
+            {
+                id: 'fireball',
+                radius: 0.6,
+                tags: ['hot'],
+                movement: [{ type: 'orbit', distance: 2.6, period: 40 }],
+            },
+        ],
+    },
+    iceball: {
+        name: 'Iceballs',
+        about: 'Two circle you. Chill any creature.',
+        carries: [{ kind: 'iceball', count: 2 }],
+        kinds: [
+            {
+                id: 'iceball',
+                radius: 0.6,
+                tags: ['cold'],
+                movement: [{ type: 'orbit', distance: 3.6, period: -52 }],
+            },
+        ],
+        contacts: [
+            {
+                first: 'cold',
+                second: 'creature',
+                effects: [{ type: 'apply', side: 'second', status: 'chilled' }],
+            },
+        ],
     },
 };
 export const allPowers = Object.keys(powers) as Power[];
@@ -80,7 +168,7 @@ export function room(chosen: readonly Power[]): GameSpec {
     const added = chosen.map((power) => powers[power]);
     const hurtsOnTouch = (first: string, range: number) => ({
         first,
-        second: 'hero',
+        second: 'friend',
         range,
         enter: [{ type: 'damage', side: 'second', amount: 1 } as const],
     });
@@ -112,8 +200,9 @@ export function room(chosen: readonly Power[]): GameSpec {
                 id: 'hero',
                 radius: 0.8,
                 health: 12,
-                tags: ['creature'],
+                tags: ['friend', 'creature'],
                 movement: [{ type: 'pointer', speed: 0.45 }],
+                carries: added.flatMap(({ carries }) => carries ?? []),
                 emitter: {
                     kind: 'bolt',
                     cooldown: 7,
@@ -135,7 +224,7 @@ export function room(chosen: readonly Power[]): GameSpec {
                 health: 3,
                 tags: ['enemy', 'creature', 'flammable'],
                 movement: [
-                    { type: 'seek', target: 'hero', range: 40, speed: 0.12 },
+                    { type: 'seek', target: 'friend', range: 40, speed: 0.12 },
                 ],
                 drops: [
                     { on: 'defeat', kind: 'slimelet', offset: { x: -1, y: 0 } },
@@ -148,7 +237,7 @@ export function room(chosen: readonly Power[]): GameSpec {
                 health: 1,
                 tags: ['enemy', 'creature', 'flammable'],
                 movement: [
-                    { type: 'seek', target: 'hero', range: 40, speed: 0.17 },
+                    { type: 'seek', target: 'friend', range: 40, speed: 0.17 },
                 ],
                 drops: [{ on: 'defeat', kind: 'tally' }],
             },
@@ -160,7 +249,7 @@ export function room(chosen: readonly Power[]): GameSpec {
                 tags: ['enemy', 'creature', 'flammable'],
                 movement: [
                     { type: 'seek', target: 'hot', range: 6, speed: 0.18 },
-                    { type: 'seek', target: 'hero', range: 40, speed: 0.18 },
+                    { type: 'seek', target: 'friend', range: 40, speed: 0.18 },
                 ],
                 drops: [{ on: 'defeat', kind: 'tally' }],
             },
@@ -171,7 +260,7 @@ export function room(chosen: readonly Power[]): GameSpec {
                 health: 8,
                 tags: ['enemy', 'creature'],
                 movement: [
-                    { type: 'seek', target: 'hero', range: 40, speed: 0.1 },
+                    { type: 'seek', target: 'friend', range: 40, speed: 0.1 },
                 ],
                 drops: [{ on: 'defeat', kind: 'tally' }],
             },
@@ -203,6 +292,7 @@ export function room(chosen: readonly Power[]): GameSpec {
             // Never drawn: a wide proximity rule counts each one once.
             { id: 'tally', radius: 0.1, lifetime: 2 },
             { id: 'ash', radius: 0.8 },
+            ...added.flatMap(({ kinds }) => kinds ?? []),
         ],
         spawns: [
             { kind: 'pool', tick: 0, at: { x: 3.4, y: 21.5 } },
@@ -243,6 +333,7 @@ export function room(chosen: readonly Power[]): GameSpec {
                     ...added.flatMap(({ hitEffects }) => hitEffects ?? []),
                 ],
             },
+            ...added.flatMap(({ contacts }) => contacts ?? []),
             {
                 first: 'bolt',
                 second: 'barrel',

@@ -1,4 +1,5 @@
 import {
+    type Carry,
     type ContactEffect,
     type EntityKind,
     type Outcome,
@@ -25,10 +26,24 @@ type Entity = {
     removed?: RemovalCause;
     /** How many births in a row led here. Scheduled entities start at 0. */
     generation: number;
-    /** Statuses it has now, in the order they were applied. */
+    /** Statuses it has now, in the order they began. */
     statuses: Map<string, { status: Status; since: number; until?: number }>;
     /** Every selector that matches it now: its kind, its tags and its statuses' tags. */
     traits: ReadonlySet<string>;
+    /** What carries it. Always earlier in the list, because it was born first. */
+    owner?: Entity;
+    /** Where it is on its orbit, in radians. */
+    angle: number;
+    slots: Slot[];
+};
+
+/** One place for a carried entity. */
+type Slot = {
+    carry: Carry;
+    angle: number;
+    held?: Entity;
+    /** When an empty place fills again. */
+    due?: number;
 };
 
 export type GameSnapshot = Readonly<{
@@ -44,7 +59,7 @@ export type GameSnapshot = Readonly<{
         at: Point;
         /** Present only for kinds that declare `health`. */
         health?: number;
-        /** Present only while it has a status, in the order they were applied. */
+        /** Present only while it has a status, in the order they began. */
         statuses?: readonly string[];
     }>[];
 }>;
@@ -55,6 +70,13 @@ function distance(first: Point, second: Point): number {
 
 function clamp(value: number, minimum: number, maximum: number): number {
     return Math.min(maximum, Math.max(minimum, value));
+}
+
+function around(center: Point, angle: number, radius: number): Point {
+    return {
+        x: center.x + Math.cos(angle) * radius,
+        y: center.y + Math.sin(angle) * radius,
+    };
 }
 
 function approach(from: Point, to: Point, speed: number): Point {
@@ -97,7 +119,7 @@ export function createSimulation(data: unknown) {
         string,
         Readonly<{ rule: Proximity; first: Entity; second: Entity }>
     >;
-    /** Effects that wait for the end of the tick, so their order cannot matter within it. */
+    /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
 
@@ -113,9 +135,15 @@ export function createSimulation(data: unknown) {
         ]);
     }
 
-    function add(kindId: string, at: Point, flight?: Point, generation = 0) {
+    function add(
+        kindId: string,
+        at: Point,
+        flight?: Point,
+        generation = 0,
+        link?: Readonly<{ owner: Entity; angle: number }>,
+    ): Entity {
         const kind = kinds[kindId];
-        entities.push({
+        const entity: Entity = {
             id: nextId++,
             kind,
             at: inside(at, kind.radius),
@@ -126,7 +154,61 @@ export function createSimulation(data: unknown) {
             generation,
             statuses: new Map(),
             traits: kindTraits.get(kindId) ?? new Set([kindId]),
-        });
+            owner: link?.owner,
+            angle: link?.angle ?? 0,
+            slots: (kind.carries ?? []).flatMap((carry) =>
+                Array.from({ length: carry.count ?? 1 }, (_, index) => ({
+                    carry,
+                    angle: (index / (carry.count ?? 1)) * 2 * Math.PI,
+                })),
+            ),
+        };
+        entities.push(entity);
+        for (const slot of entity.slots) fill(entity, slot);
+        return entity;
+    }
+
+    /** Puts a carried entity in an empty place, on its orbit if it has one. */
+    function fill(owner: Entity, slot: Slot) {
+        const orbit = kinds[slot.carry.kind].movement?.find(
+            (rule) => rule.type === 'orbit',
+        );
+        if (orbit?.type !== 'orbit') {
+            slot.held = bear(
+                slot.carry.kind,
+                owner.at,
+                undefined,
+                owner.generation,
+                {
+                    owner,
+                    angle: 0,
+                },
+            );
+            return;
+        }
+        // Turning with the clock keeps a replacement in step with the rest.
+        const angle = slot.angle + (tick / orbit.period) * 2 * Math.PI;
+        slot.held = bear(
+            slot.carry.kind,
+            around(owner.at, angle, orbit.distance),
+            undefined,
+            owner.generation,
+            { owner, angle },
+        );
+    }
+
+    /** Refills places whose entity left, once their wait is over. */
+    function refill() {
+        for (const owner of entities.slice()) {
+            for (const slot of owner.slots) {
+                if (slot.held && !slot.held.removed) continue;
+                if (slot.carry.return === undefined) continue;
+                slot.due ??= tick + slot.carry.return;
+                if (slot.due > tick) continue;
+                fill(owner, slot);
+                if (slot.held && !slot.held.removed) slot.due = undefined;
+            }
+        }
     }
 
     /** Adds an entity that came from another one, unless a limit forbids it. */
@@ -135,12 +217,14 @@ export function createSimulation(data: unknown) {
         at: Point,
         flight: Point | undefined,
         generation: number,
-    ) {
+        link?: Readonly<{ owner: Entity; angle: number }>,
+    ): Entity | undefined {
         const { entities: most = Number.POSITIVE_INFINITY, chain } =
             spec.limits ?? {};
-        if (chain !== undefined && generation > chain) return;
-        if (entities.filter(({ removed }) => !removed).length >= most) return;
-        add(kindId, at, flight, generation);
+        if (chain !== undefined && generation > chain) return undefined;
+        if (entities.filter(({ removed }) => !removed).length >= most)
+            return undefined;
+        return add(kindId, at, flight, generation, link);
     }
 
     function spawnScheduled() {
@@ -195,21 +279,22 @@ export function createSimulation(data: unknown) {
         wanted: Selector,
         range: number,
         policy: TargetPolicy = 'nearest',
+        from: Point = entity.at,
     ) {
         let target: Entity | undefined;
         let gap = Number.POSITIVE_INFINITY;
         for (const other of entities) {
             if (entity === other || other.removed || !other.traits.has(wanted))
                 continue;
-            const candidate = distance(entity.at, other.at);
+            const candidate = distance(from, other.at);
             if (candidate > range) continue;
-            if (policy === 'first') return { target: other, gap: candidate };
+            if (policy === 'first') return other;
             if (candidate < gap) {
                 target = other;
                 gap = candidate;
             }
         }
-        return { target, gap };
+        return target;
     }
 
     function launchVelocity(from: Point, to: Point, speed: number): Point {
@@ -234,7 +319,7 @@ export function createSimulation(data: unknown) {
             let flight: Point | undefined;
             if (emitter.aim) {
                 const { aim } = emitter;
-                const { target } = select(
+                const target = select(
                     entity,
                     aim.target,
                     aim.range,
@@ -248,8 +333,12 @@ export function createSimulation(data: unknown) {
         }
     }
 
-    function nextPosition(entity: Entity): Point {
-        const { at, kind } = entity;
+    /** `moved` holds the new positions of entities earlier in the list. */
+    function nextPosition(
+        entity: Entity,
+        moved: ReadonlyMap<Entity, Point>,
+    ): Point {
+        const { at, kind, owner } = entity;
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
@@ -281,13 +370,36 @@ export function createSimulation(data: unknown) {
                 };
             }
 
-            const { target, gap } = select(
+            if (rule.type === 'orbit') {
+                if (!owner) continue;
+                entity.angle += ((2 * Math.PI) / rule.period) * pace;
+                // The owner's new position, so an orbit never trails behind.
+                return around(
+                    moved.get(owner) ?? owner.at,
+                    entity.angle,
+                    rule.distance,
+                );
+            }
+            if (rule.type === 'follow') {
+                if (!owner) continue;
+                const excess = distance(at, owner.at) - rule.distance;
+                if (excess <= 0) continue;
+                return inside(
+                    approach(at, owner.at, Math.min(rule.speed * pace, excess)),
+                    kind.radius,
+                );
+            }
+
+            if (rule.around && !owner) continue;
+            const target = select(
                 entity,
                 rule.target,
                 rule.range,
                 rule.select,
+                rule.around && owner?.at,
             );
             if (!target) continue;
+            const gap = distance(at, target.at);
             if (rule.type === 'seek')
                 return inside(
                     approach(at, target.at, rule.speed * pace),
@@ -428,6 +540,9 @@ export function createSimulation(data: unknown) {
         for (const { kind, from } of born)
             bear(kind, from.at, undefined, from.generation + 1);
         born = [];
+        // Owners come first in the list, so one pass also reaches what theirs carry.
+        for (const entity of entities)
+            if (entity.owner?.removed) entity.removed ??= 'remove';
         for (const entity of entities.slice()) {
             const { at, kind, removed, generation } = entity;
             if (!removed) continue;
@@ -508,10 +623,10 @@ export function createSimulation(data: unknown) {
 
         tick++;
         spawnScheduled();
-        const positions = entities.map(nextPosition);
-        entities.forEach((entity, index) => {
-            entity.at = positions[index];
-        });
+        const moved = new Map<Entity, Point>();
+        for (const entity of entities)
+            moved.set(entity, nextPosition(entity, moved));
+        for (const [entity, at] of moved) entity.at = at;
         for (const entity of entities) {
             if (entity.expiresAt === tick) entity.removed = 'expire';
         }
@@ -522,6 +637,7 @@ export function createSimulation(data: unknown) {
         runTimers();
         placeBirths();
         entities = entities.filter((entity) => !entity.removed);
+        refill();
         updateStatuses();
         for (const [key, { rule, first, second }] of near) {
             if (

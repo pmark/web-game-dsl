@@ -7,7 +7,8 @@ const label = ({ kind, id }: Entity) => `${kind}#${id}`;
 /**
  * Describes what changed between two snapshots as short, stable phrases:
  * births (`+kind#id`), removals (`-kind#id`), health, statuses
- * (`kind#id +burning`), counters, state and the run's status. Renderers and tests use it as a compact tick trace.
+ * (`kind#id +burning`), counters, state and the run's status. Renderers and
+ * tests use it as a compact tick trace.
  */
 export function describeChanges(
     previous: GameSnapshot,

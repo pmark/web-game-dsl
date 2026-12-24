@@ -21,7 +21,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `spawn` effects place their entities in the order they happened. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Last, statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end.
+6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Carried entities whose `return` is over are placed. Last, statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -29,7 +29,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for family 8 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts).
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 and 9 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts).
 
 ### 1. Movement and steering
 
@@ -176,7 +176,7 @@ This family uses the `select` policy from family 1. In [`defenseExample`](./exam
 
 ### 8. Tags, statuses and limits
 
-These make rules combine. A tag is a trait, and a rule can name a tag anywhere it can name a kind: `first`, `second`, and the `target` of `seek`, `flee` and `aim`. It then covers every kind that lists the tag, and every entity with a status that grants it. A tag can't share a kind's name. `damage` and `heal` pass over matching entities without health.
+These make rules combine. A tag is a trait, and a rule can name a tag anywhere it can name a kind: `first`, `second`, and the `target` of `seek`, `flee` and `aim`. When a rule names two different tags and both entities have both, it runs once each way. It covers every kind that lists the tag, and every entity with a status that grants it. A tag can't share a kind's name. `damage` and `heal` pass over matching entities without health.
 
 A status is a condition on one entity, given by an `apply` effect:
 
@@ -219,6 +219,32 @@ Optional `limits` stop combinations from growing without end. Births past a limi
 - `chain` is the most births in a row that each came from the one before, through `drops` or `spawn`. A shot counts as the same generation as whatever fired it, so a kind that emits its own kind needs `entities` to stop it.
 
 [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts) covers this family. [Tinderbox](../../demos/tinderbox/README.md) is a room built around it.
+
+### 9. Links: companions and equipment
+
+A kind's `carries` lists entities that are born with it and linked to it as their owner. A pet, a circling fireball and a boss's shield are all the same thing: ordinary entities with tags, health and rules of their own.
+
+- `kind` is what it carries, and `count` is how many (1 if omitted).
+- `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost.
+
+Three movement options use the link. They need a kind that something carries.
+
+- `orbit` circles the owner at `distance`, one turn per `period` ticks. A negative period turns the other way. Orbiters start evenly spaced and move with the owner in the same tick. An orbit may pass outside the arena.
+- `follow` applies only while the owner is farther away than `distance`.
+- `"around": "owner"` on `seek` or `flee` measures `range` from the owner.
+
+The first applicable rule still wins, so this fox runs back if it strays, then goes for enemies near the hero, then heels:
+
+```json
+{ "id": "hero", "radius": 0.8, "carries": [{ "kind": "fox", "return": 96 }] },
+{ "id": "fox", "radius": 0.7, "health": 5, "movement": [
+  { "type": "follow", "distance": 5, "speed": 0.6 },
+  { "type": "seek", "target": "enemy", "range": 5, "speed": 0.4, "around": "owner" },
+  { "type": "follow", "distance": 1.7, "speed": 0.5 }
+] }
+```
+
+When an owner leaves, everything it carries leaves in the same tick with the cause `remove`. Carried entities count toward `limits.entities`, even when their owner was a scheduled spawn, and share their owner's place in a `chain`. A kind can't carry itself, directly or through others.
 
 ## Examples
 

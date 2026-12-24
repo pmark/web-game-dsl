@@ -123,6 +123,22 @@ export const kitchenSink = {
             radius: 0.9,
             movement: [{ type: 'patrol', axis: 'x', speed: 0.12 }],
             emitter: { kind: 'tablet', cooldown: 96 },
+            carries: [{ kind: 'duckling' }],
+        },
+        // Paddles after the duck, but breaks off for a sparkle near it.
+        {
+            id: 'duckling',
+            radius: 0.5,
+            movement: [
+                {
+                    type: 'seek',
+                    target: 'sparkle',
+                    range: 4,
+                    speed: 0.25,
+                    around: 'owner',
+                },
+                { type: 'follow', distance: 1.7, speed: 0.25 },
+            ],
         },
         {
             id: 'tablet',
@@ -180,6 +196,13 @@ export const kitchenSink = {
                 aim: { target: 'sponge', range: 40, speed: 0.34 },
             },
             drops: [{ on: 'defeat', kind: 'swirl' }],
+            carries: [{ kind: 'gunk', count: 2, return: 48 }],
+        },
+        // Circles the clog, soaks up a bubble, and grows back.
+        {
+            id: 'gunk',
+            radius: 0.6,
+            movement: [{ type: 'orbit', distance: 3, period: 48 }],
         },
         { id: 'spit', radius: 0.4, lifetime: 60 },
         { id: 'swirl', radius: 1.4 },
@@ -300,6 +323,14 @@ export const kitchenSink = {
             effects: [
                 { type: 'remove', side: 'first' },
                 { type: 'damage', side: 'second', amount: 1 },
+            ],
+        },
+        {
+            first: 'bubble',
+            second: 'gunk',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'remove', side: 'second' },
             ],
         },
         {

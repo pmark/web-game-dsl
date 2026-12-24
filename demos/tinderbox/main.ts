@@ -31,7 +31,19 @@ const MAX_GAP_MS = 250;
 const LOG_LINES = 60;
 /** Drawn in this order, so puddles stay under feet and the hero on top. */
 const GROUND = ['oil', 'brazier', 'barrel'];
-const ABOVE = ['beetle', 'slime', 'slimelet', 'moth', 'bolt', 'hero', 'blast'];
+const ABOVE = [
+    'beetle',
+    'slime',
+    'slimelet',
+    'moth',
+    'bolt',
+    'fox',
+    'hero',
+    'bite',
+    'iceball',
+    'fireball',
+    'blast',
+];
 
 function find<T extends HTMLElement>(id: string): T {
     const element = document.getElementById(id);
@@ -50,12 +62,13 @@ const g: CanvasRenderingContext2D = context;
 
 const autoplay = new URLSearchParams(location.search).has('autoplay');
 
+const STARTERS: readonly Power[] = ['oil', 'fox', 'fireball'];
 const boxes = new Map<Power, HTMLInputElement>();
 for (const power of allPowers) {
     const label = document.createElement('label');
     const box = document.createElement('input');
     box.type = 'checkbox';
-    box.checked = power === 'oil' || power === 'ember';
+    box.checked = STARTERS.includes(power);
     const text = document.createElement('span');
     const title = document.createElement('b');
     title.textContent = powers[power].name;
@@ -150,7 +163,7 @@ function drawEntity(entity: Entity, tick: number) {
 
     if (is('oily')) stamp('slick', at, radius);
     if (is('chilled')) stamp('frost', at, radius * 1.05);
-    if (is('burning') || kind === 'brazier') {
+    if (is('burning') || kind === 'brazier' || kind === 'fireball') {
         const flicker = 1 + 0.12 * Math.sin(tick * 1.7 + id * 2);
         const size = kind === 'brazier' ? 1 : radius * 0.7;
         // Above a burning creature's face, so you can still tell what it is.
@@ -162,8 +175,9 @@ function drawEntity(entity: Entity, tick: number) {
             size * flicker,
         );
     }
-    if (kind !== 'beetle' || health === undefined) return;
-    const full = 8;
+    if ((kind !== 'beetle' && kind !== 'fox') || health === undefined) return;
+    const full = spec.kinds.find(({ id }) => id === kind)?.health ?? health;
+    if (health === full) return;
     const x = (at.x - radius) * unit;
     const y = (at.y - radius - 0.55) * unit;
     g.fillStyle = '#1d1522';
@@ -186,7 +200,11 @@ function draw(progress: number) {
     drawLayers(GROUND);
     g.globalCompositeOperation = 'lighter';
     for (const { id, kind, at, statuses } of entities)
-        if (kind === 'brazier' || statuses?.includes('burning'))
+        if (
+            kind === 'brazier' ||
+            kind === 'fireball' ||
+            statuses?.includes('burning')
+        )
             glow(at, 0.85 + 0.15 * Math.sin(tick * 1.3 + id));
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';

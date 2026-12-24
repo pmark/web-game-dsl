@@ -105,6 +105,43 @@ export const discoveries: readonly Discovery[] = [
         },
     },
     {
+        id: 'lure',
+        label: 'A moth chased your fireball',
+        why: 'The ball is hot, so moths want it. It catches them too.',
+        seen: (before, after) =>
+            gained(before, after, 'burning').some(
+                (entity) =>
+                    entity.kind === 'moth' &&
+                    after.entities.some(
+                        (other) =>
+                            other.kind === 'fireball' &&
+                            touching(entity, other),
+                    ),
+            ),
+    },
+    {
+        id: 'decoy',
+        label: 'The fox took a hit for you',
+        why: 'Enemies want the nearest friend, and that isn’t always you.',
+        seen: (before, after) =>
+            before.entities.some(
+                (old) =>
+                    old.kind === 'fox' &&
+                    !has(old, 'burning') &&
+                    after.entities.some(
+                        ({ id, health }) =>
+                            id === old.id && (health ?? 0) < (old.health ?? 0),
+                    ) &&
+                    !after.entities.some(({ kind }) => kind === 'blast'),
+            ),
+    },
+    {
+        id: 'foxfire',
+        label: 'The fox caught fire',
+        why: 'Oil sticks to foxes as well. A burning fox lights what it bites.',
+        seen: caught('fox'),
+    },
+    {
         id: 'hero',
         label: 'You set yourself on fire',
         why: 'The rules don’t spare you. Wade into the pool to put it out.',

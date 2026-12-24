@@ -591,6 +591,265 @@ describe('limits', () => {
     });
 });
 
+describe('links', () => {
+    const post: EntityKind = { id: 'post', radius: 0.5 };
+    const at = (sim: ReturnType<typeof createSimulation>, kind: string) =>
+        sim
+            .snapshot()
+            .entities.filter((entity) => entity.kind === kind)
+            .map(({ at }) => at);
+
+    test('orbiters start evenly spaced and circle where the owner has moved to', () => {
+        const sim = createSimulation({
+            ...base,
+            kinds: [
+                {
+                    id: 'hero',
+                    radius: 0.5,
+                    movement: [{ type: 'pointer', speed: 1 }],
+                    carries: [{ kind: 'orb', count: 2 }],
+                },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: 4 }],
+                },
+            ],
+            spawns: [place('hero', 8)],
+        });
+        const [right, left] = at(sim, 'orb');
+        expect(right).toEqual({ x: 11, y: 10 });
+        expect(left.x).toBeCloseTo(5);
+        // A quarter turn later, around x 9 rather than the old x 8.
+        sim.step({ x: 12, y: 10 });
+        const [below, above] = at(sim, 'orb');
+        expect(below.x).toBeCloseTo(9);
+        expect(below.y).toBeCloseTo(13);
+        expect(above.x).toBeCloseTo(9);
+        expect(above.y).toBeCloseTo(7);
+    });
+
+    test('a negative period turns the other way', () => {
+        const sim = createSimulation({
+            ...base,
+            kinds: [
+                { ...post, carries: [{ kind: 'orb' }] },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: -4 }],
+                },
+            ],
+            spawns: [place('post', 10)],
+        });
+        sim.step();
+        expect(at(sim, 'orb')[0].y).toBeCloseTo(7);
+    });
+
+    test('follow stops at its distance, and rules in order make a guard on a leash', () => {
+        const guard = (foe: Point | undefined) => {
+            const sim = createSimulation({
+                ...base,
+                kinds: [
+                    {
+                        id: 'hero',
+                        radius: 0.5,
+                        movement: [{ type: 'pointer', speed: 9 }],
+                        carries: [{ kind: 'dog' }],
+                    },
+                    {
+                        id: 'dog',
+                        radius: 0.5,
+                        movement: [
+                            { type: 'follow', distance: 6, speed: 2 },
+                            {
+                                type: 'seek',
+                                target: 'foe',
+                                range: 4,
+                                speed: 1,
+                                around: 'owner',
+                            },
+                            { type: 'follow', distance: 2, speed: 1 },
+                        ],
+                    },
+                    { id: 'foe', radius: 0.5 },
+                ],
+                spawns: [
+                    place('hero', 2),
+                    ...(foe ? [place('foe', foe.x, foe.y)] : []),
+                ],
+            });
+            const xs = [];
+            for (let i = 0; i < 12; i++) {
+                sim.step({ x: 11, y: 10 });
+                xs.push(at(sim, 'dog')[0].x);
+            }
+            return xs;
+        };
+        // Runs at 2 until it is within 6, walks at 1, and heels at 2.
+        expect(guard(undefined)).toEqual([2, 4, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9]);
+        // 4 from the hero is in range, although the dog starts 13 away from it.
+        expect(guard({ x: 15, y: 10 }).at(-1)).toBe(14);
+        // Nearer to the dog on the way, but nobody the hero needs guarding from.
+        expect(guard({ x: 6, y: 10 }).at(-1)).toBe(9);
+    });
+
+    test('a lost one returns to its place after the wait, in step with the rest', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                { ...post, carries: [{ kind: 'orb', count: 2, return: 3 }] },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: 40 }],
+                },
+                { id: 'mine', radius: 0.5, lifetime: 2 },
+            ],
+            spawns: [place('post', 10), place('mine', 13)],
+            contacts: [
+                {
+                    first: 'mine',
+                    second: 'orb',
+                    effects: [{ type: 'remove', side: 'second' }],
+                },
+            ],
+        };
+        expect(trace(spec, 8)).toEqual([
+            '1: -orb#2',
+            '2: -mine#4',
+            '4: +orb#5',
+        ]);
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 9; i++) sim.step();
+        const [first, second] = at(sim, 'orb');
+        expect(first.x + second.x).toBeCloseTo(20);
+        expect(first.y + second.y).toBeCloseTo(20);
+    });
+
+    test('without a wait it never returns', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                { ...post, carries: [{ kind: 'spark' }] },
+                { id: 'spark', radius: 0.5, lifetime: 1 },
+            ],
+            spawns: [place('post', 10)],
+        };
+        expect(trace(spec, 9)).toEqual(['1: -spark#2']);
+    });
+
+    test('what is carried leaves with its owner, all the way down, as a removal', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                {
+                    id: 'ship',
+                    radius: 0.5,
+                    lifetime: 2,
+                    carries: [{ kind: 'crew' }],
+                },
+                {
+                    id: 'crew',
+                    radius: 0.5,
+                    carries: [{ kind: 'hat' }],
+                    drops: [{ on: 'remove', kind: 'raft' }],
+                },
+                { id: 'hat', radius: 0.5 },
+                { id: 'raft', radius: 0.5 },
+            ],
+            spawns: [place('ship', 10)],
+        };
+        expect(trace(spec, 3)).toEqual([
+            '2: +raft#4, -ship#1, -crew#2, -hat#3',
+        ]);
+    });
+
+    test('any kind can carry, statuses slow an orbit, and the entity limit holds', () => {
+        const spec = (entities: number): GameSpec => ({
+            ...base,
+            limits: { entities },
+            statuses: [{ id: 'slow', speed: 0.5 }],
+            kinds: [
+                { ...post, carries: [{ kind: 'orb', count: 5, return: 1 }] },
+                {
+                    id: 'orb',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 2, period: 8 }],
+                },
+                { id: 'fog', radius: 9 },
+            ],
+            spawns: [place('post', 10), place('fog', 10)],
+            contacts: [
+                {
+                    first: 'fog',
+                    second: 'orb',
+                    effects: [
+                        { type: 'apply', side: 'second', status: 'slow' },
+                    ],
+                },
+            ],
+        });
+        const sim = createSimulation(spec(4));
+        // One place short of the cap goes to the scheduled fog.
+        expect(at(sim, 'orb')).toHaveLength(3);
+        sim.step();
+        const before = at(sim, 'orb')[0];
+        sim.step();
+        const after = at(sim, 'orb')[0];
+        const angle = (p: Point) => Math.atan2(p.y - 10, p.x - 10);
+        expect(angle(after) - angle(before)).toBeCloseTo(Math.PI / 8);
+        expect(at(sim, 'orb')).toHaveLength(3);
+        expect(at(createSimulation(spec(20)), 'orb')).toHaveLength(5);
+    });
+
+    test.each([
+        [
+            'a kind that carries itself',
+            [{ ...post, carries: [{ kind: 'post' }] }],
+        ],
+        [
+            'a loop of carriers',
+            [
+                { ...post, carries: [{ kind: 'b' }] },
+                { id: 'b', radius: 1, carries: [{ kind: 'post' }] },
+            ],
+        ],
+        ['an unknown carried kind', [{ ...post, carries: [{ kind: 'x' }] }]],
+        [
+            'a count of zero',
+            [
+                { ...post, carries: [{ kind: 'b', count: 0 }] },
+                { id: 'b', radius: 1 },
+            ],
+        ],
+        [
+            'a link rule on a kind nobody carries',
+            [
+                {
+                    ...post,
+                    movement: [{ type: 'follow', distance: 1, speed: 1 }],
+                },
+            ],
+        ],
+        [
+            'an orbit that never turns',
+            [
+                { ...post, carries: [{ kind: 'b' }] },
+                {
+                    id: 'b',
+                    radius: 1,
+                    movement: [{ type: 'orbit', distance: 1, period: 0 }],
+                },
+            ],
+        ],
+    ])('rejects %s', (_, kinds) => {
+        expect(() => parseGameSpec({ ...base, kinds, spawns: [] })).toThrow(
+            /Invalid GameSpec/,
+        );
+    });
+});
+
 describe('validation', () => {
     const valid = {
         ...base,
