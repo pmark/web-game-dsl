@@ -37,6 +37,36 @@ describe('the reference', () => {
         expect(run(script, '--check')).toEqual({ code: 0, errors: '' });
     });
 
+    test('indexes seeded chance and shows where each option belongs', () => {
+        const reference = readFileSync(
+            join(root, 'docs/gamespec-reference.md'),
+            'utf8',
+        );
+        expect(reference).toContain('| critical hits | [Chance](#chance) |');
+        expect(reference).toContain('| random spawns | [Emitter](#emitter) |');
+        const sections = reference.split(/^#{2,4} /m);
+        const section = (heading: string) =>
+            sections.find((part) => part.startsWith(`${heading}\n`)) ?? '';
+        for (const heading of [
+            'EntityDrop',
+            'CounterDrop',
+            'Emitter',
+            'ContactEffect: add',
+            'ContactEffect: remove',
+            'ContactEffect: damage and heal',
+            'ContactEffect: bounce',
+            'ContactEffect: apply',
+            'ContactEffect: spawn',
+            'ContactEffect: become',
+            'Push',
+        ]) {
+            expect(section(heading)).toContain('| `chance` | `Chance` | no |');
+        }
+        expect(section('Emitter')).toContain('| `place` |');
+        expect(section('GameSpec')).toContain('| `seed` | `number` | no |');
+        expect(section('CounterEffect')).not.toContain('| `chance` |');
+    });
+
     /** The script's complaints about a source file holding `text`. */
     function complaints(name: string, text: string) {
         const directory = mkdtempSync(join(scratch, `${name}-`));

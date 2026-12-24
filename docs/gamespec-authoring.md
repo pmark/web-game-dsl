@@ -77,6 +77,8 @@ handles drawing, input and frame rate.
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
+| Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
+| Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 | Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
@@ -93,7 +95,7 @@ them and show how to write each one.
 
 | Missing | What to do instead |
 | --- | --- |
-| Random chance, random spawns, generated levels | Runs are the same every time by design. Before you call `createSimulation`, use your own seeded generator to make the `spawns`, or to make rows of letters for [readMap](#draw-a-map). |
+| Generated levels | Before you call `createSimulation`, use [`randomFrom`](gamespec-reference.md#randomfrom) to make the `spawns` or rows of letters for [readMap](#draw-a-map). For random spawns during play, set an [emitter's](gamespec-reference.md#emitter) `place` to `edge` or `anywhere`. [Chance](gamespec-reference.md#chance) covers drops, shots and effects. |
 | Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |

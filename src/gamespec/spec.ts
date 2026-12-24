@@ -102,8 +102,8 @@ export type Carry = Readonly<{
 export type RemovalCause = 'defeat' | 'expire' | 'remove';
 
 /**
- * What happens when an entity leaves the world. Every drop whose cause matches
- * counts, with no random chance.
+ * What happens when an entity leaves the world. Each drop whose cause matches
+ * rolls its own `chance`.
  */
 export type Drop =
     /** Leaves a new entity behind. */
@@ -116,7 +116,7 @@ export type Drop =
  * takes one tick, so a chain never finishes inside a single step.
  *
  * @ideas loot; enemy that splits; explosion; chain reaction; egg that hatches
- * @example { on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 } }
+ * @example { on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 }, chance: 0.25 }
  */
 export type EntityDrop = Readonly<{
     /** The cause that triggers it. On a kind, `defeat` needs `health` and `expire` needs `lifetime`. */
@@ -127,11 +127,12 @@ export type EntityDrop = Readonly<{
     offset?: Point;
     /** Launches it, in arena units per tick. */
     velocity?: Point;
+    /** Probability of placing the entity. Omit it to always place it. */
+    chance?: Chance;
 }>;
 
 /**
- * Changes a counter when an entity leaves the world, whatever brought that
- * about.
+ * Changes a counter when an entity leaves the world for a matching cause.
  *
  * @ideas count defeats; gold for a kill; score for a defeat; lives lost
  * @example { on: 'defeat', counter: 'gold', amount: 3 }
@@ -143,6 +144,8 @@ export type CounterDrop = Readonly<{
     counter: string;
     /** How much to add. A negative amount subtracts. */
     amount: number;
+    /** Probability of changing the counter. Omit it to always change it. */
+    chance?: Chance;
 }>;
 
 /**
@@ -155,10 +158,19 @@ export type CounterDrop = Readonly<{
 export type Selector = string;
 
 /**
- * Makes entities of another kind at a steady pace, placed at the center of
- * whatever has the emitter. A kind has at most one, and each status can add one.
+ * How often something happens when it could, from 0 to 1. Leave it out for
+ * always. The spec's `seed` decides which times, so a run can be repeated.
  *
- * @ideas shooting; automatic weapon; turret; enemy nest; endless spawning
+ * @ideas loot chance; critical hits; lucky pickups; unpredictable waves
+ * @example 0.25
+ */
+export type Chance = number;
+
+/**
+ * Makes entities of another kind. A kind has at most one emitter, and each
+ * status can add one.
+ *
+ * @ideas shooting; automatic weapon; turret; enemy nest; endless spawning; random spawns
  * @example { kind: 'bolt', cooldown: 10, aim: { target: 'enemy', range: 9, speed: 1 } }
  */
 export type Emitter = Readonly<{
@@ -166,7 +178,14 @@ export type Emitter = Readonly<{
     kind: string;
     /** Ticks between shots, and before the first one. At least 1. */
     cooldown: number;
-    /** Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. */
+    /** Rolled once the emitter is ready, has room and has a target if it needs one. A miss waits for another `cooldown`. */
+    chance?: Chance;
+    /**
+     * Starts the new entity at a random spot along the arena's `edge` or
+     * `anywhere` inside it. The default is the emitter's center.
+     */
+    place?: 'edge' | 'anywhere';
+    /** Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim`, the new entity gets no launch velocity. */
     aim?: Readonly<{
         /** What to shoot at. */
         target: Selector;
@@ -300,20 +319,36 @@ export type CounterEffect = Readonly<{
 }>;
 
 /**
- * What a contact or proximity rule does to its pair. Effects apply in listed
- * order. `side` picks which entity, and a side that was already removed is
- * passed over.
+ * What a contact, proximity rule or command does. Effects apply in listed
+ * order and each rolls its own `chance`. `side` picks which entity, and a
+ * side that was already removed is passed over.
  */
 export type ContactEffect =
-    /** Changes a counter, even if an earlier effect in the list removed a side. */
-    | CounterEffect
+    /**
+     * Changes `counter` by `amount`, even if an earlier effect removed a side.
+     *
+     * @ideas chance to score; bonus coins
+     * @example { type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
+     */
+    | Readonly<{
+          type: 'add';
+          counter: string;
+          amount: number;
+          /** Probability of changing the counter. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * Takes that `side` out of the world at once.
      *
      * @ideas collect a pickup; use up a bullet
      * @example { type: 'remove', side: 'second' }
      */
-    | Readonly<{ type: 'remove'; side: Side }>
+    | Readonly<{
+          type: 'remove';
+          side: Side;
+          /** Probability of removing the entity. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * `damage` takes `amount` health (above 0) from that `side` and defeats it at 0.
      * `heal` gives health back, up to the kind's maximum. At least one kind the
@@ -322,7 +357,13 @@ export type ContactEffect =
      * @ideas attack; hazard; health potion
      * @example { type: 'damage', side: 'second', amount: 1 }
      */
-    | Readonly<{ type: 'damage' | 'heal'; side: Side; amount: number }>
+    | Readonly<{
+          type: 'damage' | 'heal';
+          side: Side;
+          amount: number;
+          /** Probability of changing health. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * Turns that `side`'s launch velocity around on one `axis`
      * (`x` or `y`), only while it heads toward the other entity. Movement rules are unaffected.
@@ -330,14 +371,26 @@ export type ContactEffect =
      * @ideas ball and paddle; pinball bumper; ricochet
      * @example { type: 'bounce', side: 'first', axis: 'x' }
      */
-    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>
+    | Readonly<{
+          type: 'bounce';
+          side: Side;
+          axis: 'x' | 'y';
+          /** Probability of bouncing. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * Gives that `side` a `status`, from the next tick on.
      *
      * @ideas set on fire; freeze on hit; power-up that lasts a while
      * @example { type: 'apply', side: 'second', status: 'burning' }
      */
-    | Readonly<{ type: 'apply'; side: Side; status: string }>
+    | Readonly<{
+          type: 'apply';
+          side: Side;
+          status: string;
+          /** Probability of applying the status. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * Places `kind` where that `side` is, at the end of the tick. It has no
      * launch velocity.
@@ -345,7 +398,13 @@ export type ContactEffect =
      * @ideas spark on a hit; puddle where a shot lands; trap that releases enemies
      * @example { type: 'spawn', side: 'second', kind: 'spark' }
      */
-    | Readonly<{ type: 'spawn'; side: Side; kind: string }>
+    | Readonly<{
+          type: 'spawn';
+          side: Side;
+          kind: string;
+          /** Probability of placing the entity. Defaults to 1. */
+          chance?: Chance;
+      }>
     /**
      * Turns that `side` into another `kind` at the end of the tick. It keeps
      * its place, statuses, owner, launch velocity and any damage it has taken,
@@ -355,7 +414,13 @@ export type ContactEffect =
      * @ideas build or upgrade a tower; evolve or transform; plant that grows; switch that flips; door that opens
      * @example { type: 'become', side: 'first', kind: 'knight' }
      */
-    | Readonly<{ type: 'become'; side: Side; kind: string }>
+    | Readonly<{
+          type: 'become';
+          side: Side;
+          kind: string;
+          /** Probability of changing the kind. Defaults to 1. */
+          chance?: Chance;
+      }>
     /** Moves that `side` away from the other, for walls, crowds and knockback. */
     | Push;
 
@@ -371,6 +436,8 @@ export type Push = Readonly<{
     type: 'push';
     /** Which entity moves. */
     side: Side;
+    /** Probability of pushing. A push with a chance below 1 does not act as a solid obstacle to knockback. */
+    chance?: Chance;
     /**
      * How much of the overlap this side gives way by, from 0 to 1. Defaults
      * to 1, which makes the other side a wall. Give both sides 0.5 to share
@@ -563,6 +630,11 @@ export type Limits = Readonly<{
 export type GameSpec = Readonly<{
     /** Always 1. */
     version: 1;
+    /**
+     * A nonnegative whole number that decides every `chance` and random `place`.
+     * With the same spec and inputs, the run repeats. Defaults to 0.
+     */
+    seed?: number;
     /** The size of the play area, in arena units. */
     arena: Readonly<{
         /** From left to right, above 0. */
@@ -799,14 +871,21 @@ function readMovement(value: unknown, path: string): Movement {
     }
 }
 
+function readChance(value: unknown, path: string): { chance?: Chance } {
+    if (value === undefined) return {};
+    const chance = number(value, path);
+    if (chance < 0 || chance > 1) invalid(path, 'a chance from 0 to 1');
+    return { chance };
+}
+
 function readDrop(value: unknown, path: string): Drop {
     const reward = Object.hasOwn(record(value, path), 'counter');
-    const { on, kind, offset, velocity, counter, amount } = record(
+    const { on, kind, offset, velocity, counter, amount, chance } = record(
         value,
         path,
         reward
-            ? ['on', 'counter', 'amount']
-            : ['on', 'kind', 'offset', 'velocity'],
+            ? ['on', 'counter', 'amount', 'chance']
+            : ['on', 'kind', 'offset', 'velocity', 'chance'],
     );
     const cause = choice(on, `${path}.on`, ['defeat', 'expire', 'remove']);
     if (reward)
@@ -814,6 +893,7 @@ function readDrop(value: unknown, path: string): Drop {
             on: cause,
             counter: name(counter, `${path}.counter`),
             amount: number(amount, `${path}.amount`),
+            ...readChance(chance, `${path}.chance`),
         };
     return {
         on: cause,
@@ -824,6 +904,7 @@ function readDrop(value: unknown, path: string): Drop {
         ...(velocity === undefined
             ? {}
             : { velocity: point(velocity, `${path}.velocity`) }),
+        ...readChance(chance, `${path}.chance`),
     };
 }
 
@@ -843,14 +924,25 @@ function readCarry(value: unknown, path: string): Carry {
 }
 
 function readEmitter(value: unknown, path: string): Emitter {
-    const { kind, cooldown, aim } = record(value, path, [
+    const { kind, cooldown, chance, place, aim } = record(value, path, [
         'kind',
         'cooldown',
+        'chance',
+        'place',
         'aim',
     ]);
     const emitter = {
         kind: name(kind, `${path}.kind`),
         cooldown: tick(cooldown, `${path}.cooldown`, 1),
+        ...readChance(chance, `${path}.chance`),
+        ...(place === undefined
+            ? {}
+            : {
+                  place: choice(place, `${path}.place`, [
+                      'edge',
+                      'anywhere',
+                  ] as const),
+              }),
     };
     if (aim === undefined) return emitter;
     const { target, range, speed, select } = record(aim, `${path}.aim`, [
@@ -899,6 +991,7 @@ function readPush(
 export function parseGameSpec(value: unknown): GameSpec {
     const spec = record(value, 'spec', [
         'version',
+        'seed',
         'arena',
         'counters',
         'states',
@@ -914,6 +1007,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         'outcomes',
     ]);
     if (spec.version !== 1) invalid('version', '1');
+    const seed =
+        spec.seed === undefined ? {} : { seed: tick(spec.seed, 'seed', 0) };
     const arena = record(spec.arena, 'arena', ['width', 'height']);
     const width = number(arena.width, 'arena.width', true);
     const height = number(arena.height, 'arena.height', true);
@@ -1281,6 +1376,18 @@ export function parseGameSpec(value: unknown): GameSpec {
     /** Kinds that something turns into, so they can have an owner too. */
     const becomes = new Set<string>();
     function effectsFor(first: string, second: string) {
+        const read = readEffectFor(first, second);
+        return (value: unknown, path: string): ContactEffect => {
+            // Every effect can have a chance, so it is taken off before the rest.
+            const { chance, ...effect } = record(value, path);
+            return {
+                ...read(effect, path),
+                ...readChance(chance, `${path}.chance`),
+            };
+        };
+    }
+
+    function readEffectFor(first: string, second: string) {
         return (value: unknown, path: string): ContactEffect => {
             const { type } = record(value, path);
             if (type === 'add') return readCounterEffect(value, path);
@@ -1577,6 +1684,7 @@ export function parseGameSpec(value: unknown): GameSpec {
 
     return {
         version: 1,
+        ...seed,
         arena: { width, height },
         counters,
         ...(states ? { states } : {}),

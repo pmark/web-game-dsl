@@ -20,6 +20,7 @@ in and shows worked examples.
 | ball and paddle | [ContactEffect: bounce](#contacteffect-bounce) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
+| bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
 | boss that appears at a score | [Spawn](#spawn) |
 | boss that arrives late | [Spawn](#spawn) |
@@ -36,6 +37,7 @@ in and shows worked examples.
 | cap on enemies | [Limits](#limits) |
 | carry wounds into the next room | [Spawn](#spawn) |
 | chain reaction | [EntityDrop](#entitydrop) |
+| chance to score | [ContactEffect: add](#contacteffect-add) |
 | checkpoint | [Proximity](#proximity) |
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
@@ -47,6 +49,7 @@ in and shows worked examples.
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
+| critical hits | [Chance](#chance) |
 | crowds | [Push](#push) |
 | damage on a steady beat | [Status](#status) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
@@ -83,7 +86,9 @@ in and shows worked examples.
 | levels | [MapSpec](#mapspec) |
 | lives lost | [CounterDrop](#counterdrop) |
 | loot | [EntityDrop](#entitydrop) |
+| loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
+| lucky pickups | [Chance](#chance) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
 | objective progress | [CounterEffect](#countereffect) |
@@ -106,6 +111,7 @@ in and shows worked examples.
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
+| random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
 | ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
 | rivers | [MapPath](#mappath) |
@@ -143,6 +149,7 @@ in and shows worked examples.
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
 | turret | [Emitter](#emitter) |
+| unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | walk over a coin | [Contact](#contact) |
@@ -255,7 +262,7 @@ type RemovalCause = 'defeat' | 'expire' | 'remove'
 
 ### Drop
 
-What happens when an entity leaves the world. Every drop whose cause matches counts, with no random chance.
+What happens when an entity leaves the world. Each drop whose cause matches rolls its own `chance`.
 
 - [EntityDrop](#entitydrop): Leaves a new entity behind.
 
@@ -266,7 +273,7 @@ What happens when an entity leaves the world. Every drop whose cause matches cou
 Leaves a new entity behind when an entity leaves the world. Each generation takes one tick, so a chain never finishes inside a single step.
 
 ```ts
-{ on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 } }
+{ on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 }, chance: 0.25 }
 ```
 
 | Option | Type | Needed | What it does |
@@ -275,10 +282,11 @@ Leaves a new entity behind when an entity leaves the world. Each generation take
 | `kind` | `string` | yes | The kind to place. |
 | `offset` | `Point` | no | Moves it from where its parent was. The result is kept inside the arena, even if the parent had left it. |
 | `velocity` | `Point` | no | Launches it, in arena units per tick. |
+| `chance` | `Chance` | no | Probability of placing the entity. Omit it to always place it. |
 
 ### CounterDrop
 
-Changes a counter when an entity leaves the world, whatever brought that about.
+Changes a counter when an entity leaves the world for a matching cause.
 
 ```ts
 { on: 'defeat', counter: 'gold', amount: 3 }
@@ -289,6 +297,7 @@ Changes a counter when an entity leaves the world, whatever brought that about.
 | `on` | `RemovalCause` | yes | The cause that triggers it, with the same needs as in `EntityDrop`. |
 | `counter` | `string` | yes | A name declared in the spec's `counters`. |
 | `amount` | `number` | yes | How much to add. A negative amount subtracts. |
+| `chance` | `Chance` | no | Probability of changing the counter. Omit it to always change it. |
 
 ### Selector
 
@@ -298,9 +307,21 @@ A kind's name, or a tag. A tag matches every entity whose kind lists it and ever
 type Selector = string
 ```
 
+### Chance
+
+How often something happens when it could, from 0 to 1. Leave it out for always. The spec's `seed` decides which times, so a run can be repeated.
+
+```ts
+0.25
+```
+
+```ts
+type Chance = number
+```
+
 ### Emitter
 
-Makes entities of another kind at a steady pace, placed at the center of whatever has the emitter. A kind has at most one, and each status can add one.
+Makes entities of another kind. A kind has at most one emitter, and each status can add one.
 
 ```ts
 { kind: 'bolt', cooldown: 10, aim: { target: 'enemy', range: 9, speed: 1 } }
@@ -310,7 +331,9 @@ Makes entities of another kind at a steady pace, placed at the center of whateve
 | --- | --- | --- | --- |
 | `kind` | `string` | yes | The kind to make. |
 | `cooldown` | `number` | yes | Ticks between shots, and before the first one. At least 1. |
-| `aim` | `object` | no | Holds a ready shot until a match is in range, then launches it at the match. Without `aim`, the new entity gets no launch velocity. |
+| `chance` | `Chance` | no | Rolled once the emitter is ready, has room and has a target if it needs one. A miss waits for another `cooldown`. |
+| `place` | `'edge' \| 'anywhere'` | no | Starts the new entity at a random spot along the arena's `edge` or `anywhere` inside it. The default is the emitter's center. |
+| `aim` | `object` | no | Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim`, the new entity gets no launch velocity. |
 | `aim.target` | `Selector` | yes | What to shoot at. |
 | `aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
 | `aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
@@ -399,9 +422,21 @@ Adds `amount` to `counter`. A negative amount subtracts. Nothing can set or rese
 
 ### ContactEffect
 
-What a contact or proximity rule does to its pair. Effects apply in listed order. `side` picks which entity, and a side that was already removed is passed over.
+What a contact, proximity rule or command does. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
 
-- [CounterEffect](#countereffect): Changes a counter, even if an earlier effect in the list removed a side.
+#### ContactEffect: add
+
+Changes `counter` by `amount`, even if an earlier effect removed a side.
+
+```ts
+{ type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `counter` | `string` | yes | Described above. |
+| `amount` | `number` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of changing the counter. Defaults to 1. |
 
 #### ContactEffect: remove
 
@@ -411,7 +446,10 @@ Takes that `side` out of the world at once.
 { type: 'remove', side: 'second' }
 ```
 
-Options: `side: Side`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of removing the entity. Defaults to 1. |
 
 #### ContactEffect: damage and heal
 
@@ -421,7 +459,11 @@ Options: `side: Side`
 { type: 'damage', side: 'second', amount: 1 }
 ```
 
-Options: `side: Side`, `amount: number`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `amount` | `number` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of changing health. Defaults to 1. |
 
 #### ContactEffect: bounce
 
@@ -431,7 +473,11 @@ Turns that `side`'s launch velocity around on one `axis` (`x` or `y`), only whil
 { type: 'bounce', side: 'first', axis: 'x' }
 ```
 
-Options: `side: Side`, `axis: 'x' | 'y'`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `axis` | `'x' \| 'y'` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of bouncing. Defaults to 1. |
 
 #### ContactEffect: apply
 
@@ -441,7 +487,11 @@ Gives that `side` a `status`, from the next tick on.
 { type: 'apply', side: 'second', status: 'burning' }
 ```
 
-Options: `side: Side`, `status: string`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `status` | `string` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of applying the status. Defaults to 1. |
 
 #### ContactEffect: spawn
 
@@ -451,7 +501,11 @@ Places `kind` where that `side` is, at the end of the tick. It has no launch vel
 { type: 'spawn', side: 'second', kind: 'spark' }
 ```
 
-Options: `side: Side`, `kind: string`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `kind` | `string` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of placing the entity. Defaults to 1. |
 
 #### ContactEffect: become
 
@@ -461,7 +515,11 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 { type: 'become', side: 'first', kind: 'knight' }
 ```
 
-Options: `side: Side`, `kind: string`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `kind` | `string` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of changing the kind. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 
@@ -476,6 +534,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Which entity moves. |
+| `chance` | `Chance` | no | Probability of pushing. A push with a chance below 1 does not act as a solid obstacle to knockback. |
 | `share` | `number` | no | How much of the overlap this side gives way by, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 to share it. Less than 1 in all is softer, and more than 1 is scaled down. |
 | `distance` | `number` | no | Moves it this much farther, for knockback. A negative distance pulls it instead, never past the other's center. Defaults to 0. |
 
@@ -624,6 +683,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `version` | `1` | yes | Always 1. |
+| `seed` | `number` | no | A nonnegative whole number that decides every `chance` and random `place`. With the same spec and inputs, the run repeats. Defaults to 0. |
 | `arena` | `object` | yes | The size of the play area, in arena units. |
 | `arena.width` | `number` | yes | From left to right, above 0. |
 | `arena.height` | `number` | yes | From top to bottom, above 0. |
@@ -685,7 +745,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 createSimulation(data: unknown)
 ```
 
-Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. It reads no clock, screen or randomness, so the same spec and inputs always give the same run.
+Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. The spec's `seed` controls randomness, so the same spec and inputs always give the same run.
 
 - `step: (input?: Point | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, `null` lifts it, and no argument leaves it where it was. A point that isn't finite throws a `TypeError`. After a win or a loss it changes nothing.
 - `reset: () => GameSnapshot` Goes back to tick 0 and returns the starting snapshot.
@@ -884,6 +944,22 @@ The running game that `play` returns.
 ```ts
 type Game = ReturnType<typeof play>
 ```
+
+## random.ts
+
+Source: [`src/gamespec/random.ts`](../src/gamespec/random.ts)
+
+### randomFrom
+
+```ts
+randomFrom(seed: number, ...names: (string | number)[])
+```
+
+Repeatable randomness. The same seed and names always give the same luck. Each use names itself, so a change to one part of a run doesn't reshuffle the others.
+
+- `next: () => number` From 0 up to but not including 1.
+- `pick: <T>(from: readonly T[]) => T` Picks one item from a nonempty list.
+- `some: <T>(from: readonly T[], count: number) => T[]` `count` different items, or all of them if there are fewer.
 
 ## trace.ts
 
