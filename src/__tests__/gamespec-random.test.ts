@@ -1,0 +1,521 @@
+import { type GameSnapshot, createSimulation } from '../gamespec/simulation';
+import type {
+    Carry,
+    ContactEffect,
+    Drop,
+    Emitter,
+    EntityKind,
+    GameSpec,
+    Movement,
+    Point,
+    Status,
+} from '../gamespec/spec';
+
+/**
+ * Plays small random games that mix every option, and checks what must hold in
+ * any game. A failure names its seed. To look into one, play `randomSpec(seed)`
+ * with `randomInputs(seed)`. When the engine gains an option, add it to `randomSpec`.
+ */
+
+const SEEDS = Array.from({ length: 100 }, (_, index) => index + 1);
+const TICKS = 60;
+const MOST = 25;
+const SIZE = { width: 30, height: 20 };
+
+/** Mulberry32: a small generator that gives the same numbers for a seed everywhere. */
+function randomFrom(seed: number) {
+    let a = seed;
+    const next = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const chance = (odds: number) => next() < odds;
+    const between = (low: number, high: number) => low + next() * (high - low);
+    const whole = (low: number, high: number) =>
+        Math.floor(between(low, high + 1));
+    const pick = <T>(items: readonly T[]): T =>
+        items[whole(0, items.length - 1)];
+    const some = <T>(most: number, make: () => T): T[] =>
+        Array.from({ length: whole(0, most) }, make);
+    return { chance, between, whole, pick, some };
+}
+
+const kindIds = ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'];
+const statusIds = ['s0', 's1', 's2'];
+const tags = ['t0', 't1', 't2'];
+
+function randomSpec(seed: number): GameSpec {
+    const { chance, between, whole, pick, some } = randomFrom(seed);
+    const selectors = [...kindIds, ...tags];
+    const select = () =>
+        chance(0.5) ? {} : { select: pick(['nearest', 'first'] as const) };
+    const velocity = (): Point => ({ x: between(-2, 2), y: between(-2, 2) });
+
+    const movement = (linked: boolean): Movement => {
+        const speed = between(0.2, 2);
+        switch (pick(['pointer', 'patrol', 'chase', 'chase', 'link'])) {
+            case 'pointer':
+                return { type: 'pointer', speed };
+            case 'patrol':
+                return {
+                    type: 'patrol',
+                    axis: pick(['x', 'y']),
+                    speed: chance(0.5) ? speed : -speed,
+                };
+            case 'link':
+                if (linked)
+                    return chance(0.5)
+                        ? { type: 'follow', distance: between(1, 4), speed }
+                        : {
+                              type: 'orbit',
+                              distance: between(1, 5),
+                              period: pick([-1, 1]) * between(4, 30),
+                          };
+        }
+        return {
+            type: pick(['seek', 'flee']),
+            target: pick(selectors),
+            range: between(2, 20),
+            speed,
+            ...select(),
+            ...(linked && chance(0.3) ? { around: 'owner' } : {}),
+        };
+    };
+    const emitter = (): Emitter => ({
+        kind: pick(kindIds),
+        cooldown: whole(1, 8),
+        ...(chance(0.6) && {
+            aim: {
+                target: pick(selectors),
+                range: between(3, 20),
+                speed: between(0.5, 3),
+                ...select(),
+            },
+        }),
+    });
+    const drop = (causes: readonly Drop['on'][]): Drop => ({
+        on: pick(causes),
+        kind: pick(kindIds),
+        ...(chance(0.5) && { offset: velocity() }),
+        ...(chance(0.5) && { velocity: velocity() }),
+    });
+    /** Only of later kinds, so that nothing carries itself. */
+    const carry = (from: number): Carry => ({
+        kind: pick(kindIds.slice(from)),
+        ...(chance(0.7) && { count: whole(1, 3) }),
+        ...(chance(0.6) && { return: whole(1, 9) }),
+    });
+
+    const last = kindIds.length - 1;
+    const plain = kindIds.map((id, index): EntityKind => {
+        const mortal = chance(0.7);
+        const brief = chance(0.4);
+        const causes: Drop['on'][] = ['remove'];
+        if (mortal) causes.push('defeat');
+        if (brief) causes.push('expire');
+        return {
+            id,
+            radius: between(0.2, 2),
+            // Each tag is on at least one kind, so every selector can match.
+            tags: [
+                tags[index % tags.length],
+                ...(chance(0.3) ? ['extra'] : []),
+            ],
+            ...(mortal && { health: whole(1, 6) }),
+            ...(brief && { lifetime: whole(1, 20) }),
+            ...(chance(0.4) && { emitter: emitter() }),
+            drops: chance(0.5) ? some(2, () => drop(causes)) : [],
+            ...(index < last && chance(0.4) && { carries: [carry(index + 1)] }),
+        };
+    });
+    const statuses = statusIds.map(
+        (id): Status => ({
+            id,
+            ...(chance(0.8) && { duration: whole(1, 15) }),
+            tags: some(2, () => pick([...tags, 'extra'])),
+            ...(chance(0.5) && { speed: pick([0, 0.5, 2]) }),
+            ...(chance(0.4) && {
+                damage: { amount: whole(1, 2), every: whole(1, 4) },
+            }),
+            clears: some(1, () => pick(statusIds)),
+            drops: some(1, () => drop(['remove', 'defeat', 'expire'])),
+            ...(chance(0.4) && { movement: [movement(true)] }),
+            ...(chance(0.4) && { emitter: emitter() }),
+            ...(chance(0.4) && { carries: [carry(0)] }),
+        }),
+    );
+    const carried = new Set(
+        [...plain, ...statuses].flatMap(
+            ({ carries }) => carries?.map(({ kind }) => kind) ?? [],
+        ),
+    );
+    const kinds = plain.map((kind) => ({
+        ...kind,
+        movement: some(3, () => movement(carried.has(kind.id))),
+    }));
+
+    const mortal = (selector: string) =>
+        kinds.some(
+            ({ id, tags, health }) =>
+                health !== undefined &&
+                (id === selector || tags?.includes(selector)),
+        );
+    const effect = (first: string, second: string): ContactEffect => {
+        const side = pick(['first', 'second'] as const);
+        const hurts = mortal(side === 'first' ? first : second);
+        const type = pick(
+            hurts
+                ? ([
+                      'add',
+                      'apply',
+                      'spawn',
+                      'bounce',
+                      'damage',
+                      'damage',
+                      'heal',
+                      'remove',
+                  ] as const)
+                : (['add', 'apply', 'spawn', 'bounce', 'remove'] as const),
+        );
+        switch (type) {
+            case 'add':
+                return { type, counter: 'c0', amount: whole(-2, 3) };
+            case 'apply':
+                return { type, side, status: pick(statusIds) };
+            case 'spawn':
+                return { type, side, kind: pick(kindIds) };
+            case 'bounce':
+                return { type, side, axis: pick(['x', 'y']) };
+            case 'remove':
+                return { type, side };
+            default:
+                return { type, side, amount: whole(1, 3) };
+        }
+    };
+    const pair = () => {
+        const first = pick(selectors);
+        const second = pick(selectors);
+        const effects = () => some(3, () => effect(first, second));
+        return { first, second, effects };
+    };
+
+    return {
+        version: 1,
+        arena: SIZE,
+        counters: { c0: 0, clock: 0 },
+        states: ['calm', 'busy'],
+        limits: { entities: MOST, ...(chance(0.7) && { chain: whole(1, 6) }) },
+        statuses,
+        kinds,
+        spawns: Array.from({ length: 12 }, () => ({
+            kind: pick(kindIds),
+            tick: chance(0.7) ? 0 : whole(1, 40),
+            at: {
+                x: between(2, SIZE.width - 2),
+                y: between(2, SIZE.height - 2),
+            },
+            ...(chance(0.4) && { velocity: velocity() }),
+        })),
+        contacts: Array.from({ length: 5 }, () => {
+            const { first, second, effects } = pair();
+            return {
+                first,
+                second,
+                ...(chance(0.3) && { state: pick(['calm', 'busy']) }),
+                effects: effects(),
+            };
+        }),
+        proximity: Array.from({ length: 2 }, () => {
+            const { first, second, effects } = pair();
+            return {
+                first,
+                second,
+                range: between(1, 8),
+                enter: effects(),
+                leave: effects(),
+            };
+        }),
+        timers: [
+            {
+                at: whole(1, 9),
+                every: whole(1, 9),
+                effects: [{ type: 'add', counter: 'clock', amount: 1 }],
+            },
+        ],
+        transitions: [
+            {
+                from: 'calm',
+                to: 'busy',
+                when: {
+                    type: 'counter',
+                    counter: 'c0',
+                    comparison: 'at-least',
+                    value: whole(1, 6),
+                },
+            },
+            {
+                from: 'busy',
+                to: 'calm',
+                when: {
+                    type: 'counter',
+                    counter: 'c0',
+                    comparison: 'at-most',
+                    value: 0,
+                },
+            },
+        ],
+        outcomes: chance(0.3)
+            ? [
+                  {
+                      result: 'won',
+                      when: { type: 'tick', atLeast: whole(20, 90) },
+                  },
+              ]
+            : [],
+    };
+}
+
+/** Drags that move, hold still and let go. */
+function randomInputs(seed: number): (Point | null | undefined)[] {
+    const { chance, between } = randomFrom(seed + 1_000_000);
+    return Array.from({ length: TICKS }, () => {
+        if (chance(0.5)) return undefined;
+        if (chance(0.2)) return null;
+        // Past the walls too, because a finger can leave the canvas.
+        return { x: between(-5, 35), y: between(-5, 25) };
+    });
+}
+
+type Player = ReturnType<typeof createSimulation>;
+
+function play(sim: Player, seed: number): GameSnapshot[] {
+    return [
+        sim.snapshot(),
+        ...randomInputs(seed).map((input) => sim.step(input)),
+    ];
+}
+
+function deepFreeze<T>(value: T): T {
+    if (value && typeof value === 'object') {
+        Object.freeze(value);
+        for (const inner of Object.values(value)) deepFreeze(inner);
+    }
+    return value;
+}
+
+/** Comparing text is much faster than `toEqual` on this many snapshots. */
+const text = (value: unknown) => JSON.stringify(value);
+
+/** Runs a check on every seed, and says which one failed. */
+function forEachSeed(check: (seed: number) => void) {
+    for (const seed of SEEDS) {
+        try {
+            check(seed);
+        } catch (error) {
+            throw new Error(`Seed ${seed}: ${(error as Error).message}`);
+        }
+    }
+}
+
+/** Collects broken rules, because thousands of `expect` calls are slow. */
+function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
+    const problems: string[] = [];
+    const kinds = new Map(spec.kinds.map((kind) => [kind.id, kind]));
+    const born = new Map<number, number>();
+    let newest = 0;
+    frames.forEach((frame, index) => {
+        const say = (problem: string) =>
+            problems.push(`tick ${frame.tick}: ${problem}`);
+        const ended = index > 0 && frames[index - 1].status !== 'running';
+        if (ended && text(frame) !== text(frames[index - 1]))
+            say('changed after the end');
+        if (!ended && frame.tick !== index) say('skipped a tick');
+        for (const [name, value] of Object.entries(frame.counters))
+            if (!Number.isFinite(value)) say(`${name} is ${value}`);
+        // Scheduled spawns are always placed, even past the limit.
+        const due = spec.spawns.filter(({ tick }) => tick === frame.tick);
+        const already = Math.max(MOST, frames[index - 1]?.entities.length ?? 0);
+        if (frame.entities.length > already + due.length)
+            say('too many entities');
+
+        const alive = new Set(frames[index - 1]?.entities.map(({ id }) => id));
+        let before = 0;
+        for (const { id, kind, at, health, statuses } of frame.entities) {
+            const label = `${kind}#${id}`;
+            const { health: most, lifetime } = kinds.get(kind) ?? {};
+            if (id <= before) say(`${label} is out of order`);
+            before = id;
+            if (!alive.has(id)) {
+                if (id <= newest) say(`${label} came back`);
+                born.set(id, frame.tick);
+            }
+            if (!Number.isFinite(at.x) || !Number.isFinite(at.y))
+                say(`${label} is at ${at.x}, ${at.y}`);
+            if ((health === undefined) !== (most === undefined))
+                say(`${label} has the wrong kind of health`);
+            else if (
+                health !== undefined &&
+                !(health > 0 && health <= (most ?? 0))
+            )
+                say(`${label} has ${health} of ${most} health`);
+            if (statuses && new Set(statuses).size !== statuses.length)
+                say(`${label} has a status twice`);
+            const age = frame.tick - (born.get(id) ?? 0);
+            if (lifetime !== undefined && age >= lifetime)
+                say(`${label} outlived its lifetime`);
+        }
+        newest = Math.max(newest, before);
+    });
+    return problems;
+}
+
+/** Points every rule at a tag that only one kind has, instead of at that kind. */
+function withTagsForKinds(spec: GameSpec): GameSpec {
+    const swap = (selector: string) =>
+        kindIds.includes(selector) ? `only-${selector}` : selector;
+    const aimed = <T extends Pick<Status, 'movement' | 'emitter'>>(
+        item: T,
+    ): T => ({
+        ...item,
+        ...(item.movement && {
+            movement: item.movement.map((rule) =>
+                'target' in rule
+                    ? { ...rule, target: swap(rule.target) }
+                    : rule,
+            ),
+        }),
+        ...(item.emitter?.aim && {
+            emitter: {
+                ...item.emitter,
+                aim: {
+                    ...item.emitter.aim,
+                    target: swap(item.emitter.aim.target),
+                },
+            },
+        }),
+    });
+    const paired = <T extends { first: string; second: string }>(
+        rule: T,
+    ): T => ({
+        ...rule,
+        first: swap(rule.first),
+        second: swap(rule.second),
+    });
+    return {
+        ...spec,
+        kinds: spec.kinds.map((kind) => ({
+            ...aimed(kind),
+            tags: [...(kind.tags ?? []), `only-${kind.id}`],
+        })),
+        statuses: spec.statuses?.map(aimed),
+        contacts: spec.contacts.map(paired),
+        proximity: spec.proximity?.map(paired),
+    };
+}
+
+describe('random games', () => {
+    const games = new Map<number, GameSnapshot[]>();
+    const framesOf = (seed: number) => {
+        const known = games.get(seed);
+        if (known) return known;
+        const frames = play(createSimulation(randomSpec(seed)), seed);
+        games.set(seed, frames);
+        return frames;
+    };
+
+    test('stay finite, within their limits, and still once they end', () => {
+        forEachSeed((seed) => {
+            const problems = problemsIn(randomSpec(seed), framesOf(seed));
+            if (problems.length > 0)
+                throw new Error(problems.slice(0, 5).join('\n'));
+        });
+    });
+
+    test('replay exactly after a reset, even one partway through', () => {
+        forEachSeed((seed) => {
+            const sim = createSimulation(randomSpec(seed));
+            for (const input of randomInputs(seed + 1).slice(0, seed % TICKS))
+                sim.step(input);
+            sim.reset();
+            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+        });
+    });
+
+    test('play the same from JSON, side by side, and without touching the spec', () => {
+        forEachSeed((seed) => {
+            const spec = deepFreeze(randomSpec(seed));
+            const [one, two] = [spec, JSON.parse(text(spec))].map((data) =>
+                createSimulation(data),
+            );
+            const frames = [[one.snapshot()], [two.snapshot()]];
+            for (const input of randomInputs(seed)) {
+                frames[0].push(one.step(input));
+                frames[1].push(two.step(input));
+            }
+            for (const played of frames)
+                expect(text(played) === text(framesOf(seed))).toBe(true);
+        });
+    });
+
+    test('play the same when rules name a tag instead of the one kind with it', () => {
+        forEachSeed((seed) => {
+            const sim = createSimulation(withTagsForKinds(randomSpec(seed)));
+            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+        });
+    });
+
+    test('play the same with a kind and rules that nothing ever meets', () => {
+        forEachSeed((seed) => {
+            const spec = randomSpec(seed);
+            const sim = createSimulation({
+                ...spec,
+                kinds: [{ id: 'nobody', radius: 1 }, ...spec.kinds],
+                contacts: [
+                    {
+                        first: 'nobody',
+                        second: 't0',
+                        effects: [{ type: 'remove', side: 'second' }],
+                    },
+                    ...spec.contacts,
+                ],
+                proximity: [
+                    { first: 't0', second: 'nobody', range: 99 },
+                    ...(spec.proximity ?? []),
+                ],
+            });
+            expect(text(play(sim, seed)) === text(framesOf(seed))).toBe(true);
+        });
+    });
+
+    test('exercise what the checks above are meant to cover', () => {
+        // Otherwise a dull generator could pass everything by doing nothing.
+        const seen = { births: 0, leaves: 0, wounds: 0, heals: 0, full: 0 };
+        const statuses = new Set<string>();
+        let changes = 0;
+        for (const seed of SEEDS) {
+            const frames = framesOf(seed);
+            frames.slice(1).forEach((frame, index) => {
+                const before = new Map(
+                    frames[index].entities.map((e) => [e.id, e]),
+                );
+                if (frame.entities.length >= MOST) seen.full++;
+                if (frame.state !== frames[index].state) changes++;
+                for (const { id, health, statuses: has } of frame.entities) {
+                    for (const status of has ?? []) statuses.add(status);
+                    const old = before.get(id);
+                    before.delete(id);
+                    if (!old) seen.births++;
+                    else if ((health ?? 0) < (old.health ?? 0)) seen.wounds++;
+                    else if ((health ?? 0) > (old.health ?? 0)) seen.heals++;
+                }
+                seen.leaves += before.size;
+            });
+        }
+        expect([...statuses].sort()).toEqual(statusIds);
+        expect(changes).toBeGreaterThan(10);
+        for (const count of Object.values(seen))
+            expect(count).toBeGreaterThan(100);
+    });
+});
