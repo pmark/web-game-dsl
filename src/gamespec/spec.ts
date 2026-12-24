@@ -1148,7 +1148,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             if (linked && !owned)
                 invalid(
                     `kinds[${index}].movement[${ruleIndex}]`,
-                    'a rule without an owner, because no kind carries this one',
+                    'a rule without an owner, because nothing carries this kind or turns into it',
                 );
         });
     });
