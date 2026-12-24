@@ -725,8 +725,10 @@ What a letter spawns, when its kind's name alone isn't enough.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `kind` | `string` | yes | The kind to spawn. |
-| `tick` | `number` | no | When it appears. Defaults to 0. |
+| `tick` | `number` | no | When it appears, counted from the start of `state` if it has one. Defaults to 0. |
 | `velocity` | `Point` | no | Launches it, in arena units per tick. |
+| `state` | `string` | no | The wave it belongs to: it appears each time this state begins. |
+| `health` | `number` | no | Starts with less than the kind's full health. |
 
 ### MapPath
 
@@ -754,7 +756,7 @@ A map as a drawing: one string per row, one letter per cell. It says where thing
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `rows` | `readonly string[]` | yes | Top row first. Every row has the same length. |
-| `legend` | `Readonly<Record<string, string \| null \| MapSpawn>>` | yes | What each letter spawns: a kind, a spawn with more to say, or null for empty floor. Every letter in `rows` must be here. |
+| `legend` | `Readonly< Record<string, string \| null \| MapSpawn \| readonly MapSpawn[]> >` | yes | What each letter spawns: a kind, a spawn with more to say, or null for empty floor. A list spawns everything in it from the same cell, such as a gate that every wave comes through. Every letter in `rows` must be here. |
 | `cell` | `number` | no | Arena units per cell. Defaults to 1. |
 | `paths` | `readonly MapPath[]` | no | Roads drawn on the map, to turn into points. |
 
