@@ -294,6 +294,32 @@ function literalNames(type) {
         : [];
 }
 
+/** What sets a union's member apart: its `type`, or a cue's `on`. */
+function labelOf(literal, file) {
+    const tag = ['type', 'on']
+        .map((wanted) =>
+            literal.members.find(({ name }) => name.getText(file) === wanted),
+        )
+        .find((member) => member?.type);
+    /** Like `literalNames`, but looks inside named types such as RemovalCause. */
+    const names = (type) => {
+        if (ts.isUnionTypeNode(type)) return type.types.flatMap(names);
+        const symbol =
+            ts.isTypeReferenceNode(type) &&
+            checker.getSymbolAtLocation(type.typeName);
+        if (!symbol) return literalNames(type);
+        const real =
+            symbol.flags & ts.SymbolFlags.Alias
+                ? checker.getAliasedSymbol(symbol)
+                : symbol;
+        const alias = real.declarations?.find(ts.isTypeAliasDeclaration);
+        return alias ? names(alias.type) : [];
+    };
+    return (tag ? names(tag.type) : [])
+        .join(', ')
+        .replace(/, ([^,]*)$/, ' and $1');
+}
+
 function memberSection(name, member, comment, file) {
     const [found, ...rest] = literalsIn(member, file);
     if (!found || rest.length > 0 || found.suffix) {
@@ -312,12 +338,14 @@ function memberSection(name, member, comment, file) {
             );
         return [`- [${target}](#${anchor(target)}): ${comment.text}`, ''];
     }
-    const type = found.literal.members.find(
-        ({ name }) => name.getText(file) === 'type',
-    );
-    const label = type
-        ? literalNames(type.type).join(' and ')
-        : where(member, file);
+    const label = labelOf(found.literal, file);
+    if (!label)
+        problems.push(
+            `${where(
+                member,
+                file,
+            )}: give this member of ${name} a \`type\` or \`on\`, or a name of its own`,
+        );
     const heading = `${name}: ${label}`;
     const lines = introduce(comment, member, file, heading, name);
     if (!comment.example)

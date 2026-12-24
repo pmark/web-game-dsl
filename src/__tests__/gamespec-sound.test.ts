@@ -1,0 +1,307 @@
+import { sound as chainSound } from '../../demos/chain-reaction/art';
+import { allPowers, room } from '../../demos/tinderbox/game';
+import { sound as tinderSound } from '../../demos/tinderbox/sounds';
+import { chainReactionExample } from '../gamespec/examples';
+import { createSimulation } from '../gamespec/simulation';
+import {
+    type Cue,
+    type SoundTable,
+    checkSounds,
+    createSounds,
+    renderTone,
+    soundsFor,
+} from '../gamespec/sound';
+import type { GameSpec } from '../gamespec/spec';
+
+/** A torch lights a tagged dummy, burning it to death. A spark runs out. */
+const spec: GameSpec = {
+    version: 1,
+    arena: { width: 20, height: 20 },
+    counters: { score: 0 },
+    states: ['calm', 'alarm'],
+    statuses: [
+        {
+            id: 'burning',
+            tags: ['hot'],
+            damage: { amount: 1, every: 2 },
+        },
+    ],
+    kinds: [
+        { id: 'torch', radius: 1 },
+        { id: 'dummy', radius: 1, health: 2, tags: ['enemy'] },
+        { id: 'spark', radius: 1, lifetime: 3 },
+    ],
+    spawns: [
+        { kind: 'torch', tick: 0, at: { x: 5, y: 5 } },
+        { kind: 'dummy', tick: 0, at: { x: 5, y: 5 } },
+        { kind: 'spark', tick: 1, at: { x: 15, y: 15 } },
+    ],
+    contacts: [
+        {
+            first: 'torch',
+            second: 'enemy',
+            effects: [{ type: 'apply', side: 'second', status: 'burning' }],
+        },
+    ],
+    timers: [
+        { at: 2, effects: [{ type: 'add', counter: 'score', amount: 1 }] },
+    ],
+    transitions: [{ to: 'alarm', when: { type: 'tick', atLeast: 3 } }],
+    outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 8 } }],
+};
+const cues: Cue[] = [
+    { on: 'spawn', who: 'spark', sound: 'spawn' },
+    { on: 'hurt', who: 'enemy', sound: 'hurt' },
+    { on: 'hurt', who: 'hot', sound: 'hurtWhileHot' },
+    { on: 'defeat', who: 'hot', sound: 'defeat' },
+    { on: 'expire', who: 'spark', sound: 'expire' },
+    { on: 'remove', who: 'spark', sound: 'remove' },
+    { on: 'status', status: 'burning', who: 'enemy', sound: 'status' },
+    { on: 'counter', counter: 'score', sound: 'counter' },
+    { on: 'state', state: 'alarm', sound: 'state' },
+    { on: 'won', sound: 'won' },
+    { on: 'lost', sound: 'lost' },
+];
+
+function replay(game: GameSpec, list: readonly Cue[], ticks: number) {
+    const sim = createSimulation(game);
+    const heard: string[] = [];
+    let before = sim.snapshot();
+    for (let i = 0; i < ticks; i++) {
+        const after = sim.step();
+        const names = soundsFor(game, list, before, after);
+        if (names.length) heard.push(`${after.tick}: ${names.join(' ')}`);
+        before = after;
+    }
+    return heard;
+}
+
+test('each kind of cue plays on its own tick, once', () => {
+    expect(replay(spec, cues, 8)).toEqual([
+        '1: spawn status',
+        '2: counter',
+        '3: hurt hurtWhileHot state',
+        '4: expire',
+        '5: defeat',
+        '8: won',
+    ]);
+});
+
+test('a snapshot says what left and why, for that tick only', () => {
+    const sim = createSimulation(spec);
+    const left = Array.from({ length: 8 }, () =>
+        sim.step().left?.map(({ kind, cause }) => `${kind} ${cause}`),
+    );
+    expect(left).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        ['spark expire'],
+        ['dummy defeat'],
+        undefined,
+        undefined,
+        undefined,
+    ]);
+    expect(sim.reset().left).toBeUndefined();
+});
+
+test('something born and removed in one tick is still heard', () => {
+    const game: GameSpec = {
+        ...spec,
+        kinds: [
+            {
+                id: 'torch',
+                radius: 1,
+                emitter: { kind: 'spark', cooldown: 1 },
+            },
+            { id: 'dummy', radius: 1, tags: ['enemy'] },
+            { id: 'spark', radius: 1 },
+        ],
+        spawns: spec.spawns.slice(0, 2),
+        contacts: [
+            {
+                first: 'spark',
+                second: 'enemy',
+                effects: [{ type: 'remove', side: 'first' }],
+            },
+        ],
+    };
+    const sim = createSimulation(game);
+    const before = sim.snapshot();
+    const after = sim.step();
+    expect(after.entities.map(({ kind }) => kind)).toEqual(['torch', 'dummy']);
+    expect(soundsFor(game, cues, before, after)).toEqual(['spawn', 'remove']);
+});
+
+test('the games name only what they have, and are heard', () => {
+    checkSounds(chainReactionExample, chainSound);
+    checkSounds(room(allPowers), tinderSound);
+    expect(replay(chainReactionExample, chainSound.cues, 60)).toContain(
+        '34: boom',
+    );
+});
+
+test.each<[string, Partial<SoundTable>]>([
+    ['cues[0].sound', { cues: [{ on: 'won', sound: 'nope' }] }],
+    ['cues[0].who', { cues: [{ on: 'hurt', who: 'enmy', sound: 'a' }] }],
+    ['cues[0].status', { cues: [{ on: 'status', status: 'wet', sound: 'a' }] }],
+    [
+        'cues[0].counter',
+        { cues: [{ on: 'counter', counter: 'gold', sound: 'a' }] },
+    ],
+    ['cues[0].state', { cues: [{ on: 'state', state: 'boss', sound: 'a' }] }],
+    ['sounds.a.notes', { sounds: { a: { ...tone(), notes: [] } } }],
+    ['sounds.a.notes[0]', { sounds: { a: { ...tone(), notes: [5] } } }],
+    ['sounds.a.seconds', { sounds: { a: { ...tone(), seconds: 9 } } }],
+    ['sounds.a.slide', { sounds: { a: { ...tone(), slide: 0 } } }],
+    ['sounds.a.volume', { sounds: { a: { file: 'a.mp3', volume: 2 } } }],
+    ['sounds.a', { sounds: { a: [] } }],
+    [
+        'sounds.a[1].seconds',
+        { sounds: { a: [tone(), { ...tone(), seconds: 9 }] } },
+    ],
+    ['cues[0].who', { cues: [{ on: 'hurt', who: 'torch', sound: 'a' }] }],
+    // Mistakes that types would catch, but staging doesn't check types.
+    ['sounds.a.wave', loose({ sounds: { a: { ...tone(), wave: 'saw' } } })],
+    ['sounds.a.note', loose({ sounds: { a: { wave: 'sine', note: [440] } } })],
+    ['sounds.a', loose({ sounds: { a: 'beep' } })],
+    ['table.cue', loose({ cue: [] })],
+    ['cues[0]', loose({ cues: [null] })],
+    ['cues[0].on', loose({ cues: [{ on: 'hit', who: 'enemy', sound: 'a' }] })],
+    [
+        'cues[0].tag',
+        loose({ cues: [{ on: 'hurt', tag: 'enemy', sound: 'a' }] }),
+    ],
+    ['cues[0].who', loose({ cues: [{ on: 'hurt', sound: 'a' }] })],
+])('a mistake is refused at %s', (path, change) => {
+    const table = { sounds: { a: tone() }, cues: [], ...change };
+    expect(() => checkSounds(spec, table)).toThrow(
+        `Invalid sounds at ${path}:`,
+    );
+});
+
+function loose(table: object) {
+    return table as Partial<SoundTable>;
+}
+
+function tone() {
+    return { wave: 'sine', notes: [440], seconds: 0.1 } as const;
+}
+
+test('every sound in the games is audible, unclipped and ends in silence', () => {
+    for (const sounds of [chainSound.sounds, tinderSound.sounds])
+        for (const [name, sound] of Object.entries(sounds)) {
+            if ('file' in sound) continue;
+            const samples = renderTone(sound, 44100);
+            const peak = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+            expect([name, peak > 0.05 && peak < 1]).toEqual([name, true]);
+            expect(Math.abs(samples[samples.length - 1])).toBeLessThan(0.001);
+            expect(renderTone(sound, 44100)).toEqual(samples);
+        }
+});
+
+test('a tone has the pitch it asks for, and slides', () => {
+    const crossings = (samples: Float32Array) =>
+        samples.filter((v, i) => i > 0 && samples[i - 1] < 0 && v >= 0).length;
+    const steady = { wave: 'sine', notes: [440], seconds: 1 } as const;
+    expect(crossings(renderTone(steady, 44100))).toBeGreaterThan(435);
+    expect(crossings(renderTone(steady, 44100))).toBeLessThan(445);
+    const falling = crossings(renderTone({ ...steady, slide: 0.25 }, 44100));
+    expect(falling).toBeGreaterThan(220);
+    expect(falling).toBeLessThan(260);
+});
+
+describe('on a page', () => {
+    /** The few parts of a browser that sounds use. */
+    function browser(stored?: string) {
+        const listeners: Record<string, (() => void)[]> = {};
+        const started: AudioContext[] = [];
+        const contexts: { state: string }[] = [];
+        const storage = new Map<string, string>();
+        if (stored) storage.set('gamespec-muted', stored);
+        class Context {
+            state = 'suspended';
+            sampleRate = 8000;
+            destination = {};
+            constructor() {
+                contexts.push(this);
+            }
+            async resume() {
+                this.state = 'running';
+            }
+            async suspend() {
+                this.state = 'suspended';
+            }
+            createBuffer = (_: number, length: number) => ({
+                getChannelData: () => new Float32Array(length),
+            });
+            createGain = () => ({ gain: {}, connect() {} });
+            createBufferSource = () => ({
+                playbackRate: {},
+                connect: (next: object) => next,
+                start: () => started.push(this as unknown as AudioContext),
+            });
+        }
+        Object.assign(globalThis, {
+            AudioContext: Context,
+            addEventListener(type: string, listener: () => void) {
+                listeners[type] = [...(listeners[type] ?? []), listener];
+            },
+            localStorage: {
+                getItem: (key: string) => storage.get(key) ?? null,
+                setItem: (key: string, value: string) =>
+                    storage.set(key, value),
+            },
+        });
+        return {
+            started,
+            contexts,
+            storage,
+            tap: () => {
+                for (const listener of listeners.click) listener();
+            },
+        };
+    }
+    const table: SoundTable = { sounds: { beep: tone() }, cues: [] };
+
+    test('sound waits for a tap, and comes back after an interruption', () => {
+        const page = browser();
+        const sounds = createSounds(spec, table);
+        sounds.play('beep');
+        expect(page.contexts).toHaveLength(0);
+        page.tap();
+        sounds.play('beep');
+        expect(page.started).toHaveLength(1);
+        page.contexts[0].state = 'interrupted';
+        sounds.play('beep');
+        expect(page.started).toHaveLength(1);
+        page.tap();
+        sounds.play('beep');
+        expect(page.started).toHaveLength(2);
+        expect(page.contexts).toHaveLength(1);
+    });
+
+    test('a crowd of sounds is capped', () => {
+        const page = browser();
+        const sounds = createSounds(spec, table);
+        page.tap();
+        for (let i = 0; i < 50; i++) sounds.play('beep');
+        expect(page.started).toHaveLength(12);
+    });
+
+    test('turning sound off lasts until the next visit', () => {
+        const page = browser('yes');
+        const sounds = createSounds(spec, table);
+        expect(sounds.muted()).toBe(true);
+        page.tap();
+        sounds.play('beep');
+        expect(page.contexts).toHaveLength(0);
+        sounds.mute(false);
+        sounds.play('beep');
+        expect(page.started).toHaveLength(1);
+        sounds.mute(true);
+        sounds.play('beep');
+        expect(page.started).toHaveLength(1);
+        expect(page.storage.get('gamespec-muted')).toBe('yes');
+    });
+});

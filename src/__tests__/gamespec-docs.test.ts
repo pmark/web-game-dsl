@@ -44,6 +44,7 @@ describe('the reference', () => {
         );
         expect(reference).toContain('| critical hits | [Chance](#chance) |');
         expect(reference).toContain('| random spawns | [Emitter](#emitter) |');
+        expect(reference).toContain('| coin chime | [Cue: counter]');
         const sections = reference.split(/^#{2,4} /m);
         const section = (heading: string) =>
             sections.find((part) => part.startsWith(`${heading}\n`)) ?? '';
@@ -142,6 +143,10 @@ export function start() {}
         [
             '/** A. */ export type T = /** B. */ | { type: "b"; c: 1 } | "d";',
             'describe `c`',
+        ],
+        [
+            '/** A. */ export type T = /** B. */ | { b: 1 } | { type: "c" };',
+            'or a name of its own',
         ],
         [
             '/** A. */ export function f(): { b: 1 } { return { b: 1 }; }',

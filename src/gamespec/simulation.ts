@@ -86,6 +86,29 @@ type Slot = {
 };
 
 /**
+ * An entity that left the world, as it was then. Sounds and effects use it to
+ * tell a defeat from a shot that ran out.
+ *
+ * @plain
+ */
+export type Departure = Readonly<{
+    /** Its number, never used again in the run. */
+    id: number;
+    /** Its kind's name. */
+    kind: string;
+    /** Its size in arena units. */
+    radius: number;
+    /** Where it was. */
+    at: Point;
+    /** What it had left. Present only for kinds that declare `health`. */
+    health?: number;
+    /** Present only if it had a status, in the order they began. */
+    statuses?: readonly string[];
+    /** Why it left. */
+    cause: RemovalCause;
+}>;
+
+/**
  * Gives one of the spec's commands to one entity.
  *
  * @plain
@@ -133,6 +156,11 @@ export type GameSnapshot = Readonly<{
         /** Present only while it has a status, in the order they began. */
         statuses?: readonly string[];
     }>[];
+    /**
+     * What left the world in this tick. Present only when something did.
+     * Unlike `entities`, it shows something born and removed in one tick.
+     */
+    left?: readonly Departure[];
 }>;
 
 /** Most entities alive at once when a spec sets no limit, so none can freeze a page. */
@@ -310,6 +338,8 @@ export function createSimulation(data: unknown) {
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
+    /** What was removed in this tick. */
+    let left: Entity[];
     let orders: Order[];
     let turning: { entity: Entity; kind: string }[];
     let shoves: Shove[];
@@ -474,6 +504,17 @@ export function createSimulation(data: unknown) {
         );
     }
 
+    function describe({ id, kind, at, health, statuses }: Entity) {
+        return {
+            id,
+            kind: kind.id,
+            radius: kind.radius,
+            at: { ...at },
+            ...(health === undefined ? {} : { health }),
+            ...(statuses.size === 0 ? {} : { statuses: [...statuses.keys()] }),
+        };
+    }
+
     /** The current tick again, without changing anything. */
     function snapshot(): GameSnapshot {
         return {
@@ -481,16 +522,15 @@ export function createSimulation(data: unknown) {
             status,
             ...(state === undefined ? {} : { state }),
             counters: { ...counters },
-            entities: entities.map(({ id, kind, at, health, statuses }) => ({
-                id,
-                kind: kind.id,
-                radius: kind.radius,
-                at: { ...at },
-                ...(health === undefined ? {} : { health }),
-                ...(statuses.size === 0
-                    ? {}
-                    : { statuses: [...statuses.keys()] }),
-            })),
+            entities: entities.map(describe),
+            ...(left.length === 0
+                ? {}
+                : {
+                      left: left.map((entity) => ({
+                          ...describe(entity),
+                          cause: entity.removed ?? 'remove',
+                      })),
+                  }),
         };
     }
 
@@ -507,6 +547,7 @@ export function createSimulation(data: unknown) {
         near = new Map(spec.proximity?.map((rule) => [rule, new Map()]));
         applied = [];
         born = [];
+        left = [];
         turning = [];
         orders = [];
         shoves = [];
@@ -1203,6 +1244,7 @@ export function createSimulation(data: unknown) {
         for (const entity of entities.slice()) {
             const { at, kind, removed, generation } = entity;
             if (!removed) continue;
+            left.push(entity);
             const drops = [...entity.statuses.values()].flatMap(
                 ({ status }) => status.drops ?? [],
             );
@@ -1391,6 +1433,7 @@ export function createSimulation(data: unknown) {
         }
 
         tick++;
+        left = [];
         spawnScheduled();
         const moved = new Map<Entity, Point>();
         for (const entity of entities)

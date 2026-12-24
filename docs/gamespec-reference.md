@@ -12,14 +12,18 @@ in and shows worked examples.
 
 | Idea | Feature |
 | --- | --- |
+| alarm for a new phase | [Cue: state](#cue-state) |
 | attack | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
+| aura | [CirclePicture](#circlepicture) |
 | aura around a character | [Carry](#carry) |
 | aura that acts every tick | [Contact](#contact) |
 | automatic weapon | [Emitter](#emitter) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [ContactEffect: bounce](#contacteffect-bounce) |
+| bell | [Tones](#tones) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
+| blinking pickup | [Look](#look) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
 | boss that appears at a score | [Spawn](#spawn) |
@@ -42,6 +46,8 @@ in and shows worked examples.
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
 | clock | [Timer](#timer) |
+| coin chime | [Tone](#tone) |
+| coin chime | [Cue: counter](#cue-counter) |
 | coins | [CounterEffect](#countereffect) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
@@ -49,10 +55,12 @@ in and shows worked examples.
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
+| creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
 | crowds | [Push](#push) |
 | damage on a steady beat | [Status](#status) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
+| downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | dungeons | [MapSpec](#mapspec) |
 | egg that hatches | [EntityDrop](#entitydrop) |
@@ -68,9 +76,15 @@ in and shows worked examples.
 | every enemy defeated | [Condition: count](#condition-count) |
 | evolve or transform | [ContactEffect: become](#contacteffect-become) |
 | explosion | [EntityDrop](#entitydrop) |
+| explosion | [Tone](#tone) |
+| explosion | [CirclePicture](#circlepicture) |
+| explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fire that spreads | [Status](#status) |
+| flames on a burning enemy | [Look](#look) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
+| freezing sound | [Cue: status](#cue-status) |
 | game over | [Outcome](#outcome) |
+| game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
@@ -79,10 +93,14 @@ in and shows worked examples.
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
+| hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
 | HUD | [mountOverlay](#mountoverlay) |
+| jingle | [Tone](#tone) |
 | knockback | [Push](#push) |
+| laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
+| layered sound effect | [Tones](#tones) |
 | levels | [MapSpec](#mapspec) |
 | lives lost | [CounterDrop](#counterdrop) |
 | loot | [EntityDrop](#entitydrop) |
@@ -91,6 +109,7 @@ in and shows worked examples.
 | lucky pickups | [Chance](#chance) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| next wave horn | [Cue: state](#cue-state) |
 | objective progress | [CounterEffect](#countereffect) |
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
@@ -103,16 +122,23 @@ in and shows worked examples.
 | pick up, then deliver | [Transition](#transition) |
 | pickup | [EntityKind](#entitykind) |
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
+| pickup sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | pinball bumper | [ContactEffect: bounce](#contacteffect-bounce) |
+| pixel art | [PixelPicture](#pixelpicture) |
+| placeholder art | [CirclePicture](#circlepicture) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| power-up sound | [Cue: status](#cue-status) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
+| recolored enemy | [PixelPicture](#pixelpicture) |
+| recorded sound effect | [SoundFile](#soundfile) |
+| richer explosion | [Tones](#tones) |
 | ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
 | rivers | [MapPath](#mappath) |
 | roads | [MapPath](#mappath) |
@@ -124,21 +150,29 @@ in and shows worked examples.
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
+| scoring sound | [Cue: counter](#cue-counter) |
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
 | shooting | [Emitter](#emitter) |
+| shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
 | shoving | [Push](#push) |
 | slow or stop movement | [Status](#status) |
 | solid enemies | [Push](#push) |
+| sound effect without a file | [Tone](#tone) |
+| sound pack | [SoundFile](#soundfile) |
+| sound when something catches fire | [Cue: status](#cue-status) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
+| sprite sheet | [ImagePicture](#imagepicture) |
+| sprite without a file | [PixelPicture](#pixelpicture) |
 | starting layout | [Spawn](#spawn) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | targeting priority | [TargetPolicy](#targetpolicy) |
+| tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
 | too many enemies | [Condition: count](#condition-count) |
@@ -152,6 +186,9 @@ in and shows worked examples.
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
+| victory jingle | [Cue: won and lost](#cue-won-and-lost) |
+| voice line | [SoundFile](#soundfile) |
+| walk cycle | [Look](#look) |
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
@@ -712,6 +749,20 @@ Checks decoded data and returns a detached copy. Throws a `TypeError` that names
 
 Source: [`src/gamespec/simulation.ts`](../src/gamespec/simulation.ts)
 
+### Departure
+
+An entity that left the world, as it was then. Sounds and effects use it to tell a defeat from a shot that ran out.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `number` | yes | Its number, never used again in the run. |
+| `kind` | `string` | yes | Its kind's name. |
+| `radius` | `number` | yes | Its size in arena units. |
+| `at` | `Point` | yes | Where it was. |
+| `health` | `number` | no | What it had left. Present only for kinds that declare `health`. |
+| `statuses` | `readonly string[]` | no | Present only if it had a status, in the order they began. |
+| `cause` | `RemovalCause` | yes | Why it left. |
+
 ### Order
 
 Gives one of the spec's commands to one entity.
@@ -738,6 +789,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 | `entities[].at` | `Point` | yes | Its center, in arena units. |
 | `entities[].health` | `number` | no | Present only for kinds that declare `health`. |
 | `entities[].statuses` | `readonly string[]` | no | Present only while it has a status, in the order they began. |
+| `left` | `readonly Departure[]` | no | What left the world in this tick. Present only when something did. Unlike `entities`, it shows something born and removed in one tick. |
 
 ### createSimulation
 
@@ -933,7 +985,7 @@ Runs a game on a page: fixed ticks, a drawing in every display frame, pointer an
 - `wake: () => void` Draws again, for a page that changed something while no rule is running.
 - `order: (order: Order) => void` Gives an order on the next tick.
 - `can: (order: Order) => boolean` Whether an order would work now, for showing its button.
-- `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; }>` The latest snapshot.
+- `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; left?: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; cause: import("/home/user/web-game-dsl/src/gamespec/spec").RemovalCause; }>[] | undefined; }>` The latest snapshot.
 - `phase: () => Phase` Where the run is now.
 - `subscribe: (listener: () => void) => () => void` Calls `listener` after each tick and each change of phase, once `ticked` and `changed` have run. Returns a function that stops it.
 
@@ -960,6 +1012,270 @@ Repeatable randomness. The same seed and names always give the same luck. Each u
 - `next: () => number` From 0 up to but not including 1.
 - `pick: <T>(from: readonly T[]) => T` Picks one item from a nonempty list.
 - `some: <T>(from: readonly T[], count: number) => T[]` `count` different items, or all of them if there are fewer.
+
+## sound.ts
+
+Source: [`src/gamespec/sound.ts`](../src/gamespec/sound.ts)
+
+### Tone
+
+A sound made in code, so it needs no file and no license. Several notes play one after another in the same time.
+
+```ts
+{ wave: 'square', notes: [660, 990], seconds: 0.16, volume: 0.3 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `wave` | `'sine' \| 'triangle' \| 'square' \| 'sawtooth' \| 'noise'` | yes | Its character. `sine` is pure, `triangle` is soft, `square` is like an old game console and `sawtooth` is harsh. `noise` is for hits and explosions. The lower its note, the rougher it is. |
+| `notes` | `readonly number[]` | yes | One or more pitches in hertz, each from 20 to 20000. Middle C is 262. |
+| `seconds` | `number` | yes | How long it takes in all, from 0.01 to 5. |
+| `slide` | `number` | no | What each note's pitch is multiplied by as it plays, from 0.01 to 100. 0.5 falls an octave and 2 rises one. Defaults to 1. |
+| `volume` | `number` | no | From 0 to 1. Defaults to 0.5. |
+
+### Tones
+
+Tones that play at the same time, such as a crack and a thump.
+
+```ts
+[{ wave: 'noise', notes: [1500], slide: 0.1, seconds: 0.4 }, { wave: 'sine', notes: [130], slide: 0.3, seconds: 0.4 }]
+```
+
+```ts
+type Tones = readonly Tone[]
+```
+
+### SoundFile
+
+A recorded sound. Check that its license allows your use.
+
+```ts
+{ file: 'https://example.com/door.mp3', volume: 0.8 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `file` | `string` | yes | A URL. For a file beside the game, write `import door from './door.mp3'` and pass `door`. MP3 plays everywhere. |
+| `volume` | `number` | no | From 0 to 1. Defaults to 0.5. |
+
+### Sound
+
+Where a sound comes from.
+
+- [Tone](#tone): One sound made in code.
+
+- [Tones](#tones): Several made in code, at the same time.
+
+- [SoundFile](#soundfile): A recording.
+
+### Cue
+
+When to play a sound, by its name in `sounds`. A sound plays once in a tick, however many cues or entities set it off.
+
+#### Cue: spawn, hurt, heal, defeat, expire and remove
+
+Something happens to an entity that matches `who`, a kind or tag. `on` is `spawn` when it appears, `hurt` or `heal` when its health falls or rises, or why it left: `defeat`, `expire` or `remove`. A lethal hit is a `defeat` and not `hurt`. Plays `sound`.
+
+```ts
+{ on: 'hurt', who: 'enemy', sound: 'thud' }
+```
+
+Options: `on: 'spawn' | 'hurt' | 'heal' | RemovalCause`, `who: Selector`, `sound: string`
+
+#### Cue: status
+
+With `on` as `status`, plays `sound` when a `status` begins, but not when it is renewed.
+
+```ts
+{ on: 'status', status: 'burning', who: 'enemy', sound: 'ignite' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `'status'` | yes | Described above. |
+| `status` | `string` | yes | Described above. |
+| `who` | `Selector` | no | Whose status, as a kind or tag. Defaults to anyone's. |
+| `sound` | `string` | yes | Described above. |
+
+#### Cue: counter
+
+With `on` as `counter`, plays `sound` when a `counter` goes up.
+
+```ts
+{ on: 'counter', counter: 'coins', sound: 'chime' }
+```
+
+Options: `on: 'counter'`, `counter: string`, `sound: string`
+
+#### Cue: state
+
+With `on` as `state`, plays `sound` when the run enters a `state`.
+
+```ts
+{ on: 'state', state: 'boss', sound: 'horn' }
+```
+
+Options: `on: 'state'`, `state: string`, `sound: string`
+
+#### Cue: won and lost
+
+Plays `sound` when the run ends. `on` is `won` or `lost`.
+
+```ts
+{ on: 'won', sound: 'jingle' }
+```
+
+Options: `on: 'won' | 'lost'`, `sound: string`
+
+### SoundTable
+
+Every sound a game has and when each one plays.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `sounds` | `Readonly<Record<string, Sound>>` | yes | Sounds by name. |
+| `cues` | `readonly Cue[]` | yes | What sets them off. |
+
+### checkSounds
+
+```ts
+checkSounds(spec: GameSpec, table: SoundTable)
+```
+
+Throws if a sound is malformed, or a cue names something the spec or the sounds don't have.
+
+
+### soundsFor
+
+```ts
+soundsFor(spec: GameSpec, cues: readonly Cue[], before: GameSnapshot, after: GameSnapshot): string[]
+```
+
+Names the sounds that one tick sets off, each at most once, in cue order. It needs no browser, so a test can check what a game would play.
+
+### renderTone
+
+```ts
+renderTone(sound: Tone | Tones, rate: number): Float32Array
+```
+
+Turns a tone into samples between -1 and 1. The same tone always gives the same samples.
+
+### createSounds
+
+```ts
+createSounds(spec: GameSpec, table: SoundTable)
+```
+
+Plays a game's sounds. Pass `ticked` on from `play`. Phones allow sound only after a tap, so it starts with the first one, such as on a Start button, and again after a call or another app has stopped it.
+
+- `play: (name: string) => void` Plays a sound by name, such as for a button.
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Plays what one tick sets off.
+- `muted: () => boolean` Whether the person turned sound off.
+- `mute: (value: boolean) => void` Turns sound off or on, and remembers it for the next visit.
+
+## sprites.ts
+
+Source: [`src/gamespec/sprites.ts`](../src/gamespec/sprites.ts)
+
+### PixelPicture
+
+A small picture written as text, one character for each pixel, so it needs no file and no license. Pixels stay square and sharp at any size.
+
+```ts
+{ pixels: ['.rr.', 'rwwr', 'rrrr'], colors: { r: '#d9483b', w: '#fff' } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `pixels` | `readonly string[]` | yes | Rows of equal length, from the top. A dot or a space is see-through. |
+| `colors` | `Readonly<Record<string, string>>` | yes | A CSS color for each character. |
+
+### ImagePicture
+
+An image, or one tile of a sheet. Check that its license allows your use.
+
+```ts
+{ file: 'https://example.com/creatures.png', tile: { x: 16, y: 0, width: 16, height: 16 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `file` | `string` | yes | A URL. For a file beside the game, write `import sheet from './sheet.png'` and pass `sheet`. |
+| `tile` | `object` | no | The part of the image to use. Defaults to all of it. |
+| `tile.x` | `number` | yes | Pixels from the image's left edge. |
+| `tile.y` | `number` | yes | Pixels from its top edge. |
+| `tile.width` | `number` | yes | In the image's own pixels. |
+| `tile.height` | `number` | yes | In the image's own pixels. |
+| `smooth` | `boolean` | no | Blends pixels when resizing. Leave it out for pixel art. |
+
+### CirclePicture
+
+A plain disc, for blasts and auras.
+
+```ts
+{ circle: '#ff9f43aa' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `circle` | `string` | yes | Any CSS color. |
+
+### Picture
+
+Where a picture comes from.
+
+- [PixelPicture](#pixelpicture): Written as text.
+
+- [ImagePicture](#imagepicture): From a file.
+
+- [CirclePicture](#circlepicture): A plain disc.
+
+### Look
+
+How a kind or status looks. A picture's name alone does for most.
+
+```ts
+{ pictures: ['slime', 'slimeSquashed'], every: 4, faces: 'right' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `pictures` | `readonly string[]` | yes | Names of pictures. Several play in turn as an animation. |
+| `every` | `number` | no | Ticks each picture of an animation stays. Defaults to 3. |
+| `size` | `number` | no | Its longer side, compared with the entity's width. Defaults to 1. |
+| `faces` | `'left' \| 'right'` | no | The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. |
+
+### SpriteTable
+
+Every picture a game has and what uses each one.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `pictures` | `Readonly<Record<string, Picture>>` | yes | Pictures by name. |
+| `kinds` | `Readonly<Record<string, Look \| string \| null>>` | yes | A look or a picture's name for every kind, later ones on top. `null` hides a kind. |
+| `statuses` | `Readonly<Record<string, Look \| string>>` | no | Drawn over an entity while it has the status. |
+
+### checkSprites
+
+```ts
+checkSprites(spec: GameSpec, table: SpriteTable)
+```
+
+Throws if a kind has no look, a picture is malformed, or a look names something that is missing.
+
+
+### createSprites
+
+```ts
+createSprites(spec: GameSpec, table: SpriteTable, loaded?: () => void)
+```
+
+Draws a game's entities from its table of pictures. Pass `resize` and `ticked` on from `play`, and call `draw` from its `draw`. An entity that is hurt flinches by itself.
+
+- `resize: (pixelsPerUnit: number) => void` Takes the pixels per arena unit.
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes who was hurt and which way each entity moves.
+- `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
 
 ## trace.ts
 
