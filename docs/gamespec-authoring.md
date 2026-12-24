@@ -25,6 +25,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
+| A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -77,6 +78,66 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## 3D background
+
+Any game can have a ThreeJS scene behind it, with a camera that directs
+itself. It is optional: a game that doesn't ask for it never loads ThreeJS.
+Describe the scene as data in a file of its own, and load that file with
+`import()`, so the game starts first:
+
+```ts
+// backdrop.ts
+import { type Look, createBackdrop } from '../../src/gamespec/backdrop.js';
+
+const look: Look = {
+    haze: '#0b1030',
+    light: '#cdd8ff',
+    glows: [{ from: 'hot', color: '#ff8430', reach: 8 }],
+    scenery: [
+        { shape: 'rock', count: 80, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' },
+    ],
+};
+export const open = (canvas: HTMLCanvasElement) => createBackdrop(canvas, { look });
+
+// main.ts
+play(spec, {
+    canvas,
+    ticksPerSecond: 12,
+    draw,
+    backdrop: import('./backdrop.js').then(({ open }) => open(backdropCanvas)),
+});
+```
+
+Put `<canvas id="backdrop" aria-hidden="true" hidden></canvas>` first in the
+body, then the game, then any HUD:
+
+```css
+#backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; pointer-events: none; }
+#backdrop[hidden] { display: none; }
+main { position: relative; }
+```
+
+- **Clear the game canvas** with `clearRect`, not a fill, or it covers the
+  scene. If the game paints its own floor, use `shown` to paint it only while
+  the backdrop is hidden.
+- **The camera needs no code.** It follows the kind with `pointer` movement,
+  leans towards a boss and drops lower, shakes when the player is hurt, rises
+  on a win and sinks on a loss. With no player it drifts slowly. The boss is
+  the kind with three times the health of any other, or name one with
+  `camera: { boss: 'king' }`. It holds still for people who ask for reduced
+  motion.
+- **The floor stays put.** The camera moves but never turns, so the arena is
+  always exactly under the game's own drawing. What is deeper shifts more. For a
+  sense of depth, leave out `ground` or give it `grates`.
+- **`glows` ties the scene to the rules.** Name a tag such as `hot`, and
+  everything that has it, or catches it from a status, lights the scene. Four
+  lights at most shine at once.
+- **`build`** adds your own ThreeJS objects when shapes aren't enough.
+- **Phones that can't keep up** get a less sharp scene, then none, and the game
+  goes on without it. Browsers without a graphics processor never show it, so
+  `npm run check:fps` measures the game without its backdrop on such a machine.
+  Try a real phone before you hand over a game that has one.
 
 ## Frame rate
 
