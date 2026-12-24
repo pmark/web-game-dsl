@@ -509,7 +509,8 @@ export function createSimulation(data: unknown) {
             }
             const [target, other] =
                 effect.side === 'first' ? [first, second] : [second, first];
-            if (target.removed) continue;
+            // A spawn only needs a place, so a killing blow can still leave a spark.
+            if (target.removed && effect.type !== 'spawn') continue;
             switch (effect.type) {
                 case 'remove':
                     target.removed = 'remove';
