@@ -130,10 +130,13 @@ function redraw() {
     const report = find('report');
     try {
         const spec = game(next);
-        const stage = find('stage');
-        stage.style.aspectRatio = `${spec.arena.width} / ${spec.arena.height}`;
-        drawn = next;
         page.load(spec);
+        drawn = next;
+        // The canvas follows its frame, and repaints the ground, if this changes.
+        find('stage').style.setProperty(
+            '--ratio',
+            `${spec.arena.width / spec.arena.height}`,
+        );
         paintGround();
         report.textContent = describeMap(
             { rows: next, legend },
@@ -153,6 +156,9 @@ go.addEventListener('click', () => {
     else page.start();
 });
 drawing.addEventListener('input', redraw);
+// Keys typed into the map are letters, not steering or pause.
+for (const type of ['keydown', 'keyup'])
+    drawing.addEventListener(type, (event) => event.stopPropagation());
 find('reset').addEventListener('click', () => {
     drawing.value = rows.join('\n');
     redraw();

@@ -58,7 +58,7 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
   of it. Make walls solid with a `push` contact, listed after other pushes.
 - Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
 - To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
-  `readMap` returns its corners as points. It must be one cell wide and can't
+  `readMap` returns its corners as points. No rule follows them yet. The road must be one cell wide and can't
   run beside itself.
 - Check your work without seeing it. A bad drawing throws an error that lists
   every wrong row and letter. Then print

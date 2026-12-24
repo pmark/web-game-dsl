@@ -16,13 +16,14 @@ export type MapSpawn = Readonly<{
 
 /**
  * A route drawn on the map, one letter wide, from one letter to another. It
- * may turn, but not split or run beside itself.
+ * may turn, but not split or run beside itself. `readMap` returns its points
+ * for the page or your own code. No rule in a GameSpec follows a path yet.
  *
- * @ideas roads; enemy routes; patrol routes; rivers; conveyor belts
+ * @ideas roads; rivers; routes to draw
  * @example { id: 'road', from: 'S', to: 'K', along: '=' }
  */
 export type MapPath = Readonly<{
-    /** The name that rules use for it. */
+    /** What the result calls it. */
     id: string;
     /** The letter it starts at. The map must have exactly one. */
     from: string;
@@ -75,19 +76,21 @@ function mistakes({ rows, legend, cell = 1, paths = [] }: MapSpec): string[] {
     const found: string[] = [];
     if (!(cell > 0 && Number.isFinite(cell)))
         found.push('cell must be a positive number');
-    if (rows.length === 0 || rows[0].length === 0)
+    if (rows.every((row) => row.length === 0))
         return [...found, 'the map needs at least one row with one letter'];
     // The commonest length is probably right, whichever row is wrong.
-    const lengths = rows.map((row) => row.length);
+    const lengths = rows.map((row) => [...row].length);
     const count = (size: number) => lengths.filter((l) => l === size).length;
-    const width = lengths.reduce((a, b) => (count(b) > count(a) ? b : a));
+    const width = lengths
+        .filter(Boolean)
+        .reduce((a, b) => (count(b) > count(a) ? b : a));
     for (const letter of Object.keys(legend))
         if (letter.length !== 1)
             found.push(`legend "${letter}" must be a single plain character`);
     rows.forEach((row, y) => {
-        if (row.length !== width)
+        if (lengths[y] !== width)
             found.push(
-                `row ${y} has ${row.length} letters, but most have ${width}: "${row}"`,
+                `row ${y} has ${lengths[y]} letters, but most have ${width}: "${row}"`,
             );
         [...row].forEach((letter, x) => {
             if (!Object.hasOwn(legend, letter))
@@ -240,6 +243,11 @@ export function describeMap(
 ): string {
     const { paths } = readMap(map);
     const { rows, legend } = map;
+    for (const letter of blocks)
+        if (!Object.hasOwn(legend, letter))
+            throw new TypeError(
+                `blocks lists "${letter}", which is not a letter in the legend`,
+            );
     const steps = new Map(cellsOf(rows, from).map((cell) => [show(cell), 0]));
     const queue = cellsOf(rows, from);
     if (queue.length === 0)
@@ -262,21 +270,12 @@ export function describeMap(
             typeof meaning === 'string' ? meaning : meaning?.kind ?? 'floor';
         let line = `${letter} ${name}: ${cells.length}`;
         if (!blocks.includes(letter) && letter !== from) {
-            const away = cells.map((cell) => ({
-                cell,
-                gap: steps.get(show(cell)),
-            }));
-            if (cells.length <= 8)
-                line += away
-                    .map(({ cell, gap }) =>
-                        gap === undefined
-                            ? `, ${show(cell)} CAN'T BE REACHED`
-                            : `, ${show(cell)} ${gap} steps`,
-                    )
-                    .join('');
-            else {
-                const lost = away.filter(({ gap }) => gap === undefined).length;
-                if (lost > 0) line += `, ${lost} CAN'T BE REACHED`;
+            for (const cell of cells) {
+                const gap = steps.get(show(cell));
+                if (gap === undefined)
+                    line += `, ${show(cell)} CAN'T BE REACHED`;
+                else if (cells.length <= 8)
+                    line += `, ${show(cell)} ${gap} steps`;
             }
         }
         lines.push(line);

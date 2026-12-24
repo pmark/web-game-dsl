@@ -8,12 +8,12 @@
             :root { font-family: system-ui, sans-serif; background: #17332c; color: #f3ead3; }
             * { box-sizing: border-box; }
             body { margin: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
-            main { width: min(100%, 460px, calc((100dvh - 70px) * 16 / 21)); min-width: 280px; }
+            main { position: relative; min-height: 280px; width: min(100%, 460px); }
             section { width: 340px; max-width: 100%; font-size: 14px; line-height: 1.45; }
             #score { font-weight: 700; font-size: 17px; height: 28px; white-space: pre; }
-            #stage { position: relative; aspect-ratio: 16 / 21; border-radius: 8px; overflow: hidden; }
+            #stage { --ratio: 0.762; position: relative; width: min(100%, calc((100dvh - 70px) * var(--ratio))); aspect-ratio: var(--ratio); margin: 0 auto; border-radius: 8px; overflow: hidden; }
             canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-            #cover { position: absolute; inset: 0; background: rgba(16, 38, 32, 0.82); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+            #cover { position: absolute; inset: 28px 0 0; border-radius: 8px; background: rgba(16, 38, 32, 0.82); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
             #cover[hidden] { display: none; }
             #cover p { margin: 0; max-width: 30ch; line-height: 1.4; }
             #title { font-size: 30px; font-weight: 800; }
@@ -33,17 +33,17 @@
             <div id="stage">
                 <canvas id="ground"></canvas>
                 <canvas id="arena"></canvas>
-                <div id="cover">
-                    <div id="title">Map Sketch</div>
-                    <p>Drag to walk. Collect every gem. Lure beetles through fire, or slow them in the bog.</p>
-                    <button id="go">Play</button>
-                </div>
+            </div>
+            <div id="cover">
+                <div id="title">Map Sketch</div>
+                <p>Drag to walk. Collect every gem. Lure beetles through fire, or slow them in the bog.</p>
+                <button id="go">Play</button>
             </div>
         </main>
         <section>
             <h2>The map is this text</h2>
             <p>Change a letter and the game changes with it. # wall, ~ bog, ^ fire, b beetle, g gem, P you, and a dot for floor.</p>
-            <textarea id="drawing" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The map"></textarea>
+            <textarea id="drawing" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The map"></textarea>
             <h2>What an agent reads back</h2>
             <pre id="report" aria-live="polite"></pre>
             <button id="reset">Put the first map back</button>

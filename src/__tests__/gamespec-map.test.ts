@@ -70,3 +70,22 @@ test('the description names what is walled off', () => {
     expect(text).toContain("g gem: 1, (4,1) CAN'T BE REACHED");
     expect(text).toContain('e bat: 1, (2,2) 2 steps');
 });
+
+test('the description names every walled off cell, however many there are', () => {
+    const rows = ['P.........', '##########', 'gggggggggg'];
+    const text = describeMap({ rows, legend }, { from: 'P', blocks: ['#'] });
+    expect(text.match(/CAN'T BE REACHED/g)).toHaveLength(10);
+});
+
+test('the description refuses a blocker that is not a letter', () => {
+    expect(() => describeMap(room, { from: 'P', blocks: ['wall'] })).toThrow(
+        'blocks lists "wall"',
+    );
+});
+
+test('an empty row and a wide character are blamed on the right row', () => {
+    expect(() => readMap({ legend, rows: ['', '###'] })).toThrow('row 0 has 0');
+    expect(() => readMap({ legend, rows: ['P.\u{1f332}', '...'] })).toThrow(
+        /^Invalid map:\n- "\u{1f332}" at \(2,0\) is not in the legend$/u,
+    );
+});
