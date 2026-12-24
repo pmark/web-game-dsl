@@ -103,8 +103,17 @@ export type GameSnapshot = Readonly<{
     }>[];
 }>;
 
+/** Most entities alive at once when a spec sets no limit, so none can freeze a page. */
+const MOST_ENTITIES = 1000;
+
+/** Absorbs rounding, so ten hits of 0.1 take all of 1 health. */
+const ROUNDING = 1e-9;
+
 function distance(first: Point, second: Point): number {
-    return Math.hypot(second.x - first.x, second.y - first.y);
+    // Not `Math.hypot`: it is slower, and browsers may round it differently.
+    const x = second.x - first.x;
+    const y = second.y - first.y;
+    return Math.sqrt(x * x + y * y);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -129,6 +138,8 @@ function approach(from: Point, to: Point, speed: number): Point {
 
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
+    const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
+    const mostInChain = spec.limits?.chain ?? Number.POSITIVE_INFINITY;
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
     const statuses = new Map(
         spec.statuses?.map((status) => [status.id, status]),
@@ -163,11 +174,8 @@ export function createSimulation(data: unknown) {
     let entities: Entity[];
     let counters: Record<string, number>;
     let pointer: Point | undefined;
-    /** Pairs currently inside each proximity rule's range, keyed by rule and IDs. */
-    let near: Map<
-        string,
-        Readonly<{ rule: Proximity; first: Entity; second: Entity }>
-    >;
+    /** For each proximity rule, which seconds are inside each first's range. */
+    let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
@@ -265,13 +273,23 @@ export function createSimulation(data: unknown) {
         for (const owner of entities.slice()) {
             for (const slot of owner.slots) {
                 if (slot.held && !slot.held.removed) continue;
-                if (slot.carry.return === undefined) continue;
-                slot.due ??= tick + slot.carry.return;
-                if (slot.due > tick) continue;
+                // Without `return`, only one that a limit kept out still comes.
+                const wait = slot.carry.return ?? (slot.held ? undefined : 0);
+                if (wait === undefined) continue;
+                slot.due ??= tick + wait;
+                if (slot.due > tick || isFull()) continue;
                 fill(owner, slot);
                 if (slot.held && !slot.held.removed) slot.due = undefined;
             }
         }
+    }
+
+    function isFull(): boolean {
+        // The list also holds what this tick removed, so count only when it matters.
+        return (
+            entities.length >= mostEntities &&
+            entities.filter(({ removed }) => !removed).length >= mostEntities
+        );
     }
 
     /** Adds an entity that came from another one, unless a limit forbids it. */
@@ -282,11 +300,7 @@ export function createSimulation(data: unknown) {
         generation: number,
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity | undefined {
-        const { entities: most = Number.POSITIVE_INFINITY, chain } =
-            spec.limits ?? {};
-        if (chain !== undefined && generation > chain) return undefined;
-        if (entities.filter(({ removed }) => !removed).length >= most)
-            return undefined;
+        if (generation > mostInChain || isFull()) return undefined;
         return add(kindId, at, flight, generation, link);
     }
 
@@ -322,7 +336,7 @@ export function createSimulation(data: unknown) {
         entities = [];
         counters = { ...spec.counters };
         pointer = undefined;
-        near = new Map();
+        near = new Map(spec.proximity?.map((rule) => [rule, new Map()]));
         applied = [];
         born = [];
         shoves = [];
@@ -380,7 +394,8 @@ export function createSimulation(data: unknown) {
     }
 
     function shoot(entity: Entity, shooter?: Shooter) {
-        if (!shooter || shooter.due > tick) return;
+        // With no room, it stays ready instead of losing its turn.
+        if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
         let flight: Point | undefined;
         if (emitter.aim) {
@@ -494,11 +509,34 @@ export function createSimulation(data: unknown) {
         return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
     }
 
+    /**
+     * Whether a shot that nothing will retire is a whole arena away and still
+     * leaving. Such shots would fill the population limit.
+     */
+    function isGone(entity: Entity): boolean {
+        const { at, flight, expiresAt, shooter, slots, statuses } = entity;
+        if (!flight || expiresAt !== undefined) return false;
+        // One that fires can still matter, because births are kept inside.
+        if (shooter || slots.length > 0 || statuses.size > 0) return false;
+        const { width, height } = spec.arena;
+        const leaving =
+            (flight.x < 0 && at.x < -width) ||
+            (flight.x > 0 && at.x > 2 * width) ||
+            (flight.y < 0 && at.y < -height) ||
+            (flight.y > 0 && at.y > 2 * height);
+        return (
+            leaving &&
+            movementOf(entity).every(
+                ({ type }) => type === 'seek' || type === 'flee',
+            )
+        );
+    }
+
     /** A tag can match kinds without health. Damage passes over those. */
     function hurt(target: Entity, amount: number) {
         if (target.health === undefined) return;
         target.health -= amount;
-        if (target.health <= 0) target.removed = 'defeat';
+        if (target.health <= ROUNDING) target.removed = 'defeat';
     }
 
     function applyEffects(
@@ -514,7 +552,8 @@ export function createSimulation(data: unknown) {
             }
             const [target, other] =
                 effect.side === 'first' ? [first, second] : [second, first];
-            if (target.removed) continue;
+            // A spawn only needs a place, so a killing blow can still leave a spark.
+            if (target.removed && effect.type !== 'spawn') continue;
             switch (effect.type) {
                 case 'remove':
                     target.removed = 'remove';
@@ -815,19 +854,38 @@ export function createSimulation(data: unknown) {
     }
 
     function resolveProximity() {
-        spec.proximity?.forEach((rule, index) => {
+        for (const [rule, pairs] of near) {
             forEachPair(rule.first, rule.second, (first, second) => {
-                const key = `${index}:${first.id}:${second.id}`;
                 const inRange = distance(first.at, second.at) <= rule.range;
-                if (inRange && !near.has(key)) {
-                    near.set(key, { rule, first, second });
+                const seconds = pairs.get(first);
+                if (inRange === (seconds?.has(second) ?? false)) return;
+                if (inRange) {
+                    if (seconds) seconds.add(second);
+                    else pairs.set(first, new Set([second]));
                     applyEffects(rule.enter ?? [], first, second);
-                } else if (!inRange && near.has(key)) {
-                    near.delete(key);
+                } else {
+                    seconds?.delete(second);
                     applyEffects(rule.leave ?? [], first, second);
                 }
             });
-        });
+        }
+    }
+
+    /** Forgets pairs that can no longer leave each other's range. */
+    function forgetPairs() {
+        for (const [rule, pairs] of near) {
+            for (const [first, seconds] of pairs) {
+                for (const second of seconds)
+                    if (second.removed || !second.traits.has(rule.second))
+                        seconds.delete(second);
+                if (
+                    first.removed ||
+                    !first.traits.has(rule.first) ||
+                    seconds.size === 0
+                )
+                    pairs.delete(first);
+            }
+        }
     }
 
     function runStatuses() {
@@ -843,8 +901,13 @@ export function createSimulation(data: unknown) {
 
     /** Runs after all effects, so a birth first moves and touches on the next tick. */
     function placeBirths() {
-        for (const { kind, from } of born)
+        for (const { kind, from } of born) {
+            // A crowd can ask for far more births than there is room for, so
+            // skip them before counting who is alive.
+            if (from.generation >= mostInChain) continue;
+            if (isFull()) break;
             bear(kind, from.at, undefined, from.generation + 1);
+        }
         born = [];
         depart();
     }
@@ -938,8 +1001,8 @@ export function createSimulation(data: unknown) {
         if (when.type === 'state') return state === when.state;
         const total = counters[when.counter];
         return when.comparison === 'at-least'
-            ? total >= when.value
-            : total <= when.value;
+            ? total >= when.value - ROUNDING
+            : total <= when.value + ROUNDING;
     }
 
     function step(input?: Point | null): GameSnapshot {
@@ -958,7 +1021,8 @@ export function createSimulation(data: unknown) {
             moved.set(entity, nextPosition(entity, moved));
         for (const [entity, at] of moved) entity.at = at;
         for (const entity of entities) {
-            if (entity.expiresAt === tick) entity.removed = 'expire';
+            if (entity.expiresAt === tick || isGone(entity))
+                entity.removed = 'expire';
         }
         emit();
         resolveContacts();
@@ -971,15 +1035,7 @@ export function createSimulation(data: unknown) {
         // Again, for what ended statuses had let entities carry.
         depart();
         refill();
-        for (const [key, { rule, first, second }] of near) {
-            if (
-                first.removed ||
-                second.removed ||
-                !first.traits.has(rule.first) ||
-                !second.traits.has(rule.second)
-            )
-                near.delete(key);
-        }
+        forgetPairs();
 
         const transition = spec.transitions?.find(
             ({ from, to, when }) =>
