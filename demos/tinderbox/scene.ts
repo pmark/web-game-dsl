@@ -49,6 +49,7 @@ export function createScene(
     const GROUND_LAYERS = [...Object.keys(extras.ground), ...GROUND];
     const ABOVE_LAYERS = [...Object.keys(extras.above), ...ABOVE];
     let unit = 1;
+    let bare = false;
     let sprites = new Map<string, HTMLCanvasElement>();
     const sizes = new Map<string, HTMLCanvasElement>();
     /** When each entity was last hurt, for its flash. */
@@ -61,6 +62,10 @@ export function createScene(
             ...extras.above,
         });
         sizes.clear();
+        layFloor();
+    }
+
+    function layFloor() {
         const { width, height } = spec.arena;
         const pool = spec.spawns.find(({ kind }) => kind === 'pool');
         paintFloor(
@@ -69,7 +74,14 @@ export function createScene(
             height * unit,
             unit,
             pool && { ...pool.at, radius: radii.get('pool') ?? 1 },
+            bare,
         );
+    }
+
+    /** Hides or shows the painted flagstones, for a floor from elsewhere. */
+    function setBare(next: boolean) {
+        bare = next;
+        layFloor();
     }
 
     function ticked(before: GameSnapshot, after: GameSnapshot) {
@@ -187,5 +199,5 @@ export function createScene(
         drawLayers(ABOVE_LAYERS);
     }
 
-    return { resize, ticked, clear, draw };
+    return { resize, setBare, ticked, clear, draw };
 }
