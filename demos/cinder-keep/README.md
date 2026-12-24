@@ -29,6 +29,7 @@ with no changes. [`run.ts`](run.ts) makes the next plan from the end of a room.
 | Build, upgrade and sell | `commands`, whose effect is `become` |
 | Hearts carried from the last room | `health` on the hero's spawn |
 | Different rooms from a seed | `encounter`, which spends a budget on enemies |
+| Hearts, gold, buttons and menus | [`hud.tsx`](hud.tsx), in the engine's [React overlay](../../docs/gamespec-authoring.md#add-a-hud-or-menus-with-react) |
 | The saved unlock | `progress` and `readSave`. The page keeps it in `localStorage` |
 
 The rules themselves have no randomness. All luck comes from the seed while a
