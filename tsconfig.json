@@ -18,8 +18,8 @@
   "exclude": [
     "node_modules", // Exclude the node_modules directory
     "src/__tests__", // Exclude test files, which also import games from outside rootDir
-    "src/examples/gesture-racer.tsx", // Exclude a syntax sketch whose elements do not exist yet
+    "src/deprecated/examples/gesture-racer.tsx", // Exclude a syntax sketch whose elements do not exist yet
     "./playwright/**/*"
   ],
-  "files": ["./custom-elements.d.ts"]
+  "files": ["./src/deprecated/custom-elements.d.ts"]
 }

@@ -1,8 +1,8 @@
-import { fetchData } from "../module";
+import { fetchData } from "../../deprecated/module";
 
 // Mocking a function
-jest.mock("../module", () => ({
-  ...jest.requireActual("../module"), // Import and retain the original implementations
+jest.mock("../../deprecated/module", () => ({
+  ...jest.requireActual("../../deprecated/module"), // Import and retain the original implementations
   fetchData: jest.fn((url: string) => Promise.resolve(`mock data from ${url}`)), // Override fetchData
 }));
 
