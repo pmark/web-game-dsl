@@ -283,7 +283,7 @@ Effects run in order and skip a side that is already removed. A pickup that uses
 | A magnet or a whirlpool | A wide circle, with `"share": 0` and a negative `distance` |
 | A blast wave that hits once | The knockback effect, in a `proximity` rule's `enter` |
 
-`share` is how much of the overlap that side gives way by in a tick, and defaults to 1. Less than 1 between both sides is softer, so they sink into each other. More than 1 is scaled down, so they only part. `distance` is added to it once.
+`share` is how much of the overlap that side gives way by in a tick, and defaults to 1. Less than 1 between both sides is softer, so they sink into each other. More than 1 is scaled down, so they only part. `distance` is added to it once, before the pair settles, so it carries furthest with a `share` of 0 or 1. Shares add up within one rule, not between rules.
 
 - Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
 - The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
