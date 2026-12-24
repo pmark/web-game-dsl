@@ -1,0 +1,538 @@
+import { createSimulation } from '../gamespec/simulation';
+import {
+    type EntityKind,
+    type GameSpec,
+    type Point,
+    parseGameSpec,
+} from '../gamespec/spec';
+import { traceTicks } from '../gamespec/trace';
+
+const base = {
+    version: 1,
+    arena: { width: 20, height: 20 },
+    counters: { hits: 0 },
+    contacts: [],
+    outcomes: [],
+} satisfies Omit<GameSpec, 'kinds' | 'spawns'>;
+
+const ignite = {
+    first: 'hot',
+    second: 'flammable',
+    effects: [{ type: 'apply', side: 'second', status: 'burning' }],
+} as const;
+const place = (kind: string, x: number, y = 10, velocity?: Point) => ({
+    kind,
+    tick: 0,
+    at: { x, y },
+    ...(velocity && { velocity }),
+});
+const trace = (spec: GameSpec, ticks: number) =>
+    traceTicks(createSimulation(spec), Array(ticks).fill(undefined));
+
+describe('tags', () => {
+    test('a rule that names a tag covers every kind with it, and no other', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                { id: 'blade', radius: 5 },
+                { id: 'imp', radius: 1, health: 2, tags: ['foe'] },
+                { id: 'ogre', radius: 1, health: 3, tags: ['big', 'foe'] },
+                { id: 'friend', radius: 1, health: 1 },
+                // Damage passes over a tagged kind that has no health.
+                { id: 'ghost', radius: 1, tags: ['foe'] },
+            ],
+            spawns: ['blade', 'imp', 'ogre', 'friend', 'ghost'].map((kind) =>
+                place(kind, 10),
+            ),
+            contacts: [
+                {
+                    first: 'blade',
+                    second: 'foe',
+                    effects: [{ type: 'damage', side: 'second', amount: 1 }],
+                },
+            ],
+        };
+        expect(trace(spec, 4)).toEqual([
+            '1: imp#2 hp 2→1, ogre#3 hp 3→2',
+            '2: ogre#3 hp 2→1, -imp#2',
+            '3: -ogre#3',
+        ]);
+    });
+
+    test('seek and aim can target a tag', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                {
+                    id: 'moth',
+                    radius: 0.5,
+                    movement: [
+                        { type: 'seek', target: 'lit', range: 20, speed: 1 },
+                    ],
+                },
+                {
+                    id: 'tower',
+                    radius: 0.5,
+                    emitter: {
+                        kind: 'dart',
+                        cooldown: 1,
+                        aim: { target: 'lit', range: 20, speed: 1 },
+                    },
+                },
+                { id: 'dart', radius: 0.1, lifetime: 1 },
+                { id: 'lamp', radius: 0.5, tags: ['lit'] },
+                { id: 'rock', radius: 0.5 },
+            ],
+            spawns: [
+                place('moth', 10),
+                place('tower', 10, 5),
+                place('rock', 9),
+                place('lamp', 15),
+            ],
+        };
+        const sim = createSimulation(spec);
+        const { entities } = sim.step();
+        expect(entities[0].at).toEqual({ x: 11, y: 10 });
+        const dart = entities.find(({ kind }) => kind === 'dart');
+        expect(dart).toBeDefined();
+    });
+
+    test('a pair that shares one tag is visited once', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                { id: 'a', radius: 1, tags: ['thing'] },
+                { id: 'b', radius: 1, tags: ['thing'] },
+            ],
+            spawns: [place('a', 10), place('b', 10)],
+            contacts: [
+                {
+                    first: 'thing',
+                    second: 'thing',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        };
+        expect(trace(spec, 1)).toEqual(['1: hits 0→1']);
+    });
+});
+
+describe('statuses', () => {
+    const torch: EntityKind = { id: 'torch', radius: 1, tags: ['hot'] };
+    const log: EntityKind = {
+        id: 'log',
+        radius: 1,
+        health: 3,
+        tags: ['flammable'],
+    };
+    const burning = {
+        id: 'burning',
+        duration: 5,
+        tags: ['hot'],
+        damage: { amount: 1, every: 2 },
+    };
+
+    test('fire spreads one touch per tick through a tag the status grants', () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [burning],
+            kinds: [torch, log],
+            spawns: [
+                place('torch', 2),
+                place('log', 4),
+                place('log', 6),
+                place('log', 8),
+                place('log', 12),
+            ],
+            contacts: [ignite],
+        };
+        const lines = trace(spec, 10);
+        expect(lines).toEqual([
+            '1: log#2 +burning',
+            '2: log#3 +burning',
+            '3: log#2 hp 3→2, log#4 +burning',
+            '4: log#3 hp 3→2',
+            '5: log#2 hp 2→1, log#4 hp 3→2',
+            '6: log#3 hp 2→1',
+            '7: log#4 hp 2→1, -log#2',
+            '8: -log#3',
+            '9: -log#4',
+        ]);
+        // The torch is out of reach of the last log, and the gap never closes.
+        expect(lines.join()).not.toContain('log#5');
+    });
+
+    test('a status lasts its duration, and a renewal keeps its damage on beat', () => {
+        const spec = (torchLife: number): GameSpec => ({
+            ...base,
+            statuses: [burning],
+            kinds: [
+                { ...torch, lifetime: torchLife },
+                { ...log, health: 9 },
+            ],
+            spawns: [place('torch', 10), place('log', 10)],
+            contacts: [ignite],
+        });
+        // One touch on tick 1.
+        expect(trace(spec(2), 9)).toEqual([
+            '1: log#2 +burning',
+            '2: -torch#1',
+            '3: log#2 hp 9→8',
+            '5: log#2 hp 8→7',
+            '6: log#2 -burning',
+        ]);
+        // Touched on ticks 1 to 4, so it ends 5 ticks after the last one.
+        expect(trace(spec(5), 12)).toEqual([
+            '1: log#2 +burning',
+            '3: log#2 hp 9→8',
+            '5: log#2 hp 8→7, -torch#1',
+            '7: log#2 hp 7→6',
+            '9: log#2 hp 6→5, log#2 -burning',
+        ]);
+    });
+
+    test('speed multiplies every movement rule but not launch velocity', () => {
+        const walker = (
+            id: string,
+            movement: EntityKind['movement'],
+        ): EntityKind => ({ id, radius: 0.5, tags: ['mover'], movement });
+        const spec: GameSpec = {
+            ...base,
+            statuses: [
+                { id: 'half', speed: 0.5 },
+                { id: 'tenth', speed: 0.1 },
+            ],
+            kinds: [
+                { id: 'field', radius: 9, lifetime: 2 },
+                { id: 'post', radius: 0.5 },
+                walker('hand', [{ type: 'pointer', speed: 2 }]),
+                walker('guard', [{ type: 'patrol', axis: 'x', speed: 2 }]),
+                walker('hunter', [
+                    { type: 'seek', target: 'post', range: 40, speed: 2 },
+                ]),
+                walker('rabbit', [
+                    { type: 'flee', target: 'post', range: 40, speed: 2 },
+                ]),
+                walker('stone', []),
+            ],
+            spawns: [
+                place('field', 10),
+                place('post', 10),
+                place('hand', 6),
+                place('guard', 6),
+                place('hunter', 6),
+                place('rabbit', 14),
+                place('stone', 6, 10, { x: 2, y: 0 }),
+            ],
+            contacts: [
+                {
+                    first: 'field',
+                    second: 'mover',
+                    effects: [
+                        { type: 'apply', side: 'second', status: 'half' },
+                        { type: 'apply', side: 'second', status: 'tenth' },
+                    ],
+                },
+            ],
+        };
+        const sim = createSimulation(spec);
+        const xs = () =>
+            Object.fromEntries(
+                sim.snapshot().entities.map(({ kind, at }) => [kind, at.x]),
+            );
+        sim.step({ x: 19, y: 10 });
+        const before = xs();
+        sim.step();
+        const after = xs();
+        const moved = (kind: string) => after[kind] - before[kind];
+        for (const kind of ['hand', 'guard', 'hunter', 'rabbit'])
+            expect(moved(kind)).toBeCloseTo(0.1);
+        expect(moved('stone')).toBe(2);
+    });
+
+    test('clears ends other statuses, and the later rule wins within a tick', () => {
+        const spec = (order: readonly string[]): GameSpec => ({
+            ...base,
+            statuses: [burning, { id: 'wet', clears: ['burning'] }],
+            kinds: [log, { id: 'spot', radius: 1 }],
+            spawns: [place('log', 10), place('spot', 10)],
+            contacts: order.map((status) => ({
+                first: 'spot',
+                second: 'log',
+                effects: [{ type: 'apply', side: 'second', status } as const],
+            })),
+        });
+        const held = (order: readonly string[]) =>
+            createSimulation(spec(order)).step().entities[0].statuses;
+        expect(held(['burning', 'wet'])).toEqual(['wet']);
+        expect(held(['wet', 'burning'])).toEqual(['wet', 'burning']);
+    });
+
+    test("a status adds its drops after the kind's own, for the matching cause", () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [
+                {
+                    ...burning,
+                    drops: [
+                        { on: 'defeat', kind: 'smoke' },
+                        { on: 'expire', kind: 'soot' },
+                    ],
+                },
+            ],
+            kinds: [
+                torch,
+                {
+                    ...log,
+                    health: 1,
+                    drops: [{ on: 'defeat', kind: 'soot' }],
+                },
+                { id: 'smoke', radius: 1 },
+                { id: 'soot', radius: 1 },
+            ],
+            spawns: [place('torch', 10), place('log', 10)],
+            contacts: [ignite],
+        };
+        expect(trace(spec, 5)).toEqual([
+            '1: log#2 +burning',
+            '3: +soot#3, +smoke#4, -log#2',
+        ]);
+    });
+
+    test('losing a tag ends a proximity pair without a leave, and regaining it enters again', () => {
+        const spec: GameSpec = {
+            ...base,
+            statuses: [{ id: 'lit', duration: 1, tags: ['glowing'] }],
+            kinds: [
+                { id: 'eye', radius: 0.5 },
+                { id: 'bulb', radius: 0.5 },
+                {
+                    id: 'switch',
+                    radius: 0.5,
+                    emitter: { kind: 'pulse', cooldown: 4 },
+                },
+                { id: 'pulse', radius: 0.5, lifetime: 1 },
+            ],
+            spawns: [place('eye', 8), place('bulb', 10), place('switch', 10)],
+            contacts: [
+                {
+                    first: 'pulse',
+                    second: 'bulb',
+                    effects: [{ type: 'apply', side: 'second', status: 'lit' }],
+                },
+            ],
+            proximity: [
+                {
+                    first: 'eye',
+                    second: 'glowing',
+                    range: 5,
+                    enter: [{ type: 'add', counter: 'hits', amount: 1 }],
+                    leave: [{ type: 'add', counter: 'hits', amount: 100 }],
+                },
+            ],
+        };
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 10; i++) sim.step();
+        expect(sim.snapshot().counters.hits).toBe(2);
+    });
+
+    test('reset clears statuses, and replays match', () => {
+        const sim = createSimulation({
+            ...base,
+            statuses: [burning],
+            kinds: [torch, log],
+            spawns: [place('torch', 10), place('log', 10)],
+            contacts: [ignite],
+        });
+        const run = () => Array.from({ length: 8 }, () => sim.step());
+        const first = run();
+        expect(first[0].entities[1].statuses).toEqual(['burning']);
+        expect(sim.reset().entities[1]).not.toHaveProperty('statuses');
+        expect(run()).toEqual(first);
+    });
+});
+
+describe('spawn effect', () => {
+    test('places a kind at the end of the tick, and it acts from the next one', () => {
+        const spec: GameSpec = {
+            ...base,
+            kinds: [
+                { id: 'dart', radius: 0.5 },
+                { id: 'bell', radius: 0.5 },
+                { id: 'note', radius: 0.5, lifetime: 2 },
+            ],
+            spawns: [place('dart', 8), place('bell', 9)],
+            contacts: [
+                {
+                    first: 'dart',
+                    second: 'bell',
+                    effects: [
+                        { type: 'remove', side: 'first' },
+                        { type: 'spawn', side: 'second', kind: 'note' },
+                    ],
+                },
+                {
+                    first: 'note',
+                    second: 'bell',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        };
+        const sim = createSimulation(spec);
+        const { entities } = sim.step();
+        expect(entities.at(-1)).toMatchObject({
+            kind: 'note',
+            at: { x: 9, y: 10 },
+        });
+        sim.reset();
+        expect(traceTicks(sim, [undefined, undefined, undefined])).toEqual([
+            '1: +note#3, -dart#1',
+            '2: hits 0→1',
+            '3: -note#3',
+        ]);
+    });
+});
+
+describe('limits', () => {
+    const doubling: EntityKind = {
+        id: 'cell',
+        radius: 0.5,
+        lifetime: 1,
+        drops: [
+            { on: 'expire', kind: 'cell' },
+            { on: 'expire', kind: 'cell' },
+        ],
+    };
+    const counts = (limits: GameSpec['limits'], ticks: number) => {
+        const sim = createSimulation({
+            ...base,
+            ...(limits && { limits }),
+            kinds: [doubling, { id: 'late', radius: 0.5 }],
+            spawns: [place('cell', 10), { ...place('late', 10), tick: 5 }],
+        });
+        return Array.from({ length: ticks }, () => sim.step().entities.length);
+    };
+
+    test('entities caps growth but never a scheduled spawn', () => {
+        expect(counts(undefined, 6)).toEqual([2, 4, 8, 16, 33, 65]);
+        // The late arrival takes a place that a birth then can't have.
+        expect(counts({ entities: 10 }, 6)).toEqual([2, 4, 8, 10, 10, 10]);
+        expect(counts({ entities: 1 }, 6)).toEqual([1, 1, 1, 1, 1, 1]);
+    });
+
+    test('chain ends a line of births after that many generations', () => {
+        expect(counts({ chain: 3 }, 6)).toEqual([2, 4, 8, 0, 1, 1]);
+    });
+
+    test('shots carry the generation of whatever fired them', () => {
+        const puffs = (chain: number) => {
+            const sim = createSimulation({
+                ...base,
+                limits: { chain },
+                kinds: [
+                    {
+                        id: 'crate',
+                        radius: 0.5,
+                        lifetime: 1,
+                        drops: [{ on: 'expire', kind: 'turret' }],
+                    },
+                    {
+                        id: 'turret',
+                        radius: 0.5,
+                        emitter: { kind: 'shot', cooldown: 1 },
+                    },
+                    {
+                        id: 'shot',
+                        radius: 0.5,
+                        lifetime: 1,
+                        drops: [{ on: 'expire', kind: 'puff' }],
+                    },
+                    { id: 'puff', radius: 0.5 },
+                ],
+                spawns: [place('crate', 10)],
+            });
+            for (let i = 0; i < 6; i++) sim.step();
+            return sim.snapshot().entities.filter(({ kind }) => kind === 'puff')
+                .length;
+        };
+        // The turret is one birth from the crate, so its shots' puffs are two.
+        expect(puffs(1)).toBe(0);
+        expect(puffs(2)).toBeGreaterThan(0);
+    });
+});
+
+describe('validation', () => {
+    const valid = {
+        ...base,
+        statuses: [{ id: 'burning', tags: ['hot'] }],
+        kinds: [
+            { id: 'log', radius: 1, tags: ['flammable'] },
+            { id: 'rock', radius: 1 },
+        ],
+        spawns: [],
+    };
+    const effect = (value: object, second = 'flammable') => ({
+        ...valid,
+        contacts: [{ first: 'log', second, effects: [value] }],
+    });
+
+    test('accepts a tag from a kind or a status, wherever a selector goes', () => {
+        expect(() =>
+            parseGameSpec({
+                ...valid,
+                proximity: [{ first: 'hot', second: 'flammable', range: 1 }],
+            }),
+        ).not.toThrow();
+    });
+
+    test.each([
+        ['an unknown tag', effect({ type: 'remove', side: 'first' }, 'wet')],
+        [
+            'a tag that repeats a kind name',
+            {
+                ...valid,
+                kinds: [...valid.kinds, { id: 'x', radius: 1, tags: ['log'] }],
+            },
+        ],
+        [
+            'a status tag that repeats a kind name',
+            { ...valid, statuses: [{ id: 'burning', tags: ['rock'] }] },
+        ],
+        [
+            'an unknown status',
+            effect({ type: 'apply', side: 'first', status: 'x' }),
+        ],
+        [
+            'an unknown spawn',
+            effect({ type: 'spawn', side: 'first', kind: 'x' }),
+        ],
+        [
+            'a tag where a kind is needed',
+            effect({ type: 'spawn', side: 'first', kind: 'hot' }),
+        ],
+        [
+            'damage to a tag without any health',
+            effect({ type: 'damage', side: 'second', amount: 1 }),
+        ],
+        [
+            'a repeated status',
+            { ...valid, statuses: [{ id: 'a' }, { id: 'a' }] },
+        ],
+        ['a negative speed', { ...valid, statuses: [{ id: 'a', speed: -1 }] }],
+        [
+            'an unknown clears',
+            { ...valid, statuses: [{ id: 'a', clears: ['b'] }] },
+        ],
+        [
+            'an unknown status drop',
+            {
+                ...valid,
+                statuses: [{ id: 'a', drops: [{ on: 'remove', kind: 'x' }] }],
+            },
+        ],
+        ['a limit of zero', { ...valid, limits: { entities: 0 } }],
+        ['an unknown limit', { ...valid, limits: { depth: 2 } }],
+    ])('rejects %s', (_, spec) => {
+        expect(() => parseGameSpec(spec)).toThrow(/Invalid GameSpec/);
+    });
+});

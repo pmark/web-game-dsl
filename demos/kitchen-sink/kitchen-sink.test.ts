@@ -9,12 +9,14 @@ import type {
     Drop,
     EntityKind,
     GameSpec,
+    Limits,
     Movement,
     Outcome,
     Point,
     Proximity,
     RemovalCause,
     Spawn,
+    Status,
     TargetPolicy,
     Timer,
     Transition,
@@ -83,6 +85,8 @@ describe('the game uses every GameSpec option', () => {
             arena: true,
             counters: true,
             states: true,
+            limits: true,
+            statuses: true,
             kinds: true,
             spawns: true,
             contacts: true,
@@ -94,6 +98,7 @@ describe('the game uses every GameSpec option', () => {
         expectAll<keyof EntityKind>(fields(spec.kinds), {
             id: true,
             radius: true,
+            tags: true,
             movement: true,
             lifetime: true,
             health: true,
@@ -127,6 +132,31 @@ describe('the game uses every GameSpec option', () => {
         );
         expect(aims.length).toBeGreaterThan(0);
         expect(emitters.length).toBeGreaterThan(aims.length);
+    });
+
+    test('tags, statuses and limits', () => {
+        expectAll<keyof Limits>(Object.keys(spec.limits ?? {}), {
+            entities: true,
+            chain: true,
+        });
+        expectAll<keyof Status>(fields(list(spec.statuses)), {
+            id: true,
+            duration: true,
+            tags: true,
+            speed: true,
+            damage: true,
+            clears: true,
+            drops: true,
+        });
+        const named = [...spec.contacts, ...list(spec.proximity)].flatMap(
+            ({ first, second }) => [first, second],
+        );
+        const fromKinds = spec.kinds.flatMap(({ tags }) => list(tags));
+        const fromStatuses = list(spec.statuses).flatMap(({ tags }) =>
+            list(tags),
+        );
+        for (const tags of [fromKinds, fromStatuses])
+            expect(tags.some((tag) => named.includes(tag))).toBe(true);
     });
 
     test('drops', () => {
@@ -164,6 +194,8 @@ describe('the game uses every GameSpec option', () => {
                 damage: true,
                 heal: true,
                 bounce: true,
+                apply: true,
+                spawn: true,
             },
         );
         expectAll<'x' | 'y'>(

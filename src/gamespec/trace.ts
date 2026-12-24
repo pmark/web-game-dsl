@@ -6,8 +6,8 @@ const label = ({ kind, id }: Entity) => `${kind}#${id}`;
 
 /**
  * Describes what changed between two snapshots as short, stable phrases:
- * births (`+kind#id`), removals (`-kind#id`), health, counters, state and
- * status. Renderers and tests use it as a compact tick trace.
+ * births (`+kind#id`), removals (`-kind#id`), health, statuses
+ * (`kind#id +burning`), counters, state and the run's status. Renderers and tests use it as a compact tick trace.
  */
 export function describeChanges(
     previous: GameSnapshot,
@@ -20,9 +20,20 @@ export function describeChanges(
     const after = new Set(next.entities.map(({ id }) => id));
     for (const entity of next.entities) {
         const old = before.get(entity.id);
-        if (!old) changes.push(`+${label(entity)}`);
-        else if (old.health !== entity.health)
+        if (!old) {
+            changes.push(`+${label(entity)}`);
+            continue;
+        }
+        if (old.health !== entity.health)
             changes.push(`${label(entity)} hp ${old.health}→${entity.health}`);
+        const had = old.statuses ?? [];
+        const has = entity.statuses ?? [];
+        for (const status of has)
+            if (!had.includes(status))
+                changes.push(`${label(entity)} +${status}`);
+        for (const status of had)
+            if (!has.includes(status))
+                changes.push(`${label(entity)} -${status}`);
     }
     for (const entity of previous.entities) {
         if (!after.has(entity.id)) changes.push(`-${label(entity)}`);

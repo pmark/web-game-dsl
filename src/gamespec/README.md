@@ -1,6 +1,6 @@
 # Headless GameSpec v1
 
-Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, and `reset()`. The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the seven behavior families below.
+Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, and `reset()`. The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the first seven behavior families below.
 
 The caller owns the clock. Each call to `step()` advances one logical tick, using arena units per tick for speeds and ticks for cooldowns and schedules. A point sets a pointer destination, an omitted argument keeps it, and `null` clears it. Snapshots are detached copies with stable entity IDs within each run.
 
@@ -10,7 +10,7 @@ The caller owns the clock. Each call to `step()` advances one logical tick, usin
 - Circle contact includes tangency. Rules run in spec order and visit pairs in spawn order. Same-kind pairs appear once. All effects for a contact apply in order. A removed entity is immediately ineligible for subsequent contacts. Continuing overlaps can apply again on later ticks if both entities remain.
 - The first matching outcome ends the run. Calls to `step()` then return the final state until reset.
 
-All new fields are optional. A spec without them behaves and snapshots exactly as before: snapshots only gain `state` when the spec declares `states`, and an entity only gains `health` when its kind declares `health`.
+All new fields are optional. A spec without them behaves and snapshots exactly as before: snapshots only gain `state` when the spec declares `states`, an entity only gains `health` when its kind declares `health`, and it only has `statuses` while a status is active.
 
 ## Tick order and same-tick priority
 
@@ -20,8 +20,8 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
-5. Effects run in three groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Timers fire last, in spec order.
-6. Removed entities place their `drops`, in spawn order and then listed order. Drops first move, touch and enter proximity ranges on the next tick. Removed entities then leave the world, and their proximity pairs are dropped without a leave.
+5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
+6. `spawn` effects place their entities in the order they happened. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Last, statuses that ran out end, and those applied this tick begin. They first count on the next tick.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -29,7 +29,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, counters, state and status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts).
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for family 8 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts).
 
 ### 1. Movement and steering
 
@@ -77,6 +77,8 @@ A kind may declare `health`, which is its maximum and its starting value. Effect
 - `remove` removes one side.
 - `damage` subtracts health and removes the entity at 0 or below.
 - `heal` adds health, clamped to the maximum.
+- `apply` gives one side a status (family 8).
+- `spawn` places a kind where that side is, at the end of the tick.
 - `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
 
 Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back.
@@ -127,7 +129,7 @@ A kind's optional `drops` leave new entities behind when it is removed. `on` nam
 - `expire`: its `lifetime` ran out. The kind must declare `lifetime`.
 - `remove`: a `remove` effect took it.
 
-A drop appears where its parent was. Optional `offset` moves it, kept inside the arena, and optional `velocity` launches it like a spawn. A drop can have drops of its own. Each generation takes one tick, so chains and cycles cannot run away inside a single `step()`. A cycle that drops more than one entity each time still grows every tick, so end those with a kind that drops nothing.
+A drop appears where its parent was. Optional `offset` moves it, kept inside the arena, and optional `velocity` launches it like a spawn. A drop can have drops of its own. Each generation takes one tick, so chains and cycles cannot run away inside a single `step()`. A cycle that drops more than one entity each time still grows every tick, so end those with a kind that drops nothing, or set `limits` (family 8).
 
 ```json
 { "id": "keg", "radius": 0.8, "health": 1, "drops": [{ "on": "defeat", "kind": "blast" }] },
@@ -171,6 +173,52 @@ This family uses the `select` policy from family 1. In [`defenseExample`](./exam
 9: wave 2→3
 10: +bolt#9, -raider#4, -bolt#8, hits 3→4, won
 ```
+
+### 8. Tags, statuses and limits
+
+These make rules combine. A tag is a trait, and a rule can name a tag anywhere it can name a kind: `first`, `second`, and the `target` of `seek`, `flee` and `aim`. It then covers every kind that lists the tag, and every entity with a status that grants it. A tag can't share a kind's name. `damage` and `heal` pass over matching entities without health.
+
+A status is a condition on one entity, given by an `apply` effect:
+
+- `duration` is how many ticks it lasts. Applying it again restarts the duration but keeps its damage on beat. Omit it to last until cleared.
+- `tags` are held while it lasts.
+- `speed` multiplies movement rules, not launch velocity. Several statuses multiply together.
+- `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
+- `clears` ends other statuses when this one is applied. Within one tick, the later effect wins.
+- `drops` add to the kind's own drops when an entity leaves with the status.
+
+A status changes nothing until the tick after it is applied, so fire spreads one touch per tick whatever the spawn order. Losing a tag ends a proximity pair without a leave.
+
+```json
+"statuses": [{ "id": "burning", "duration": 5, "tags": ["hot"], "damage": { "amount": 1, "every": 2 } }],
+"kinds": [
+  { "id": "torch", "radius": 1, "tags": ["hot"] },
+  { "id": "log", "radius": 1, "health": 3, "tags": ["flammable"] }
+],
+"contacts": [{ "first": "hot", "second": "flammable",
+  "effects": [{ "type": "apply", "side": "second", "status": "burning" }] }]
+```
+
+With a torch and three logs in a row, each touching the next, fire passes along the line:
+
+```text
+1: log#2 +burning
+2: log#3 +burning
+3: log#2 hp 3→2, log#4 +burning
+4: log#3 hp 3→2
+5: log#2 hp 2→1, log#4 hp 3→2
+6: log#3 hp 2→1
+7: log#4 hp 2→1, -log#2
+8: -log#3
+9: -log#4
+```
+
+Optional `limits` stop combinations from growing without end. Births past a limit are skipped, and scheduled spawns are always placed.
+
+- `entities` is the most that can be alive at once.
+- `chain` is the most births in a row that each came from the one before, through `drops` or `spawn`. A shot counts as the same generation as whatever fired it.
+
+[`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts) covers this family. [Tinderbox](../../demos/tinderbox/README.md) is a room built around it.
 
 ## Examples
 

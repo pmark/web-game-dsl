@@ -23,6 +23,21 @@ export const kitchenSink = {
         rush: 0,
     },
     states: ['scrub', 'pull', 'clog', 'rinse', 'worn'],
+    // A backstop: normal play stays well below both.
+    limits: { entities: 100, chain: 48 },
+    statuses: [
+        // Soda foam eats grease, and foaming grease passes it on.
+        {
+            id: 'fizzy',
+            duration: 30,
+            tags: ['foaming'],
+            damage: { amount: 1, every: 24 },
+            drops: [{ on: 'defeat', kind: 'sparkle' }],
+        },
+        // Grease and spit slow the sponge until it wears off or meets soap.
+        { id: 'greased', duration: 12, speed: 0.8 },
+        { id: 'fresh', duration: 24, clears: ['greased'] },
+    ],
     kinds: [
         {
             id: 'sponge',
@@ -49,6 +64,7 @@ export const kitchenSink = {
             id: 'grease',
             radius: 0.9,
             health: 2,
+            tags: ['greasy'],
             movement: [
                 { type: 'seek', target: 'sponge', range: 40, speed: 0.12 },
             ],
@@ -83,6 +99,7 @@ export const kitchenSink = {
             id: 'pan',
             radius: 1.5,
             health: 6,
+            tags: ['greasy'],
             emitter: { kind: 'grease', cooldown: 144 },
             drops: [{ on: 'defeat', kind: 'soap' }],
         },
@@ -153,6 +170,7 @@ export const kitchenSink = {
             id: 'clog',
             radius: 1.9,
             health: 24,
+            tags: ['greasy'],
             movement: [
                 { type: 'seek', target: 'sponge', range: 40, speed: 0.1 },
             ],
@@ -234,6 +252,7 @@ export const kitchenSink = {
             second: 'grease',
             effects: [
                 { type: 'damage', side: 'first', amount: 1 },
+                { type: 'apply', side: 'first', status: 'greased' },
                 { type: 'remove', side: 'second' },
             ],
         },
@@ -242,6 +261,7 @@ export const kitchenSink = {
             second: 'spit',
             effects: [
                 { type: 'damage', side: 'first', amount: 1 },
+                { type: 'apply', side: 'first', status: 'greased' },
                 { type: 'remove', side: 'second' },
             ],
         },
@@ -315,6 +335,7 @@ export const kitchenSink = {
                 { type: 'remove', side: 'first' },
                 { type: 'damage', side: 'second', amount: 3 },
                 { type: 'add', counter: 'score', amount: 3 },
+                { type: 'spawn', side: 'second', kind: 'sparkle' },
             ],
         },
         {
@@ -341,6 +362,17 @@ export const kitchenSink = {
                 { type: 'remove', side: 'first' },
                 { type: 'damage', side: 'second', amount: 1 },
             ],
+        },
+        // Both rules name the tag, so they cover grease, pans and the clog.
+        {
+            first: 'splash',
+            second: 'greasy',
+            effects: [{ type: 'apply', side: 'second', status: 'fizzy' }],
+        },
+        {
+            first: 'foaming',
+            second: 'greasy',
+            effects: [{ type: 'apply', side: 'second', status: 'fizzy' }],
         },
         {
             first: 'splash',
@@ -403,7 +435,10 @@ export const kitchenSink = {
             first: 'sponge',
             second: 'soap',
             range: 2,
-            enter: [{ type: 'heal', side: 'first', amount: 3 }],
+            enter: [
+                { type: 'heal', side: 'first', amount: 3 },
+                { type: 'apply', side: 'first', status: 'fresh' },
+            ],
             leave: [{ type: 'remove', side: 'second' }],
         },
         // The range covers the whole sink, so these count that a thing appeared.

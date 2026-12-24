@@ -3,8 +3,11 @@ import {
     type EntityKind,
     type Outcome,
     type Point,
+    type Proximity,
     type RemovalCause,
+    type Selector,
     type Spawn,
+    type Status,
     type TargetPolicy,
     parseGameSpec,
 } from './spec.js';
@@ -20,6 +23,12 @@ type Entity = {
     expiresAt?: number;
     /** Set once, by whatever removes the entity first in its last tick. */
     removed?: RemovalCause;
+    /** How many births in a row led here. Scheduled entities start at 0. */
+    generation: number;
+    /** Statuses it has now, in the order they were applied. */
+    statuses: Map<string, { status: Status; since: number; until?: number }>;
+    /** Every selector that matches it now: its kind, its tags and its statuses' tags. */
+    traits: ReadonlySet<string>;
 };
 
 export type GameSnapshot = Readonly<{
@@ -35,6 +44,8 @@ export type GameSnapshot = Readonly<{
         at: Point;
         /** Present only for kinds that declare `health`. */
         health?: number;
+        /** Present only while it has a status, in the order they were applied. */
+        statuses?: readonly string[];
     }>[];
 }>;
 
@@ -58,6 +69,15 @@ function approach(from: Point, to: Point, speed: number): Point {
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
+    const statuses = new Map(
+        spec.statuses?.map((status) => [status.id, status]),
+    );
+    const kindTraits = new Map(
+        spec.kinds.map((kind) => [
+            kind.id,
+            new Set([kind.id, ...(kind.tags ?? [])]),
+        ]),
+    );
     const scheduled = new Map<number, Spawn[]>();
     for (const spawn of spec.spawns) {
         const group = scheduled.get(spawn.tick);
@@ -73,9 +93,27 @@ export function createSimulation(data: unknown) {
     let counters: Record<string, number>;
     let pointer: Point | undefined;
     /** Pairs currently inside each proximity rule's range, keyed by rule and IDs. */
-    let near: Map<string, readonly [Entity, Entity]>;
+    let near: Map<
+        string,
+        Readonly<{ rule: Proximity; first: Entity; second: Entity }>
+    >;
+    /** Effects that wait for the end of the tick, so their order cannot matter within it. */
+    let applied: { entity: Entity; status: string }[];
+    let born: { kind: string; from: Entity }[];
 
-    function add(kindId: string, at: Point, flight?: Point) {
+    function traitsOf(entity: Entity): ReadonlySet<string> {
+        const traits =
+            kindTraits.get(entity.kind.id) ?? new Set([entity.kind.id]);
+        if (entity.statuses.size === 0) return traits;
+        return new Set([
+            ...traits,
+            ...[...entity.statuses.values()].flatMap(
+                ({ status }) => status.tags ?? [],
+            ),
+        ]);
+    }
+
+    function add(kindId: string, at: Point, flight?: Point, generation = 0) {
         const kind = kinds[kindId];
         entities.push({
             id: nextId++,
@@ -85,7 +123,24 @@ export function createSimulation(data: unknown) {
             flight: flight && { ...flight },
             nextEmission: kind.emitter && tick + kind.emitter.cooldown,
             expiresAt: kind.lifetime && tick + kind.lifetime,
+            generation,
+            statuses: new Map(),
+            traits: kindTraits.get(kindId) ?? new Set([kindId]),
         });
+    }
+
+    /** Adds an entity that came from another one, unless a limit forbids it. */
+    function bear(
+        kindId: string,
+        at: Point,
+        flight: Point | undefined,
+        generation: number,
+    ) {
+        const { entities: most = Number.POSITIVE_INFINITY, chain } =
+            spec.limits ?? {};
+        if (chain !== undefined && generation > chain) return;
+        if (entities.filter(({ removed }) => !removed).length >= most) return;
+        add(kindId, at, flight, generation);
     }
 
     function spawnScheduled() {
@@ -99,12 +154,15 @@ export function createSimulation(data: unknown) {
             status,
             ...(state === undefined ? {} : { state }),
             counters: { ...counters },
-            entities: entities.map(({ id, kind, at, health }) => ({
+            entities: entities.map(({ id, kind, at, health, statuses }) => ({
                 id,
                 kind: kind.id,
                 radius: kind.radius,
                 at: { ...at },
                 ...(health === undefined ? {} : { health }),
+                ...(statuses.size === 0
+                    ? {}
+                    : { statuses: [...statuses.keys()] }),
             })),
         };
     }
@@ -118,6 +176,8 @@ export function createSimulation(data: unknown) {
         counters = { ...spec.counters };
         pointer = undefined;
         near = new Map();
+        applied = [];
+        born = [];
         spawnScheduled();
         return snapshot();
     }
@@ -129,17 +189,17 @@ export function createSimulation(data: unknown) {
         };
     }
 
-    /** Finds a live target of `kind` within `range`, iterating in spawn order. */
+    /** Finds a live target matching `wanted` within `range`, iterating in spawn order. */
     function select(
         entity: Entity,
-        kind: string,
+        wanted: Selector,
         range: number,
         policy: TargetPolicy = 'nearest',
     ) {
         let target: Entity | undefined;
         let gap = Number.POSITIVE_INFINITY;
         for (const other of entities) {
-            if (entity === other || other.removed || other.kind.id !== kind)
+            if (entity === other || other.removed || !other.traits.has(wanted))
                 continue;
             const candidate = distance(entity.at, other.at);
             if (candidate > range) continue;
@@ -183,20 +243,23 @@ export function createSimulation(data: unknown) {
                 if (!target) continue;
                 flight = launchVelocity(entity.at, target.at, aim.speed);
             }
-            add(emitter.kind, entity.at, flight);
+            bear(emitter.kind, entity.at, flight, entity.generation);
             entity.nextEmission = tick + emitter.cooldown;
         }
     }
 
     function nextPosition(entity: Entity): Point {
         const { at, kind } = entity;
+        let pace = 1;
+        for (const { status } of entity.statuses.values())
+            pace *= status.speed ?? 1;
         for (const rule of kind.movement ?? []) {
             if (rule.type === 'pointer') {
                 if (pointer)
                     return approach(
                         at,
                         inside(pointer, kind.radius),
-                        rule.speed,
+                        rule.speed * pace,
                     );
                 continue;
             }
@@ -209,7 +272,8 @@ export function createSimulation(data: unknown) {
                 const direction =
                     entity.patrolDirection ?? Math.sign(rule.speed);
                 const phase = direction > 0 ? offset : period - offset;
-                const next = (phase + (Math.abs(rule.speed) % period)) % period;
+                const next =
+                    (phase + ((Math.abs(rule.speed) * pace) % period)) % period;
                 entity.patrolDirection = next < span ? 1 : -1;
                 return {
                     ...at,
@@ -225,17 +289,30 @@ export function createSimulation(data: unknown) {
             );
             if (!target) continue;
             if (rule.type === 'seek')
-                return inside(approach(at, target.at, rule.speed), kind.radius);
+                return inside(
+                    approach(at, target.at, rule.speed * pace),
+                    kind.radius,
+                );
             const x = gap === 0 ? 1 : (at.x - target.at.x) / gap;
             const y = gap === 0 ? 0 : (at.y - target.at.y) / gap;
             return inside(
-                { x: at.x + x * rule.speed, y: at.y + y * rule.speed },
+                {
+                    x: at.x + x * rule.speed * pace,
+                    y: at.y + y * rule.speed * pace,
+                },
                 kind.radius,
             );
         }
         // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
         const flight = entity.flight;
         return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
+    }
+
+    /** A tag can match kinds without health. Damage passes over those. */
+    function hurt(target: Entity, amount: number) {
+        if (target.health === undefined) return;
+        target.health -= amount;
+        if (target.health <= 0) target.removed = 'defeat';
     }
 
     function applyEffects(
@@ -256,13 +333,19 @@ export function createSimulation(data: unknown) {
                     target.removed = 'remove';
                     break;
                 case 'damage':
-                    target.health = (target.health ?? 0) - effect.amount;
-                    if (target.health <= 0) target.removed = 'defeat';
+                    hurt(target, effect.amount);
+                    break;
+                case 'apply':
+                    applied.push({ entity: target, status: effect.status });
+                    break;
+                case 'spawn':
+                    born.push({ kind: effect.kind, from: target });
                     break;
                 case 'heal':
+                    if (target.health === undefined) break;
                     target.health = Math.min(
                         target.kind.health ?? 0,
-                        (target.health ?? 0) + effect.amount,
+                        target.health + effect.amount,
                     );
                     break;
                 case 'bounce': {
@@ -278,23 +361,22 @@ export function createSimulation(data: unknown) {
         }
     }
 
-    /** Visits live pairs in spawn order; same-kind pairs appear once and removal is immediate. */
+    /** Visits live pairs in spawn order; same-selector pairs appear once and removal is immediate. */
     function forEachPair(
-        firstKind: string,
-        secondKind: string,
+        firstWanted: Selector,
+        secondWanted: Selector,
         visit: (first: Entity, second: Entity) => void,
     ) {
+        const seconds = entities.filter(({ traits }) =>
+            traits.has(secondWanted),
+        );
         for (const first of entities) {
-            if (first.removed || first.kind.id !== firstKind) continue;
-            for (const second of entities) {
+            if (first.removed || !first.traits.has(firstWanted)) continue;
+            for (const second of seconds) {
                 if (first.removed) break;
-                if (
-                    second.removed ||
-                    second.kind.id !== secondKind ||
-                    first === second
-                )
+                if (second.removed || first === second) continue;
+                if (firstWanted === secondWanted && first.id > second.id)
                     continue;
-                if (firstKind === secondKind && first.id > second.id) continue;
                 visit(first, second);
             }
         }
@@ -320,7 +402,7 @@ export function createSimulation(data: unknown) {
                 const key = `${index}:${first.id}:${second.id}`;
                 const inRange = distance(first.at, second.at) <= rule.range;
                 if (inRange && !near.has(key)) {
-                    near.set(key, [first, second]);
+                    near.set(key, { rule, first, second });
                     applyEffects(rule.enter ?? [], first, second);
                 } else if (!inRange && near.has(key)) {
                     near.delete(key);
@@ -330,16 +412,66 @@ export function createSimulation(data: unknown) {
         });
     }
 
-    /** Runs after all effects, so a drop first moves and touches on the next tick. */
-    function placeDrops() {
-        for (const { at, kind, removed } of entities.slice()) {
-            if (!removed) continue;
-            for (const drop of kind.drops ?? []) {
-                if (drop.on !== removed) continue;
-                const { x, y } = drop.offset ?? { x: 0, y: 0 };
-                add(drop.kind, { x: at.x + x, y: at.y + y }, drop.velocity);
+    function runStatuses() {
+        for (const entity of entities) {
+            for (const { status, since } of entity.statuses.values()) {
+                if (entity.removed) break;
+                const { damage } = status;
+                if (damage && (tick - since) % damage.every === 0)
+                    hurt(entity, damage.amount);
             }
         }
+    }
+
+    /** Runs after all effects, so a birth first moves and touches on the next tick. */
+    function placeBirths() {
+        for (const { kind, from } of born)
+            bear(kind, from.at, undefined, from.generation + 1);
+        born = [];
+        for (const entity of entities.slice()) {
+            const { at, kind, removed, generation } = entity;
+            if (!removed) continue;
+            const drops = [...entity.statuses.values()].flatMap(
+                ({ status }) => status.drops ?? [],
+            );
+            for (const drop of [...(kind.drops ?? []), ...drops]) {
+                if (drop.on !== removed) continue;
+                const { x, y } = drop.offset ?? { x: 0, y: 0 };
+                bear(
+                    drop.kind,
+                    { x: at.x + x, y: at.y + y },
+                    drop.velocity,
+                    generation + 1,
+                );
+            }
+        }
+    }
+
+    /** Ends statuses that ran out, then starts or restarts those applied this tick. */
+    function updateStatuses() {
+        const changed = new Set<Entity>();
+        for (const entity of entities) {
+            for (const [id, { until }] of entity.statuses) {
+                if (until === undefined || until > tick) continue;
+                entity.statuses.delete(id);
+                changed.add(entity);
+            }
+        }
+        for (const { entity, status: id } of applied) {
+            const status = statuses.get(id);
+            if (!status || entity.removed) continue;
+            for (const cleared of status.clears ?? [])
+                entity.statuses.delete(cleared);
+            // Keeping `since` lets damage tick on while a touch keeps renewing it.
+            entity.statuses.set(id, {
+                status,
+                since: entity.statuses.get(id)?.since ?? tick,
+                until: status.duration && tick + status.duration,
+            });
+            changed.add(entity);
+        }
+        applied = [];
+        for (const entity of changed) entity.traits = traitsOf(entity);
     }
 
     function runTimers() {
@@ -386,11 +518,19 @@ export function createSimulation(data: unknown) {
         emit();
         resolveContacts();
         resolveProximity();
+        runStatuses();
         runTimers();
-        placeDrops();
+        placeBirths();
         entities = entities.filter((entity) => !entity.removed);
-        for (const [key, [first, second]] of near) {
-            if (first.removed || second.removed) near.delete(key);
+        updateStatuses();
+        for (const [key, { rule, first, second }] of near) {
+            if (
+                first.removed ||
+                second.removed ||
+                !first.traits.has(rule.first) ||
+                !second.traits.has(rule.second)
+            )
+                near.delete(key);
         }
 
         const transition = spec.transitions?.find(

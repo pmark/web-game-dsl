@@ -21,6 +21,8 @@ Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
 4. **Rinse.** Touch the whirlpool to win.
 
 Soap heals. Soda cans burst, and a burst sets off other cans and hurts everyone.
+It also leaves greasy things foaming. Foam eats at them and spreads by touch.
+Grease and the clog's spit slow you for a second, or until you reach soap.
 Marbles hurt you, but they also flatten grease. You lose when your health runs
 out or after three minutes.
 
@@ -46,6 +48,8 @@ option that the game doesn't use. To fix it, use the option in
 | Homing shots that fly straight until they lock on | `fizz` lists `seek` rules, then falls back to its launch `velocity` |
 | Loot that drifts to the player | `sparkle` seeks the sponge at short range |
 | A state change when something is defeated | It drops a kind, and a `proximity` rule as wide as the arena counts it |
+| One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
+| Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
 | Splitting without endless growth | One popped grease leaves one droplet that can grow back |
 
 ## Files

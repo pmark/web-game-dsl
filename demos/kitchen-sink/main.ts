@@ -193,6 +193,23 @@ function ring(at: Point, radius: number, color: string, part = 1, width = 2) {
     g.stroke();
 }
 
+/** A few bubbles that circle something fizzy. */
+function drawFoam(at: Point, radius: number, tick: number) {
+    g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 6; i++) {
+        const angle = i * 1.05 + tick * 0.12;
+        g.beginPath();
+        g.arc(
+            (at.x + Math.cos(angle) * radius) * unit,
+            (at.y + Math.sin(angle) * radius) * unit,
+            (i % 2 ? 0.2 : 0.3) * unit,
+            0,
+            Math.PI * 2,
+        );
+        g.fill();
+    }
+}
+
 function drawEntity(entity: Entity, tick: number) {
     const { id, kind, at, radius, health } = entity;
     const sprite = sprites.get(kind);
@@ -224,6 +241,9 @@ function drawEntity(entity: Entity, tick: number) {
     g.restore();
 
     if (flash) ring(at, radius + 0.15, '#ffffff', 1, 3);
+    if (entity.statuses?.includes('fizzy')) drawFoam(at, radius, tick);
+    if (entity.statuses?.includes('greased'))
+        ring(at, radius + 0.12, '#8a5a24', 1, 4);
     if (kind === 'plug' && current.state === 'pull')
         ring(at, radius + 0.5 + 0.2 * Math.sin(tick * 0.6), '#ffd23f', 1, 4);
     if (rule?.lifetime && (kind === 'droplet' || kind === 'tablet'))

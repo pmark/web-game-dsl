@@ -63,6 +63,9 @@ const bounces = (after: GameSnapshot, axis: 'x' | 'y') =>
         ),
     );
 
+const has = (entity: Entity, status: string) =>
+    entity.statuses?.includes(status) ?? false;
+
 export const features: readonly Feature[] = [
     {
         family: 'Movement',
@@ -167,6 +170,42 @@ export const features: readonly Feature[] = [
                     (splash) =>
                         gap(soda.at, splash.at) <= soda.radius + splash.radius,
                 ),
+            ),
+    },
+    {
+        family: 'Tags',
+        label: 'One rule for anything greasy: a splash foams a pan',
+        seen: (a, b) =>
+            kept(a, b, 'pan').some(
+                ([old, now]) => !has(old, 'fizzy') && has(now, 'fizzy'),
+            ),
+    },
+    {
+        family: 'Statuses',
+        label: 'Damage over time: foam eats away at grease',
+        seen: (a, b) =>
+            (['grease', 'pan', 'clog'] as const).some((kind) =>
+                kept(a, b, kind).some(
+                    ([old, now]) =>
+                        has(old, 'fizzy') &&
+                        (now.health ?? 0) < (old.health ?? 0),
+                ),
+            ),
+    },
+    {
+        family: 'Statuses',
+        label: 'Slowed: grease sticks to the sponge',
+        seen: (a, b) =>
+            kept(a, b, 'sponge').some(
+                ([old, now]) => !has(old, 'greased') && has(now, 'greased'),
+            ),
+    },
+    {
+        family: 'Triggers',
+        label: 'Spawn on a hit: fizz knocks a sparkle off the clog',
+        seen: (a, b) =>
+            born(a, b, 'sparkle').some((sparkle) =>
+                of(a, 'clog').some(({ at }) => gap(at, sparkle.at) < 0.2),
             ),
     },
     {
