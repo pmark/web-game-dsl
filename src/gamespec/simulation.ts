@@ -740,7 +740,7 @@ export function createSimulation(data: unknown) {
         return new Map(
             [...sums].map(([target, { out, in: pull, most }]) => {
                 // Pulls that agree still stop at the farthest center.
-                const far = Math.hypot(pull.x, pull.y);
+                const far = Math.sqrt(pull.x * pull.x + pull.y * pull.y);
                 const part = far > most ? most / far : 1;
                 return [
                     target,
@@ -777,26 +777,51 @@ export function createSimulation(data: unknown) {
     }
 
     /**
-     * Throws each thing in a straight line until something solid stops it.
-     * What still has a way to go tries again once the others have moved.
+     * Throws each thing in a straight line until something solid stops it. At
+     * the arena's edge it goes on along the edge. What still has a way to go
+     * tries again once the others have moved.
      */
     function knockBack(move: (target: Entity, x: number, y: number) => void) {
         const knocks = knocksOf(shoves);
         for (let pass = 0; pass < PUSH_PASSES && knocks.size > 0; pass++) {
-            for (const [target, { x, y }] of knocks) {
-                const { at } = target;
-                const end = kept(target, { x: at.x + x, y: at.y + y });
-                const way = { x: end.x - at.x, y: end.y - at.y };
+            for (const [target, knock] of knocks) {
+                const { part, edge } = toEdge(target, knock);
+                const way = { x: knock.x * part, y: knock.y * part };
                 const free = freePart(target, way, entities);
                 move(target, way.x * free, way.y * free);
-                if (free === 1) knocks.delete(target);
-                else
-                    knocks.set(target, {
-                        x: way.x * (1 - free),
-                        y: way.y * (1 - free),
-                    });
+                const left = 1 - part * free;
+                const rest = { x: knock.x * left, y: knock.y * left };
+                if (edge && free === 1) rest[edge] = 0;
+                if (rest.x === 0 && rest.y === 0) knocks.delete(target);
+                else knocks.set(target, rest);
             }
         }
+    }
+
+    /** How much of a move fits in the arena, and which way it would leave. */
+    function toEdge(target: Entity, way: Point) {
+        const { at } = target;
+        const end = kept(target, { x: at.x + way.x, y: at.y + way.y });
+        let part = 1;
+        let edge: 'x' | 'y' | undefined;
+        for (const axis of ['x', 'y'] as const) {
+            if (end[axis] === at[axis] + way[axis]) continue;
+            const fits = (end[axis] - at[axis]) / way[axis];
+            if (edge && fits >= part) continue;
+            part = fits;
+            edge = axis;
+        }
+        return { part, edge };
+    }
+
+    /** Whether `other` circles `owner`, or something that `owner` carries. */
+    function circles(other: Entity, owner: Entity): boolean {
+        let link: Entity | undefined = other;
+        while (link?.circling) {
+            link = link.owner;
+            if (link === owner) return true;
+        }
+        return false;
     }
 
     /** How much of a straight move, from 0 to 1, is clear of solid things. */
@@ -805,11 +830,13 @@ export function createSimulation(data: unknown) {
         way: Point,
         others: readonly Entity[],
     ): number {
-        const length = Math.hypot(way.x, way.y);
+        const length = Math.sqrt(way.x * way.x + way.y * way.y);
         if (length === 0) return 1;
         let free = length;
         for (const other of others) {
-            if (other === target || other.removed) continue;
+            // Its own shields come along, so they can't be in its way.
+            if (other === target || other.removed || circles(other, target))
+                continue;
             const x = other.at.x - target.at.x;
             const y = other.at.y - target.at.y;
             const ahead = (x * way.x + y * way.y) / length;

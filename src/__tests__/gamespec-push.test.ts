@@ -643,6 +643,78 @@ describe('push', () => {
         expect(at(end, 3)?.x).toBeLessThan(12);
     });
 
+    /** A shot knocks `b` 10 far, up and to the right, near the right edge. */
+    const thrown = (more: [string, number, number][]) => {
+        const spec = scene([push('second')], { radius: 0.5 }, { radius: 0.5 }, [
+            ['b', 16, 10],
+            ['shot', 15.5, 9.8],
+            ...more,
+        ]);
+        const shot = { type: 'remove', side: 'first' } as const;
+        return run(
+            {
+                ...spec,
+                kinds: [...spec.kinds, { id: 'shot', radius: 0.2 }],
+                contacts: [
+                    ...spec.contacts,
+                    {
+                        first: 'shot',
+                        second: 'b',
+                        effects: [
+                            shot,
+                            push('second', { share: 0, distance: 10 }),
+                        ],
+                    },
+                ],
+            },
+            1,
+        );
+    };
+
+    test('knockback flies straight to the edge, then on along it', () => {
+        const end = thrown([]);
+        expect(at(end, 1)?.x).toBeCloseTo(19.5);
+        expect(at(end, 1)?.y).toBeCloseTo(
+            10 + (10 * 0.2) / Math.hypot(0.5, 0.2),
+        );
+    });
+
+    test('knockback near the edge still hits what is in its way', () => {
+        const end = thrown([['a', 19, 10.9]]);
+        expect(gap(at(end, 1), at(end, 3))).toBeCloseTo(1);
+        expect(at(end, 1)?.x).toBeLessThan(19);
+    });
+
+    test('a shield does not stop its own carrier from being knocked', () => {
+        const spec: GameSpec = {
+            ...scene([], {}, {}, [
+                ['knight', 10, 10],
+                ['shot', 9.4, 10],
+            ]),
+            kinds: [
+                { id: 'knight', radius: 0.5, carries: [{ kind: 'shield' }] },
+                {
+                    id: 'shield',
+                    radius: 0.4,
+                    movement: [{ type: 'orbit', distance: 1.2, period: 60 }],
+                },
+                { id: 'shot', radius: 0.2 },
+            ],
+            contacts: [
+                { first: 'knight', second: 'shield', effects: [push('first')] },
+                {
+                    first: 'shot',
+                    second: 'knight',
+                    effects: [
+                        { type: 'remove', side: 'first' },
+                        push('second', { share: 0, distance: 3 }),
+                    ],
+                },
+            ],
+        };
+        expect(at(run(spec, 1), 1)).toEqual({ x: 13, y: 10 });
+    });
+
     test('two pulls together stop at the center too', () => {
         const spec = scene(
             [push('second', { share: 0, distance: -0.9 })],
