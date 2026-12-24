@@ -25,6 +25,13 @@ export type Frame = Readonly<{
     unit: number;
     /** Real seconds since the frame before, for effects outside the rules. */
     seconds: number;
+    /** The flick being pulled back now, for drawing its aim. */
+    flick?: Readonly<{
+        /** The ID of the entity it would send off. */
+        target: number;
+        /** Which way and how hard, at most 1 long. */
+        aim: Point;
+    }>;
 }>;
 
 /**
@@ -38,6 +45,17 @@ export type PlayOptions = Readonly<{
     ticksPerSecond: number;
     /** The kind that arrow keys steer. Omit it for pointer input only. */
     player?: string;
+    /**
+     * Turns a press, a pull back and a release into an order with an `aim`,
+     * for a command that has a `launch`. The pull can start anywhere, and picks
+     * the nearest entity that can take the order. Until the release it doesn't
+     * steer. If nothing can take the order, the press steers as usual.
+     */
+    flick?: Readonly<{
+        command: string;
+        /** Arena units to pull back for full strength. */
+        reach: number;
+    }>;
     /** Chooses where to go in place of the person, for demos and tests. */
     bot?: (snapshot: GameSnapshot) => Point | undefined;
     /** Prepares pictures for a new size. Runs before the first draw. */
@@ -57,6 +75,8 @@ export type PlayOptions = Readonly<{
 const MAX_GAP_MS = 250;
 /** How far ahead of the player the arrow keys point. */
 const REACH = 1000;
+/** A pull shorter than this part of a full one is let go without a flick. */
+const LEAST_PULL = 0.1;
 const ARROWS: Readonly<Record<string, Point>> = {
     ArrowLeft: { x: -1, y: 0 },
     ArrowRight: { x: 1, y: 0 },
@@ -71,7 +91,7 @@ const ARROWS: Readonly<Record<string, Point>> = {
  * hiding the tab.
  */
 export function play(first: GameSpec, options: PlayOptions) {
-    const { canvas, player, bot } = options;
+    const { canvas, player, bot, flick } = options;
     const tickMs = 1000 / options.ticksPerSecond;
     let arena = first.arena;
     let sim = createSimulation(first);
@@ -79,6 +99,9 @@ export function play(first: GameSpec, options: PlayOptions) {
     let previous = current;
     let phase: Phase = 'ready';
     let target: Point | undefined;
+    let pull: { target: number; from: Point; aim: Point } | undefined;
+    /** The finger that pulls. */
+    let puller: number | undefined;
     let sinceTick = 0;
     let lastFrame = 0;
     let request = 0;
@@ -116,6 +139,7 @@ export function play(first: GameSpec, options: PlayOptions) {
             tick: previous.tick + (current.tick - previous.tick) * part,
             unit,
             seconds,
+            ...(pull && { flick: { target: pull.target, aim: pull.aim } }),
         });
     }
 
@@ -152,6 +176,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         current = sim.reset();
         previous = current;
         target = undefined;
+        pull = undefined;
         sinceTick = 0;
         if (spec) fit(); // Draws, so the new run has to be in place.
         enter('ready');
@@ -190,11 +215,45 @@ export function play(first: GameSpec, options: PlayOptions) {
         draw(0);
     }
 
-    function aim(event: PointerEvent) {
-        target = {
+    /** Where in the arena a pointer is. */
+    function place(event: PointerEvent): Point {
+        return {
             x: ((event.clientX - box.left) / box.width) * arena.width,
             y: ((event.clientY - box.top) / box.height) * arena.height,
         };
+    }
+
+    /** What a pull that starts at `from` would send off, if anything. */
+    function grab({ x, y }: Point) {
+        if (!flick || phase !== 'playing') return undefined;
+        const away = ({ at }: { at: Point }) =>
+            (at.x - x) ** 2 + (at.y - y) ** 2;
+        const { command } = flick;
+        return current.entities
+            .filter(({ id }) =>
+                sim.can({ command, target: id, aim: { x: 1, y: 0 } }),
+            )
+            .sort((one, two) => away(one) - away(two))[0];
+    }
+
+    /** Aims away from the pull, as a slingshot does. */
+    function stretch(event: PointerEvent) {
+        if (!pull || !flick) return;
+        const { x, y } = place(event);
+        const back = { x: pull.from.x - x, y: pull.from.y - y };
+        const long = Math.max(
+            flick.reach,
+            Math.sqrt(back.x * back.x + back.y * back.y),
+        );
+        pull.aim = { x: back.x / long, y: back.y / long };
+    }
+
+    function letGo() {
+        const { target: id, aim } = pull ?? {};
+        pull = undefined;
+        if (!flick || id === undefined || !aim || phase !== 'playing') return;
+        if (aim.x * aim.x + aim.y * aim.y < LEAST_PULL * LEAST_PULL) return;
+        sim.order({ command: flick.command, target: id, aim });
     }
 
     /** Points well ahead of the player, or at the player to stop. */
@@ -212,10 +271,28 @@ export function play(first: GameSpec, options: PlayOptions) {
     canvas.addEventListener('pointerdown', (event) => {
         canvas.setPointerCapture(event.pointerId);
         box = canvas.getBoundingClientRect();
-        aim(event);
+        // A second finger must not start the pull again.
+        if (pull) return;
+        const from = place(event);
+        const held = grab(from);
+        if (held) {
+            pull = { target: held.id, from, aim: { x: 0, y: 0 } };
+            puller = event.pointerId;
+        } else target = from;
     });
     canvas.addEventListener('pointermove', (event) => {
-        if (event.buttons > 0 || event.pointerType === 'mouse') aim(event);
+        if (pull) {
+            if (event.pointerId === puller) stretch(event);
+        } else if (event.buttons > 0 || event.pointerType === 'mouse')
+            target = place(event);
+    });
+    canvas.addEventListener('pointerup', (event) => {
+        if (!pull || event.pointerId !== puller) return;
+        stretch(event);
+        letGo();
+    });
+    canvas.addEventListener('pointercancel', (event) => {
+        if (event.pointerId === puller) pull = undefined;
     });
     const measure = () => {
         box = canvas.getBoundingClientRect();

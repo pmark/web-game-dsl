@@ -28,7 +28,8 @@ It also leaves greasy things foaming. Foam eats at them and spreads by touch.
 Cups are solid, so you and the grease have to go around them, and a burst
 throws you back.
 Grease and the clog's spit slow you for a second, or until you reach soap.
-Marbles hurt you, but they also flatten grease. You lose when your health runs
+Marbles hurt you, but they also flatten grease. Corks don't hurt you, so kick
+them at the grease. You lose when your health runs
 out or after three minutes.
 
 ## Using it as a test game
@@ -55,6 +56,7 @@ option that the game doesn't use. To fix it, use the option in
 | A reward or state change when something is defeated | A drop with a `counter`, or a `count` condition that no more are left |
 | A purchase | The `swap` command costs points, and soap becomes a tablet |
 | Something solid | A `push` on the side that has to give way, as with cups |
+| Something to kick | The cork: a `launch` on touch, with `friction` and an `edge` |
 | Knockback | A `push` with a `distance`, as with a burst |
 | Luck that can be repeated | A `chance` on the grease's sparkle, and the cups' glint |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |

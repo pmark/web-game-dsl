@@ -1,0 +1,288 @@
+/**
+ * Pocket Comet page. It draws snapshots and turns a pull into a flick. Every
+ * rule lives in `game.ts`.
+ */
+import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import type { Point } from '../../src/gamespec/spec.js';
+import { FLICKS, REACH, TICKS_PER_SECOND, pocketComet } from './game.js';
+
+type Entity = GameSnapshot['entities'][number];
+type Ring = { at: Point; age: number; size: number; color: string };
+
+function find<T extends HTMLElement>(id: string): T {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`Missing #${id}`);
+    return element as T;
+}
+function brush(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('No 2D canvas context');
+    return context;
+}
+const canvas = find<HTMLCanvasElement>('arena');
+/** Nothing here moves, so it is painted once. */
+const space = find<HTMLCanvasElement>('space');
+const start = find<HTMLButtonElement>('start');
+const g = brush(canvas);
+
+const { width, height } = pocketComet.arena;
+const radii = new Map<string, number>(
+    pocketComet.kinds.map(({ id, radius }) => [id, radius]),
+);
+const moons = pocketComet.spawns.filter(({ kind }) => kind === 'moon').length;
+const RING_SECONDS = 0.5;
+const MOON_COLORS = ['#ff8fa3', '#7fd8be', '#8ab6ff', '#d6a2ff', '#ffb870'];
+
+let unit = 1;
+let sprites = new Map<string, HTMLCanvasElement>();
+let rings: Ring[] = [];
+
+function disc(
+    on: CanvasRenderingContext2D,
+    { x, y }: Point,
+    radius: number,
+    color: string | CanvasGradient,
+) {
+    on.beginPath();
+    on.arc(x * unit, y * unit, radius * unit, 0, Math.PI * 2);
+    on.fillStyle = color;
+    on.fill();
+}
+
+/** A lit ball, drawn once at its size on screen. */
+function paintBall(radius: number, color: string, craters: boolean) {
+    const sprite = document.createElement('canvas');
+    const size = Math.ceil(radius * 2 * unit) + 4;
+    sprite.width = size;
+    sprite.height = size;
+    const on = brush(sprite);
+    const middle = size / unit / 2;
+    disc(on, { x: middle, y: middle }, radius, color);
+    on.globalCompositeOperation = 'source-atop';
+    if (craters)
+        for (const [x, y, part] of [
+            [-0.35, 0.25, 0.24],
+            [0.38, 0.4, 0.17],
+            [0.25, -0.35, 0.2],
+        ])
+            disc(
+                on,
+                { x: middle + x * radius, y: middle + y * radius },
+                part * radius,
+                'rgba(20, 16, 60, 0.22)',
+            );
+    const shade = on.createRadialGradient(
+        size * 0.36,
+        size * 0.32,
+        0,
+        size * 0.36,
+        size * 0.32,
+        size * 0.72,
+    );
+    shade.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+    shade.addColorStop(0.4, 'rgba(255, 255, 255, 0)');
+    shade.addColorStop(1, 'rgba(10, 8, 50, 0.6)');
+    on.fillStyle = shade;
+    on.fillRect(0, 0, size, size);
+    return sprite;
+}
+
+function resize(size: number) {
+    unit = size;
+    space.width = canvas.width;
+    space.height = canvas.height;
+    const on = brush(space);
+    on.fillStyle = '#181c40';
+    on.fillRect(0, 0, space.width, space.height);
+    for (let i = 0; i < 90; i++) {
+        // Scattered evenly, and the same at every size.
+        const at = {
+            x: ((i * 0.7549) % 1) * width,
+            y: ((i * 0.5698) % 1) * height,
+        };
+        disc(on, at, 0.03 + (i % 4) * 0.015, 'rgba(220, 226, 255, 0.5)');
+    }
+    for (const { kind, at } of pocketComet.spawns) {
+        const radius = radii.get(kind) ?? 1;
+        if (kind !== 'hole') continue;
+        const { x, y } = at;
+        const glow = on.createRadialGradient(
+            x * unit,
+            y * unit,
+            radius * 0.5 * unit,
+            x * unit,
+            y * unit,
+            radius * 1.25 * unit,
+        );
+        glow.addColorStop(0, '#04040c');
+        glow.addColorStop(0.6, '#04040c');
+        glow.addColorStop(0.75, '#7d5cff');
+        glow.addColorStop(1, 'rgba(125, 92, 255, 0)');
+        disc(on, at, radius * 1.25, glow);
+    }
+    const ball = radii.get('moon') ?? 1;
+    sprites = new Map([
+        ['comet', paintBall(ball, '#fff3c4', false)],
+        ...MOON_COLORS.map((color, index): [string, HTMLCanvasElement] => [
+            `moon${index}`,
+            paintBall(ball, color, true),
+        ]),
+    ]);
+}
+
+function star({ at, radius }: Entity, tick: number) {
+    g.save();
+    g.translate(at.x * unit, at.y * unit);
+    g.rotate(tick * 0.06);
+    g.beginPath();
+    for (let i = 0; i < 16; i++) {
+        const reach =
+            radius * (i % 2 ? 0.62 : 1.05 + 0.1 * Math.sin(tick * 0.5));
+        const angle = (i * Math.PI) / 8;
+        g.lineTo(
+            Math.cos(angle) * reach * unit,
+            Math.sin(angle) * reach * unit,
+        );
+    }
+    g.closePath();
+    g.fillStyle = '#ff5d4d';
+    g.fill();
+    g.beginPath();
+    g.arc(0, 0, radius * 0.45 * unit, 0, Math.PI * 2);
+    g.fillStyle = '#ffe08a';
+    g.fill();
+    g.restore();
+}
+
+/** Dots that run from the comet along the way it will go. */
+function drawAim({ at, radius }: Entity, aim: Point, tick: number) {
+    const strength = Math.sqrt(aim.x * aim.x + aim.y * aim.y);
+    if (strength < 0.02) return;
+    const along = { x: aim.x / strength, y: aim.y / strength };
+    const long = strength * 9;
+    const color = strength > 0.98 ? '#ff9a6a' : '#ffffff';
+    for (let gap = (tick * 0.25) % 1; gap < long; gap += 1) {
+        const far = radius + 0.3 + gap;
+        g.globalAlpha = 1 - (gap / long) * 0.8;
+        disc(
+            g,
+            { x: at.x + along.x * far, y: at.y + along.y * far },
+            0.16,
+            color,
+        );
+    }
+    g.globalAlpha = 1;
+}
+
+function drawRing(at: Point, radius: number, color: string, wide = 0.14) {
+    g.beginPath();
+    g.arc(at.x * unit, at.y * unit, radius * unit, 0, Math.PI * 2);
+    g.lineWidth = wide * unit;
+    g.strokeStyle = color;
+    g.stroke();
+}
+
+function draw({ entities, tick, seconds, flick }: Frame) {
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    const ready = page.snapshot().state === 'aim' && !flick;
+    for (const entity of entities) {
+        const { id, kind, at, radius } = entity;
+        if (kind === 'nova') star(entity, tick);
+        if (kind === 'spring') {
+            disc(g, at, radius, '#2b7d74');
+            drawRing(at, radius * 0.8, '#6ff0d2');
+            disc(g, at, radius * 0.35, '#6ff0d2');
+        }
+        const sprite = sprites.get(
+            kind === 'moon' ? `moon${id % MOON_COLORS.length}` : kind,
+        );
+        if (sprite)
+            g.drawImage(
+                sprite,
+                at.x * unit - sprite.width / 2,
+                at.y * unit - sprite.height / 2,
+            );
+        if (kind !== 'comet') continue;
+        if (ready)
+            drawRing(
+                at,
+                radius + 0.4 + 0.15 * Math.sin(tick * 0.5),
+                '#ffd76a',
+                0.1,
+            );
+        if (flick?.target === id) drawAim(entity, flick.aim, tick);
+    }
+    rings = rings.filter((ring) => {
+        ring.age += seconds;
+        const part = ring.age / RING_SECONDS;
+        if (part >= 1) return false;
+        g.globalAlpha = 1 - part;
+        drawRing(ring.at, ring.size * Math.sqrt(part), ring.color, 0.3);
+        g.globalAlpha = 1;
+        return true;
+    });
+    return rings.length > 0;
+}
+
+function showText({ counters }: GameSnapshot) {
+    find('flicks').textContent = `Flicks ${'●'.repeat(counters.flicks)}`;
+    find('moons').textContent = `Moons ${counters.moons} of ${moons}`;
+}
+
+function ticked(before: GameSnapshot, after: GameSnapshot) {
+    const left = new Set(after.entities.map(({ id }) => id));
+    for (const { id, kind, at } of before.entities) {
+        if (left.has(id) || kind === 'blast') continue;
+        const nova = kind === 'nova';
+        rings.push({
+            at,
+            age: 0,
+            size: nova ? radii.get('blast') ?? 4 : 2.4,
+            color: nova ? '#ffb14d' : kind === 'moon' ? '#b9a3ff' : '#ff6b6b',
+        });
+    }
+    showText(after);
+}
+
+function changed(phase: Phase) {
+    find('cover').hidden = phase === 'playing';
+    const now = page.snapshot();
+    const { status, counters } = now;
+    showText(now);
+    const down = `${counters.moons} of ${moons} moons`;
+    const [title, story, button] =
+        phase === 'paused'
+            ? ['Paused', '', 'Resume']
+            : status === 'won'
+              ? [
+                      'All down!',
+                      `Every moon sunk with ${counters.flicks} flicks to spare.`,
+                      'Play again',
+                  ]
+              : status === 'lost'
+                  ? ['Out of flicks', `You sank ${down}.`, 'Try again']
+                  : [
+                          'Pocket Comet',
+                          `Pull back and let go to flick the comet. Knock every moon into a black hole. You have ${FLICKS} flicks, and each moon gives one back.`,
+                          'Start',
+                      ];
+    find('title').textContent = title;
+    find('story').textContent = story;
+    start.textContent = button;
+}
+
+const page = play(pocketComet, {
+    canvas,
+    ticksPerSecond: TICKS_PER_SECOND,
+    flick: { command: 'flick', reach: REACH },
+    resize,
+    draw,
+    ticked,
+    changed,
+});
+changed('ready');
+start.addEventListener('click', () => {
+    if (page.phase() === 'paused') page.togglePause();
+    else page.start();
+});

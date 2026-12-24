@@ -3,6 +3,7 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation';
 import type {
+    Bounce,
     Carry,
     Command,
     Condition,
@@ -12,6 +13,7 @@ import type {
     Emitter,
     EntityKind,
     GameSpec,
+    Launch,
     Limits,
     Movement,
     Outcome,
@@ -122,6 +124,8 @@ describe('the game uses every GameSpec option', () => {
             emitter: true,
             drops: true,
             carries: true,
+            friction: true,
+            edge: true,
         });
         expectAll<keyof Spawn>(fields(spec.spawns), {
             tick: true,
@@ -241,6 +245,7 @@ describe('the game uses every GameSpec option', () => {
                 damage: true,
                 heal: true,
                 bounce: true,
+                launch: true,
                 apply: true,
                 spawn: true,
                 become: true,
@@ -254,9 +259,17 @@ describe('the game uses every GameSpec option', () => {
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>
-                effect.type === 'bounce' ? [effect.axis] : [],
+                effect.type === 'bounce' && effect.axis ? [effect.axis] : [],
             ),
             { x: true, y: true },
+        );
+        expectAll<Exclude<keyof Bounce, 'chance'>>(
+            fields(effects.filter(({ type }) => type === 'bounce')),
+            { type: true, side: true, axis: true, share: true, keep: true },
+        );
+        expectAll<Exclude<keyof Launch, 'chance'>>(
+            fields(effects.filter(({ type }) => type === 'launch')),
+            { type: true, side: true, speed: true },
         );
     });
 

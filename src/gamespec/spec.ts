@@ -58,7 +58,8 @@ export type Drop =
 
 /**
  * A kind's name, or a tag. A tag matches every entity whose kind lists it and
- * every entity with a status that grants it.
+ * every entity with a status that grants it. The tag `launched` matches
+ * whatever has a launch velocity now, so counting it tells when all lie still.
  */
 export type Selector = string;
 
@@ -101,6 +102,13 @@ export type EntityKind = Readonly<{
     emitter?: Emitter;
     drops?: readonly Drop[];
     carries?: readonly Carry[];
+    /**
+     * Speed that a launched one loses each tick until it lies still. Needs an
+     * `edge`, so that nothing comes to rest outside the arena.
+     */
+    friction?: number;
+    /** A launched one turns back at the arena's edge, where others fly out. */
+    edge?: 'bounce';
 }>;
 
 /**
@@ -176,7 +184,8 @@ export type ContactEffect =
           amount: number;
           chance?: Chance;
       }>
-    | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y'; chance?: Chance }>
+    | Bounce
+    | Launch
     | Readonly<{ type: 'apply'; side: Side; status: string; chance?: Chance }>
     /** Places `kind` where that side is, at the end of the tick. */
     | Readonly<{ type: 'spawn'; side: Side; kind: string; chance?: Chance }>
@@ -186,6 +195,51 @@ export type ContactEffect =
      */
     | Readonly<{ type: 'become'; side: Side; kind: string; chance?: Chance }>
     | Push;
+
+/**
+ * Turns a launch velocity around where two things meet. Only things that come
+ * closer bounce, so a touch that lasts doesn't turn them back again.
+ *
+ * @ideas pool balls, pinball, brick breakers, ricochets, air hockey, bumper cars
+ * @example { type: 'bounce', side: 'second', keep: 0.8 }
+ */
+export type Bounce = Readonly<{
+    type: 'bounce';
+    side: Side;
+    chance?: Chance;
+    /**
+     * Only flips the velocity along this axis. Omit it to bounce off the round
+     * shape, at the angle where they met.
+     */
+    axis?: 'x' | 'y';
+    /**
+     * How much of the bounce this side takes, from 0 to 1. Defaults to 1,
+     * which makes the other side a wall. Give both sides 0.5 and they trade
+     * speed as equal balls do. More than 1 in all is scaled down. Not with an
+     * `axis`.
+     */
+    share?: number;
+    /**
+     * How much of the speed at which they met is kept, from 0 to 1. Defaults
+     * to 1. At 0 it stops dead against a wall. Not with an `axis`.
+     */
+    keep?: number;
+}>;
+
+/**
+ * Sends a side off with a launch velocity of `speed`, in place of any it had.
+ * In a command it goes where the order aims, as strongly as the aim is long.
+ * Elsewhere it goes straight away from the other side.
+ *
+ * @ideas flick, slingshot, golf putt, pool cue, pinball bumper, spring, trampoline
+ * @example { type: 'launch', side: 'first', speed: 2 }
+ */
+export type Launch = Readonly<{
+    type: 'launch';
+    side: Side;
+    speed: number;
+    chance?: Chance;
+}>;
 
 /**
  * Moves one side straight away from the other at the end of the tick, so
@@ -606,6 +660,45 @@ function readEmitter(value: unknown, path: string): Emitter {
     };
 }
 
+/** The tag that the engine gives to whatever has a launch velocity. */
+export const LAUNCHED = 'launched';
+
+/** A name that a spec gives, which can't be one the engine uses. */
+function ownName(value: unknown, path: string): string {
+    if (value === LAUNCHED)
+        invalid(path, 'a name other than launched, which the engine gives');
+    return name(value, path);
+}
+
+function readBounce(
+    fields: Record<string, unknown>,
+    side: Side,
+    path: string,
+): Bounce {
+    const part = (key: 'share' | 'keep') => {
+        if (fields[key] === undefined) return {};
+        if (fields.axis !== undefined)
+            invalid(`${path}.${key}`, 'a bounce without an axis');
+        const value = number(fields[key], `${path}.${key}`);
+        if (value < 0 || value > 1) invalid(`${path}.${key}`, 'from 0 to 1');
+        return { [key]: value };
+    };
+    return {
+        type: 'bounce',
+        side,
+        ...(fields.axis === undefined
+            ? {}
+            : {
+                  axis: choice(fields.axis, `${path}.axis`, [
+                      'x',
+                      'y',
+                  ] as const),
+              }),
+        ...part('share'),
+        ...part('keep'),
+    };
+}
+
 function readPush(
     { share = 1, distance = 0 }: Record<string, unknown>,
     side: Side,
@@ -727,7 +820,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                               1,
                           ),
                       }),
-                tags: optionalList(fields.tags, `${path}.tags`, name),
+                tags: optionalList(fields.tags, `${path}.tags`, ownName),
                 speed,
                 ...(damage && {
                     damage: {
@@ -783,9 +876,13 @@ export function parseGameSpec(value: unknown): GameSpec {
             'emitter',
             'drops',
             'carries',
+            'friction',
+            'edge',
         ]);
-        const id = name(fields.id, `${path}.id`);
+        const id = ownName(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
+        if (fields.friction !== undefined && fields.edge === undefined)
+            invalid(`${path}.edge`, 'an edge, because friction needs one');
         const radius = number(fields.radius, `${path}.radius`, true);
         if (radius * 2 >= Math.min(width, height))
             invalid(`${path}.radius`, 'room to move in the arena');
@@ -802,7 +899,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             fields.health === undefined
                 ? {}
                 : { health: number(fields.health, `${path}.health`, true) };
-        const tags = optionalList(fields.tags, `${path}.tags`, name);
+        const tags = optionalList(fields.tags, `${path}.tags`, ownName);
         let kind: EntityKind = {
             id,
             radius,
@@ -811,6 +908,16 @@ export function parseGameSpec(value: unknown): GameSpec {
             ...lifetime,
             ...health,
         };
+        if (fields.friction !== undefined)
+            kind = {
+                ...kind,
+                friction: number(fields.friction, `${path}.friction`, true),
+            };
+        if (fields.edge !== undefined)
+            kind = {
+                ...kind,
+                edge: choice(fields.edge, `${path}.edge`, ['bounce'] as const),
+            };
         if (fields.emitter !== undefined)
             kind = {
                 ...kind,
@@ -849,9 +956,10 @@ export function parseGameSpec(value: unknown): GameSpec {
         const id = name(value, path);
         const kind = declared.get(id);
         if (kind) return [kind];
-        const matches = grantedTags.has(id)
-            ? kinds
-            : kinds.filter(({ tags }) => tags?.includes(id));
+        const matches =
+            grantedTags.has(id) || id === LAUNCHED
+                ? kinds
+                : kinds.filter(({ tags }) => tags?.includes(id));
         if (matches.length === 0) invalid(path, 'a declared kind or tag');
         return matches;
     }
@@ -1036,6 +1144,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'damage',
                 'heal',
                 'bounce',
+                'launch',
                 'apply',
                 'spawn',
                 'become',
@@ -1043,7 +1152,8 @@ export function parseGameSpec(value: unknown): GameSpec {
             ]);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
-            if (type === 'bounce') keys.push('axis');
+            if (type === 'bounce') keys.push('axis', 'share', 'keep');
+            if (type === 'launch') keys.push('speed');
             if (type === 'apply') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'push') keys.push('share', 'distance');
@@ -1070,10 +1180,12 @@ export function parseGameSpec(value: unknown): GameSpec {
                         amount: number(fields.amount, `${path}.amount`, true),
                     };
                 case 'bounce':
+                    return readBounce(fields, side, path);
+                case 'launch':
                     return {
                         type,
                         side,
-                        axis: choice(fields.axis, `${path}.axis`, ['x', 'y']),
+                        speed: number(fields.speed, `${path}.speed`, true),
                     };
                 case 'apply':
                     return {
@@ -1097,7 +1209,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, apply, spawn, become or push',
+                        'add, remove, damage, heal, bounce, launch, apply, spawn, become or push',
                     );
             }
         };

@@ -277,3 +277,80 @@ test('a listener may subscribe again while it is being told', () => {
     game.togglePause();
     expect(calls).toBe(1);
 });
+
+describe('flick', () => {
+    const table: GameSpec = {
+        ...spec,
+        kinds: [{ id: 'ball', radius: 1, edge: 'bounce', friction: 0.5 }],
+        spawns: [
+            { kind: 'ball', tick: 0, at: { x: 5, y: 20 } },
+            { kind: 'ball', tick: 0, at: { x: 15, y: 20 } },
+        ],
+        commands: [
+            {
+                id: 'shoot',
+                target: 'ball',
+                effects: [{ type: 'launch', side: 'first', speed: 2 }],
+            },
+        ],
+        outcomes: [],
+    };
+    const flick = { command: 'shoot', reach: 4 };
+    /** Five pixels to a unit, and the canvas starts 10 pixels in. */
+    const finger = (x: number, y: number, pointerId = 1) => ({
+        clientX: 10 + x * 5,
+        clientY: y * 5,
+        pointerId,
+        buttons: 1,
+    });
+    function openTable() {
+        const view = open({ flick, player: undefined });
+        view.game.load(table);
+        view.game.start();
+        view.frame(0);
+        const places = () =>
+            view.game.snapshot().entities.map(({ at }) => [at.x, at.y]);
+        return { ...view, places };
+    }
+
+    test('pulling back and letting go sends off the nearest one', () => {
+        const { send, frame, frames, places } = openTable();
+        send('pointerdown', finger(14, 30));
+        send('pointermove', finger(14, 32));
+        frame(10);
+        expect(last(frames).flick).toEqual({
+            target: 2,
+            aim: { x: 0, y: -0.5 },
+        });
+        send('pointermove', finger(14, 50));
+        frame(10);
+        expect(last(frames).flick?.aim).toEqual({ x: 0, y: -1 });
+        send('pointerup', finger(16, 30));
+        frame(100);
+        expect(last(frames).flick).toBeUndefined();
+        frame(100);
+        // Half strength, to the left.
+        expect(places()).toEqual([
+            [5, 20],
+            [14, 20],
+        ]);
+    });
+
+    test('a tap, a cancelled pull and a second finger do nothing', () => {
+        const { send, frame, frames, places } = openTable();
+        const before = places();
+        send('pointerdown', finger(5, 20));
+        send('pointerup', finger(5.2, 20));
+        send('pointerdown', finger(5, 20));
+        send('pointerdown', finger(5, 10, 2));
+        send('pointermove', finger(5, 30, 2));
+        send('pointerup', finger(5, 30, 2));
+        frame(10);
+        expect(last(frames).flick).toEqual({ target: 1, aim: { x: 0, y: 0 } });
+        send('pointermove', finger(1, 20));
+        send('pointercancel', finger(1, 20));
+        send('pointerup', finger(1, 20));
+        frame(200);
+        expect(places()).toEqual(before);
+    });
+});

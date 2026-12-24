@@ -1,11 +1,13 @@
 import { randomFrom } from './random.js';
 import {
+    type Bounce,
     type Carry,
     type Chance,
     type Command,
     type ContactEffect,
     type Emitter,
     type EntityKind,
+    LAUNCHED,
     type Movement,
     type Outcome,
     type Point,
@@ -26,8 +28,9 @@ type Entity = {
     at: Point;
     /** Where this tick's straight move began, to catch what it passed over. */
     was: Point;
-    /** How far that move went. */
+    /** How far that move went, and where to, before anything stopped it. */
     went: number;
+    to: Point;
     health?: number;
     /** Which way each patrol rule is heading, once it has moved. */
     headings: Map<Movement, 1 | -1>;
@@ -52,13 +55,16 @@ type Entity = {
     slots: Slot[];
 };
 
+/** How far apart two things are, and the direction from first to second. */
+type Facing = Readonly<{ gap: number; x: number; y: number }>;
+
 /** The pushes of one touching pair. */
 type Shove = {
     first: Entity;
     second: Entity;
     pushes: readonly Push[];
     /** Which way they faced as they met, if they were too fast to overlap. */
-    facing?: Readonly<{ gap: number; x: number; y: number }>;
+    facing?: Facing;
     /** What the shares add up to. */
     total: number;
     /** The part of the overlap to close in each pass. */
@@ -86,7 +92,15 @@ type Slot = {
 };
 
 /** Gives one of the spec's commands to the entity with this id. */
-export type Order = Readonly<{ command: string; target: number }>;
+export type Order = Readonly<{
+    command: string;
+    target: number;
+    /**
+     * Which way a `launch` sends it, and how hard: a length of 1 is full
+     * strength, and longer counts as 1.
+     */
+    aim?: Point;
+}>;
 
 /**
  * Parting one pair can press another together. A few passes keep a crowd calm.
@@ -145,18 +159,16 @@ function approach(from: Point, to: Point, speed: number): Point {
 }
 
 /**
- * How far into this tick's move, from 0 to 1, two circles first touched. Only
- * for a pair that moved farther than its combined radii, which could otherwise
- * pass through each other between ticks.
+ * How far into this tick's move, from 0 to 1, two circles first touched. There
+ * is no answer for a pair that touched before it moved.
  */
-function crossing(first: Entity, second: Entity): number | undefined {
+function firstTouch(first: Entity, second: Entity): number | undefined {
     const reach = first.kind.radius + second.kind.radius;
     const x = second.was.x - first.was.x;
     const y = second.was.y - first.was.y;
     const moveX = second.at.x - first.at.x - x;
     const moveY = second.at.y - first.at.y - y;
     const move = moveX * moveX + moveY * moveY;
-    if (move <= reach * reach) return undefined;
     const toward = -(x * moveX + y * moveY);
     const apart = x * x + y * y - reach * reach;
     // Resting against a wall counts, but rounding can leave it just inside.
@@ -167,6 +179,18 @@ function crossing(first: Entity, second: Entity): number | undefined {
     if (time > 1) return undefined;
     // A hair past the first touch, so that later rules see them touching too.
     return clamp(time + ROUNDING / Math.sqrt(move), 0, 1);
+}
+
+/**
+ * The same, but only for a pair that moved farther than its combined radii,
+ * which could otherwise pass through each other between ticks.
+ */
+function crossing(first: Entity, second: Entity): number | undefined {
+    const reach = first.kind.radius + second.kind.radius;
+    const x = second.at.x - second.was.x - (first.at.x - first.was.x);
+    const y = second.at.y - second.was.y - (first.at.y - first.was.y);
+    if (x * x + y * y <= reach * reach) return undefined;
+    return firstTouch(first, second);
 }
 
 function partway({ was, at }: Entity, time: number): Point {
@@ -188,6 +212,13 @@ export function createSimulation(data: unknown) {
         spec.kinds.map((kind) => [
             kind.id,
             new Set([kind.id, ...(kind.tags ?? [])]),
+        ]),
+    );
+    /** The same for one with a launch velocity. */
+    const launchedTraits = new Map(
+        [...kindTraits].map(([id, traits]) => [
+            id,
+            new Set([...traits, LAUNCHED]),
         ]),
     );
     const commands = new Map<string, Command>(
@@ -286,8 +317,11 @@ export function createSimulation(data: unknown) {
     let shoves: Shove[];
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
+        const { flight } = entity;
+        const launched = flight && (flight.x !== 0 || flight.y !== 0);
         const traits =
-            kindTraits.get(entity.kind.id) ?? new Set([entity.kind.id]);
+            (launched ? launchedTraits : kindTraits).get(entity.kind.id) ??
+            new Set([entity.kind.id]);
         if (entity.statuses.size === 0) return traits;
         return new Set([
             ...traits,
@@ -295,6 +329,13 @@ export function createSimulation(data: unknown) {
                 ({ status }) => status.tags ?? [],
             ),
         ]);
+    }
+
+    function fly(entity: Entity, flight: Point | undefined) {
+        // Rounding can leave a sliver of speed where there should be none.
+        const moves = flight && distance({ x: 0, y: 0 }, flight) > ROUNDING;
+        entity.flight = moves ? flight : undefined;
+        entity.traits = traitsOf(entity);
     }
 
     function add(
@@ -312,13 +353,14 @@ export function createSimulation(data: unknown) {
             at: place,
             was: place,
             went: 0,
+            to: place,
             health: kind.health,
             flight: flight && { ...flight },
             shooter: ready(kind.emitter),
             expiresAt: kind.lifetime && tick + kind.lifetime,
             generation,
             statuses: new Map(),
-            traits: kindTraits.get(kindId) ?? new Set([kindId]),
+            traits: new Set(),
             owner: link?.owner,
             angle: link?.angle ?? 0,
             circling:
@@ -327,6 +369,7 @@ export function createSimulation(data: unknown) {
             slots: [],
             headings: new Map(),
         };
+        entity.traits = traitsOf(entity);
         entities.push(entity);
         equip(entity, kind.carries);
         return entity;
@@ -672,7 +715,26 @@ export function createSimulation(data: unknown) {
         }
         // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
         const flight = entity.flight;
-        return flight ? { x: at.x + flight.x, y: at.y + flight.y } : at;
+        if (!flight) return at;
+        const next = { x: at.x + flight.x, y: at.y + flight.y };
+        return kind.edge ? inside(next, kind.radius) : next;
+    }
+
+    /** Turns a launched one back at the edge, and lets friction slow it. */
+    function coast(entity: Entity) {
+        const { at, flight, kind } = entity;
+        if (!flight || !kind.edge) return;
+        let { x, y } = flight;
+        const { width, height } = spec.arena;
+        const { radius, friction = 0 } = kind;
+        if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
+        if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
+        const speed = Math.sqrt(x * x + y * y);
+        if (friction > 0 && speed <= friction) fly(entity, undefined);
+        else if (friction > 0) {
+            const left = 1 - friction / speed;
+            fly(entity, { x: x * left, y: y * left });
+        } else entity.flight = { x, y };
     }
 
     /**
@@ -712,8 +774,10 @@ export function createSimulation(data: unknown) {
         effects: readonly ContactEffect[],
         first: Entity,
         second: Entity,
+        { facing, aim }: Readonly<{ facing?: Facing; aim?: Point }> = {},
     ) {
         const pushes: Push[] = [];
+        const bounces: Bounce[] = [];
         for (const effect of effects) {
             if (!lucky(effect, first.id, second.id)) continue;
             if (effect.type === 'add') {
@@ -750,18 +814,78 @@ export function createSimulation(data: unknown) {
                         target.health + effect.amount,
                     );
                     break;
+                case 'launch': {
+                    if (target.circling) break;
+                    const { x, y } = facing ?? between(first, second);
+                    const { speed, side } = effect;
+                    const away = side === 'first' ? -speed : speed;
+                    fly(
+                        target,
+                        aim
+                            ? { x: aim.x * speed, y: aim.y * speed }
+                            : { x: x * away, y: y * away },
+                    );
+                    break;
+                }
                 case 'bounce': {
                     const { axis } = effect;
+                    if (!axis) {
+                        bounces.push(effect);
+                        break;
+                    }
                     const velocity = target.flight?.[axis] ?? 0;
                     const toward = other.at[axis] - target.at[axis];
                     // Reflect only incoming motion, so a persistent overlap cannot toggle it back.
                     if (target.flight && velocity * toward > 0)
-                        target.flight = { ...target.flight, [axis]: -velocity };
+                        fly(target, { ...target.flight, [axis]: -velocity });
                     break;
                 }
             }
         }
         if (pushes.length > 0) shoves.push(shoveOf(pushes, first, second));
+        if (bounces.length > 0)
+            rebound(bounces, first, second, facing ?? meeting(first, second));
+    }
+
+    /** Which way two things faced when they first touched in this tick. */
+    function meeting(first: Entity, second: Entity): Facing {
+        const time = firstTouch(first, second);
+        if (time === undefined) return between(first, second);
+        return facingFrom(partway(first, time), partway(second, time));
+    }
+
+    /** How fast something is going now, whether launched, steered or neither. */
+    function velocityOf(entity: Entity): Point {
+        const { flight, was, to } = entity;
+        if (flight && canCoast(entity)) return flight;
+        return { x: to.x - was.x, y: to.y - was.y };
+    }
+
+    /** Whether a launch velocity can move it, with nothing steering it. */
+    function canCoast(entity: Entity): boolean {
+        return !entity.circling && movementOf(entity).length === 0;
+    }
+
+    /** Bounces a pair apart, each side by its share of the speed they met at. */
+    function rebound(
+        bounces: readonly Bounce[],
+        first: Entity,
+        second: Entity,
+        { x, y }: Facing,
+    ) {
+        const one = velocityOf(first);
+        const two = velocityOf(second);
+        const closing = (one.x - two.x) * x + (one.y - two.y) * y;
+        if (closing <= ROUNDING) return;
+        const total = bounces.reduce((sum, { share = 1 }) => sum + share, 0);
+        for (const { side, share = 1, keep = 1 } of bounces) {
+            const target = side === 'first' ? first : second;
+            if (target.removed || !canCoast(target)) continue;
+            const by = ((1 + keep) * share * closing) / Math.max(1, total);
+            const away = side === 'first' ? -by : by;
+            const { x: vx, y: vy } = side === 'first' ? one : two;
+            fly(target, { x: vx + x * away, y: vy + y * away });
+        }
     }
 
     function shoveOf(
@@ -872,14 +996,18 @@ export function createSimulation(data: unknown) {
     }
 
     /** How far apart two things are, and the direction from first to second. */
-    function between(first: Entity, second: Entity) {
-        const gap = distance(first.at, second.at);
+    function between(first: Entity, second: Entity): Facing {
+        return facingFrom(first.at, second.at);
+    }
+
+    function facingFrom(first: Point, second: Point): Facing {
+        const gap = distance(first, second);
         // Things in exactly the same place part sideways, first one left.
         if (gap === 0) return { gap, x: 1, y: 0 };
         return {
             gap,
-            x: (second.at.x - first.at.x) / gap,
-            y: (second.at.y - first.at.y) / gap,
+            x: (second.x - first.x) / gap,
+            y: (second.y - first.y) / gap,
         };
     }
 
@@ -1074,7 +1202,7 @@ export function createSimulation(data: unknown) {
         for (const { entity, met } of pair) entity.at = met;
         const facing = between(first, second);
         const others = shoves.length;
-        applyEffects(effects, first, second);
+        applyEffects(effects, first, second, { facing });
         const stopped = new Set<Entity>();
         for (const shove of shoves.slice(others)) {
             shove.facing = facing;
@@ -1206,7 +1334,11 @@ export function createSimulation(data: unknown) {
             !target.traits.has(command.target) ||
             (command.state !== undefined && command.state !== state) ||
             (command.cost &&
-                counters[command.cost.counter] < command.cost.amount - ROUNDING)
+                counters[command.cost.counter] <
+                    command.cost.amount - ROUNDING) ||
+            (!order.aim?.x &&
+                !order.aim?.y &&
+                command.effects.some(({ type }) => type === 'launch'))
         )
             return undefined;
         return { command, target };
@@ -1227,7 +1359,7 @@ export function createSimulation(data: unknown) {
             busy.add(target);
             if (command.cost)
                 counters[command.cost.counter] -= command.cost.amount;
-            applyEffects(command.effects, target, target);
+            applyEffects(command.effects, target, target, { aim: order.aim });
         }
         orders = [];
     }
@@ -1235,7 +1367,19 @@ export function createSimulation(data: unknown) {
     /** Gives an order, which runs in the next step if it still can. */
     function order(next: Order) {
         read(next); // Throws if the command has a wrong name.
-        orders.push({ command: next.command, target: next.target });
+        const { command, target, aim } = next;
+        if (!aim) {
+            orders.push({ command, target });
+            return;
+        }
+        if (!Number.isFinite(aim.x) || !Number.isFinite(aim.y))
+            throw new TypeError('An aim must be finite');
+        const long = Math.max(1, distance({ x: 0, y: 0 }, aim));
+        orders.push({
+            command,
+            target,
+            aim: { x: aim.x / long, y: aim.y / long },
+        });
     }
 
     /** Changes kinds. The last change wins, so an entity turns once a tick. */
@@ -1361,6 +1505,10 @@ export function createSimulation(data: unknown) {
         for (const [entity, at] of moved) {
             entity.at = at;
             entity.went = distance(entity.was, at);
+            entity.to = at;
+        }
+        for (const entity of entities) {
+            coast(entity);
         }
         for (const entity of entities) {
             if (entity.expiresAt === tick || isGone(entity))

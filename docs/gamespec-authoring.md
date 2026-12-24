@@ -30,6 +30,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
+| Flicks, slingshots and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
 | Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one

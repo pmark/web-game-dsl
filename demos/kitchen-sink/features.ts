@@ -119,6 +119,29 @@ export const features: readonly Feature[] = [
         seen: (_, b) => bounces(b, 'y'),
     },
     {
+        family: 'Launch',
+        label: 'Launch: the sponge kicks a cork',
+        seen: (a, b) =>
+            kept(a, b, 'cork').some(
+                ([old, now]) =>
+                    gap(old.at, now.at) > 0.7 &&
+                    of(a, 'sponge').some(
+                        (sponge) =>
+                            gap(sponge.at, old.at) <=
+                            sponge.radius + old.radius,
+                    ),
+            ),
+    },
+    {
+        family: 'Launch',
+        label: 'Friction: a cork glides to a stop',
+        seen: (a, b) =>
+            kept(a, b, 'cork').some(([old, now]) => {
+                const moved = gap(old.at, now.at);
+                return moved > 0 && moved < 0.04;
+            }),
+    },
+    {
         family: 'Contact',
         label: 'Push: a cup is solid, so grease goes around',
         seen: (a, b) =>
