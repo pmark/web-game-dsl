@@ -176,12 +176,15 @@ test('a button works while another finger is down, and only once', async () => {
     await touch('pointerup', button, 1);
     expect(presses).toBe(2);
     await touch('pointerup', canvas, 2);
-    // The other finger beside the game, not on it.
-    await touch('pointerdown', document.body, 1);
-    await touch('pointerdown', button, 2);
-    await touch('pointerup', button, 2);
+    await touch('pointerdown', canvas, 1);
+    await touch('pointerup', canvas, 1);
+    // The other finger beside the game, not on it. It lands last, so that only
+    // hearing it there can tell.
+    await touch('pointerdown', button, 1);
+    await touch('pointerdown', document.body, 2);
+    await touch('pointerup', button, 1);
     expect(presses).toBe(3);
-    await touch('pointerup', document.body, 1);
+    await touch('pointerup', document.body, 2);
     // The browser clicks for a finger on its own.
     await touch('pointerdown', button, 1);
     await touch('pointerup', button, 1);

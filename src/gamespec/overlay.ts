@@ -81,7 +81,9 @@ function tapWithAnyFinger(layer: HTMLElement, signal: AbortSignal) {
             shared = false;
         }
         fingers.add(event.pointerId);
-        if (fingers.size > 1) shared = true;
+        // A later finger means that another is down, even one from before the
+        // overlay was here.
+        if (!event.isPrimary || fingers.size > 1) shared = true;
     }
     function up(event: PointerEvent) {
         fingers.delete(event.pointerId);
