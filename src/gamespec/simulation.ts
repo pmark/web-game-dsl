@@ -474,8 +474,9 @@ export function createSimulation(data: unknown) {
      * leaving. Such shots would fill the population limit.
      */
     function isGone(entity: Entity): boolean {
-        const { at, flight, expiresAt, owner } = entity;
-        if (!flight || expiresAt !== undefined || owner) return false;
+        const { at, flight, expiresAt, shooter } = entity;
+        // One that fires can still matter, because births are kept inside.
+        if (!flight || expiresAt !== undefined || shooter) return false;
         const { width, height } = spec.arena;
         const leaving =
             (flight.x < 0 && at.x < -width) ||
@@ -627,8 +628,11 @@ export function createSimulation(data: unknown) {
 
     /** Runs after all effects, so a birth first moves and touches on the next tick. */
     function placeBirths() {
-        for (const { kind, from } of born)
+        for (const { kind, from } of born) {
+            // A crowd can ask for far more births than there is room for.
+            if (isFull()) break;
             bear(kind, from.at, undefined, from.generation + 1);
+        }
         born = [];
         depart();
     }

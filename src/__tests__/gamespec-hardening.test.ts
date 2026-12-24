@@ -66,6 +66,26 @@ describe('growth', () => {
         expect(start({ entities: 1500 })).toBe(1500);
     });
 
+    test('a crowd that spawns on every touch stays within the limit', () => {
+        const dust: GameSpec = {
+            ...base,
+            kinds: [{ id: 'dust', radius: 1 }],
+            spawns: [at('dust', 10), at('dust', 10)],
+            contacts: [
+                {
+                    first: 'dust',
+                    second: 'dust',
+                    effects: [{ type: 'spawn', side: 'first', kind: 'dust' }],
+                },
+            ],
+        };
+        const started = performance.now();
+        const states = run(dust, 9);
+        expect(states[8].entities).toHaveLength(1000);
+        // About half a million births are asked for in each full tick.
+        expect(performance.now() - started).toBeLessThan(4000);
+    });
+
     test('scheduled spawns are placed past the default limit', () => {
         const spawns = Array.from({ length: 1001 }, () => at('rock', 10));
         const sim = createSimulation({
@@ -118,12 +138,12 @@ describe('growth', () => {
 });
 
 describe('shots without a lifetime', () => {
-    const flying = (kind: Partial<EntityKind>) =>
+    const flying = (kind: Partial<EntityKind>, velocity = { x: 2, y: 0 }) =>
         run(
             {
                 ...base,
                 kinds: [{ id: 'shot', radius: 1, ...kind }],
-                spawns: [{ ...at('shot', 10), velocity: { x: 2, y: 0 } }],
+                spawns: [{ ...at('shot', 10), velocity }],
             },
             20,
         ).findIndex(({ entities }) => entities.length === 0) + 1;
@@ -131,12 +151,58 @@ describe('shots without a lifetime', () => {
     test('leave the world once a whole arena away', () => {
         // Past x = 40 on tick 16.
         expect(flying({})).toBe(16);
+        expect(flying({}, { x: 0, y: 2 })).toBe(16);
+        // Past x = -20.
+        expect(flying({}, { x: -2, y: 0 })).toBe(16);
+        expect(flying({}, { x: 0, y: -2 })).toBe(16);
     });
 
     test('stay if the spec retires them or can bring them back', () => {
         expect(flying({ lifetime: 18 })).toBe(18);
         expect(flying({ movement: [{ type: 'pointer', speed: 1 }] })).toBe(0);
+        const emitter = { kind: 'shot', cooldown: 99 };
+        expect(flying({ emitter })).toBe(0);
     });
+});
+
+test('the first side losing its tag ends a proximity pair, and regaining it enters again', () => {
+    const states = run(
+        {
+            ...base,
+            statuses: [{ id: 'lit', duration: 1, tags: ['glowing'] }],
+            kinds: [
+                { id: 'bulb', radius: 1 },
+                { id: 'eye', radius: 1 },
+                { id: 'match', radius: 1, lifetime: 1 },
+            ],
+            spawns: [
+                at('bulb', 10),
+                at('eye', 10),
+                at('match', 10),
+                { ...at('match', 10), tick: 1 },
+                { ...at('match', 10), tick: 5 },
+            ],
+            contacts: [
+                {
+                    first: 'match',
+                    second: 'bulb',
+                    effects: [{ type: 'apply', side: 'second', status: 'lit' }],
+                },
+            ],
+            proximity: [
+                {
+                    first: 'glowing',
+                    second: 'eye',
+                    range: 5,
+                    enter: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        },
+        7,
+    );
+    expect(states.map(({ counters }) => counters.hits)).toEqual([
+        0, 1, 1, 1, 1, 2, 2,
+    ]);
 });
 
 describe('numbers', () => {
