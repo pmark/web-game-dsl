@@ -66,8 +66,19 @@ export function compareWithGameSpec(specs: readonly unknown[]) {
         );
     }
 
+    /** Whether a field is a `Selector`, or a list or choice with one. */
+    function namesSelector(node: ts.Node): boolean {
+        // The fields of a shape written in place are visited by themselves.
+        if (ts.isTypeLiteralNode(node)) return false;
+        if (ts.isTypeReferenceNode(node) && node.getText() === 'Selector')
+            return true;
+        return ts.forEachChild(node, namesSelector) ?? false;
+    }
+
     /** What to call one shape in a choice: its `type`, or the fields it needs. */
     function label(type: ts.Type): string {
+        if (!(type.flags & ts.TypeFlags.Object) || checker.isArrayType(type))
+            return checker.typeToString(type);
         const fields = checker.getPropertiesOfType(type);
         const kind = fields.find(({ name }) => name === 'type');
         const choices = kind && literals(typeOf(kind));
@@ -102,15 +113,27 @@ export function compareWithGameSpec(specs: readonly unknown[]) {
             visit(item, values.flat(), `${path}[]`);
             return;
         }
-        if (!(type.flags & ts.TypeFlags.Object)) return;
+        if (type.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike))
+            return;
+        const shape = ts.TypeFlags.Object | ts.TypeFlags.Intersection;
+        if (!(type.flags & shape) || checker.isTupleType(type))
+            throw new Error(
+                `Teach compareWithGameSpec about ${checker.typeToString(
+                    type,
+                )} at ${path}`,
+            );
         const records = values.filter(isObject);
+        // A record with free names, such as `counters`.
+        const entry = type.getStringIndexType();
+        if (entry) visit(entry, records.flatMap(Object.values), `${path}{}`);
         for (const field of checker.getPropertiesOfType(type)) {
             const { name, declarations } = field;
             if (
                 declarations?.some(
                     (node) =>
                         ts.isPropertySignature(node) &&
-                        node.type?.getText() === 'Selector',
+                        node.type &&
+                        namesSelector(node.type),
                 )
             )
                 selectors.add(name);

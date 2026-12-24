@@ -430,10 +430,12 @@ const selectorFields = ['first', 'second', 'target'];
 
 /** Points every rule at a tag that only one kind has, instead of at that kind. */
 function withTagsForKinds(spec: GameSpec): GameSpec {
+    const swap = (value: unknown): unknown => {
+        if (Array.isArray(value)) return value.map(swap);
+        return kindIds.some((id) => id === value) ? `only-${value}` : value;
+    };
     const swapped: GameSpec = JSON.parse(text(spec), (field, value) =>
-        selectorFields.includes(field) && kindIds.includes(value)
-            ? `only-${value}`
-            : value,
+        selectorFields.includes(field) ? swap(value) : value,
     );
     return {
         ...swapped,
