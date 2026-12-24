@@ -4,6 +4,7 @@ import {
 } from '../../src/gamespec/simulation';
 import type {
     Carry,
+    Command,
     Condition,
     Contact,
     ContactEffect,
@@ -15,6 +16,7 @@ import type {
     Outcome,
     Point,
     Proximity,
+    Push,
     RemovalCause,
     Spawn,
     Status,
@@ -22,7 +24,7 @@ import type {
     Timer,
     Transition,
 } from '../../src/gamespec/spec';
-import { chooseTarget } from './bot';
+import { chooseOrder, chooseTarget } from './bot';
 import { features } from './features';
 import { kitchenSink } from './game';
 
@@ -37,6 +39,8 @@ function play(player: Player) {
     const states = [sim.snapshot()];
     let last = states[0];
     while (last.status === 'running') {
+        const order = player === chooseTarget && chooseOrder(last);
+        if (order) sim.order(order);
         last = sim.step(player(last));
         states.push(last);
     }
@@ -45,6 +49,12 @@ function play(player: Player) {
 
 const won = play(chooseTarget);
 const lost = play(idle);
+/** The same bot without orders, so the clog lasts long enough to show itself. */
+const thrifty = play((snapshot) => chooseTarget(snapshot));
+/** Wins that start late, so one lucky or unlucky run doesn't decide what shows. */
+const late = [12, 24, 36].map((wait) =>
+    play((now) => (now.tick < wait ? undefined : chooseTarget(now))),
+);
 const end = (states: GameSnapshot[]) => states[states.length - 1];
 
 /**
@@ -57,6 +67,8 @@ function expectAll<T extends string>(
 ) {
     expect([...new Set(found)].sort()).toEqual(Object.keys(every).sort());
 }
+/** `keyof` a union only gives the keys all its members share. */
+type KeyOfEach<T> = T extends unknown ? keyof T : never;
 const fields = (items: readonly object[]) =>
     items.flatMap((item) => Object.keys(item));
 const list = <T>(items: readonly T[] | undefined) => items ?? [];
@@ -70,6 +82,7 @@ describe('the game uses every GameSpec option', () => {
     const aims = emitters.flatMap(({ aim }) => (aim ? [aim] : []));
     const effects = [
         ...spec.contacts.flatMap((contact) => contact.effects),
+        ...list(spec.commands).flatMap((command) => command.effects),
         ...list(spec.proximity).flatMap(({ enter, leave }) => [
             ...list(enter),
             ...list(leave),
@@ -92,6 +105,7 @@ describe('the game uses every GameSpec option', () => {
             spawns: true,
             contacts: true,
             proximity: true,
+            commands: true,
             timers: true,
             transitions: true,
             outcomes: true,
@@ -112,6 +126,8 @@ describe('the game uses every GameSpec option', () => {
             kind: true,
             at: true,
             velocity: true,
+            state: true,
+            health: true,
         });
     });
 
@@ -183,11 +199,13 @@ describe('the game uses every GameSpec option', () => {
             drops.map(({ on }) => on),
             { defeat: true, expire: true, remove: true },
         );
-        expectAll<keyof Drop>(fields(drops), {
+        expectAll<KeyOfEach<Drop>>(fields(drops), {
             on: true,
             kind: true,
             offset: true,
             velocity: true,
+            counter: true,
+            amount: true,
         });
     });
 
@@ -215,7 +233,13 @@ describe('the game uses every GameSpec option', () => {
                 bounce: true,
                 apply: true,
                 spawn: true,
+                become: true,
+                push: true,
             },
+        );
+        expectAll<keyof Push>(
+            fields(effects.filter(({ type }) => type === 'push')),
+            { type: true, side: true, share: true, distance: true },
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>
@@ -223,6 +247,16 @@ describe('the game uses every GameSpec option', () => {
             ),
             { x: true, y: true },
         );
+    });
+
+    test('commands', () => {
+        expectAll<keyof Command>(fields(list(spec.commands)), {
+            id: true,
+            target: true,
+            state: true,
+            cost: true,
+            effects: true,
+        });
     });
 
     test('timers, transitions and outcomes', () => {
@@ -244,7 +278,7 @@ describe('the game uses every GameSpec option', () => {
         );
         expectAll<Outcome['when']['type']>(
             conditions.map(({ type }) => type),
-            { tick: true, counter: true, state: true },
+            { tick: true, counter: true, count: true, state: true },
         );
         expectAll<Extract<Condition, { type: 'counter' }>['comparison']>(
             conditions.flatMap((when) =>
@@ -304,9 +338,9 @@ describe('playing it', () => {
     });
 
     test.each(features.map((feature) => [feature.label, feature] as const))(
-        'a win and a loss show "%s"',
+        'a few runs show "%s"',
         (_, feature) => {
-            const shown = [won, lost].some((states) =>
+            const shown = [won, lost, thrifty, ...late].some((states) =>
                 states.some(
                     (state, index) =>
                         index > 0 && feature.seen(states[index - 1], state),

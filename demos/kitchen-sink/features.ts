@@ -119,6 +119,28 @@ export const features: readonly Feature[] = [
         seen: (_, b) => bounces(b, 'y'),
     },
     {
+        family: 'Contact',
+        label: 'Push: a cup is solid, so grease goes around',
+        seen: (a, b) =>
+            of(b, 'cup').some((cup) =>
+                kept(a, b, 'grease').some(
+                    ([old, now]) =>
+                        Math.abs(
+                            gap(now.at, cup.at) - now.radius - cup.radius,
+                        ) < 1e-6 && gap(old.at, now.at) > 0,
+                ),
+            ),
+    },
+    {
+        family: 'Contact',
+        label: 'Knockback: a burst throws the sponge',
+        // Farther than it can walk in one tick.
+        seen: (a, b) =>
+            kept(a, b, 'sponge').some(
+                ([old, now]) => gap(old.at, now.at) > 0.6,
+            ),
+    },
+    {
         family: 'Proximity',
         label: 'Enter: soap heals when you reach it',
         seen: (a, b) => (health(b) ?? 0) > (health(a) ?? 0),
@@ -250,6 +272,26 @@ export const features: readonly Feature[] = [
                         ({ at }) => gap(now.at, at) > gap(old.at, at),
                     ),
             ),
+    },
+    {
+        family: 'Commands',
+        label: 'Become: soap turns into a tablet when you pay',
+        seen: (a, b) =>
+            a.entities.some(
+                ({ id, kind }) =>
+                    kind === 'soap' &&
+                    of(b, 'tablet').some((tablet) => tablet.id === id),
+            ),
+    },
+    {
+        family: 'Waves',
+        label: 'Spawn in a state: soap for the finale',
+        seen: (a, b) => b.state === 'clog' && born(a, b, 'soap').length > 0,
+    },
+    {
+        family: 'Waves',
+        label: 'Count: the drain opens once there is a whirlpool',
+        seen: (a, b) => a.state === 'clog' && b.state === 'rinse',
     },
     {
         family: 'Timers',

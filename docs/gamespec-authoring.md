@@ -25,11 +25,56 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
+| Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
+| Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
+| Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
 doesn't use, so add new behaviors there too.
+
+## Draw a map
+
+Don't type coordinates for a room, maze or level. Draw it, and let
+[readMap](../src/gamespec/map.ts) make the `arena` and `spawns`:
+
+```ts
+const map: MapSpec = {
+    rows: [
+        '########',
+        '#P..~~g#',
+        '#..##..#',
+        '#...b..#',
+        '########',
+    ],
+    legend: { '#': 'wall', '.': null, '~': 'bog', P: 'hero', b: 'bat', g: 'gem' },
+};
+const { arena, spawns, at } = readMap(map);
+const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.length }, /* kinds, contacts, … */ };
+```
+
+- A letter only says where a thing is. Its kind, tags and contacts say what it
+  does, so one `walker` and `bog` rule covers every bog on every map.
+- `cell` sets the size of a cell in arena units. A wall's `radius` should be half
+  of it. Make walls solid with a `push` contact.
+- Use an object in the legend to say more: `{ kind: 'bat', tick: 120 }` starts
+  later, `state` puts it in a wave and `health` starts it wounded.
+- Use a list for a gate that every wave comes through:
+  `G: [{ kind: 'imp', state: 'one' }, { kind: 'bat', state: 'two', tick: 24 }]`.
+- To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
+  `readMap` returns its corners as points. No rule follows them yet. The road
+  must be one cell wide and can't run beside itself.
+- Check your work without seeing it. A bad drawing throws an error that lists
+  every wrong row and letter. Then print
+  `describeMap(map, { from: 'P', blocks: ['#'] })`, which counts each letter and
+  names whatever can't be walked to.
+- Count letters with care in wide rows. That is where models slip.
+
+One limit: `seek` walks straight and gets stuck behind walls.
+[Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
+while it runs.
 
 ## Rules that combine
 
@@ -138,6 +183,64 @@ that turns sound off. Tinderbox draws its own art and uses only `createSounds`.
 
 Phones allow sound only after a tap, which the Start button provides. An iPhone's
 silent switch can also mute it. There is no music or looping yet.
+
+## Add a HUD or menus with React
+
+Counters, hearts, buttons, upgrade choices and menus can be React components in
+a layer over the game. It is optional: only
+[`overlay.ts`](../src/gamespec/overlay.ts) imports React, so a game that doesn't
+import that file doesn't load it. React adds about 70 KB, compressed, to a page.
+
+```tsx
+/** @jsxRuntime automatic */
+/** @jsxImportSource react */
+import { mountOverlay, useGame, useGameValue } from '../../src/gamespec/overlay.js';
+import { play } from '../../src/gamespec/play.js';
+
+function Hud() {
+    const { start, togglePause } = useGame();
+    const { gold, phase } = useGameValue((game) => ({
+        gold: game.snapshot().counters.gold,
+        phase: game.phase(),
+    }));
+    if (phase === 'ready' || phase === 'over')
+        return (
+            <div className='menu' data-touch>
+                <button type='button' onClick={() => start()}>Play</button>
+            </div>
+        );
+    return (
+        <>
+            <p>{gold} gold</p>
+            <button type='button' onClick={togglePause}>Pause</button>
+        </>
+    );
+}
+
+const game = play(spec, { canvas, ticksPerSecond: 12, draw });
+mountOverlay(game, stage, <Hud />);
+```
+
+`stage` is the element around the canvas. Give it `position: relative`. The
+layers stack in the order they are in it: a background, the canvas, then the
+overlay, which `mountOverlay` always puts last.
+
+- **Read small values.** `useGameValue` runs its function after every tick, but
+  the component renders only when the answer changes. Return `gold`, not the
+  whole snapshot, which changes every tick. Give parts that change at different
+  times their own component.
+- **Keep movement on the canvas.** Anything that moves every frame, such as a
+  health bar over an enemy, belongs in `draw`. React here updates at most once a
+  tick.
+- **Touches go through** the overlay to the game, except on buttons, links, form
+  fields and anything marked `data-touch`. Mark a menu that covers the game. A
+  button also works while another finger is steering.
+- **Keep rules out.** A button may start, pause or load a run. The spec decides
+  everything that happens in it.
+- **The page's own state**, such as a run's upgrades, can be read in
+  `useGameValue` too. Change it in `ticked` or `changed`, which run first.
+  Replace a list instead of adding to it, as in `upgrades = [...upgrades, id]`.
+  A list changed in place looks the same to React, so nothing updates.
 
 ## Frame rate
 

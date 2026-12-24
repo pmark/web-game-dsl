@@ -16,7 +16,6 @@ export const kitchenSink = {
         spots: 15,
         score: 0,
         pulled: 0,
-        unclogged: 0,
         rinsed: 0,
         fallen: 0,
         seconds: 0,
@@ -73,13 +72,16 @@ export const kitchenSink = {
                     select: 'nearest',
                 },
             },
-            drops: [{ on: 'defeat', kind: 'rag' }],
+            drops: [
+                { on: 'defeat', kind: 'rag' },
+                { on: 'defeat', counter: 'fallen', amount: 1 },
+            ],
         },
         { id: 'bubble', radius: 0.35, lifetime: 14 },
         {
             id: 'suds',
-            radius: 0.6,
-            movement: [{ type: 'orbit', distance: 3, period: 30 }],
+            radius: 0.7,
+            movement: [{ type: 'orbit', distance: 3.8, period: 30 }],
         },
 
         // Popped grease leaves one droplet, which runs away and grows back if you
@@ -209,7 +211,7 @@ export const kitchenSink = {
         {
             id: 'clog',
             radius: 1.9,
-            health: 24,
+            health: 30,
             tags: ['greasy'],
             movement: [
                 { type: 'seek', target: 'sponge', range: 40, speed: 0.1 },
@@ -219,8 +221,11 @@ export const kitchenSink = {
                 cooldown: 34,
                 aim: { target: 'sponge', range: 40, speed: 0.34 },
             },
-            drops: [{ on: 'defeat', kind: 'swirl' }],
-            carries: [{ kind: 'gunk', count: 2, return: 48 }],
+            drops: [
+                { on: 'defeat', kind: 'swirl' },
+                { on: 'defeat', counter: 'score', amount: 100 },
+            ],
+            carries: [{ kind: 'gunk', count: 2, return: 24 }],
         },
         // Circles the clog, soaks up a bubble, and grows back.
         {
@@ -235,7 +240,8 @@ export const kitchenSink = {
     spawns: [
         { kind: 'tap', tick: 0, at: { x: 9, y: 1.6 } },
         { kind: 'pan', tick: 0, at: { x: 3, y: 5.5 } },
-        { kind: 'pan', tick: 0, at: { x: 15, y: 5.5 } },
+        // Someone started on this one.
+        { kind: 'pan', tick: 0, at: { x: 15, y: 5.5 }, health: 4 },
         { kind: 'cup', tick: 0, at: { x: 1.2, y: 11 } },
         { kind: 'cup', tick: 0, at: { x: 16.8, y: 11 } },
         {
@@ -269,6 +275,18 @@ export const kitchenSink = {
         { kind: 'grease', tick: 360, at: { x: 16.8, y: 1.2 } },
         { kind: 'soda', tick: 360, at: { x: 9, y: 9 } },
         { kind: 'soap', tick: 360, at: { x: 2.6, y: 21 } },
+        // Two seconds into the finale, whenever that is.
+        { state: 'clog', kind: 'soap', tick: 24, at: { x: 15.4, y: 18 } },
+    ],
+    // Pressing the button spends points on one more round of fizz.
+    commands: [
+        {
+            id: 'swap',
+            target: 'soap',
+            state: 'clog',
+            cost: { counter: 'score', amount: 100 },
+            effects: [{ type: 'become', side: 'first', kind: 'tablet' }],
+        },
     ],
     contacts: [
         // Only counts while scrubbing. The rule below still wipes the droplet.
@@ -440,6 +458,24 @@ export const kitchenSink = {
             second: 'grease',
             effects: [{ type: 'damage', side: 'second', amount: 2 }],
         },
+        // A burst also throws the sponge clear. Cups stand in the way of both.
+        {
+            first: 'splash',
+            second: 'sponge',
+            effects: [
+                { type: 'push', side: 'second', share: 0, distance: 1.8 },
+            ],
+        },
+        {
+            first: 'cup',
+            second: 'sponge',
+            effects: [{ type: 'push', side: 'second' }],
+        },
+        {
+            first: 'cup',
+            second: 'grease',
+            effects: [{ type: 'push', side: 'second' }],
+        },
         {
             first: 'splash',
             second: 'soda',
@@ -502,22 +538,6 @@ export const kitchenSink = {
             ],
             leave: [{ type: 'remove', side: 'second' }],
         },
-        // The range covers the whole sink, so these count that a thing appeared.
-        {
-            first: 'swirl',
-            second: 'tap',
-            range: 40,
-            enter: [
-                { type: 'add', counter: 'unclogged', amount: 1 },
-                { type: 'add', counter: 'score', amount: 100 },
-            ],
-        },
-        {
-            first: 'rag',
-            second: 'tap',
-            range: 40,
-            enter: [{ type: 'add', counter: 'fallen', amount: 1 }],
-        },
     ],
     timers: [
         {
@@ -562,8 +582,8 @@ export const kitchenSink = {
             from: 'clog',
             to: 'rinse',
             when: {
-                type: 'counter',
-                counter: 'unclogged',
+                type: 'count',
+                of: 'swirl',
                 comparison: 'at-least',
                 value: 1,
             },
