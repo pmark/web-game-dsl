@@ -2,7 +2,7 @@
  * Plays Kitchen Sink from snapshots alone, for `?autoplay` and the tests.
  * It is a pure function, so a run always replays the same way.
  */
-import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import type { GameSnapshot, Order } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { type Kind, kitchenSink } from './game.js';
 
@@ -22,6 +22,15 @@ const REACH = 1.6;
 const DIRECTIONS = 16;
 
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Trades soap for a tablet when there is none, unless the sponge needs soap. */
+export function chooseOrder({ entities }: GameSnapshot): Order | undefined {
+    const sponge = entities.find(({ kind }) => kind === 'sponge');
+    const soap = entities.find(({ kind }) => kind === 'soap');
+    const tablet = entities.some(({ kind }) => kind === 'tablet');
+    if (!soap || tablet || (sponge?.health ?? 0) <= 4) return undefined;
+    return { command: 'swap', target: soap.id };
+}
 
 export function chooseTarget(snapshot: GameSnapshot): Point {
     const all = (...kinds: Kind[]) =>

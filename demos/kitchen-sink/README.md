@@ -52,7 +52,8 @@ option that the game doesn't use. To fix it, use the option in
 | A warning before a boss appears | `gurgle` has a `lifetime` and drops the clog on `expire` |
 | Homing shots that fly straight until they lock on | `fizz` lists `seek` rules, then falls back to its launch `velocity` |
 | Loot that drifts to the player | `sparkle` seeks the sponge at short range |
-| A state change when something is defeated | It drops a kind, and a `proximity` rule as wide as the arena counts it |
+| A reward or state change when something is defeated | A drop with a `counter`, or a `count` condition that no more are left |
+| A purchase | The `swap` command costs points, and soap becomes a tablet |
 | Something solid | A `push` on the side that has to give way, as with cups |
 | Knockback | A `push` with a `distance`, as with a burst |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |

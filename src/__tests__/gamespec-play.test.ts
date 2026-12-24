@@ -181,6 +181,18 @@ test('arrow keys steer the player and letting go stops it', () => {
     expect(x()).toBe(8);
 });
 
+test('leaving the window lets go of the arrow keys', () => {
+    const { game, frame, send, x } = open();
+    game.start();
+    send('keydown', { key: 'ArrowLeft' });
+    frame(100);
+    expect(x()).toBe(9);
+    send('blur');
+    frame(100);
+    frame(100);
+    expect(x()).toBe(9);
+});
+
 test('a touch steers only while it is down, and a bot replaces the person', () => {
     const touch = { clientX: 110, clientY: 100, pointerType: 'touch' };
     const person = open();
@@ -229,11 +241,18 @@ test('drawing goes on while the page says something still moves', () => {
 
 test('loading another spec shows it without starting it', () => {
     const seen: GameSnapshot[] = [];
-    const { game, frame, frames, units } = open({
+    const { game, frame, frames, send, units } = open({
         ticked: (_, after) => seen.push(after),
     });
+    game.start();
+    send('keydown', { key: 'ArrowLeft' });
+    frame(100);
+    frame(100);
+    seen.length = 0;
     game.load({ ...spec, arena: { width: 50, height: 50 } });
     expect(units).toEqual([10, 4]);
+    // Changing the size draws at once, and must not show the old run.
+    expect(last(frames).entities[0].at.x).toBe(10);
     frame(100);
     expect(seen).toEqual([]);
     expect(last(frames).tick).toBe(0);

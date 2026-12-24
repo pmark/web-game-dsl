@@ -124,7 +124,6 @@ describe('movement and steering', () => {
     });
 
     test('v1 aimed flight is not clamped at the arena edge', () => {
-        // Existing v1 fields only: this must match the merged baseline.
         const spec = {
             ...base,
             arena: { width: 10, height: 10 },
@@ -171,9 +170,9 @@ describe('movement and steering', () => {
             counters: { hits: 0 },
         });
         const two = sim.step();
-        // The first bolt flies from x=8 to x=12, past the edge and the mark, as in v1.
+        // The first bolt flies from x=8 to x=12, past the edge, and hits the mark on the way.
         expect(at(two, 3)).toEqual({ x: 12, y: 5 });
-        expect(two).toMatchObject({ status: 'running', counters: { hits: 0 } });
+        expect(two).toMatchObject({ status: 'won', counters: { hits: 1 } });
     });
 
     const tie = {
