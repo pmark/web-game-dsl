@@ -176,10 +176,46 @@ test('a button works while another finger is down, and only once', async () => {
     await touch('pointerup', button, 1);
     expect(presses).toBe(2);
     await touch('pointerup', canvas, 2);
+    // The other finger beside the game, not on it.
+    await touch('pointerdown', document.body, 1);
+    await touch('pointerdown', button, 2);
+    await touch('pointerup', button, 2);
+    expect(presses).toBe(3);
+    await touch('pointerup', document.body, 1);
     // The browser clicks for a finger on its own.
     await touch('pointerdown', button, 1);
     await touch('pointerup', button, 1);
-    expect(presses).toBe(2);
+    expect(presses).toBe(3);
+});
+
+test('a second finger presses a button in a nested overlay once', async () => {
+    let presses = 0;
+    const tag = 'button';
+    const outer = await mount(() => createElement('section'));
+    const inner = outer.layer.querySelector('section') as HTMLElement;
+    await act(async () => {
+        const ui = createElement(tag, {
+            type: 'button',
+            onClick: () => presses++,
+        });
+        mountOverlay(game, inner, ui);
+    });
+    const button = inner.querySelector('button') as HTMLElement;
+    for (const [type, pointerId] of [
+        ['pointerdown', 1],
+        ['pointerdown', 2],
+        ['pointerup', 2],
+    ] as const)
+        await act(async () => {
+            const event = new MouseEvent(type, { bubbles: true });
+            Object.assign(event, {
+                pointerType: 'touch',
+                pointerId,
+                isPrimary: pointerId === 1,
+            });
+            button.dispatchEvent(event);
+        });
+    expect(presses).toBe(1);
 });
 
 test('only controls and marked elements take touches', async () => {

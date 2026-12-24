@@ -41,7 +41,7 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
     layer.dataset.overlay = '';
     stage.append(layer);
     const listening = new AbortController();
-    tapWithAnyFinger(stage, layer, listening.signal);
+    tapWithAnyFinger(layer, listening.signal);
     const root = createRoot(layer);
     root.render(
         createElement(
@@ -61,13 +61,10 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
 /**
  * Browsers don't click a button while two fingers are down, but a player who
  * steers with one thumb presses buttons with the other. This clicks it for
- * them. `stage` holds the canvas too, so it hears every finger on the game.
+ * them. It listens to the whole page, because the other finger may rest
+ * beside the game.
  */
-function tapWithAnyFinger(
-    stage: HTMLElement,
-    layer: HTMLElement,
-    signal: AbortSignal,
-) {
+function tapWithAnyFinger(layer: HTMLElement, signal: AbortSignal) {
     const fingers = new Set<number>();
     /** Whether two fingers have been down since the first one landed. */
     let shared = false;
@@ -109,14 +106,14 @@ function tapWithAnyFinger(
         event.stopPropagation();
     }
     const options = { capture: true, signal };
-    stage.addEventListener('pointerdown', down, options);
-    stage.addEventListener('pointerup', up, options);
-    stage.addEventListener(
+    document.addEventListener('pointerdown', down, options);
+    document.addEventListener('pointerup', up, options);
+    document.addEventListener(
         'pointercancel',
         (event) => fingers.delete(event.pointerId),
         options,
     );
-    stage.addEventListener('click', click, options);
+    document.addEventListener('click', click, options);
 }
 
 /** The game under this overlay, for its actions, such as `togglePause`. */
