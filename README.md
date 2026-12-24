@@ -2,6 +2,12 @@
 
 __WORK IN PROGRESS__
 
+**Building a game? Use GameSpec**, the current engine in [`src/gamespec`](src/gamespec/README.md).
+Start with the [authoring guide](docs/gamespec-authoring.md), and look up every
+mechanic in the [reference](docs/gamespec-reference.md). The rest of this page
+describes an earlier JSX prototype, now in [`src/deprecated`](src/deprecated/README.md),
+that GameSpec doesn't use. Many of its examples don't run.
+
 Web Game DSL is a domain-specific language (DSL) implemented in TypeScript for building interactive web-based games. This project abstracts complex functionalities into simple, reusable JSX components. These components interface with underlying game engines like Phaser 3, allowing developers to focus on crafting game logic and design rather than boilerplate code. The DSL is designed to be engine-agnostic, with the initial implementation targeting Phaser 3, and can be adapted to other engines to meet various development needs.
 
 ## Features

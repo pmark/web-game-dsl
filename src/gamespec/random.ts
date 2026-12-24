@@ -16,6 +16,7 @@ export function randomFrom(seed: number, ...names: (string | number)[]) {
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
+    /** Picks one item from a nonempty list. */
     const pick = <T>(from: readonly T[]) =>
         from[Math.floor(next() * from.length)];
     /** `count` different items, or all of them if there are fewer. */

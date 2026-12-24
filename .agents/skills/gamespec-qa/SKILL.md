@@ -9,12 +9,13 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 
 - Tests: `npm test -- --runInBand src/__tests__/gamespec`, then `npm test -- --runInBand` for the full suite.
 - Strict types (the package build leaves out tests and demos):
-  `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts`
+  `npx tsc --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts`
 - When `spec.ts` gains an option, `demos/kitchen-sink/kitchen-sink.test.ts` fails until the Kitchen Sink game uses it. Add the option to `game.ts` and a line to `features.ts`; don't loosen the test.
 - Lint with Biome, and **name the paths**: `npx biome check src/gamespec src/__tests__/gamespec*.ts demos`.
   Never run `biome check --apply src`. It reformats dozens of legacy files. If that happens, restore them with `git checkout -- <file>` and leave your own files alone.
 - `npm run lint` (ESLint) has no config in this repo and always fails. Report it as baseline.
 - `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` must exit 0. CI runs the same build, so any error is new. Keep browser code outside `src/` (for example `demos/`).
+- Reference: after changing anything exported from `src/gamespec`, describe it in its comment and run `npm run docs:reference`. [Add an option to the engine](../../../docs/gamespec-authoring.md#add-an-option-to-the-engine) lists every step.
 - Frame rate: `npm run check:fps` plays every demo and the scaffold in Chrome and fails under 50 moving frames per second. Run it after any change to a page or renderer, and report the numbers. Run it outside a sandbox that blocks ports or Chrome. If it stops with "only reaches N fps on a blank page", the machine's browser can't judge; push and report the per-game lines from CI's `frame-rate` job log (`gh run view <run> --log | grep "frames per second"`).
 - In the sandbox, `npm ci` may fail on `~/.npm` permissions; use `npm ci --cache $TMPDIR/npm-cache`. `gh` may fail TLS (`OSStatus -26276`); run it outside the sandbox.
 

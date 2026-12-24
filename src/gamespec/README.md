@@ -1,5 +1,10 @@
 # Headless GameSpec v1
 
+This page explains how the engine behaves: the order things happen in, and worked
+examples with their traces. The [reference](../../docs/gamespec-reference.md) lists
+every option and function, with an index of game ideas. To build a game, start with
+the [authoring guide](../../docs/gamespec-authoring.md).
+
 Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, `reset()`, and `order()` and `can()` for commands (family 13). The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the first seven behavior families below.
 
 The caller owns the clock. Each call to `step()` advances one logical tick, using arena units per tick for speeds and ticks for cooldowns and schedules. A point sets a pointer destination, an omitted argument keeps it, and `null` clears it. Snapshots are detached copies with stable entity IDs within each run.
@@ -405,22 +410,16 @@ These pinned public sources from bitECS v0.3.40, the version this repository dep
 - [System with enter, update and exit phases](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L211-L249) and the [time system](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L251-L269), which correspond to movement plus timers and cooldowns.
 - [`addEntity` and `removeEntity`](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L54-L62), which correspond to scheduled spawns, emission and expiry.
 
-## Repository baseline and QA
+## Checks
 
-At `9d209701efc0362eb6685c25a85b06ccea483584`, dependencies were installed with `npm ci` using Node `v26.9.0` and npm `11.19.1`.
-
-| Check | Base result |
-| --- | --- |
-| `npm run build:npm` | Exit 1. `src/core/audio.ts` reports TS1005 at 66:64 and 76:49. `src/core/state.ts` reports TS4033 at 7:13, TS4025 at 10:21 and 32:14, and TS1161 at 19:27. |
-| `npm test -- --runInBand` | Exit 0. One suite and one test passed under the existing Jest matcher. |
-
-From the PR branch, run these:
+Run these after a change:
 
 - `npm test -- --runInBand src/__tests__/gamespec` runs the GameSpec fixtures and family tests.
+- `npm run docs:reference` rewrites the [reference](../../docs/gamespec-reference.md) from the comments in this directory. The tests fail if it is out of date.
 - `npm test -- --runInBand` runs the full configured suite.
-- `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts` is the focused strict check.
+- `npx tsc --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts` is the focused strict check.
 - `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
-- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It exits 0; the six baseline diagnostics above are fixed. Tests and demos are outside this build.
+- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It must exit 0. Tests and demos are outside this build.
 
 ## On a page
 

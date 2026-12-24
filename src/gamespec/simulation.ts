@@ -107,24 +107,49 @@ export type Departure = Readonly<{
     /** Why it left. */
     cause: RemovalCause;
 }>;
-/** Gives one of the spec's commands to the entity with this id. */
-export type Order = Readonly<{ command: string; target: number }>;
+
+/**
+ * Gives one of the spec's commands to one entity.
+ *
+ * @plain
+ */
+export type Order = Readonly<{
+    /** The command's `id`. */
+    command: string;
+    /** The entity's `id`, from a snapshot. */
+    target: number;
+}>;
 
 /**
  * Parting one pair can press another together. A few passes keep a crowd calm.
  * `Shove.close` relies on there being four.
  */
 const PUSH_PASSES = 4;
+
+/**
+ * Everything a renderer, sound player or bot can know about one tick. It is a
+ * detached copy, so keeping one is safe.
+ *
+ * @plain
+ */
 export type GameSnapshot = Readonly<{
+    /** Ticks since the start. The starting layout is tick 0. */
     tick: number;
+    /** `running`, or how the run ended: `won` or `lost`. */
     status: 'running' | 'won' | 'lost';
     /** Present only when the spec declares `states`. */
     state?: string;
+    /** Every counter's value now. */
     counters: Readonly<Record<string, number>>;
+    /** Everything alive, in the order it was born. */
     entities: readonly Readonly<{
+        /** Stays the same for an entity's whole life. Unique within a run. */
         id: number;
+        /** The name of its kind. */
         kind: string;
+        /** Its size, in arena units. */
         radius: number;
+        /** Its center, in arena units. */
         at: Point;
         /** Present only for kinds that declare `health`. */
         health?: number;
@@ -203,6 +228,11 @@ function partway({ was, at }: Entity, time: number): Point {
     };
 }
 
+/**
+ * Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't
+ * valid. The spec's `seed` controls randomness, so the same spec and inputs
+ * always give the same run.
+ */
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
@@ -485,6 +515,7 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** The current tick again, without changing anything. */
     function snapshot(): GameSnapshot {
         return {
             tick,
@@ -503,6 +534,7 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** Goes back to tick 0 and returns the starting snapshot. */
     function reset(): GameSnapshot {
         tick = 0;
         status = 'running';
@@ -1385,6 +1417,12 @@ export function createSimulation(data: unknown) {
             : total <= when.value + ROUNDING;
     }
 
+    /**
+     * Advances one tick and returns the new snapshot. A point in arena units
+     * moves the pointer there, `null` lifts it, and no argument leaves it where
+     * it was. A point that isn't finite throws a `TypeError`. After a win or a
+     * loss it changes nothing.
+     */
     function step(input?: Point | null): GameSnapshot {
         if (status !== 'running') return snapshot();
         if (input === null) pointer = undefined;
