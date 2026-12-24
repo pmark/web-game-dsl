@@ -1,0 +1,380 @@
+import { type GameSnapshot, createSimulation } from '../gamespec/simulation';
+import type {
+    ContactEffect,
+    EntityKind,
+    GameSpec,
+    Point,
+    Push,
+} from '../gamespec/spec';
+
+const push = (side: Push['side'], more: Partial<Push> = {}): Push => ({
+    type: 'push',
+    side,
+    ...more,
+});
+
+/** A 20 by 20 arena with one contact rule between `a` and `b`. */
+function scene(
+    effects: readonly ContactEffect[],
+    a: Partial<EntityKind>,
+    b: Partial<EntityKind>,
+    places: readonly [string, number, number, Point?][],
+    more: Partial<GameSpec> = {},
+): GameSpec {
+    return {
+        version: 1,
+        arena: { width: 20, height: 20 },
+        counters: { hits: 0 },
+        kinds: [
+            { id: 'a', radius: 1, ...a },
+            { id: 'b', radius: 1, ...b },
+        ],
+        spawns: places.map(([kind, x, y, velocity]) => ({
+            kind,
+            tick: 0,
+            at: { x, y },
+            ...(velocity && { velocity }),
+        })),
+        contacts: [{ first: 'a', second: 'b', effects }],
+        outcomes: [],
+        ...more,
+    };
+}
+
+function run(spec: GameSpec, ticks: number, input?: Point) {
+    const sim = createSimulation(spec);
+    let last = sim.snapshot();
+    for (let i = 0; i < ticks; i++) last = sim.step(input);
+    return last;
+}
+const at = ({ entities }: GameSnapshot, id: number) =>
+    entities.find((entity) => entity.id === id)?.at;
+const gap = (one?: Point, two?: Point) =>
+    one && two ? Math.hypot(one.x - two.x, one.y - two.y) : Number.NaN;
+
+const pointer = [{ type: 'pointer', speed: 0.5 }] as const;
+
+describe('push', () => {
+    test('something that never gives way is a wall', () => {
+        const spec = scene([push('first')], { movement: pointer }, {}, [
+            ['a', 5, 10],
+            ['b', 10, 10],
+        ]);
+        const end = run(spec, 40, { x: 18, y: 10 });
+        expect(at(end, 1)).toEqual({ x: 8, y: 10 });
+        expect(at(end, 2)).toEqual({ x: 10, y: 10 });
+        // Aimed off-center, it slides around instead.
+        expect(at(run(spec, 60, { x: 18, y: 11 }), 1)).toEqual({
+            x: 18,
+            y: 11,
+        });
+    });
+
+    test('something that gives way is shoved along', () => {
+        const spec = scene([push('second')], { movement: pointer }, {}, [
+            ['a', 5, 10],
+            ['b', 8, 10],
+        ]);
+        const end = run(spec, 10, { x: 9, y: 10 });
+        expect(at(end, 1)).toEqual({ x: 9, y: 10 });
+        expect(at(end, 2)).toEqual({ x: 11, y: 10 });
+    });
+
+    test('two shares of a half part them evenly in one tick', () => {
+        const half = { share: 0.5 };
+        const spec = scene(
+            [push('first', half), push('second', half)],
+            {},
+            {},
+            [
+                ['a', 10, 10],
+                ['b', 11, 10],
+            ],
+        );
+        const end = run(spec, 1);
+        expect(at(end, 1)).toEqual({ x: 9.5, y: 10 });
+        expect(at(end, 2)).toEqual({ x: 11.5, y: 10 });
+        expect(run(spec, 2).entities).toEqual(end.entities);
+    });
+
+    test('things in the same place part, the earlier one to the left', () => {
+        const half = { share: 0.5 };
+        const spec = scene(
+            [push('first', half), push('second', half)],
+            {},
+            {},
+            [
+                ['b', 10, 10],
+                ['a', 10, 10],
+            ],
+        );
+        const end = run(
+            {
+                ...spec,
+                contacts: [{ ...spec.contacts[0], second: 'a', first: 'b' }],
+            },
+            1,
+        );
+        expect(at(end, 1)).toEqual({ x: 9, y: 10 });
+        expect(at(end, 2)).toEqual({ x: 11, y: 10 });
+    });
+
+    test('two walls that overlap do not push twice as far', () => {
+        const spec = scene([push('first')], { movement: pointer }, {}, [
+            ['a', 10, 7],
+            ['b', 9.99, 10],
+            ['b', 10.01, 10],
+        ]);
+        const end = run(spec, 20, { x: 10, y: 9 });
+        expect(at(end, 1)?.y).toBeCloseTo(8, 2);
+    });
+
+    test('a shot knocks back what it hits, even as it is used up', () => {
+        const spec = scene(
+            [
+                { type: 'remove', side: 'first' },
+                push('second', { share: 0, distance: 2 }),
+            ],
+            { radius: 0.5 },
+            {},
+            [
+                ['a', 5, 10, { x: 1, y: 0 }],
+                ['b', 8, 10],
+            ],
+        );
+        const end = run(spec, 5);
+        expect(end.entities).toHaveLength(1);
+        expect(at(end, 2)).toEqual({ x: 10, y: 10 });
+    });
+
+    test('a negative distance pulls, but never past the center', () => {
+        const spec = scene(
+            [push('second', { share: 0, distance: -0.75 })],
+            { radius: 5 },
+            {},
+            [
+                ['a', 10, 10],
+                ['b', 14, 10],
+            ],
+        );
+        expect(at(run(spec, 2), 2)).toEqual({ x: 12.5, y: 10 });
+        expect(at(run(spec, 20), 2)).toEqual({ x: 10, y: 10 });
+    });
+
+    test('proximity can push once, like a blast wave', () => {
+        const spec = scene([], {}, {}, [
+            ['a', 10, 10],
+            ['b', 13, 10],
+        ]);
+        const end = run(
+            {
+                ...spec,
+                proximity: [
+                    {
+                        first: 'a',
+                        second: 'b',
+                        range: 4,
+                        enter: [push('second', { distance: 0.5 })],
+                    },
+                ],
+            },
+            5,
+        );
+        expect(at(end, 2)).toEqual({ x: 13.5, y: 10 });
+    });
+
+    test('other rules in the tick still see where things touched', () => {
+        const spec = scene([push('second')], {}, { health: 5 }, [
+            ['a', 10, 10],
+            ['b', 11, 10],
+        ]);
+        const end = run(
+            {
+                ...spec,
+                contacts: [
+                    ...spec.contacts,
+                    {
+                        first: 'a',
+                        second: 'b',
+                        effects: [
+                            { type: 'damage', side: 'second', amount: 1 },
+                        ],
+                    },
+                ],
+            },
+            1,
+        );
+        expect(end.entities[1]).toMatchObject({ health: 4, at: { x: 12 } });
+    });
+
+    test('a push stops at the edge, but leaves alone what is outside', () => {
+        const wall = scene([push('second', { distance: 9 })], {}, {}, [
+            ['a', 16, 10],
+            ['b', 17, 10],
+        ]);
+        expect(at(run(wall, 1), 2)).toEqual({ x: 19, y: 10 });
+        const flown = scene([push('second')], { radius: 3 }, {}, [
+            ['a', 17, 10],
+            ['b', 18, 10, { x: 2.5, y: 0 }],
+        ]);
+        expect(at(run(flown, 1), 2)).toEqual({ x: 21, y: 10 });
+    });
+
+    test('a push moves a launched thing without turning it', () => {
+        const spec = scene([push('second')], {}, {}, [
+            ['a', 10, 10],
+            ['b', 10, 12.5, { x: 0, y: -1 }],
+        ]);
+        const sim = createSimulation(spec);
+        expect(at(sim.step(), 2)).toEqual({ x: 10, y: 12 });
+        expect(at(sim.step(), 2)).toEqual({ x: 10, y: 12 });
+    });
+
+    test('an orbit keeps its shape, and what circles can still push', () => {
+        const spec: GameSpec = {
+            ...scene([push('second')], {}, {}, [
+                ['wall', 10, 10],
+                ['b', 11, 10],
+                ['a', 12.5, 13],
+            ]),
+            kinds: [
+                { id: 'wall', radius: 1 },
+                { id: 'a', radius: 1 },
+                { id: 'b', radius: 1, carries: [{ kind: 'shield' }] },
+                {
+                    id: 'shield',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 3, period: 4 }],
+                },
+            ],
+            contacts: [
+                { first: 'wall', second: 'b', effects: [push('second')] },
+                {
+                    first: 'shield',
+                    second: 'a',
+                    effects: [push('second'), push('first')],
+                },
+            ],
+        };
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 6; i++) {
+            const now = sim.step();
+            const [owner, shield] = ['b', 'shield'].map(
+                (kind) => now.entities.find((e) => e.kind === kind)?.at,
+            );
+            expect(owner).toEqual({ x: 12, y: 10 });
+            expect(gap(owner, shield)).toBeCloseTo(3);
+        }
+        const loose = sim.snapshot().entities.find((e) => e.kind === 'a')?.at;
+        expect(loose).not.toEqual({ x: 12.5, y: 13 });
+    });
+
+    test('a status can decide who gives way', () => {
+        const spec = scene([], { movement: pointer }, {}, [
+            ['a', 5, 10],
+            ['b', 8, 10],
+        ]);
+        const shove = (statuses: GameSpec['spawns']) =>
+            run(
+                {
+                    ...spec,
+                    statuses: [{ id: 'frozen', tags: ['loose'] }],
+                    kinds: [...spec.kinds, { id: 'ice', radius: 0.5 }],
+                    spawns: [...spec.spawns, ...statuses],
+                    contacts: [
+                        {
+                            first: 'a',
+                            second: 'loose',
+                            effects: [push('second')],
+                        },
+                        {
+                            first: 'ice',
+                            second: 'b',
+                            effects: [
+                                {
+                                    type: 'apply',
+                                    side: 'second',
+                                    status: 'frozen',
+                                },
+                            ],
+                        },
+                    ],
+                },
+                20,
+                { x: 9, y: 10 },
+            );
+        expect(at(shove([]), 2)).toEqual({ x: 8, y: 10 });
+        expect(
+            at(shove([{ kind: 'ice', tick: 0, at: { x: 8, y: 10 } }]), 2),
+        ).toEqual({ x: 11, y: 10 });
+    });
+
+    test('a crowd spreads out around its target and settles', () => {
+        const half = { share: 0.5 };
+        const spec: GameSpec = {
+            ...scene([], {}, {}, []),
+            kinds: [
+                { id: 'hero', radius: 1 },
+                {
+                    id: 'imp',
+                    radius: 0.5,
+                    movement: [
+                        {
+                            type: 'seek',
+                            target: 'hero',
+                            range: 40,
+                            speed: 0.15,
+                        },
+                    ],
+                },
+            ],
+            spawns: [
+                { kind: 'hero', tick: 0, at: { x: 10, y: 10 } },
+                ...Array.from({ length: 40 }, (_, i) => ({
+                    kind: 'imp',
+                    tick: 0,
+                    at: { x: 1 + (i % 10) * 2, y: i < 20 ? 1 : 19 },
+                })),
+            ],
+            contacts: [
+                {
+                    first: 'imp',
+                    second: 'imp',
+                    effects: [push('first', half), push('second', half)],
+                },
+                { first: 'imp', second: 'hero', effects: [push('first')] },
+            ],
+        };
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 200; i++) sim.step();
+        const before = sim.snapshot();
+        const after = sim.step();
+        const imps = after.entities.slice(1);
+        let closest = Number.POSITIVE_INFINITY;
+        for (const [i, one] of imps.entries())
+            for (const two of imps.slice(i + 1))
+                closest = Math.min(closest, gap(one.at, two.at));
+        // A crowd is soft, but nobody stands inside anybody else.
+        expect(closest).toBeGreaterThan(0.6);
+        const moved = imps.map(({ id, at: to }) => gap(at(before, id), to));
+        expect(Math.max(...moved)).toBeLessThan(0.15);
+        // The same run again, and after a reset, ends in the same places.
+        sim.reset();
+        for (let i = 0; i < 201; i++) sim.step();
+        expect(sim.snapshot()).toEqual(after);
+        expect(run(spec, 201)).toEqual(after);
+    });
+
+    test.each([
+        ['share', { share: 1.5 }, 'effects[0].share'],
+        ['share', { share: -1 }, 'effects[0].share'],
+        ['distance', { distance: Number.NaN }, 'effects[0].distance'],
+        ['distance', { distance: 1e9 }, 'effects[0].distance'],
+        ['push', { share: 0 }, 'effects[0]'],
+        ['field', { amount: 1 } as object, 'effects[0].amount'],
+    ])('rejects a wrong %s: %j', (_, wrong, path) => {
+        expect(() =>
+            createSimulation(scene([push('first', wrong)], {}, {}, [])),
+        ).toThrow(`contacts[0].${path}`);
+    });
+});

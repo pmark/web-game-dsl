@@ -134,7 +134,32 @@ export type ContactEffect =
     | Readonly<{ type: 'bounce'; side: Side; axis: 'x' | 'y' }>
     | Readonly<{ type: 'apply'; side: Side; status: string }>
     /** Places `kind` where that side is, at the end of the tick. */
-    | Readonly<{ type: 'spawn'; side: Side; kind: string }>;
+    | Readonly<{ type: 'spawn'; side: Side; kind: string }>
+    | Push;
+
+/**
+ * Moves one side straight away from the other at the end of the tick, so
+ * things can be solid, crowd together and be knocked back. It moves a thing
+ * once and leaves its launch velocity alone.
+ *
+ * @ideas walls, obstacles, solid enemies, crowds, shoving, knockback, blast waves, magnets, black holes
+ * @example { type: 'push', side: 'second', distance: 1.5 }
+ */
+export type Push = Readonly<{
+    type: 'push';
+    side: Side;
+    /**
+     * How much of the overlap this side gives way by, from 0 to 1. Defaults
+     * to 1, which makes the other side a wall. Give both sides 0.5 to share
+     * it. Less than that in all is softer, and lets them sink into each other.
+     */
+    share?: number;
+    /**
+     * Moves it this much farther, for knockback. A negative distance pulls it
+     * instead, never past the other's center. Defaults to 0.
+     */
+    distance?: number;
+}>;
 
 export type Contact = Readonly<{
     first: Selector;
@@ -464,6 +489,26 @@ function readEmitter(value: unknown, path: string): Emitter {
             ...selection(select, `${path}.aim.select`),
         },
     };
+}
+
+function readPush(
+    { share = 1, distance = 0 }: Record<string, unknown>,
+    side: Side,
+    path: string,
+): Push {
+    const push = {
+        type: 'push',
+        side,
+        share: number(share, `${path}.share`),
+        distance: number(distance, `${path}.distance`),
+    } as const;
+    if (push.share < 0 || push.share > 1)
+        invalid(`${path}.share`, 'a share of the overlap from 0 to 1');
+    if (Math.abs(push.distance) > 1_000_000)
+        invalid(`${path}.distance`, 'at most 1000000 either way');
+    if (push.share === 0 && push.distance === 0)
+        invalid(path, 'a push that moves something');
+    return push;
 }
 
 /** Validates decoded data and copies the fields the simulation will use. */
@@ -851,12 +896,14 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'bounce',
                 'apply',
                 'spawn',
+                'push',
             ]);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis');
             if (type === 'apply') keys.push('status');
             if (type === 'spawn') keys.push('kind');
+            if (type === 'push') keys.push('share', 'distance');
             const fields = record(value, path, keys);
             const side = choice(fields.side, `${path}.side`, [
                 'first',
@@ -897,10 +944,12 @@ export function parseGameSpec(value: unknown): GameSpec {
                         side,
                         kind: knownKind(fields.kind, `${path}.kind`),
                     };
+                case 'push':
+                    return readPush(fields, side, path);
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, apply or spawn',
+                        'add, remove, damage, heal, bounce, apply, spawn or push',
                     );
             }
         };
