@@ -74,7 +74,7 @@ const SIDES: readonly Cell[] = [
 function spawnsOf(meaning: MapSpec['legend'][string]): readonly MapSpawn[] {
     if (meaning === null) return [];
     if (typeof meaning === 'string') return [{ kind: meaning }];
-    return 'kind' in meaning ? [meaning] : meaning;
+    return Array.isArray(meaning) ? meaning : [meaning as MapSpawn];
 }
 
 const show = ({ x, y }: Cell) => `(${x},${y})`;
@@ -98,9 +98,18 @@ function mistakes({ rows, legend, cell = 1, paths = [] }: MapSpec): string[] {
     const width = lengths
         .filter(Boolean)
         .reduce((a, b) => (count(b) > count(a) ? b : a));
-    for (const letter of Object.keys(legend))
+    for (const [letter, meaning] of Object.entries(legend)) {
         if (letter.length !== 1)
             found.push(`legend "${letter}" must be a single plain character`);
+        // Types can't catch this in a legend that was read from JSON.
+        for (const spawn of spawnsOf(meaning))
+            if (typeof spawn?.kind !== 'string')
+                found.push(
+                    `legend "${letter}" needs a kind: a name, null, { kind: 'name' } or a list of those objects, not ${JSON.stringify(
+                        spawn,
+                    )}`,
+                );
+    }
     rows.forEach((row, y) => {
         if (lengths[y] !== width)
             found.push(

@@ -154,3 +154,13 @@ test('a letter can belong to waves, and one gate can serve them all', () => {
         { kind: 'bat', at: { x: 0.5, y: 0.5 } },
     ]);
 });
+
+test.each([
+    ['{"state":"one"}', { state: 'one' }],
+    ['"imp"', ['imp']],
+    ['null', [null]],
+])('a legend that says %s where it needs a kind is refused', (said, G) => {
+    const map = { rows: ['G'], legend: { G } } as unknown as MapSpec;
+    expect(() => readMap(map)).toThrow(/legend "G" needs a kind/);
+    expect(() => readMap(map)).toThrow(`not ${said}`);
+});
