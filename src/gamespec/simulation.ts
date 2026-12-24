@@ -21,6 +21,10 @@ type Entity = {
     id: number;
     kind: EntityKind;
     at: Point;
+    /** Where this tick's straight move began, to catch what it passed over. */
+    was: Point;
+    /** How far that move went. */
+    went: number;
     health?: number;
     /** Which way each patrol rule is heading, once it has moved. */
     headings: Map<Movement, 1 | -1>;
@@ -52,6 +56,8 @@ type Shove = {
     first: Entity;
     second: Entity;
     pushes: readonly Push[];
+    /** Which way they faced as they met, if they were too fast to overlap. */
+    facing?: Readonly<{ gap: number; x: number; y: number }>;
     /** What the shares add up to. */
     total: number;
     /** The part of the overlap to close in each pass. */
@@ -140,6 +146,38 @@ function approach(from: Point, to: Point, speed: number): Point {
     };
 }
 
+/**
+ * How far into this tick's move, from 0 to 1, two circles first touched. Only
+ * for a pair that moved farther than its combined radii, which could otherwise
+ * pass through each other between ticks.
+ */
+function crossing(first: Entity, second: Entity): number | undefined {
+    const reach = first.kind.radius + second.kind.radius;
+    const x = second.was.x - first.was.x;
+    const y = second.was.y - first.was.y;
+    const moveX = second.at.x - first.at.x - x;
+    const moveY = second.at.y - first.at.y - y;
+    const move = moveX * moveX + moveY * moveY;
+    if (move <= reach * reach) return undefined;
+    const toward = -(x * moveX + y * moveY);
+    const apart = x * x + y * y - reach * reach;
+    // Resting against a wall counts, but rounding can leave it just inside.
+    if (toward <= 0 || apart < -1e-6 * reach) return undefined;
+    const overlap = toward * toward - move * apart;
+    if (overlap < 0) return undefined;
+    const time = (toward - Math.sqrt(overlap)) / move;
+    if (time > 1) return undefined;
+    // A hair past the first touch, so that later rules see them touching too.
+    return clamp(time + ROUNDING / Math.sqrt(move), 0, 1);
+}
+
+function partway({ was, at }: Entity, time: number): Point {
+    return {
+        x: was.x + (at.x - was.x) * time,
+        y: was.y + (at.y - was.y) * time,
+    };
+}
+
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
@@ -219,10 +257,13 @@ export function createSimulation(data: unknown) {
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity {
         const kind = kinds[kindId];
+        const place = link ? at : inside(at, kind.radius);
         const entity: Entity = {
             id: nextId++,
             kind,
-            at: link ? at : inside(at, kind.radius),
+            at: place,
+            was: place,
+            went: 0,
             health: kind.health,
             flight: flight && { ...flight },
             shooter: ready(kind.emitter),
@@ -475,6 +516,7 @@ export function createSimulation(data: unknown) {
     ): Point {
         const { at, kind, owner } = entity;
         entity.circling = false;
+        entity.was = at;
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
@@ -495,6 +537,7 @@ export function createSimulation(data: unknown) {
                 const period = 2 * span;
                 // A shot or an orbiter can be outside when a status sends it here.
                 const from = inside(at, kind.radius);
+                entity.was = from;
                 const offset = from[rule.axis] - kind.radius;
                 const direction =
                     entity.headings.get(rule) ?? Math.sign(rule.speed);
@@ -513,11 +556,13 @@ export function createSimulation(data: unknown) {
                 entity.circling = true;
                 entity.angle += ((2 * Math.PI) / rule.period) * pace;
                 // The owner's new position, so an orbit never trails behind.
-                return around(
+                // A straight line would cut across the circle, so it has no path.
+                entity.was = around(
                     moved.get(owner) ?? owner.at,
                     entity.angle,
                     rule.distance,
                 );
+                return entity.was;
             }
             if (rule.type === 'follow') {
                 if (!owner) continue;
@@ -564,20 +609,23 @@ export function createSimulation(data: unknown) {
      * leaving. Such shots would fill the population limit.
      */
     function isGone(entity: Entity): boolean {
-        const { at, flight, expiresAt, shooter, slots, statuses } = entity;
+        // Where it was, so that it can still touch what it passed this tick.
+        const { was, flight, expiresAt, shooter, slots, statuses } = entity;
         if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
         if (shooter || slots.length > 0 || statuses.size > 0) return false;
         const { width, height } = spec.arena;
         const leaving =
-            (flight.x < 0 && at.x < -width) ||
-            (flight.x > 0 && at.x > 2 * width) ||
-            (flight.y < 0 && at.y < -height) ||
-            (flight.y > 0 && at.y > 2 * height);
+            (flight.x < 0 && was.x < -width) ||
+            (flight.x > 0 && was.x > 2 * width) ||
+            (flight.y < 0 && was.y < -height) ||
+            (flight.y > 0 && was.y > 2 * height);
         return (
             leaving &&
             movementOf(entity).every(
-                ({ type }) => type === 'seek' || type === 'flee',
+                (rule) =>
+                    (rule.type === 'seek' || rule.type === 'flee') &&
+                    !select(entity, rule.target, rule.range),
             )
         );
     }
@@ -788,18 +836,18 @@ export function createSimulation(data: unknown) {
     /** Adds up where this tick's knockback would take each thing it moves. */
     function knocksOf(pairs: readonly Shove[]): Map<Entity, Point> {
         const knocks = new Map<Entity, Point>();
-        for (const { first, second, pushes } of pairs) {
+        for (const { first, second, pushes, facing } of pairs) {
             for (const { side, distance: extra = 0 } of pushes) {
                 const target = side === 'first' ? first : second;
                 if (!extra || target.removed || target.circling) continue;
-                const { gap, x, y } = between(first, second);
+                const { gap, x, y } = facing ?? between(first, second);
                 const by = Math.max(-gap, extra) * (side === 'first' ? -1 : 1);
                 const sum = knocks.get(target) ?? { x: 0, y: 0 };
                 knocks.set(target, { x: sum.x + x * by, y: sum.y + y * by });
             }
         }
         for (const [target, { x, y }] of knocks) {
-            const far = Math.hypot(x, y);
+            const far = Math.sqrt(x * x + y * y);
             const most = (KNOCK_STEPS / 2) * target.kind.radius;
             if (far > most)
                 knocks.set(target, {
@@ -824,7 +872,7 @@ export function createSimulation(data: unknown) {
         let steps = 1;
         for (const [target, { x, y }] of knocks) {
             knocked.add(target);
-            const far = Math.hypot(x, y) / (target.kind.radius / 2);
+            const far = Math.sqrt(x * x + y * y) / (target.kind.radius / 2);
             steps = Math.max(steps, Math.min(KNOCK_STEPS, Math.ceil(far)));
         }
         const listed = new Set(shoves.map(keyOf));
@@ -892,16 +940,51 @@ export function createSimulation(data: unknown) {
         }
     }
 
+    /**
+     * Runs effects where a fast pair met. Whatever left, bounced or was pushed
+     * out stays there, and the rest goes on to where it was heading.
+     */
+    function touchInPassing(
+        effects: readonly ContactEffect[],
+        first: Entity,
+        second: Entity,
+    ) {
+        const time = crossing(first, second);
+        if (time === undefined) return;
+        const pair = [first, second].map((entity) => {
+            const { at, flight } = entity;
+            return { entity, at, flight, met: partway(entity, time) };
+        });
+        for (const { entity, met } of pair) entity.at = met;
+        const facing = between(first, second);
+        const others = shoves.length;
+        applyEffects(effects, first, second);
+        const stopped = new Set<Entity>();
+        for (const shove of shoves.slice(others)) {
+            shove.facing = facing;
+            for (const { side, share = 1 } of shove.pushes)
+                if (share) stopped.add(side === 'first' ? first : second);
+        }
+        for (const { entity, at, flight } of pair)
+            if (
+                !entity.removed &&
+                !stopped.has(entity) &&
+                entity.flight === flight
+            )
+                entity.at = at;
+    }
+
     function resolveContacts() {
         for (const contact of spec.contacts) {
             if (contact.state !== undefined && contact.state !== state)
                 continue;
             forEachPair(contact.first, contact.second, (first, second) => {
-                if (
-                    distance(first.at, second.at) <=
-                    first.kind.radius + second.kind.radius
-                )
+                const reach = first.kind.radius + second.kind.radius;
+                if (distance(first.at, second.at) <= reach)
                     applyEffects(contact.effects, first, second);
+                // Rules out nearly every pair cheaply.
+                else if (first.went + second.went > reach)
+                    touchInPassing(contact.effects, first, second);
             });
         }
     }
@@ -1159,7 +1242,10 @@ export function createSimulation(data: unknown) {
         const moved = new Map<Entity, Point>();
         for (const entity of entities)
             moved.set(entity, nextPosition(entity, moved));
-        for (const [entity, at] of moved) entity.at = at;
+        for (const [entity, at] of moved) {
+            entity.at = at;
+            entity.went = distance(entity.was, at);
+        }
         for (const entity of entities) {
             if (entity.expiresAt === tick || isGone(entity))
                 entity.removed = 'expire';

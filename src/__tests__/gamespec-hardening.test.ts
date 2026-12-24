@@ -169,7 +169,11 @@ describe('growth', () => {
 });
 
 describe('shots without a lifetime', () => {
-    const flying = (kind: Partial<EntityKind>, velocity = { x: 2, y: 0 }) =>
+    const flying = (
+        kind: Partial<EntityKind>,
+        velocity = { x: 2, y: 0 },
+        later: GameSpec['spawns'] = [],
+    ) =>
         run(
             {
                 ...base,
@@ -177,23 +181,36 @@ describe('shots without a lifetime', () => {
                     { id: 'shot', radius: 1, ...kind },
                     { id: 'flag', radius: 1 },
                 ],
-                spawns: [{ ...at('shot', 10), velocity }],
+                spawns: [{ ...at('shot', 10), velocity }, ...later],
             },
             20,
-        ).findIndex(({ entities }) => entities.length === 0) + 1;
+        ).findIndex((state) => count(state, 'shot') === 0) + 1;
 
     test('leave the world once a whole arena away', () => {
-        // Past x = 40 on tick 16.
-        expect(flying({})).toBe(16);
-        expect(flying({}, { x: 0, y: 2 })).toBe(16);
+        // Past x = 40 on tick 16, and gone on the next.
+        expect(flying({})).toBe(17);
+        expect(flying({}, { x: 0, y: 2 })).toBe(17);
         // Past x = -20.
-        expect(flying({}, { x: -2, y: 0 })).toBe(16);
-        expect(flying({}, { x: 0, y: -2 })).toBe(16);
+        expect(flying({}, { x: -2, y: 0 })).toBe(17);
+        expect(flying({}, { x: 0, y: -2 })).toBe(17);
     });
 
     test('stay if the spec retires them or can bring them back', () => {
         expect(flying({ lifetime: 18 })).toBe(18);
         expect(flying({ movement: [{ type: 'pointer', speed: 1 }] })).toBe(0);
+        // A target that appears just in time still turns a homing shot around.
+        const seek = (range: number) =>
+            flying(
+                {
+                    movement: [
+                        { type: 'seek', target: 'flag', range, speed: 0.1 },
+                    ],
+                },
+                undefined,
+                [{ ...at('flag', 10), tick: 17 }],
+            );
+        expect(seek(100)).toBe(0);
+        expect(seek(1)).toBe(17);
         const emitter = { kind: 'shot', cooldown: 99 };
         expect(flying({ emitter })).toBe(0);
         expect(flying({ carries: [{ kind: 'flag' }] })).toBe(0);
