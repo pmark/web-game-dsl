@@ -2,11 +2,8 @@
  * Tinderbox page. It draws GameSpec snapshots and passes on pointer input.
  * Every rule lives in `game.ts`, which steps at a fixed 12 ticks per second.
  */
-import { interpolate } from '../../src/gamespec/interpolate.js';
-import {
-    type GameSnapshot,
-    createSimulation,
-} from '../../src/gamespec/simulation.js';
+import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseTarget } from './bot.js';
@@ -26,9 +23,6 @@ import { paintFloor, paintSprites } from './sprites.js';
 
 type Entity = GameSnapshot['entities'][number];
 
-const TICK_MS = 1000 / TICKS_PER_SECOND;
-/** Longest gap to catch up on, so a hidden tab resumes instead of racing ahead. */
-const MAX_GAP_MS = 250;
 const LOG_LINES = 60;
 /** Drawn in this order, so puddles stay under feet and the hero on top. */
 const GROUND = ['oil', 'brazier', 'barrel', 'toll', ...PICKUPS];
@@ -83,15 +77,7 @@ const chosen = () => allPowers.filter((power) => boxes.get(power)?.checked);
 
 let active = chosen();
 let spec = room(active);
-let sim = createSimulation(spec);
-let current = sim.snapshot();
-let previous = current;
-let phase: 'ready' | 'playing' | 'paused' | 'over' = 'ready';
-let pending: Point | undefined;
 let lines: string[] = [];
-let sinceTick = 0;
-let lastFrame = 0;
-let frameRequest = 0;
 /** When each entity was last hurt, for its flash. */
 let hurt = new Map<number, number>();
 
@@ -101,13 +87,8 @@ let unit = 1;
 let sprites = new Map<string, HTMLCanvasElement>();
 const sizes = new Map<string, HTMLCanvasElement>();
 
-function resize() {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    const width = Math.round(canvas.clientWidth * ratio);
-    if (!width || (sprites.size > 0 && width === canvas.width)) return;
-    unit = width / ARENA.width;
-    canvas.width = width;
-    canvas.height = Math.round(ARENA.height * unit);
+function resize(size: number) {
+    unit = size;
     // Every power's kinds, because the choice can change without a resize.
     const radii = new Map(
         room(allPowers).kinds.map(({ id, radius }) => [id, radius]),
@@ -116,11 +97,10 @@ function resize() {
     sizes.clear();
     const pool = spec.spawns.find(({ kind }) => kind === 'pool');
     if (pool)
-        paintFloor(floor, canvas.width, canvas.height, unit, {
+        paintFloor(floor, ARENA.width * unit, ARENA.height * unit, unit, {
             ...pool.at,
             radius: radii.get('pool') ?? 1,
         });
-    draw(0);
 }
 
 /**
@@ -209,11 +189,7 @@ function drawEntity(entity: Entity, tick: number) {
     g.fillRect(x, y, (radius * 2 * unit * health) / full, 0.28 * unit);
 }
 
-/** Draws `progress` of the way from the previous tick to the current one. */
-function draw(progress: number) {
-    const entities = interpolate(previous, current, progress);
-    const tick =
-        previous.tick + (current.tick - previous.tick) * Math.min(1, progress);
+function draw({ entities, tick }: Frame) {
     g.clearRect(0, 0, canvas.width, canvas.height);
     const drawLayers = (layers: readonly string[]) => {
         for (const layer of layers)
@@ -257,7 +233,7 @@ function put(id: string, text: string) {
 }
 
 /** Runs once per tick: changing text would waste time in every frame. */
-function showText() {
+function showText(current: GameSnapshot) {
     const hero = current.entities.find(({ kind }) => kind === 'hero');
     const full = spec.kinds.find(({ id }) => id === 'hero')?.health ?? 0;
     const health = Math.max(0, hero?.health ?? 0);
@@ -274,13 +250,13 @@ function showText() {
     for (const id of seen) rows.get(id)?.classList.add('seen');
 }
 
-function showCover() {
+function showCover(phase: Phase) {
     cover.hidden = phase === 'playing' || phase === 'paused';
     pauseButton.disabled = !cover.hidden;
     pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
     stepButton.disabled = phase !== 'paused';
     if (cover.hidden) return;
-    const { status, counters, tick } = current;
+    const { status, counters, tick } = game.snapshot();
     const seconds = Math.round(tick / TICKS_PER_SECOND);
     if (phase === 'ready') {
         put('title', 'Tinderbox');
@@ -301,151 +277,53 @@ function showCover() {
     put('start', 'Play again');
 }
 
-// ---------------------------------------------------------------------- loop
+// ----------------------------------------------------------------------- run
 
-function tick() {
-    const next = sim.step(autoplay ? chooseTarget(current) : pending);
-    pending = undefined;
-    const changes = describeChanges(current, next);
+function ticked(before: GameSnapshot, after: GameSnapshot) {
+    const changes = describeChanges(before, after);
     if (changes.length > 0)
-        lines = [`${next.tick}: ${changes.join(', ')}`, ...lines].slice(
+        lines = [`${after.tick}: ${changes.join(', ')}`, ...lines].slice(
             0,
             LOG_LINES,
         );
     for (const { id, seen: found } of discoveries)
-        if (!seen.has(id) && found(current, next)) seen.add(id);
-    const before = new Map(current.entities.map((e) => [e.id, e.health]));
-    for (const { id, health } of next.entities)
-        if ((health ?? 0) < (before.get(id) ?? 0)) hurt.set(id, next.tick);
-    previous = current;
-    current = next;
-    if (next.status !== 'running') phase = 'over';
-    showText();
-    if (phase === 'over') showCover();
+        if (!seen.has(id) && found(before, after)) seen.add(id);
+    const old = new Map(before.entities.map((e) => [e.id, e.health]));
+    for (const { id, health } of after.entities)
+        if ((health ?? 0) < (old.get(id) ?? 0)) hurt.set(id, after.tick);
+    showText(after);
 }
 
-function frame(now: number) {
-    frameRequest = 0;
-    const gap = Math.max(0, Math.min(now - lastFrame, MAX_GAP_MS));
-    lastFrame = now;
-    if (phase === 'playing') {
-        sinceTick += gap;
-        while (sinceTick >= TICK_MS && phase === 'playing') {
-            sinceTick -= TICK_MS;
-            tick();
-        }
-    }
-    draw(phase === 'over' ? 1 : sinceTick / TICK_MS);
-    // Stop once nothing can move. `wake` starts the loop again.
-    if (phase === 'playing') frameRequest = requestAnimationFrame(frame);
-}
+const game = play(spec, {
+    canvas,
+    ticksPerSecond: TICKS_PER_SECOND,
+    player: 'hero',
+    bot: autoplay ? chooseTarget : undefined,
+    resize,
+    draw,
+    ticked,
+    changed: showCover,
+});
 
-function wake() {
-    if (frameRequest) return;
-    lastFrame = performance.now();
-    frameRequest = requestAnimationFrame(frame);
-}
-
-function load(next: typeof phase) {
+/** Puts the chosen powers in the room, and clears what the last run left. */
+function load() {
     active = chosen();
     spec = room(active);
-    sim = createSimulation(spec);
-    current = sim.snapshot();
-    previous = current;
-    phase = next;
-    sinceTick = 0;
-    pending = undefined;
     lines = [];
     hurt = new Map();
-    showText();
-    showCover();
-    wake();
+    game.load(spec);
+    showText(game.snapshot());
 }
 
-function togglePause() {
-    if (phase === 'playing') phase = 'paused';
-    else if (phase === 'paused') phase = 'playing';
-    else return;
-    showCover();
-    wake();
+function start() {
+    load();
+    game.start();
 }
 
-function stepOnce() {
-    if (phase !== 'paused') return;
-    tick();
-    sinceTick = TICK_MS; // Show the whole step.
-    wake();
-}
+find('start').addEventListener('click', start);
+find('change').addEventListener('click', load);
+pauseButton.addEventListener('click', game.togglePause);
+stepButton.addEventListener('click', game.stepOnce);
 
-// --------------------------------------------------------------------- input
-
-let box = canvas.getBoundingClientRect();
-const measure = () => {
-    box = canvas.getBoundingClientRect();
-};
-function aim(event: PointerEvent) {
-    pending = {
-        x: ((event.clientX - box.left) / box.width) * ARENA.width,
-        y: ((event.clientY - box.top) / box.height) * ARENA.height,
-    };
-}
-canvas.addEventListener('pointerdown', (event) => {
-    canvas.setPointerCapture(event.pointerId);
-    measure();
-    aim(event);
-});
-canvas.addEventListener('pointermove', (event) => {
-    if (event.buttons > 0 || event.pointerType === 'mouse') aim(event);
-});
-canvas.addEventListener('pointerenter', measure);
-addEventListener('scroll', measure, { passive: true });
-
-const held = new Set<string>();
-const ARROWS: Record<string, readonly [number, number]> = {
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-};
-/** Points well ahead of the hero, or at the hero to stop. */
-function steerByKeys() {
-    const hero = current.entities.find(({ kind }) => kind === 'hero');
-    if (!hero) return;
-    let { x, y } = hero.at;
-    for (const key of held) {
-        x += ARROWS[key][0] * 40;
-        y += ARROWS[key][1] * 40;
-    }
-    pending = { x, y };
-}
-addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (ARROWS[event.key] && phase === 'playing') {
-        event.preventDefault();
-        held.add(event.key);
-        steerByKeys();
-    }
-    if (event.repeat) return;
-    if (event.key === 'p' || event.key === 'P') togglePause();
-});
-addEventListener('keyup', (event) => {
-    if (held.delete(event.key)) steerByKeys();
-});
-addEventListener('blur', () => held.clear());
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden && phase === 'playing') togglePause();
-});
-
-find('start').addEventListener('click', () => load('playing'));
-find('change').addEventListener('click', () => load('ready'));
-pauseButton.addEventListener('click', togglePause);
-stepButton.addEventListener('click', stepOnce);
-new ResizeObserver(() => {
-    resize();
-    measure();
-}).observe(canvas);
-
-showText();
-showCover();
-resize();
-if (autoplay) load('playing');
+load();
+if (autoplay) start();
