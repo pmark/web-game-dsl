@@ -157,8 +157,7 @@ go.addEventListener('click', () => {
 });
 drawing.addEventListener('input', redraw);
 // Keys typed into the map are letters, not steering or pause.
-for (const type of ['keydown', 'keyup'])
-    drawing.addEventListener(type, (event) => event.stopPropagation());
+drawing.addEventListener('keydown', (event) => event.stopPropagation());
 find('reset').addEventListener('click', () => {
     drawing.value = rows.join('\n');
     redraw();
