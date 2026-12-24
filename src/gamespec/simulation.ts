@@ -10,6 +10,7 @@ import {
     type Push,
     type RemovalCause,
     type Selector,
+    type Side,
     type Spawn,
     type Status,
     type TargetPolicy,
@@ -46,6 +47,8 @@ type Entity = {
 
 /** The pushes of one touching pair. */
 type Shove = {
+    /** The effects it came from, which tell one rule's pairs from another's. */
+    source: readonly ContactEffect[];
     first: Entity;
     second: Entity;
     pushes: readonly Push[];
@@ -80,6 +83,8 @@ type Slot = {
  * `Shove.close` relies on there being four.
  */
 const PUSH_PASSES = 4;
+/** Most steps one knockback takes. A longer one can skip over a thin wall. */
+const KNOCK_STEPS = 32;
 
 export type GameSnapshot = Readonly<{
     tick: number;
@@ -141,6 +146,16 @@ export function createSimulation(data: unknown) {
         if (group) group.push(spawn);
         else scheduled.set(spawn.tick, [spawn]);
     }
+
+    /** Contacts that can stop something, with only what they do about overlap. */
+    const solids = spec.contacts.flatMap((contact) => {
+        const pushes = contact.effects.flatMap((effect) =>
+            effect.type === 'push' && effect.share !== 0
+                ? [{ ...effect, distance: 0 }]
+                : [],
+        );
+        return pushes.length > 0 ? [{ contact, pushes }] : [];
+    });
 
     let tick: number;
     let status: GameSnapshot['status'];
@@ -535,54 +550,141 @@ export function createSimulation(data: unknown) {
                 }
             }
         }
-        if (pushes.length === 0) return;
+        if (pushes.length > 0)
+            shoves.push(shoveOf(effects, pushes, first, second));
+    }
+
+    function shoveOf(
+        source: readonly ContactEffect[],
+        pushes: readonly Push[],
+        first: Entity,
+        second: Entity,
+    ): Shove {
         const total = pushes.reduce((sum, { share = 1 }) => sum + share, 0);
         // Four equal parts that close `total` of the overlap between them.
         // More than all of it is scaled down.
         const close = 1 - Math.sqrt(Math.sqrt(Math.max(0, 1 - total)));
-        shoves.push({ first, second, pushes, total, close });
+        return { source, first, second, pushes, total, close };
+    }
+
+    const keyOf = ({ source, first, second }: Omit<Shove, 'pushes'>) =>
+        `${solids.findIndex(({ contact }) => contact.effects === source)}:${
+            first.id
+        }:${second.id}`;
+
+    /**
+     * Finds the solid things that something knocked away has just landed in,
+     * such as a wall, so that they stop it in this same tick.
+     */
+    function findLandings(
+        knocked: ReadonlySet<Entity>,
+        listed: Set<string>,
+    ): Shove[] {
+        const found: Shove[] = [];
+        for (const one of knocked) {
+            for (const two of entities) {
+                if (one === two || one.removed || two.removed) continue;
+                const reach = one.kind.radius + two.kind.radius;
+                if (distance(one.at, two.at) >= reach) continue;
+                const [early, late] = one.id < two.id ? [one, two] : [two, one];
+                for (const { contact, pushes } of solids) {
+                    if (contact.state !== undefined && contact.state !== state)
+                        continue;
+                    for (const [first, second] of [
+                        [early, late],
+                        [late, early],
+                    ]) {
+                        if (
+                            !first.traits.has(contact.first) ||
+                            !second.traits.has(contact.second) ||
+                            (contact.first === contact.second && first === late)
+                        )
+                            continue;
+                        const shove = shoveOf(
+                            contact.effects,
+                            pushes,
+                            first,
+                            second,
+                        );
+                        const key = keyOf(shove);
+                        if (listed.has(key)) continue;
+                        listed.add(key);
+                        found.push(shove);
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     /**
      * Moves what was pushed this tick, one touching pair after another. Each
      * pair is measured where the last one left it, so two overlapping walls
-     * don't push twice as far.
+     * don't push twice as far. Overlaps part first. Knockback then goes in
+     * short steps, and solid things get to stop it after each.
      */
     function resolvePushes() {
         if (shoves.length === 0) return;
         const from = new Map<Entity, Point>();
-        for (let pass = 0; pass < PUSH_PASSES; pass++) {
-            for (const { first, second, pushes, total, close } of shoves) {
-                const a = first.at;
-                const b = second.at;
-                const gap = distance(a, b);
-                const overlap = Math.max(
-                    0,
-                    first.kind.radius + second.kind.radius - gap,
-                );
-                if (pass > 0 && overlap === 0) continue;
-                // Things in exactly the same place part sideways, first one left.
-                const x = gap === 0 ? 1 : (b.x - a.x) / gap;
-                const y = gap === 0 ? 0 : (b.y - a.y) / gap;
-                let left = gap;
-                for (const { side, share = 1, distance: extra = 0 } of pushes) {
-                    const target = side === 'first' ? first : second;
-                    if (target.removed || target.circling) continue;
-                    const by = Math.max(
-                        -left,
-                        (share && (overlap * close * share) / total) +
-                            (pass === 0 ? extra : 0),
-                    );
-                    left += by;
-                    const sign = side === 'first' ? -1 : 1;
-                    if (!from.has(target)) from.set(target, target.at);
-                    target.at = kept(target, {
-                        x: target.at.x + x * by * sign,
-                        y: target.at.y + y * by * sign,
-                    });
+        /** What knockback has moved, and what those things ran into. */
+        const knocked = new Set<Entity>();
+
+        function move({ first, second }: Shove, side: Side, by: number) {
+            const target = side === 'first' ? first : second;
+            if (by === 0 || target.removed || target.circling) return undefined;
+            // Things in exactly the same place part sideways, first one left.
+            const gap = distance(first.at, second.at);
+            const x = gap === 0 ? 1 : (second.at.x - first.at.x) / gap;
+            const y = gap === 0 ? 0 : (second.at.y - first.at.y) / gap;
+            const way = Math.max(-gap, by) * (side === 'first' ? -1 : 1);
+            if (!from.has(target)) from.set(target, target.at);
+            target.at = kept(target, {
+                x: target.at.x + x * way,
+                y: target.at.y + y * way,
+            });
+            return target;
+        }
+
+        function part(pairs: readonly Shove[]) {
+            for (const shove of pairs) {
+                const { first, second, pushes, total, close } = shove;
+                const overlap =
+                    first.kind.radius +
+                    second.kind.radius -
+                    distance(first.at, second.at);
+                if (overlap <= 0 || total === 0) continue;
+                const hit = knocked.has(first) || knocked.has(second);
+                for (const { side, share = 1 } of pushes) {
+                    const by = (overlap * close * share) / total;
+                    const target = move(shove, side, by);
+                    if (hit && target) knocked.add(target);
                 }
             }
         }
+
+        const pairs = wallsLast(shoves);
+        for (let pass = 0; pass < PUSH_PASSES; pass++) part(pairs);
+
+        const knocks = shoves.filter(({ pushes }) =>
+            pushes.some(({ distance: extra }) => extra),
+        );
+        if (knocks.length > 0) {
+            const steps = knockSteps(knocks);
+            const listed = new Set(shoves.map(keyOf));
+            let others = shoves.filter((shove) => !knocks.includes(shove));
+            for (let step = 0; step < steps; step++) {
+                for (const shove of knocks)
+                    for (const { side, distance: extra = 0 } of shove.pushes) {
+                        const target = move(shove, side, extra / steps);
+                        if (target) knocked.add(target);
+                    }
+                const landings = findLandings(knocked, listed);
+                if (landings.length > 0)
+                    others = wallsLast([...others, ...landings]);
+                part(others);
+            }
+        }
+
         shoves = [];
         // An orbit keeps its shape when its owner is pushed. Owners come first.
         for (const entity of entities) {
@@ -595,6 +697,29 @@ export function createSimulation(data: unknown) {
                 y: at.y + owner.at.y - old.y,
             };
         }
+    }
+
+    /** Puts pairs with something that can't be moved last, so it always holds. */
+    function wallsLast(pairs: readonly Shove[]): Shove[] {
+        const movable = new Set(
+            pairs.flatMap(({ first, second, pushes }) =>
+                pushes.map(({ side }) => (side === 'first' ? first : second)),
+            ),
+        );
+        const held = ({ first, second }: Shove) =>
+            !movable.has(first) || !movable.has(second);
+        return [...pairs.filter((pair) => !held(pair)), ...pairs.filter(held)];
+    }
+
+    /** Enough steps that none is longer than the radius of what it moves. */
+    function knockSteps(knocks: readonly Shove[]): number {
+        let steps = 1;
+        for (const { first, second, pushes } of knocks)
+            for (const { side, distance: extra = 0 } of pushes) {
+                const { radius } = (side === 'first' ? first : second).kind;
+                steps = Math.max(steps, Math.ceil(Math.abs(extra) / radius));
+            }
+        return Math.min(steps, KNOCK_STEPS);
     }
 
     /** Keeps a push inside the arena, or no farther out than it already was. */

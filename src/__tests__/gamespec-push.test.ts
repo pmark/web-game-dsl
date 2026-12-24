@@ -284,6 +284,87 @@ describe('push', () => {
         expect(entities[3].at).toEqual({ x: 17, y: 10 });
     });
 
+    test.each([0.5, 1.5, 3])(
+        'knockback of %d never gets through a wall, even in a crowd',
+        (distance) => {
+            const walls = Array.from({ length: 9 }, (_, i) => i).flatMap(
+                (i): [string, number, number][] => [
+                    ['wall', 6 + i, 6],
+                    ['wall', 6 + i, 14],
+                    ['wall', 6, 6 + i],
+                    ['wall', 14, 6 + i],
+                ],
+            );
+            const spec: GameSpec = {
+                ...scene([], {}, {}, [
+                    ...walls,
+                    ['hero', 10, 10],
+                    ['bug', 8, 8],
+                    ['bug', 12, 8],
+                    ['bug', 8, 12],
+                    ['bug', 12, 12],
+                    ['bug', 10, 8],
+                ]),
+                kinds: [
+                    { id: 'wall', radius: 0.5 },
+                    {
+                        id: 'hero',
+                        radius: 0.38,
+                        tags: ['body'],
+                        movement: [{ type: 'pointer', speed: 0.4 }],
+                    },
+                    {
+                        id: 'bug',
+                        radius: 0.38,
+                        tags: ['body'],
+                        movement: [
+                            {
+                                type: 'seek',
+                                target: 'hero',
+                                range: 40,
+                                speed: 0.15,
+                            },
+                        ],
+                    },
+                ],
+                contacts: [
+                    {
+                        first: 'wall',
+                        second: 'body',
+                        effects: [push('second')],
+                    },
+                    {
+                        first: 'bug',
+                        second: 'bug',
+                        effects: [
+                            push('first', { share: 0.5 }),
+                            push('second', { share: 0.5 }),
+                        ],
+                    },
+                    {
+                        first: 'hero',
+                        second: 'bug',
+                        effects: [push('second', { distance })],
+                    },
+                ],
+            };
+            const sim = createSimulation(spec);
+            for (let tick = 0; tick < 3000; tick++) {
+                const { entities } = sim.step({
+                    x: 10 + 4 * Math.sin(tick / 9),
+                    y: 10 + 4 * Math.cos(tick / 13),
+                });
+                for (const { kind, at: spot } of entities) {
+                    if (kind === 'wall') continue;
+                    for (const place of [spot.x, spot.y]) {
+                        expect(place).toBeGreaterThan(6);
+                        expect(place).toBeLessThan(14);
+                    }
+                }
+            }
+        },
+    );
+
     test('a push moves a launched thing without turning it', () => {
         const spec = scene([push('second')], {}, {}, [
             ['a', 10, 10],
