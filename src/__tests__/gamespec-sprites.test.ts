@@ -212,6 +212,12 @@ test.each<[string, Partial<SpriteTable>]>([
     ['kinds.slime.faces', look({ pictures: ['slime'], faces: 'up' })],
     ['kinds.slime.picture', look({ picture: 'slime' })],
     ['kinds.slime.pictures', look({ pictures: 'slime' })],
+    ['table.status', { status: {} } as Partial<SpriteTable>],
+    ['pictures.slime.circle', art({ circle: 5 })],
+    [
+        'pictures.slime.pixels[1]',
+        art({ pixels: ['g', 5], colors: { g: 'red' } }),
+    ],
     ['pictures.slime', art({})],
     ['pictures.slime', art({ pixel: ['g'] })],
     ['pictures.slime.colors', art({ pixels: ['g'] })],

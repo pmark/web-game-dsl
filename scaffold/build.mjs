@@ -36,7 +36,7 @@ const metadata = await build({
     alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
 });
 const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`);
-for (const { file } of Object.values({ ...game.sprites?.pictures, ...game.sound?.sounds }))
+for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
     if (file && !/^(data|https?):/.test(file))
         throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
 mkdirSync(destination, { recursive: true });

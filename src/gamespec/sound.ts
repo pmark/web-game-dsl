@@ -183,7 +183,11 @@ function checkTone(tone: Tone, path: string) {
  * Throws if a sound is malformed, or a cue names something the spec or the
  * sounds don't have.
  */
-export function checkSounds(spec: GameSpec, { sounds, cues }: SoundTable) {
+export function checkSounds(spec: GameSpec, table: SoundTable) {
+    onlyFields(table, 'table', ['sounds', 'cues']);
+    const { sounds, cues } = table;
+    if (!sounds) invalid('sounds', 'sounds by name');
+    if (!Array.isArray(cues)) invalid('cues', 'a list of cues');
     for (const [name, sound] of Object.entries(sounds)) {
         const path = `sounds.${name}`;
         if (!sound || typeof sound !== 'object')
@@ -209,8 +213,9 @@ export function checkSounds(spec: GameSpec, { sounds, cues }: SoundTable) {
         state: new Set(spec.states),
     };
     for (const { id } of spec.kinds) names.who.add(id);
-    cues.forEach((cue, index) => {
+    cues.forEach((cue: Cue, index: number) => {
         const path = `cues[${index}]`;
+        if (!cue) invalid(path, 'a cue');
         if (!Object.hasOwn(CUE_FIELDS, cue.on))
             invalid(`${path}.on`, Object.keys(CUE_FIELDS).join(' or '));
         const field = CUE_FIELDS[cue.on];

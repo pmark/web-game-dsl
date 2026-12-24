@@ -165,6 +165,8 @@ test.each<[string, Partial<SoundTable>]>([
     ['sounds.a.wave', loose({ sounds: { a: { ...tone(), wave: 'saw' } } })],
     ['sounds.a.note', loose({ sounds: { a: { wave: 'sine', note: [440] } } })],
     ['sounds.a', loose({ sounds: { a: 'beep' } })],
+    ['table.cue', loose({ cue: [] })],
+    ['cues[0]', loose({ cues: [null] })],
     ['cues[0].on', loose({ cues: [{ on: 'hit', who: 'enemy', sound: 'a' }] })],
     [
         'cues[0].tag',

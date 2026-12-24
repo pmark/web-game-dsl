@@ -119,6 +119,8 @@ function checkPicture(picture: Picture, path: string) {
         if (!colors) invalid(`${path}.colors`, 'a color for each character');
         const width = [...pixels[0]].length;
         pixels.forEach((row, y) => {
+            if (typeof row !== 'string')
+                invalid(`${path}.pixels[${y}]`, 'a row of text');
             const keys = [...row];
             if (keys.length !== width)
                 invalid(
@@ -126,7 +128,7 @@ function checkPicture(picture: Picture, path: string) {
                     `${width} characters, like row 0, not ${keys.length}`,
                 );
             for (const key of keys)
-                if (!CLEAR.includes(key) && !Object.hasOwn(colors, key))
+                if (!CLEAR.includes(key) && typeof colors[key] !== 'string')
                     invalid(`${path}.pixels[${y}]`, `a color for "${key}"`);
         });
     } else if ('file' in picture) {
@@ -139,6 +141,8 @@ function checkPicture(picture: Picture, path: string) {
             invalid(`${path}.tile`, 'x, y, and a width and height above 0');
     } else if ('circle' in picture) {
         onlyFields(picture, path, ['circle']);
+        if (typeof picture.circle !== 'string')
+            invalid(`${path}.circle`, 'a color');
     } else invalid(path, 'pixels, a file or a circle');
 }
 
@@ -147,7 +151,10 @@ function checkPicture(picture: Picture, path: string) {
  * something that is missing.
  */
 export function checkSprites(spec: GameSpec, table: SpriteTable) {
+    onlyFields(table, 'table', ['pictures', 'kinds', 'statuses']);
     const { pictures, kinds, statuses = {} } = table;
+    if (!pictures) invalid('pictures', 'pictures by name');
+    if (!kinds) invalid('kinds', 'a look for each kind');
     for (const [name, picture] of Object.entries(pictures))
         checkPicture(picture, `pictures.${name}`);
     const check = (path: string, value: Look | string | null) => {
@@ -166,7 +173,7 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
                 invalid(path, `a name in pictures, not "${name}"`);
     };
     for (const { id } of spec.kinds)
-        if (!Object.hasOwn(kinds, id))
+        if (kinds[id] === undefined)
             invalid(`kinds.${id}`, 'a look, or null to hide this kind');
     for (const [id, look] of Object.entries(kinds)) {
         if (!spec.kinds.some((kind) => kind.id === id))
