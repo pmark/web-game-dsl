@@ -91,6 +91,8 @@ export type SpriteTable = Readonly<{
     statuses?: Readonly<Record<string, Look | string>>;
 }>;
 
+/** Ticks each picture of an animation stays, unless its look says. */
+const EVERY = 3;
 /** How long a hurt entity stays squashed, in ticks. */
 const FLINCH = 2;
 /** Characters that stand for a see-through pixel. */
@@ -161,7 +163,7 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
         if (value === null) return;
         const look = lookOf(value);
         onlyFields(look, path, ['pictures', 'every', 'size', 'faces']);
-        const { pictures: names, every = 1, size = 1, faces = 'left' } = look;
+        const { pictures: names, every = EVERY, size = 1, faces = 'left' } = look;
         if (!Array.isArray(names) || names.length === 0)
             invalid(`${path}.pictures`, 'a list of picture names');
         if (!(every > 0)) invalid(`${path}.every`, 'a positive number');
@@ -303,7 +305,7 @@ export function createSprites(
 
     function stamp(
         g: CanvasRenderingContext2D,
-        { pictures: names, every = 3, size = 1, faces }: Look,
+        { pictures: names, every = EVERY, size = 1, faces }: Look,
         { id, at, radius }: Frame['entities'][number],
         tick: number,
     ) {

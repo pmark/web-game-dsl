@@ -56,6 +56,7 @@ option that the game doesn't use. To fix it, use the option in
 | A purchase | The `swap` command costs points, and soap becomes a tablet |
 | Something solid | A `push` on the side that has to give way, as with cups |
 | Knockback | A `push` with a `distance`, as with a burst |
+| Luck that can be repeated | A `chance` on the grease's sparkle, and the cups' glint |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
 | Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
 | A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |

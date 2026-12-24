@@ -241,8 +241,14 @@ export function checkSounds(spec: GameSpec, table: SoundTable) {
         }
         if (cue.on !== 'hurt' && cue.on !== 'heal' && cue.on !== 'defeat')
             return;
-        const kind = spec.kinds.find(({ id }) => id === cue.who);
-        if (kind && kind.health === undefined)
+        const { who } = cue;
+        // A status can give its tag to any kind.
+        const granted = spec.statuses?.some(({ tags }) => tags?.includes(who));
+        const living = spec.kinds.some(
+            ({ id, tags, health }) =>
+                health !== undefined && (id === who || tags?.includes(who)),
+        );
+        if (!granted && !living)
             invalid(`${path}.who`, `something with health, not "${cue.who}"`);
     });
 }
@@ -421,7 +427,8 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
 
     /** Must run inside a tap or key press. */
     function unlock() {
-        if (muted) return;
+        // Without Web Audio the game stays silent.
+        if (muted || typeof AudioContext === 'undefined') return;
         context ??= open();
         // Also `interrupted`, which only Safari has.
         if (context.state !== 'running') context.resume().catch(() => {});

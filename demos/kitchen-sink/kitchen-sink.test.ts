@@ -9,6 +9,7 @@ import type {
     Contact,
     ContactEffect,
     Drop,
+    Emitter,
     EntityKind,
     GameSpec,
     Limits,
@@ -96,6 +97,7 @@ describe('the game uses every GameSpec option', () => {
     test('top level, kinds and spawns', () => {
         expectAll<keyof GameSpec>(Object.keys(spec), {
             version: true,
+            seed: true,
             arena: true,
             counters: true,
             states: true,
@@ -162,6 +164,13 @@ describe('the game uses every GameSpec option', () => {
             fields(spec.kinds.flatMap((kind) => list(kind.carries))),
             { kind: true, count: true, return: true },
         );
+        expectAll<keyof Emitter>(fields(emitters), {
+            kind: true,
+            cooldown: true,
+            chance: true,
+            place: true,
+            aim: true,
+        });
         expect(aims.length).toBeGreaterThan(0);
         expect(emitters.length).toBeGreaterThan(aims.length);
     });
@@ -206,6 +215,7 @@ describe('the game uses every GameSpec option', () => {
             velocity: true,
             counter: true,
             amount: true,
+            chance: true,
         });
     });
 
@@ -237,7 +247,8 @@ describe('the game uses every GameSpec option', () => {
                 push: true,
             },
         );
-        expectAll<keyof Push>(
+        expect(effects.some((effect) => 'chance' in effect)).toBe(true);
+        expectAll<Exclude<keyof Push, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'push')),
             { type: true, side: true, share: true, distance: true },
         );

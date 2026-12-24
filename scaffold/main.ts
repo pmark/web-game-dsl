@@ -76,6 +76,7 @@ const run = play(game.spec, {
         phase = next;
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing') start.textContent = 'Restart';
+        else if (phase === 'over') start.textContent = 'Play again';
         if (phase !== 'ready') showStatus();
     },
 });

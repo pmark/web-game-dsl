@@ -61,6 +61,7 @@ function randomSpec(seed: number): GameSpec {
     const selectors = [...kindIds, ...tags];
     const select = () =>
         chance(0.5) ? {} : { select: pick(['nearest', 'first'] as const) };
+    const luck = () => (chance(0.3) ? { chance: 0.5 } : {});
     const velocity = (): Point => ({ x: between(-2, 2), y: between(-2, 2) });
 
     const movement = (linked: boolean): Movement => {
@@ -96,6 +97,8 @@ function randomSpec(seed: number): GameSpec {
     const emitter = (): Emitter => ({
         kind: pick(kindIds),
         cooldown: whole(1, 8),
+        ...luck(),
+        ...(chance(0.3) && { place: pick(['edge', 'anywhere'] as const) }),
         ...(chance(0.6) && {
             aim: {
                 target: pick(selectors),
@@ -107,11 +110,17 @@ function randomSpec(seed: number): GameSpec {
     });
     const drop = (causes: readonly Drop['on'][]): Drop =>
         chance(0.2)
-            ? { on: pick(causes), counter: 'c0', amount: whole(-1, 2) }
+            ? {
+                  on: pick(causes),
+                  counter: 'c0',
+                  amount: whole(-1, 2),
+                  ...luck(),
+              }
             : place(causes);
     const place = (causes: readonly Drop['on'][]): Drop => ({
         on: pick(causes),
         kind: pick(kindIds),
+        ...luck(),
         ...(chance(0.5) && { offset: velocity() }),
         ...(chance(0.5) && { velocity: velocity() }),
     });
@@ -212,7 +221,8 @@ function randomSpec(seed: number): GameSpec {
     const pair = () => {
         const first = pick(selectors);
         const second = pick(selectors);
-        const effects = () => some(3, () => effect(first, second));
+        const effects = () =>
+            some(3, () => ({ ...effect(first, second), ...luck() }));
         return { first, second, effects };
     };
 
@@ -241,7 +251,10 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.5) && {
                 cost: { counter: 'c0', amount: whole(1, 3) },
             }),
-            effects: some(3, () => effect(target, target)).filter(
+            effects: some(3, () => ({
+                ...effect(target, target),
+                ...luck(),
+            })).filter(
                 (item) =>
                     item.type === 'add' ||
                     (item.side === 'first' &&
@@ -253,6 +266,7 @@ function randomSpec(seed: number): GameSpec {
 
     return {
         version: 1,
+        seed,
         arena: SIZE,
         counters: { c0: 0, clock: 0 },
         states: ['calm', 'busy'],

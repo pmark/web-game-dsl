@@ -19,7 +19,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 1. Advance `tick`, then place the spawns scheduled for it. A spawn with a `state` counts its tick from when that state began. Scheduled births move on their birth tick.
 2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
-4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
+4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
 6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds. Spawns at tick 0 of the new state are placed at once.
@@ -29,7 +29,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Family 11 is about places, which a trace doesn't show, so its tests check positions.
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Families 11 and 14 are about places and luck, which a trace doesn't show well, so their tests check snapshots. The sections for families 12 and 13 link their own tests.
 
 ### 1. Movement and steering
 
@@ -288,7 +288,8 @@ Effects run in order and skip a side that is already removed. A pickup that uses
 
 - Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
 - The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
-- Knockback stops at whatever is solid in its way, and shoves along what can move. Several in one tick add up. One tick's knockback takes a thing at most 32 times its radius.
+- Knockback goes in a straight line and stops at the first solid thing in its way, however far it was thrown. The arena's edge turns it along the edge, and its own orbiting shields don't stop it. Something that can give way lets it sink in a little and is shoved along from the next tick. Several in one tick add up. A contact whose shares total less than 1, or whose `push` has a `chance`, doesn't stop knockback.
+- A crowd leaning on somebody by a wall that stands still slides them along it. Only a wall much thinner than they are, or a heavy thing walking into them, can still squeeze them through. Make walls about as big as what they hold in. A wall made of circles is bumpy, so something resting in a dip can't be knocked along it.
 - A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
 - A push doesn't change a launch velocity. Add `bounce` to turn something around.
@@ -345,6 +346,31 @@ Turning into a kind that carries something fills those places again. If what it 
 Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapshot. It runs in the next `step`. `can` takes the same order and says whether it would work now, which tells a page when to enable a button. An order that can't be paid for, or whose target or state is wrong by then, does nothing and costs nothing. Each entity takes one order per tick. Orders are part of the input, so a replay must give them on the same ticks.
 
 [`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Kitchen Sink](../../demos/kitchen-sink/README.md) uses both.
+
+### 14. Chance: repeatable luck
+
+`chance` is a number from 0 to 1. Put it on a drop, an emitter, or any effect of a contact, proximity rule or command. Leave it out and the thing always happens.
+
+```json
+"seed": 7,
+"kinds": [{ "id": "imp", "radius": 1, "health": 2,
+  "drops": [{ "on": "defeat", "kind": "gem", "chance": 0.25 }] }],
+"contacts": [{ "first": "shot", "second": "imp", "effects": [
+  { "type": "damage", "side": "second", "amount": 1 },
+  { "type": "damage", "side": "second", "amount": 3, "chance": 0.1 }
+] }]
+```
+
+- The spec's `seed` decides all of it, and defaults to 0. The same seed, spec and input always give the same run. For a new run, give the same spec another `seed`.
+- Each effect and drop rolls by itself, so two chances on one defeat are independent.
+- A contact rolls on every tick it lasts, 12 times a second in most games. For one roll per touch, use a `proximity` rule's `enter`, or remove the shot.
+- An emitter rolls each time it is ready. A miss waits for another `cooldown`.
+- An emitter's `place` puts what it makes at a random spot along the arena's `edge` or `anywhere` in it. An `aim` still measures its range from the emitter, but launches from the new place.
+- Adding or removing something with a `chance` or `place` can change what a seed gives. So can a rule that makes more things, because each thing's luck comes from its ID. Other rules don't reshuffle it.
+
+For luck outside the rules, such as choosing rooms or upgrades, use [`randomFrom`](./random.ts) with the same seed and names of your own.
+
+[`gamespec-chance.test.ts`](../__tests__/gamespec-chance.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is a merging game that uses it.
 
 ## What left the world
 
