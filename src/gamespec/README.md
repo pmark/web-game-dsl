@@ -270,6 +270,14 @@ This star gives whoever touches it a second shooter and two circling shields for
 
 Effects run in order and skip a side that is already removed. A pickup that uses `spawn` on itself must do so before its `remove`.
 
+## What left the world
+
+A snapshot lists in `left` everything that left in its tick, as it was then, with a `cause` of `defeat`, `expire` or `remove`. The field is absent when nothing left. It includes entities that were born and removed in the same tick, which `entities` never shows. Rules don't use it. Pages do, for sounds and effects.
+
+## Pictures and sound
+
+[`sprites.ts`](./sprites.ts) and [`sound.ts`](./sound.ts) turn two tables of data into drawing and sound for a page. They read snapshots and never change the simulation. See [Pictures and sound](../../docs/gamespec-authoring.md#pictures-and-sound).
+
 ## Examples
 
 [`examples.ts`](./examples.ts) holds original, data-only specs that the tests replay.

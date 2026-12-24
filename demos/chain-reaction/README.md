@@ -2,7 +2,9 @@
 
 A small example of `drops` combined with the existing GameSpec rules. The spec
 is `chainReactionExample` in [`examples.ts`](../../src/gamespec/examples.ts).
-This directory only adds a title and colors.
+This directory adds a title, and in [`art.ts`](./art.ts) its pictures and
+sounds. They are all written as data, so the game has no asset files and no
+licenses to track.
 
 - A keg has 1 health and drops a blast when defeated. A blast damages other
   kegs, so explosions spread.

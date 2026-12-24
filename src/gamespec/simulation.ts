@@ -77,6 +77,13 @@ export type GameSnapshot = Readonly<{
         /** Present only while it has a status, in the order they began. */
         statuses?: readonly string[];
     }>[];
+    /**
+     * Entities that left the world in this tick, as they were when they left,
+     * and why. Present only when something left. Sounds and effects use it to
+     * tell a defeat from a shot that ran out.
+     */
+    left?: readonly (GameSnapshot['entities'][number] &
+        Readonly<{ cause: RemovalCause }>)[];
 }>;
 
 function distance(first: Point, second: Point): number {
@@ -137,6 +144,8 @@ export function createSimulation(data: unknown) {
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
+    /** What was removed in this tick. */
+    let left: Entity[];
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
         const traits =
@@ -257,22 +266,32 @@ export function createSimulation(data: unknown) {
             add(spawn.kind, spawn.at, spawn.velocity);
     }
 
+    function describe({ id, kind, at, health, statuses }: Entity) {
+        return {
+            id,
+            kind: kind.id,
+            radius: kind.radius,
+            at: { ...at },
+            ...(health === undefined ? {} : { health }),
+            ...(statuses.size === 0 ? {} : { statuses: [...statuses.keys()] }),
+        };
+    }
+
     function snapshot(): GameSnapshot {
         return {
             tick,
             status,
             ...(state === undefined ? {} : { state }),
             counters: { ...counters },
-            entities: entities.map(({ id, kind, at, health, statuses }) => ({
-                id,
-                kind: kind.id,
-                radius: kind.radius,
-                at: { ...at },
-                ...(health === undefined ? {} : { health }),
-                ...(statuses.size === 0
-                    ? {}
-                    : { statuses: [...statuses.keys()] }),
-            })),
+            entities: entities.map(describe),
+            ...(left.length === 0
+                ? {}
+                : {
+                      left: left.map((entity) => ({
+                          ...describe(entity),
+                          cause: entity.removed ?? 'remove',
+                      })),
+                  }),
         };
     }
 
@@ -287,6 +306,7 @@ export function createSimulation(data: unknown) {
         near = new Map();
         applied = [];
         born = [];
+        left = [];
         spawnScheduled();
         return snapshot();
     }
@@ -584,6 +604,7 @@ export function createSimulation(data: unknown) {
         for (const entity of entities.slice()) {
             const { at, kind, removed, generation } = entity;
             if (!removed) continue;
+            left.push(entity);
             const drops = [...entity.statuses.values()].flatMap(
                 ({ status }) => status.drops ?? [],
             );
@@ -679,6 +700,7 @@ export function createSimulation(data: unknown) {
         }
 
         tick++;
+        left = [];
         spawnScheduled();
         const moved = new Map<Entity, Point>();
         for (const entity of entities)
