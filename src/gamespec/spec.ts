@@ -102,14 +102,23 @@ export type Carry = Readonly<{
 export type RemovalCause = 'defeat' | 'expire' | 'remove';
 
 /**
- * Leaves a new entity behind when an entity leaves the world. Every drop whose
- * cause matches is placed, with no random chance. Each generation takes one
- * tick, so a chain never finishes inside a single step.
+ * What happens when an entity leaves the world. Every drop whose cause matches
+ * counts, with no random chance.
+ */
+export type Drop =
+    /** Leaves a new entity behind. */
+    | EntityDrop
+    /** Changes a counter. */
+    | CounterDrop;
+
+/**
+ * Leaves a new entity behind when an entity leaves the world. Each generation
+ * takes one tick, so a chain never finishes inside a single step.
  *
  * @ideas loot; enemy that splits; explosion; chain reaction; egg that hatches
  * @example { on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 } }
  */
-export type Drop = Readonly<{
+export type EntityDrop = Readonly<{
     /** The cause that triggers it. On a kind, `defeat` needs `health` and `expire` needs `lifetime`. */
     on: RemovalCause;
     /** The kind to place. */
@@ -118,6 +127,22 @@ export type Drop = Readonly<{
     offset?: Point;
     /** Launches it, in arena units per tick. */
     velocity?: Point;
+}>;
+
+/**
+ * Changes a counter when an entity leaves the world, whatever brought that
+ * about.
+ *
+ * @ideas count defeats; gold for a kill; score for a defeat; lives lost
+ * @example { on: 'defeat', counter: 'gold', amount: 3 }
+ */
+export type CounterDrop = Readonly<{
+    /** The cause that triggers it, with the same needs as in `EntityDrop`. */
+    on: RemovalCause;
+    /** A name declared in the spec's `counters`. */
+    counter: string;
+    /** How much to add. A negative amount subtracts. */
+    amount: number;
 }>;
 
 /**
@@ -232,14 +257,14 @@ export type Status = Readonly<{
 }>;
 
 /**
- * Places one entity at a set time. For endless spawning, give a kind that
+ * Places one entity at a set time, or some time after a state begins. For endless spawning, give a kind that
  * stands still an `emitter`.
  *
- * @ideas starting layout; enemy waves; boss that arrives late
+ * @ideas starting layout; enemy waves; boss that arrives late; boss that appears at a score; carry wounds into the next room
  * @example { kind: 'slime', tick: 60, at: { x: 22, y: 2 } }
  */
 export type Spawn = Readonly<{
-    /** When it appears. 0 is the starting layout. */
+    /** When it appears, counted from the start of `state` if it has one. 0 is the starting layout, or the moment the state begins. */
     tick: number;
     /** The kind to place. */
     kind: string;
@@ -247,6 +272,13 @@ export type Spawn = Readonly<{
     at: Point;
     /** Launches it, in arena units per tick. Used whenever no movement rule applies. */
     velocity?: Point;
+    /**
+     * Appears only while the run is in this state, each time it begins. One
+     * that is still to come when the state ends is called off.
+     */
+    state?: string;
+    /** Starts with this much health, above 0 and at most the kind's own, such as what was left after the last room. */
+    health?: number;
 }>;
 
 /** Which entity of a rule's pair an effect acts on: the `first` or the `second`. */
@@ -314,6 +346,16 @@ export type ContactEffect =
      * @example { type: 'spawn', side: 'second', kind: 'spark' }
      */
     | Readonly<{ type: 'spawn'; side: Side; kind: string }>
+    /**
+     * Turns that `side` into another `kind` at the end of the tick. It keeps
+     * its place, statuses, owner, launch velocity and any damage it has taken,
+     * down to 1 health. Its emitter and lifetime start again. If several rules
+     * turn one entity in a tick, the last wins.
+     *
+     * @ideas build or upgrade a tower; evolve or transform; plant that grows; switch that flips; door that opens
+     * @example { type: 'become', side: 'first', kind: 'knight' }
+     */
+    | Readonly<{ type: 'become'; side: Side; kind: string }>
     /** Moves that `side` away from the other, for walls, crowds and knockback. */
     | Push;
 
@@ -385,6 +427,32 @@ export type Proximity = Readonly<{
 }>;
 
 /**
+ * Something the player can order one entity to do. Give it with the
+ * simulation's [`order`](#createsimulation), and ask `can` whether it would
+ * work now. The pointer isn't involved.
+ *
+ * @ideas shop; build, upgrade or sell; tower defense; button that uses an ability; swap a weapon
+ * @example { id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
+ */
+export type Command = Readonly<{
+    /** A unique name, which the order uses. */
+    id: string;
+    /** What the order can be given to. */
+    target: Selector;
+    /** Only works in this state. */
+    state?: string;
+    /** Taken from a counter. The order does nothing if there isn't enough. */
+    cost?: Readonly<{
+        /** The counter that pays. */
+        counter: string;
+        /** How much it takes, above 0. */
+        amount: number;
+    }>;
+    /** What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. */
+    effects: readonly ContactEffect[];
+}>;
+
+/**
  * Changes counters at set times. It can't spawn or touch entities.
  *
  * @ideas countdown; clock; score that grows while you survive; wave number
@@ -420,12 +488,29 @@ export type Condition =
           counter: string;
           comparison: 'at-least' | 'at-most';
           value: number;
+      }>
+    /**
+     * Counts living entities that match `of`, and spawns still to come, so
+     * `at-most` 0 means a wave is cleared and not that it hasn't begun. The
+     * spawns are those of the current state, and those without a state. The
+     * `comparison` is `at-least` or `at-most`, and both include `value`, a
+     * whole number.
+     *
+     * @ideas wave cleared; every enemy defeated; too many enemies; last one standing
+     * @example { type: 'count', of: 'enemy', comparison: 'at-most', value: 0 }
+     */
+    | Readonly<{
+          type: 'count';
+          of: Selector;
+          comparison: 'at-least' | 'at-most';
+          value: number;
       }>;
 
 /**
  * Moves the run from one state to another. At most one fires per tick, the
  * first in the list that applies. States only affect contacts with a `state`,
- * transitions and outcomes. Movement, emitters and proximity ignore them.
+ * spawns with one, commands with one, transitions and outcomes. Movement,
+ * emitters, timers and proximity ignore them.
  *
  * @ideas phases of a run; pick up, then deliver; goal that unlocks later; several goals in order
  * @example { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }
@@ -501,6 +586,8 @@ export type GameSpec = Readonly<{
     contacts: readonly Contact[];
     /** Rules for pairs that come into range or part. */
     proximity?: readonly Proximity[];
+    /** What the player can order entities to do. */
+    commands?: readonly Command[];
     /** Counter changes at set times. */
     timers?: readonly Timer[];
     /** Moves between states. */
@@ -713,14 +800,23 @@ function readMovement(value: unknown, path: string): Movement {
 }
 
 function readDrop(value: unknown, path: string): Drop {
-    const { on, kind, offset, velocity } = record(value, path, [
-        'on',
-        'kind',
-        'offset',
-        'velocity',
-    ]);
+    const reward = Object.hasOwn(record(value, path), 'counter');
+    const { on, kind, offset, velocity, counter, amount } = record(
+        value,
+        path,
+        reward
+            ? ['on', 'counter', 'amount']
+            : ['on', 'kind', 'offset', 'velocity'],
+    );
+    const cause = choice(on, `${path}.on`, ['defeat', 'expire', 'remove']);
+    if (reward)
+        return {
+            on: cause,
+            counter: name(counter, `${path}.counter`),
+            amount: number(amount, `${path}.amount`),
+        };
     return {
-        on: choice(on, `${path}.on`, ['defeat', 'expire', 'remove']),
+        on: cause,
         kind: name(kind, `${path}.kind`),
         ...(offset === undefined
             ? {}
@@ -812,6 +908,7 @@ export function parseGameSpec(value: unknown): GameSpec {
         'spawns',
         'contacts',
         'proximity',
+        'commands',
         'timers',
         'transitions',
         'outcomes',
@@ -1036,6 +1133,11 @@ export function parseGameSpec(value: unknown): GameSpec {
         return id;
     }
 
+    function checkDrop(drop: Drop, path: string) {
+        if ('kind' in drop) knownKind(drop.kind, `${path}.kind`);
+        else knownCounter(drop.counter, `${path}.counter`);
+    }
+
     statuses.forEach((status, index) => {
         const path = `statuses[${index}]`;
         checkTags(status.tags, `${path}.tags`);
@@ -1043,7 +1145,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             knownStatus(id, `${path}.clears[${clearIndex}]`),
         );
         status.drops?.forEach((drop, dropIndex) =>
-            knownKind(drop.kind, `${path}.drops[${dropIndex}].kind`),
+            checkDrop(drop, `${path}.drops[${dropIndex}]`),
         );
     });
 
@@ -1103,22 +1205,11 @@ export function parseGameSpec(value: unknown): GameSpec {
             knownKind(carry.kind, path);
             checkCarries(carry.kind, path, [kind.id]);
         });
-        kind.movement?.forEach((rule, ruleIndex) => {
-            const linked =
-                rule.type === 'follow' ||
-                rule.type === 'orbit' ||
-                ('around' in rule && rule.around !== undefined);
-            if (linked && !carried.has(kind.id))
-                invalid(
-                    `kinds[${index}].movement[${ruleIndex}]`,
-                    'a rule without an owner, because no kind carries this one',
-                );
-        });
         checkTags(kind.tags, `kinds[${index}].tags`);
         checkTargets(kind, `kinds[${index}]`);
         kind.drops?.forEach((drop, dropIndex) => {
             const path = `kinds[${index}].drops[${dropIndex}]`;
-            knownKind(drop.kind, `${path}.kind`);
+            checkDrop(drop, path);
             if (drop.on === 'defeat' && kind.health === undefined)
                 invalid(
                     `${path}.on`,
@@ -1133,9 +1224,16 @@ export function parseGameSpec(value: unknown): GameSpec {
     });
 
     const spawns = list(spec.spawns, 'spawns', (value, path): Spawn => {
-        const fields = record(value, path, ['kind', 'tick', 'at', 'velocity']);
+        const fields = record(value, path, [
+            'kind',
+            'tick',
+            'at',
+            'velocity',
+            'state',
+            'health',
+        ]);
         const kind = name(fields.kind, `${path}.kind`);
-        const { radius } =
+        const { radius, health: full } =
             declared.get(kind) ?? invalid(`${path}.kind`, 'a declared kind');
         const { x, y } = point(fields.at, `${path}.at`);
         if (
@@ -1146,6 +1244,12 @@ export function parseGameSpec(value: unknown): GameSpec {
         ) {
             invalid(`${path}.at`, 'a circle inside the arena');
         }
+        const health =
+            fields.health === undefined
+                ? undefined
+                : number(fields.health, `${path}.health`, true);
+        if (health !== undefined && health > (full ?? 0))
+            invalid(`${path}.health`, "at most the kind's own health");
         return {
             kind,
             tick: tick(fields.tick, `${path}.tick`, 0),
@@ -1153,6 +1257,10 @@ export function parseGameSpec(value: unknown): GameSpec {
             ...(fields.velocity === undefined
                 ? {}
                 : { velocity: point(fields.velocity, `${path}.velocity`) }),
+            ...(fields.state === undefined
+                ? {}
+                : { state: knownState(fields.state, `${path}.state`) }),
+            ...(health === undefined ? {} : { health }),
         };
     });
 
@@ -1170,6 +1278,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         };
     }
 
+    /** Kinds that something turns into, so they can have an owner too. */
+    const becomes = new Set<string>();
     function effectsFor(first: string, second: string) {
         return (value: unknown, path: string): ContactEffect => {
             const { type } = record(value, path);
@@ -1182,13 +1292,14 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'bounce',
                 'apply',
                 'spawn',
+                'become',
                 'push',
             ]);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis');
             if (type === 'apply') keys.push('status');
-            if (type === 'spawn') keys.push('kind');
+            if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'push') keys.push('share', 'distance');
             const fields = record(value, path, keys);
             const side = choice(fields.side, `${path}.side`, [
@@ -1230,12 +1341,17 @@ export function parseGameSpec(value: unknown): GameSpec {
                         side,
                         kind: knownKind(fields.kind, `${path}.kind`),
                     };
+                case 'become': {
+                    const kind = knownKind(fields.kind, `${path}.kind`);
+                    becomes.add(kind);
+                    return { type, side, kind };
+                }
                 case 'push':
                     return readPush(fields, side, path);
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, apply, spawn or push',
+                        'add, remove, damage, heal, bounce, apply, spawn, become or push',
                     );
             }
         };
@@ -1288,6 +1404,83 @@ export function parseGameSpec(value: unknown): GameSpec {
         },
     );
 
+    const commandNames = new Set<string>();
+    const commands = optionalList(
+        spec.commands,
+        'commands',
+        (value, path): Command => {
+            const fields = record(value, path, [
+                'id',
+                'target',
+                'state',
+                'cost',
+                'effects',
+            ]);
+            const id = name(fields.id, `${path}.id`);
+            if (commandNames.has(id))
+                invalid(`${path}.id`, 'a unique command name');
+            commandNames.add(id);
+            const target = knownSelector(fields.target, `${path}.target`);
+            const cost =
+                fields.cost === undefined
+                    ? undefined
+                    : record(fields.cost, `${path}.cost`, [
+                          'counter',
+                          'amount',
+                      ]);
+            const effects = list(
+                fields.effects,
+                `${path}.effects`,
+                effectsFor(target, target),
+            );
+            effects.forEach((effect, index) => {
+                if (effect.type === 'add') return;
+                const effectPath = `${path}.effects[${index}]`;
+                if (effect.side !== 'first')
+                    invalid(`${effectPath}.side`, 'first, the target');
+                if (effect.type === 'bounce' || effect.type === 'push')
+                    invalid(`${effectPath}.type`, 'an effect on one entity');
+            });
+            return {
+                id,
+                target,
+                ...(fields.state === undefined
+                    ? {}
+                    : { state: knownState(fields.state, `${path}.state`) }),
+                ...(cost && {
+                    cost: {
+                        counter: knownCounter(
+                            cost.counter,
+                            `${path}.cost.counter`,
+                        ),
+                        amount: number(
+                            cost.amount,
+                            `${path}.cost.amount`,
+                            true,
+                        ),
+                    },
+                }),
+                effects,
+            };
+        },
+    );
+
+    kinds.forEach(({ id, movement }, index) => {
+        movement?.forEach((rule, ruleIndex) => {
+            const linked =
+                rule.type === 'follow' ||
+                rule.type === 'orbit' ||
+                ('around' in rule && rule.around !== undefined);
+            const owned =
+                carried.has(id) || (carried.size > 0 && becomes.has(id));
+            if (linked && !owned)
+                invalid(
+                    `kinds[${index}].movement[${ruleIndex}]`,
+                    'a rule without an owner, because no kind carries this one',
+                );
+        });
+    });
+
     const timers = optionalList(spec.timers, 'timers', (value, path): Timer => {
         const fields = record(value, path, ['at', 'every', 'effects']);
         return {
@@ -1325,13 +1518,32 @@ export function parseGameSpec(value: unknown): GameSpec {
                 value: number(limit, `${path}.value`),
             };
         }
+        if (type === 'count') {
+            const fields = record(value, path, [
+                'type',
+                'of',
+                'comparison',
+                'value',
+            ]);
+            return {
+                type,
+                of: knownSelector(fields.of, `${path}.of`),
+                comparison: choice(fields.comparison, `${path}.comparison`, [
+                    'at-least',
+                    'at-most',
+                ]),
+                value: tick(fields.value, `${path}.value`, 0),
+            };
+        }
         if (type === 'state' && allowState) {
             const { state } = record(value, path, ['type', 'state']);
             return { type, state: knownState(state, `${path}.state`) };
         }
         return invalid(
             `${path}.type`,
-            allowState ? 'tick, counter or state' : 'tick or counter',
+            allowState
+                ? 'tick, counter, count or state'
+                : 'tick, counter or count',
         );
     }
 
@@ -1374,6 +1586,7 @@ export function parseGameSpec(value: unknown): GameSpec {
         spawns,
         contacts,
         proximity,
+        commands,
         timers,
         transitions,
         outcomes,

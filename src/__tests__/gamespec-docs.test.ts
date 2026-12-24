@@ -295,45 +295,6 @@ describe('ways around what GameSpec cannot do', () => {
         at: { x, y },
     });
 
-    test('a dropped tally counts each defeat once', () => {
-        const states = play(8, {
-            counters: { defeated: 0 },
-            kinds: [
-                { id: 'fire', radius: 1 },
-                {
-                    id: 'imp',
-                    radius: 1,
-                    health: 3,
-                    drops: [{ on: 'defeat', kind: 'tally' }],
-                },
-                { id: 'tally', radius: 0.1, lifetime: 2 },
-            ],
-            spawns: [
-                place('fire', 5, 5),
-                place('imp', 5, 5),
-                place('imp', 6, 5),
-                place('imp', 35, 35),
-            ],
-            contacts: [
-                {
-                    first: 'fire',
-                    second: 'imp',
-                    effects: [{ type: 'damage', side: 'second', amount: 1 }],
-                },
-            ],
-            proximity: [
-                {
-                    first: 'fire',
-                    second: 'tally',
-                    range: 60,
-                    enter: [{ type: 'add', counter: 'defeated', amount: 1 }],
-                },
-            ],
-        });
-        expect(count(end(states), 'imp')).toBe(1);
-        expect(end(states).counters.defeated).toBe(2);
-    });
-
     const hero: EntityKind = { id: 'hero', radius: 1, health: 10 };
     const spikes: EntityKind = { id: 'spikes', radius: 1 };
     const healths = (states: GameSnapshot[]) =>
@@ -471,6 +432,30 @@ describe('ways around what GameSpec cannot do', () => {
         expect(imps.slice(-10).every((amount) => amount > 0)).toBe(true);
     });
 
+    test('two states that lead to each other repeat their waves', () => {
+        const next = (from: string, to: string) => ({
+            from,
+            to,
+            when: {
+                type: 'count',
+                of: 'imp',
+                comparison: 'at-most',
+                value: 0,
+            } as const,
+        });
+        const wave = (state: string) => ({ ...place('imp', 9, 9), state });
+        const states = play(40, {
+            states: ['odd', 'even'],
+            kinds: [{ id: 'imp', radius: 1, lifetime: 5 }],
+            spawns: [wave('odd'), wave('even')],
+            transitions: [next('odd', 'even'), next('even', 'odd')],
+        });
+        const ids = states.flatMap(({ entities }) =>
+            entities.map(({ id }) => id),
+        );
+        expect(new Set(ids).size).toBeGreaterThan(4);
+    });
+
     test('an unseen finger makes a button', () => {
         const sim = createSimulation({
             version: 1,
@@ -549,24 +534,6 @@ describe('ways around what GameSpec cannot do', () => {
         });
         expect(states[1].entities.map(({ kind }) => kind)).toEqual(['knight']);
         expect(count(end(states), 'arrow')).toBe(1);
-    });
-
-    test('an unseen wound sets the starting health', () => {
-        const states = play(3, {
-            kinds: [hero, { id: 'wound', radius: 0.1 }],
-            spawns: [place('hero', 5, 5), place('wound', 5, 5)],
-            contacts: [
-                {
-                    first: 'wound',
-                    second: 'hero',
-                    effects: [
-                        { type: 'damage', side: 'second', amount: 7 },
-                        { type: 'remove', side: 'first' },
-                    ],
-                },
-            ],
-        });
-        expect(healths(states)).toEqual([10, 3, 3, 3]);
     });
 
     test('clearing a status takes its weapon away', () => {

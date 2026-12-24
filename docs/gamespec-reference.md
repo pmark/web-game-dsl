@@ -21,16 +21,21 @@ in and shows worked examples.
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
 | bonus for a near miss | [Proximity](#proximity) |
+| boss that appears at a score | [Spawn](#spawn) |
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
 | branching paths | [WorldMap](#worldmap) |
+| build or upgrade a tower | [ContactEffect: become](#contacteffect-become) |
+| build, upgrade or sell | [Command](#command) |
 | bullet | [EntityKind](#entitykind) |
 | bullet hits enemy | [Contact](#contact) |
 | burning, poison or bleeding | [Status](#status) |
+| button that uses an ability | [Command](#command) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
 | cap on enemies | [Limits](#limits) |
-| chain reaction | [Drop](#drop) |
+| carry wounds into the next room | [Spawn](#spawn) |
+| chain reaction | [EntityDrop](#entitydrop) |
 | checkpoint | [Proximity](#proximity) |
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
@@ -40,25 +45,32 @@ in and shows worked examples.
 | collision | [Contact](#contact) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
+| count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
 | crowds | [Push](#push) |
 | damage on a steady beat | [Status](#status) |
+| door that opens | [ContactEffect: become](#contacteffect-become) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
-| egg that hatches | [Drop](#drop) |
+| dungeons | [MapSpec](#mapspec) |
+| egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
 | end to a chain reaction | [Limits](#limits) |
 | endless spawning | [Emitter](#emitter) |
 | enemy | [EntityKind](#entitykind) |
 | enemy nest | [Emitter](#emitter) |
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
-| enemy that splits | [Drop](#drop) |
+| enemy that splits | [EntityDrop](#entitydrop) |
 | enemy waves | [Spawn](#spawn) |
 | escort | [Movement: follow](#movement-follow) |
-| explosion | [Drop](#drop) |
+| every enemy defeated | [Condition: count](#condition-count) |
+| evolve or transform | [ContactEffect: become](#contacteffect-become) |
+| explosion | [EntityDrop](#entitydrop) |
 | fire that spreads | [Status](#status) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | game over | [Outcome](#outcome) |
+| generated levels | [MapSpec](#mapspec) |
 | goal that unlocks later | [Transition](#transition) |
+| gold for a kill | [CounterDrop](#counterdrop) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -67,9 +79,13 @@ in and shows worked examples.
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
 | HUD | [mountOverlay](#mountoverlay) |
 | knockback | [Push](#push) |
-| loot | [Drop](#drop) |
+| last one standing | [Condition: count](#condition-count) |
+| levels | [MapSpec](#mapspec) |
+| lives lost | [CounterDrop](#counterdrop) |
+| loot | [EntityDrop](#entitydrop) |
 | lose | [Outcome](#outcome) |
 | magnets | [Push](#push) |
+| mazes | [MapSpec](#mapspec) |
 | objective progress | [CounterEffect](#countereffect) |
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
@@ -83,6 +99,7 @@ in and shows worked examples.
 | pickup | [EntityKind](#entitykind) |
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
 | pinball bumper | [ContactEffect: bounce](#contacteffect-bounce) |
+| plant that grows | [ContactEffect: become](#contacteffect-become) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
@@ -91,15 +108,21 @@ in and shows worked examples.
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | reach a score | [Condition: counter](#condition-counter) |
 | ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
+| rivers | [MapPath](#mappath) |
+| roads | [MapPath](#mappath) |
+| rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
+| routes to draw | [MapPath](#mappath) |
 | run out of lives | [Condition: counter](#condition-counter) |
 | score | [CounterEffect](#countereffect) |
+| score for a defeat | [CounterDrop](#counterdrop) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
 | shooting | [Emitter](#emitter) |
+| shop | [Command](#command) |
 | shoving | [Push](#push) |
 | slow or stop movement | [Status](#status) |
 | solid enemies | [Push](#push) |
@@ -107,9 +130,14 @@ in and shows worked examples.
 | speed boost | [Status](#status) |
 | starting layout | [Spawn](#spawn) |
 | survive for a while | [Condition: tick](#condition-tick) |
+| swap a weapon | [Command](#command) |
+| switch that flips | [ContactEffect: become](#contacteffect-become) |
 | targeting priority | [TargetPolicy](#targetpolicy) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
+| too many enemies | [Condition: count](#condition-count) |
+| tower defense | [Command](#command) |
+| tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -120,6 +148,8 @@ in and shows worked examples.
 | walk over a coin | [Contact](#contact) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
+| walls and terrain | [MapSpec](#mapspec) |
+| wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
 | win | [Outcome](#outcome) |
 
@@ -225,7 +255,15 @@ type RemovalCause = 'defeat' | 'expire' | 'remove'
 
 ### Drop
 
-Leaves a new entity behind when an entity leaves the world. Every drop whose cause matches is placed, with no random chance. Each generation takes one tick, so a chain never finishes inside a single step.
+What happens when an entity leaves the world. Every drop whose cause matches counts, with no random chance.
+
+- [EntityDrop](#entitydrop): Leaves a new entity behind.
+
+- [CounterDrop](#counterdrop): Changes a counter.
+
+### EntityDrop
+
+Leaves a new entity behind when an entity leaves the world. Each generation takes one tick, so a chain never finishes inside a single step.
 
 ```ts
 { on: 'defeat', kind: 'gem', offset: { x: 0, y: 1 } }
@@ -237,6 +275,20 @@ Leaves a new entity behind when an entity leaves the world. Every drop whose cau
 | `kind` | `string` | yes | The kind to place. |
 | `offset` | `Point` | no | Moves it from where its parent was. The result is kept inside the arena, even if the parent had left it. |
 | `velocity` | `Point` | no | Launches it, in arena units per tick. |
+
+### CounterDrop
+
+Changes a counter when an entity leaves the world, whatever brought that about.
+
+```ts
+{ on: 'defeat', counter: 'gold', amount: 3 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `RemovalCause` | yes | The cause that triggers it, with the same needs as in `EntityDrop`. |
+| `counter` | `string` | yes | A name declared in the spec's `counters`. |
+| `amount` | `number` | yes | How much to add. A negative amount subtracts. |
 
 ### Selector
 
@@ -309,7 +361,7 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 
 ### Spawn
 
-Places one entity at a set time. For endless spawning, give a kind that stands still an `emitter`.
+Places one entity at a set time, or some time after a state begins. For endless spawning, give a kind that stands still an `emitter`.
 
 ```ts
 { kind: 'slime', tick: 60, at: { x: 22, y: 2 } }
@@ -317,10 +369,12 @@ Places one entity at a set time. For endless spawning, give a kind that stands s
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `tick` | `number` | yes | When it appears. 0 is the starting layout. |
+| `tick` | `number` | yes | When it appears, counted from the start of `state` if it has one. 0 is the starting layout, or the moment the state begins. |
 | `kind` | `string` | yes | The kind to place. |
 | `at` | `Point` | yes | Where its center goes. The whole circle must be inside the arena. |
 | `velocity` | `Point` | no | Launches it, in arena units per tick. Used whenever no movement rule applies. |
+| `state` | `string` | no | Appears only while the run is in this state, each time it begins. One that is still to come when the state ends is called off. |
+| `health` | `number` | no | Starts with this much health, above 0 and at most the kind's own, such as what was left after the last room. |
 
 ### Side
 
@@ -399,6 +453,16 @@ Places `kind` where that `side` is, at the end of the tick. It has no launch vel
 
 Options: `side: Side`, `kind: string`
 
+#### ContactEffect: become
+
+Turns that `side` into another `kind` at the end of the tick. It keeps its place, statuses, owner, launch velocity and any damage it has taken, down to 1 health. Its emitter and lifetime start again. If several rules turn one entity in a tick, the last wins.
+
+```ts
+{ type: 'become', side: 'first', kind: 'knight' }
+```
+
+Options: `side: Side`, `kind: string`
+
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 
 ### Push
@@ -446,6 +510,24 @@ Acts once when a pair comes into range and once when it parts again. If one of t
 | `enter` | `readonly ContactEffect[]` | no | What happens when the pair comes into range. |
 | `leave` | `readonly ContactEffect[]` | no | What happens when the pair is out of range again. |
 
+### Command
+
+Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved.
+
+```ts
+{ id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `string` | yes | A unique name, which the order uses. |
+| `target` | `Selector` | yes | What the order can be given to. |
+| `state` | `string` | no | Only works in this state. |
+| `cost` | `object` | no | Taken from a counter. The order does nothing if there isn't enough. |
+| `cost.counter` | `string` | yes | The counter that pays. |
+| `cost.amount` | `number` | yes | How much it takes, above 0. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. |
+
 ### Timer
 
 Changes counters at set times. It can't spawn or touch entities.
@@ -484,9 +566,19 @@ Compares `counter` with `value`. The `comparison` is `at-least` or `at-most`, an
 
 Options: `counter: string`, `comparison: 'at-least' | 'at-most'`, `value: number`
 
+#### Condition: count
+
+Counts living entities that match `of`, and spawns still to come, so `at-most` 0 means a wave is cleared and not that it hasn't begun. The spawns are those of the current state, and those without a state. The `comparison` is `at-least` or `at-most`, and both include `value`, a whole number.
+
+```ts
+{ type: 'count', of: 'enemy', comparison: 'at-most', value: 0 }
+```
+
+Options: `of: Selector`, `comparison: 'at-least' | 'at-most'`, `value: number`
+
 ### Transition
 
-Moves the run from one state to another. At most one fires per tick, the first in the list that applies. States only affect contacts with a `state`, transitions and outcomes. Movement, emitters and proximity ignore them.
+Moves the run from one state to another. At most one fires per tick, the first in the list that applies. States only affect contacts with a `state`, spawns with one, commands with one, transitions and outcomes. Movement, emitters, timers and proximity ignore them.
 
 ```ts
 { from: 'pickup', to: 'deliver', when: { type: 'counter', counter: 'carried', comparison: 'at-least', value: 1 } }
@@ -543,6 +635,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `spawns` | `readonly Spawn[]` | yes | What appears, when and where. |
 | `contacts` | `readonly Contact[]` | yes | Rules for circles that overlap. |
 | `proximity` | `readonly Proximity[]` | no | Rules for pairs that come into range or part. |
+| `commands` | `readonly Command[]` | no | What the player can order entities to do. |
 | `timers` | `readonly Timer[]` | no | Counter changes at set times. |
 | `transitions` | `readonly Transition[]` | no | Moves between states. |
 | `outcomes` | `readonly Outcome[]` | yes | How the run is won or lost. Without a match, it never ends. |
@@ -558,6 +651,15 @@ Checks decoded data and returns a detached copy. Throws a `TypeError` that names
 ## simulation.ts
 
 Source: [`src/gamespec/simulation.ts`](../src/gamespec/simulation.ts)
+
+### Order
+
+Gives one of the spec's commands to one entity.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `command` | `string` | yes | The command's `id`. |
+| `target` | `number` | yes | The entity's `id`, from a snapshot. |
 
 ### GameSnapshot
 
@@ -588,6 +690,8 @@ Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. 
 - `step: (input?: Point | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, `null` lifts it, and no argument leaves it where it was. A point that isn't finite throws a `TypeError`. After a win or a loss it changes nothing.
 - `reset: () => GameSnapshot` Goes back to tick 0 and returns the starting snapshot.
 - `snapshot: () => GameSnapshot` The current tick again, without changing anything.
+- `order: (next: Order) => void` Gives an order, which runs in the next step if it still can.
+- `can: (order: Order) => boolean` Whether an order would work now, for a button that shows it.
 
 ## examples.ts
 
@@ -609,6 +713,81 @@ interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): Ga
 ```
 
 Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it.
+
+## map.ts
+
+Source: [`src/gamespec/map.ts`](../src/gamespec/map.ts)
+
+### MapSpawn
+
+What a letter spawns, when its kind's name alone isn't enough.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `kind` | `string` | yes | The kind to spawn. |
+| `tick` | `number` | no | When it appears. Defaults to 0. |
+| `velocity` | `Point` | no | Launches it, in arena units per tick. |
+
+### MapPath
+
+A route drawn on the map, one letter wide, from one letter to another. It may turn, but not split or run beside itself. `readMap` returns its points for the page or your own code. No rule in a GameSpec follows a path yet.
+
+```ts
+{ id: 'road', from: 'S', to: 'K', along: '=' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `string` | yes | What the result calls it. |
+| `from` | `string` | yes | The letter it starts at. The map must have exactly one. |
+| `to` | `string` | yes | The letter it ends at. The map must have exactly one. |
+| `along` | `string` | yes | The letter that draws the way between them. |
+
+### MapSpec
+
+A map as a drawing: one string per row, one letter per cell. It says where things are. What they do stays in the kinds and rules the letters name.
+
+```ts
+{ rows: ['###', '#P#', '###'], legend: { '#': 'wall', P: 'hero' } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `rows` | `readonly string[]` | yes | Top row first. Every row has the same length. |
+| `legend` | `Readonly<Record<string, string \| null \| MapSpawn>>` | yes | What each letter spawns: a kind, a spawn with more to say, or null for empty floor. Every letter in `rows` must be here. |
+| `cell` | `number` | no | Arena units per cell. Defaults to 1. |
+| `paths` | `readonly MapPath[]` | no | Roads drawn on the map, to turn into points. |
+
+### MapParts
+
+What `readMap` makes from a drawing, in arena units.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `arena` | `object` | yes | Goes into the GameSpec as it is. |
+| `arena.width` | `number` | yes | Cells across, times the size of a cell. |
+| `arena.height` | `number` | yes | Rows, times the size of a cell. |
+| `spawns` | `readonly Spawn[]` | yes | Goes into the GameSpec as it is, or with spawns of your own added. |
+| `at` | `Readonly<Record<string, readonly Point[]>>` | yes | The center of every cell with each letter, for counts and pictures. |
+| `paths` | `list` | yes | The start, corners and end of each drawn path. |
+| `paths[].id` | `string` | yes | The path's own `id`. |
+| `paths[].points` | `readonly Point[]` | yes | Where it starts, turns and ends, in order. |
+
+### readMap
+
+```ts
+readMap(map: MapSpec): MapParts
+```
+
+Turns a drawing into parts of a GameSpec: spread `arena` and `spawns` into one. A bad drawing throws an error that lists what to fix, by row and cell.
+
+### describeMap
+
+```ts
+describeMap(map: MapSpec, { from, blocks }: Readonly<{ from: string; blocks: readonly string[] }>): string
+```
+
+Describes a map in words, for whoever can't see it: how many of each letter there are, and what can't be walked to from `from` when `blocks` are solid.
 
 ## overlay.ts
 
@@ -690,6 +869,8 @@ Runs a game on a page: fixed ticks, a drawing in every display frame, pointer an
 - `togglePause: () => void` Pauses, or resumes a paused run.
 - `stepOnce: () => void` Runs a single tick of a paused run.
 - `wake: () => void` Draws again, for a page that changed something while no rule is running.
+- `order: (order: Order) => void` Gives an order on the next tick.
+- `can: (order: Order) => boolean` Whether an order would work now, for showing its button.
 - `snapshot: () => Readonly<{ tick: number; status: "running" | "won" | "lost"; state?: string | undefined; counters: Readonly<Record<string, number>>; entities: readonly Readonly<{ id: number; kind: string; radius: number; at: Readonly<{ x: number; y: number; }>; health?: number | undefined; statuses?: readonly string[] | undefined; }>[]; }>` The latest snapshot.
 - `phase: () => Phase` Where the run is now.
 - `subscribe: (listener: () => void) => () => void` Calls `listener` after each tick and each change of phase, once `ticked` and `changed` have run. Returns a function that stops it.
@@ -712,7 +893,7 @@ Source: [`src/gamespec/trace.ts`](../src/gamespec/trace.ts)
 describeChanges(previous: GameSnapshot, next: GameSnapshot): string[]
 ```
 
-Describes what changed between two snapshots as short, stable phrases: births (`+kind#id`), removals (`-kind#id`), health, statuses (`kind#id +burning`), counters, state and the run's status. Renderers and tests use it as a compact tick trace.
+Describes what changed between two snapshots as short, stable phrases: births (`+kind#id`), removals (`-kind#id`), changes of kind (`kind#id→other`), health, statuses (`kind#id +burning`), counters, state and the run's status. Renderers and tests use it as a compact tick trace.
 
 ### traceTicks
 

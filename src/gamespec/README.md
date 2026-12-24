@@ -5,7 +5,7 @@ examples with their traces. The [reference](../../docs/gamespec-reference.md) li
 every option and function, with an index of game ideas. To build a game, start with
 the [authoring guide](../../docs/gamespec-authoring.md).
 
-Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, and `reset()`. The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the first seven behavior families below.
+Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, `reset()`, and `order()` and `can()` for commands (family 13). The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the first seven behavior families below.
 
 The caller owns the clock. Each call to `step()` advances one logical tick, using arena units per tick for speeds and ticks for cooldowns and schedules. A point sets a pointer destination, an omitted argument keeps it, and `null` clears it. Snapshots are detached copies with stable entity IDs within each run.
 
@@ -21,13 +21,13 @@ All new fields are optional. A spec without them behaves and snapshots exactly a
 
 Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
 
-1. Advance `tick`, then place the spawns scheduled for it. Scheduled births move on their birth tick.
+1. Advance `tick`, then place the spawns scheduled for it. A spawn with a `state` counts its tick from when that state began. Scheduled births move on their birth tick.
 2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee`.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
-5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
-7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
+5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
+6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds. Spawns at tick 0 of the new state are placed at once.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
 A terminal run ignores further steps. No movement, effects, timers or transitions run until `reset()`.
@@ -76,7 +76,7 @@ A walker moves one unit per tick past a lamp 6 units away, with a contact rule c
 
 ### 3. Effects
 
-A kind may declare `health`, which is its maximum and its starting value. Effects apply in listed order:
+A kind may declare `health`, which is its maximum and, unless a spawn says otherwise, its starting value. Effects apply in listed order:
 
 - `add` changes a counter.
 - `remove` removes one side.
@@ -84,6 +84,7 @@ A kind may declare `health`, which is its maximum and its starting value. Effect
 - `heal` adds health, clamped to the maximum.
 - `apply` gives one side a status (family 8).
 - `spawn` places a kind where that side is, at the end of the tick.
+- `become` turns that side into another kind, at the end of the tick (family 13).
 - `push` moves that side away from the other, at the end of the tick (family 11).
 - `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
 
@@ -154,7 +155,7 @@ Expiry runs before contacts, so a dropped blast needs `lifetime` 2 to touch thin
 
 ### 6. Counters, state and transitions
 
-Optional `states` names the run's states; the first is initial. Each `transitions` entry is `{ from?, to, when }`, where `when` is a `tick` or `counter` condition. A contact can be gated with `state`. An outcome can test `{ "type": "state", "state": "…" }`. See tick-order steps 5–8 for priority.
+Optional `states` names the run's states; the first is initial. Each `transitions` entry is `{ from?, to, when }`, where `when` is a `tick`, `counter` or `count` condition (family 12). A contact can be gated with `state`. An outcome can test `{ "type": "state", "state": "…" }`. See tick-order steps 5–8 for priority.
 
 ```json
 "states": ["pickup", "deliver", "done"],
@@ -300,6 +301,55 @@ Effects run in order and skip a side that is already removed. A pickup that uses
 - Two things in exactly the same place part sideways. The rule's first side goes left.
 
 [`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only pushes.
+
+### 12. Rewards and waves
+
+A drop with a `counter` in place of a `kind` changes a counter by `amount` when the entity leaves. It is how a defeat pays gold or scores, whatever caused it.
+
+A spawn with a `state` appears only in that state. Its `tick` counts from the start of the state, and tick 0 appears at once. If the state ends first, the spawn is called off. If the state begins again, so does the spawn.
+
+A `count` condition compares how many living entities match a kind or tag, plus the spawns still to come: those of this state, and any without a state. So `at-most` 0 means a wave is cleared, not that it hasn't begun, and one rule starts the next wave:
+
+```json
+"states": ["wave1", "wave2", "cleared"],
+"kinds": [{ "id": "moth", "radius": 0.7, "health": 2, "tags": ["enemy"],
+  "drops": [{ "on": "defeat", "counter": "gold", "amount": 1 }] }],
+"spawns": [
+  { "kind": "moth", "state": "wave1", "tick": 12, "at": { "x": 1, "y": 1 } },
+  { "kind": "moth", "state": "wave2", "tick": 12, "at": { "x": 9, "y": 1 } }
+],
+"transitions": [
+  { "from": "wave1", "to": "wave2", "when": { "type": "count", "of": "enemy", "comparison": "at-most", "value": 0 } },
+  { "from": "wave2", "to": "cleared", "when": { "type": "count", "of": "enemy", "comparison": "at-most", "value": 0 } }
+]
+```
+
+A spawn can also set `health`, up to its kind's own. Use it to bring a wounded player into the next room.
+
+[`gamespec-waves.test.ts`](../__tests__/gamespec-waves.test.ts) covers this family.
+
+### 13. Commands: build, upgrade and sell
+
+A command is something the player can order an entity to do. It has a `target` kind or tag, an optional `state` it works in, an optional `cost` taken from a counter, and `effects`. The target is side `first`, and there is no other side.
+
+`become` turns an entity into another kind. It keeps its ID, place, statuses, owner and the damage it has taken, down to 1 health at the least. A launch velocity stays too. Its emitter and lifetime start again. If several rules turn one entity in the same tick, the last wins. Turning into the kind it already is does nothing. A kind without health has no damage to remember, so a tower that is sold and built again is whole.
+
+Turning into a kind that carries something fills those places again. If what it carries can turn into a carrier too, set `limits.entities`, because a `chain` doesn't count it.
+
+```json
+"commands": [
+  { "id": "build", "target": "pad", "cost": { "counter": "gold", "amount": 8 },
+    "effects": [{ "type": "become", "side": "first", "kind": "totem" }] },
+  { "id": "sell", "target": "totem", "effects": [
+    { "type": "become", "side": "first", "kind": "pad" },
+    { "type": "add", "counter": "gold", "amount": 4 }
+  ] }
+]
+```
+
+Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapshot. It runs in the next `step`. `can` takes the same order and says whether it would work now, which tells a page when to enable a button. An order that can't be paid for, or whose target or state is wrong by then, does nothing and costs nothing. Each entity takes one order per tick. Orders are part of the input, so a replay must give them on the same ticks.
+
+[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Kitchen Sink](../../demos/kitchen-sink/README.md) uses both.
 
 ## Examples
 

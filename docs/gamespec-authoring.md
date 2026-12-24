@@ -76,7 +76,10 @@ handles drawing, input and frame rate.
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
+| Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
+| Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -90,22 +93,20 @@ them and show how to write each one.
 
 | Missing | What to do instead |
 | --- | --- |
-| Random chance, random spawns, generated levels | Runs are the same every time by design. Make the spec's `spawns` with your own seeded generator before you call `createSimulation`. |
-| Keys, buttons or a second pointer | `step` takes one point at a time. For a button, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. The page can jump the point there for a key too. |
-| Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or swap kinds: `remove` the hero and drop a stronger one on `remove`, which starts with full health and no statuses. Bigger changes go into the next run's spec. |
-| Setting a starting health below the maximum | `health` is both. Put an unseen kind on the hero at tick 0 that deals the missing damage and removes itself. |
-| Saving a run halfway | Store the points you passed to `step` and replay them. The same spec and points always give the same run. |
+| Random chance, random spawns, generated levels | Runs are the same every time by design. Before you call `createSimulation`, use your own seeded generator to make the `spawns`, or to make rows of letters for [readMap](#draw-a-map). |
+| Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
+| Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
+| Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
-| Solid walls, pathfinding, gravity, acceleration or knockback | Circles overlap freely. The arena's edge stops steering, and `bounce` turns launched things around. |
+| Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
-| Counting a defeat | Effects can count a hit, but not whether it was the last one. Drop a tiny kind on `defeat` with `lifetime` 2, and count it with a `proximity` rule that reaches across the arena. The rule's other side must match exactly one living entity. A defeat isn't counted if `limits` stops the drop. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
-| Movement, emitters or proximity that depend on the state | Only contacts take a `state`. |
+| Movement, emitters, timers or proximity that depend on the state | Only contacts, spawns and commands take a `state`. |
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
-| Endless waves | A `spawn` happens once. Give an `emitter` to a kind that stands still, and set `limits`. |
+| Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
 | Timers that spawn or hurt things | Timers only change counters. Use `spawns`, an `emitter` or a status. |
 | Drawing, sound, menus and saving | These belong to the page. For menus, see [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). [`describeChanges`](gamespec-reference.md#describechanges) lists births, removals, health and counters for picking sounds. It can't show a bounce, or something born and removed in the same tick. |
 
@@ -121,6 +122,44 @@ no input or clock. Each encounter still owns its own GameSpec simulation.
 
 [Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
 complete campaign built from one defense encounter shape.
+
+## Draw a map
+
+Don't type coordinates for a room, maze or level. Draw it, and let
+[readMap](../src/gamespec/map.ts) make the `arena` and `spawns`:
+
+```ts
+const map: MapSpec = {
+    rows: [
+        '########',
+        '#P..~~g#',
+        '#..##..#',
+        '#...b..#',
+        '########',
+    ],
+    legend: { '#': 'wall', '.': null, '~': 'bog', P: 'hero', b: 'bat', g: 'gem' },
+};
+const { arena, spawns, at } = readMap(map);
+const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.length }, /* kinds, contacts, … */ };
+```
+
+- A letter only says where a thing is. Its kind, tags and contacts say what it
+  does, so one `walker` and `bog` rule covers every bog on every map.
+- `cell` sets the size of a cell in arena units. A wall's `radius` should be half
+  of it. Make walls solid with a `push` contact.
+- Use an object in the legend for a later start: `{ kind: 'bat', tick: 120 }`.
+- To draw a road, add `paths: [{ id: 'road', from: 'S', to: 'K', along: '=' }]`.
+  `readMap` returns its corners as points. No rule follows them yet. The road
+  must be one cell wide and can't run beside itself.
+- Check your work without seeing it. A bad drawing throws an error that lists
+  every wrong row and letter. Then print
+  `describeMap(map, { from: 'P', blocks: ['#'] })`, which counts each letter and
+  names whatever can't be walked to.
+- Count letters with care in wide rows. That is where models slip.
+
+One limit: `seek` walks straight and gets stuck behind walls.
+[Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
+while it runs.
 
 ## Rules that combine
 

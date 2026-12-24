@@ -7,7 +7,7 @@ import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { GameSpec, Point } from '../../src/gamespec/spec.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
-import { chooseTarget } from './bot.js';
+import { chooseOrder, chooseTarget } from './bot.js';
 import { features } from './features.js';
 import { TICKS_PER_SECOND, kitchenSink } from './game.js';
 import { paintSink, paintSprites } from './sprites.js';
@@ -38,6 +38,7 @@ const cover = find('cover');
 const startButton = find<HTMLButtonElement>('start');
 const pauseButton = find<HTMLButtonElement>('pause');
 const stepButton = find<HTMLButtonElement>('step');
+const swapButton = find<HTMLButtonElement>('swap');
 const ranges = find<HTMLInputElement>('ranges');
 const context = canvas.getContext('2d');
 if (!context) throw new Error('No 2D canvas context');
@@ -369,9 +370,18 @@ function showText(current: GameSnapshot) {
         'clock',
         `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
     );
+    find('orders').hidden = current.state !== 'clog';
+    swapButton.disabled = !swapOrder(current);
     put('log', lines.join('\n'));
     put('count', `Engine features seen: ${seen.size} of ${features.length}`);
     for (const label of seen) rows.get(label)?.classList.add('seen');
+}
+
+/** Trades the first soap there is, if that can be done now. */
+function swapOrder({ entities }: GameSnapshot) {
+    return entities
+        .map(({ id }) => ({ command: 'swap', target: id }))
+        .find(game.can);
 }
 
 function showCover(phase: Phase) {
@@ -410,14 +420,15 @@ function showCover(phase: Phase) {
 // ----------------------------------------------------------------------- run
 
 function ticked(before: GameSnapshot, after: GameSnapshot) {
-    const old = new Map(before.entities.map(({ id, at }) => [id, at.x]));
+    const old = new Map(before.entities.map((entity) => [entity.id, entity]));
     leftward = new Set(
         after.entities
-            .filter(({ id, at }) => at.x < (old.get(id) ?? at.x))
+            .filter(({ id, at }) => at.x < (old.get(id)?.at.x ?? at.x))
             .map(({ id }) => id),
     );
-    for (const { id } of after.entities)
-        if (!born.has(id)) born.set(id, after.tick);
+    // A swap restarts the clock, so its ring starts full again.
+    for (const { id, kind } of after.entities)
+        if (old.get(id)?.kind !== kind) born.set(id, after.tick);
     const changes = describeChanges(before, after);
     if (changes.length > 0)
         lines = [`${after.tick}: ${changes.join(', ')}`, ...lines].slice(
@@ -429,6 +440,8 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
             seen.add(feature.label);
     decorate(before, after);
     showText(after);
+    const order = autoplay && chooseOrder(after);
+    if (order) game.order(order);
 }
 
 const game = play(spec, {
@@ -459,6 +472,10 @@ addEventListener('keydown', (event) => {
     if (event.key === 'r' || event.key === 'R') restart();
 });
 startButton.addEventListener('click', restart);
+swapButton.addEventListener('click', () => {
+    const order = swapOrder(game.snapshot());
+    if (order) game.order(order);
+});
 pauseButton.addEventListener('click', game.togglePause);
 stepButton.addEventListener('click', game.stepOnce);
 find('restart').addEventListener('click', restart);

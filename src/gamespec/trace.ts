@@ -6,7 +6,8 @@ const label = ({ kind, id }: Entity) => `${kind}#${id}`;
 
 /**
  * Describes what changed between two snapshots as short, stable phrases:
- * births (`+kind#id`), removals (`-kind#id`), health, statuses
+ * births (`+kind#id`), removals (`-kind#id`), changes of kind
+ * (`kind#id→other`), health, statuses
  * (`kind#id +burning`), counters, state and the run's status. Renderers and
  * tests use it as a compact tick trace.
  */
@@ -25,6 +26,8 @@ export function describeChanges(
             changes.push(`+${label(entity)}`);
             continue;
         }
+        if (old.kind !== entity.kind)
+            changes.push(`${label(old)}→${entity.kind}`);
         if (old.health !== entity.health)
             changes.push(`${label(entity)} hp ${old.health}→${entity.health}`);
         const had = old.statuses ?? [];
