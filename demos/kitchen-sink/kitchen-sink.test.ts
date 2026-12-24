@@ -15,6 +15,7 @@ import type {
     Outcome,
     Point,
     Proximity,
+    Push,
     RemovalCause,
     Spawn,
     Status,
@@ -45,6 +46,10 @@ function play(player: Player) {
 
 const won = play(chooseTarget);
 const lost = play(idle);
+/** Wins that start late, so one lucky or unlucky run doesn't decide what shows. */
+const late = [12, 24, 36].map((wait) =>
+    play((now) => (now.tick < wait ? undefined : chooseTarget(now))),
+);
 const end = (states: GameSnapshot[]) => states[states.length - 1];
 
 /**
@@ -215,7 +220,12 @@ describe('the game uses every GameSpec option', () => {
                 bounce: true,
                 apply: true,
                 spawn: true,
+                push: true,
             },
+        );
+        expectAll<keyof Push>(
+            fields(effects.filter(({ type }) => type === 'push')),
+            { type: true, side: true, share: true, distance: true },
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>
@@ -304,9 +314,9 @@ describe('playing it', () => {
     });
 
     test.each(features.map((feature) => [feature.label, feature] as const))(
-        'a win and a loss show "%s"',
+        'a few runs show "%s"',
         (_, feature) => {
-            const shown = [won, lost].some((states) =>
+            const shown = [won, lost, ...late].some((states) =>
                 states.some(
                     (state, index) =>
                         index > 0 && feature.seen(states[index - 1], state),

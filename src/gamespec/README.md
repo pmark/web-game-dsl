@@ -21,7 +21,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range.
 4. Emitters fire in spawn order. Emitted entities don't move until the next tick.
 5. Effects run in four groups. Contacts run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -29,7 +29,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts).
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Family 11 is about places, which a trace doesn't show, so its tests check positions.
 
 ### 1. Movement and steering
 
@@ -79,6 +79,7 @@ A kind may declare `health`, which is its maximum and its starting value. Effect
 - `heal` adds health, clamped to the maximum.
 - `apply` gives one side a status (family 8).
 - `spawn` places a kind where that side is, at the end of the tick.
+- `push` moves that side away from the other, at the end of the tick (family 11).
 - `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
 
 Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back.
@@ -269,6 +270,31 @@ This star gives whoever touches it a second shooter and two circling shields for
 ```
 
 Effects run in order and skip a side that is already removed. A pickup that uses `spawn` on itself must do so before its `remove`.
+
+### 11. Push: walls, crowds, knockback and pulling
+
+`push` moves one side straight away from the other. Without it, circles overlap freely. Which side gives way decides what a thing is:
+
+| To get this | Effects on the contact |
+| --- | --- |
+| A wall or a heavy thing | `{ "type": "push", "side": "first" }`, so only the first side moves |
+| A crowd that doesn't pile up | Both sides, each with `"share": 0.5` |
+| Knockback from a shot, even one removed by the same hit | `{ "type": "push", "side": "second", "share": 0, "distance": 1.5 }` |
+| A magnet or a whirlpool | A wide circle, with `"share": 0` and a negative `distance` |
+| A blast wave that hits once | The knockback effect, in a `proximity` rule's `enter` |
+
+`share` is how much of the overlap that side gives way by in a tick, and defaults to 1. Less than 1 between both sides is softer, so they sink into each other. More than 1 is scaled down, so they only part. `distance` is added to it once. Shares add up within one rule, not between rules.
+
+- Pushes wait until the end of the tick, so a wall can also hurt: every other rule still sees the touch.
+- The engine goes over the tick's touching pairs four times, because parting one pair can press another together. Overlaps can remain in a tight crowd and settle over the next ticks. A crowd that presses in faster than about a third of its members' radius each tick still jostles.
+- Knockback stops at whatever is solid in its way, and shoves along what can move. Several in one tick add up. One tick's knockback takes a thing at most 32 times its radius.
+- A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
+- Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
+- A push doesn't change a launch velocity. Add `bounce` to turn something around.
+- There is no sweep for movement. Something that walks or flies farther in one tick than the two radii together can pass through a wall. One that ends up past the center is pushed out on the far side.
+- Two things in exactly the same place part sideways. The rule's first side goes left.
+
+[`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only pushes.
 
 ## Examples
 
