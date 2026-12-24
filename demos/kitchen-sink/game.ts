@@ -11,6 +11,8 @@ export const TICKS_PER_SECOND = 12;
 
 export const kitchenSink = {
     version: 1,
+    // Decides every `chance` and random `place` below.
+    seed: 1,
     arena: { width: 18, height: 26 },
     counters: {
         spots: 15,
@@ -96,7 +98,12 @@ export const kitchenSink = {
             ],
             drops: [
                 { on: 'defeat', kind: 'droplet', offset: { x: -1, y: 0 } },
-                { on: 'defeat', kind: 'sparkle', offset: { x: 1, y: 0 } },
+                {
+                    on: 'defeat',
+                    kind: 'sparkle',
+                    offset: { x: 1, y: 0 },
+                    chance: 0.75,
+                },
             ],
         },
         {
@@ -131,7 +138,17 @@ export const kitchenSink = {
         },
 
         // Hazards that hurt grease as much as they hurt you.
-        { id: 'cup', radius: 1 },
+        // Now and then a cup's glint leaves a sparkle somewhere in the sink.
+        {
+            id: 'cup',
+            radius: 1,
+            emitter: {
+                kind: 'sparkle',
+                cooldown: 120,
+                chance: 0.4,
+                place: 'anywhere',
+            },
+        },
         { id: 'marble', radius: 0.6 },
         {
             id: 'soda',
@@ -388,6 +405,8 @@ export const kitchenSink = {
                 { type: 'remove', side: 'first' },
                 { type: 'damage', side: 'second', amount: 1 },
                 { type: 'add', counter: 'score', amount: 1 },
+                // Some bubbles count for much more.
+                { type: 'add', counter: 'score', amount: 9, chance: 0.1 },
             ],
         },
         {

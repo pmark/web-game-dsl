@@ -1,5 +1,7 @@
+import { randomFrom } from './random.js';
 import {
     type Carry,
+    type Chance,
     type Command,
     type ContactEffect,
     type Emitter,
@@ -205,13 +207,52 @@ export function createSimulation(data: unknown) {
         else scheduled.set(spawn.tick, [spawn]);
     }
 
+    /** Numbers each part of the spec that rolls, so two never share their luck. */
+    const rollers = new Map<object, number>(
+        [
+            ...spec.contacts.flatMap(({ effects }) => effects),
+            ...(spec.proximity ?? []).flatMap(({ enter = [], leave = [] }) => [
+                ...enter,
+                ...leave,
+            ]),
+            ...[...spec.kinds, ...(spec.statuses ?? [])].flatMap(
+                ({ drops = [], emitter }) => [
+                    ...drops,
+                    ...(emitter ? [emitter] : []),
+                ],
+            ),
+            ...(spec.commands ?? []).flatMap(({ effects }) => effects),
+        ]
+            .filter((part) => 'chance' in part || 'place' in part)
+            .map((part, index) => [part, index]),
+    );
+    /** Luck for one part of the spec, one tick and the entities involved. */
+    function randomFor(
+        use: 'chance' | 'place',
+        part: object,
+        ...ids: number[]
+    ) {
+        const roller = rollers.get(part) ?? 'none';
+        return randomFrom(spec.seed ?? 0, use, roller, tick, ...ids);
+    }
+
+    /** Whether something with a `chance` happens this time. */
+    function lucky(part: Readonly<{ chance?: Chance }>, ...ids: number[]) {
+        const { chance = 1 } = part;
+        return (
+            chance === 1 || randomFor('chance', part, ...ids).next() < chance
+        );
+    }
+
     /** Contacts that part things all the way, with each side's part in it. */
     const solids = spec.contacts.flatMap(
         ({ first, second, state, effects }) => {
             const shareOf = (side: Side) =>
                 effects.reduce(
                     (sum, effect) =>
-                        effect.type === 'push' && effect.side === side
+                        effect.type === 'push' &&
+                        effect.side === side &&
+                        (effect.chance ?? 1) === 1
                             ? sum + (effect.share ?? 1)
                             : sum,
                     0,
@@ -495,15 +536,38 @@ export function createSimulation(data: unknown) {
         // With no room, it stays ready instead of losing its turn.
         if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
+        const from = placeOf(entity, emitter);
         let flight: Point | undefined;
         if (emitter.aim) {
             const { aim } = emitter;
             const target = select(entity, aim.target, aim.range, aim.select);
             if (!target) return;
-            flight = launchVelocity(entity.at, target.at, aim.speed);
+            flight = launchVelocity(from, target.at, aim.speed);
         }
-        bear(emitter.kind, entity.at, flight, entity.generation);
         shooter.due = tick + emitter.cooldown;
+        if (!lucky(emitter, entity.id)) return;
+        bear(emitter.kind, from, flight, entity.generation);
+    }
+
+    /** Where an emitter puts what it makes. */
+    function placeOf({ id, at }: Entity, emitter: Emitter): Point {
+        const { kind, place } = emitter;
+        if (!place) return at;
+        const { radius } = kinds[kind];
+        const width = spec.arena.width - 2 * radius;
+        const height = spec.arena.height - 2 * radius;
+        const random = randomFor('place', emitter, id);
+        if (place === 'anywhere')
+            return {
+                x: radius + random.next() * width,
+                y: radius + random.next() * height,
+            };
+        // Every spot is as likely as any other, so long sides get more.
+        const along = random.next() * (width + height);
+        const far = random.next() < 0.5 ? 0 : 1;
+        return along < width
+            ? { x: radius + along, y: radius + far * height }
+            : { x: radius + far * width, y: radius + along - width };
     }
 
     /** A status can overrule how a kind moves, and the newest status goes first. */
@@ -651,6 +715,7 @@ export function createSimulation(data: unknown) {
     ) {
         const pushes: Push[] = [];
         for (const effect of effects) {
+            if (!lucky(effect, first.id, second.id)) continue;
             if (effect.type === 'add') {
                 counters[effect.counter] += effect.amount;
                 continue;
@@ -1111,7 +1176,7 @@ export function createSimulation(data: unknown) {
                 ({ status }) => status.drops ?? [],
             );
             for (const drop of [...(kind.drops ?? []), ...drops]) {
-                if (drop.on !== removed) continue;
+                if (drop.on !== removed || !lucky(drop, entity.id)) continue;
                 if ('counter' in drop) {
                     counters[drop.counter] += drop.amount;
                     continue;
