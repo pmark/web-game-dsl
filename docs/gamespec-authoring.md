@@ -89,6 +89,7 @@ handles drawing, input and frame rate.
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
