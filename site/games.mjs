@@ -1,0 +1,70 @@
+/**
+ * What the site says about each game, in the order it shows them.
+ *
+ * Every directory under demos/ is published. One that is missing here goes last
+ * with only its title, and one listed here is skipped until its directory exists.
+ *
+ * `picture` says how to reach a good moment for the game's picture:
+ *   open     added to the address, such as `?autoplay` to let a bot play
+ *   press    the button to press, unless the first one starts play
+ *   seconds  how long to play before the picture, 4 if left out
+ */
+export const games = [
+    {
+        id: 'fathom',
+        about: 'Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.',
+        picture: { press: '#watch', seconds: 5 },
+    },
+    {
+        id: 'cinder-keep',
+        about: 'A short roguelite. Clear five rooms, choose an upgrade after each and beat the boss.',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
+        id: 'tinderbox',
+        about: 'Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
+        id: 'pocket-comet',
+        about: 'Pull back, let go and knock five moons into black holes before you run out of flicks.',
+    },
+    {
+        id: 'huddle',
+        about: 'Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.',
+    },
+    {
+        id: 'ring-out',
+        about: 'Shove 35 foes into the whirlpools before the crowd shoves you in.',
+    },
+    {
+        id: 'kitchen-sink',
+        about: 'You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
+        id: 'chain-reaction',
+        about: 'Set off kegs that set off more kegs, then collect the gems they leave behind.',
+    },
+    {
+        id: 'ghost-lure',
+        about: 'You are a wisp that ghosts drift toward. Lead them across the salt without being touched.',
+    },
+    {
+        id: 'beacon-campaign',
+        about: 'Defend the harbor, choose a coast and carry the light out to the lighthouse.',
+    },
+    {
+        id: 'three-loop-roguelite',
+        about: 'Steer a salvage ship to both gold cores before the window closes.',
+    },
+    {
+        id: 'map-sketch',
+        about: 'A map drawn in letters. Change a letter and the game changes with it.',
+        picture: { seconds: 1 },
+    },
+    {
+        id: 'courier',
+        about: 'Grab the parcel, dodge the patrol and reach the exit in 15 seconds.',
+    },
+];

@@ -203,6 +203,22 @@ The upstream repository runs the examples and traces with `npm test -- --runInBa
 `npm test` fails if step 1, 2 or 5 is missing, if an example doesn't fit its
 type, or if a link in these guides is broken.
 
+## Publish a demo game
+
+Every directory under `demos/` is published at
+`https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. Add
+a line about the game to [the site's list](../site/games.mjs), which also sets
+the order and the moment its picture is taken. To see the site first:
+
+```sh
+npm run site:build -- /tmp/site   # a new directory; CHROME_PATH works as above
+npx vite preview --outDir /tmp/site
+```
+
+The build plays each game to take its picture. A game that throws an error or
+has no canvas stops the whole site from publishing, so the same build runs on
+every pull request that touches a game.
+
 ## Stage a Lab experiment
 
 In a clean Web Game DSL checkout at the reviewed commit, run `npm ci`, then
