@@ -59,7 +59,7 @@ const commandIds = ['o0', 'o1', 'o2'];
 
 function randomSpec(seed: number): GameSpec {
     const { chance, between, whole, pick, some, maybe } = randomFrom(seed);
-    const selectors = [...kindIds, ...tags];
+    const selectors = [...kindIds, ...tags, 'launched'];
     const select = () =>
         chance(0.5)
             ? {}
@@ -161,6 +161,10 @@ function randomSpec(seed: number): GameSpec {
             ],
             ...(mortal && { health: whole(1, 6) }),
             ...(brief && { lifetime: whole(1, 20) }),
+            ...(chance(0.4) && {
+                edge: 'bounce',
+                ...(chance(0.5) && { friction: between(0.01, 0.5) }),
+            }),
             ...(chance(0.4) && { emitter: emitter() }),
             drops: chance(0.5) ? some(2, () => drop(causes)) : [],
             ...(index < last && chance(0.4) && { carries: [carry(index + 1)] }),
@@ -208,6 +212,8 @@ function randomSpec(seed: number): GameSpec {
             'spawn',
             'become',
             'bounce',
+            'bounce',
+            'launch',
             'push',
             'remove',
             ...(hurts ? (['damage', 'damage', 'heal'] as const) : []),
@@ -222,7 +228,16 @@ function randomSpec(seed: number): GameSpec {
             case 'become':
                 return { type, side, kind: pick(kindIds) };
             case 'bounce':
-                return { type, side, axis: pick(['x', 'y']) };
+                return chance(0.5)
+                    ? { type, side, axis: pick(['x', 'y']) }
+                    : {
+                          type,
+                          side,
+                          ...(chance(0.5) && { share: between(0, 1) }),
+                          ...(chance(0.5) && { keep: between(0, 1) }),
+                      };
+            case 'launch':
+                return { type, side, speed: between(0.5, 4) };
             case 'push':
                 return chance(0.5)
                     ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
@@ -285,7 +300,8 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.6) && { every: whole(2, 20) }),
             ...(chance(0.4) && { state: pick(['calm', 'busy']) }),
             target,
-            effects: effectsOn(target),
+            // Nothing aims a launch here.
+            effects: effectsOn(target).filter(({ type }) => type !== 'launch'),
         };
     };
 
@@ -344,8 +360,7 @@ function randomSpec(seed: number): GameSpec {
                     },
                 ],
             },
-            timer(),
-            timer(),
+            ...Array.from({ length: 5 }, timer),
         ],
         transitions: [
             ...maybe<Transition>(0.3, () => ({
@@ -424,7 +439,11 @@ function randomSpec(seed: number): GameSpec {
 type Turn = Readonly<{
     pointer: Point | null | undefined;
     /** Commands, each for the entity at a place in the snapshot's list. */
-    orders: readonly Readonly<{ command: string; place: number }>[];
+    orders: readonly Readonly<{
+        command: string;
+        place: number;
+        aim?: Point;
+    }>[];
 }>;
 
 /** Drags that move, hold still and let go. */
@@ -434,6 +453,9 @@ function randomInputs(seed: number): Turn[] {
         const orders = some(2, () => ({
             command: pick(commandIds),
             place: whole(0, 20),
+            ...(chance(0.6) && {
+                aim: { x: between(-1.5, 1.5), y: between(-1.5, 1.5) },
+            }),
         }));
         if (chance(0.5)) return { pointer: undefined, orders };
         if (chance(0.2)) return { pointer: null, orders };
@@ -447,8 +469,9 @@ type Player = ReturnType<typeof createSimulation>;
 /** The orders of a turn, for the entities that are there now. */
 function ordersOf(sim: Player, { orders }: Turn) {
     const { entities } = sim.snapshot();
-    return orders.map(({ command, place }) => ({
+    return orders.map(({ command, place, aim }) => ({
         command,
+        aim,
         // Past the end of the list, it names an entity that isn't there.
         target: entities[place]?.id ?? 0,
     }));
@@ -683,6 +706,8 @@ describe('random games', () => {
                     'bounce',
                     'clear.side = second',
                     'damage|heal.side = second',
+                    // Only an order can aim one.
+                    rules === 'timers' ? 'launch' : 'launch.side = second',
                     'push',
                     'remove.side = second',
                     'spawn.side = second',

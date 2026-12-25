@@ -13,6 +13,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | Idea | Feature |
 | --- | --- |
 | 3D backgrounds | [Look](#look) |
+| air hockey | [Bounce](#bounce) |
 | alarm for a new phase | [Cue: state](#cue-state) |
 | asteroids | [Scenery](#scenery) |
 | attack | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -21,7 +22,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aura that acts every tick | [Contact](#contact) |
 | automatic weapon | [Emitter](#emitter) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
-| ball and paddle | [ContactEffect: bounce](#contacteffect-bounce) |
+| ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
@@ -33,10 +34,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
 | branching paths | [WorldMap](#worldmap) |
+| brick breaker | [Bounce](#bounce) |
 | build or upgrade a tower | [ContactEffect: become](#contacteffect-become) |
 | build, upgrade or sell | [Command](#command) |
 | bullet | [EntityKind](#entitykind) |
 | bullet hits enemy | [Contact](#contact) |
+| bumper cars | [Bounce](#bounce) |
 | burning creatures | [Glow](#glow) |
 | burning, poison or bleeding | [Status](#status) |
 | button that uses an ability | [Command](#command) |
@@ -92,6 +95,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
+| flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
@@ -101,6 +105,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
+| golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
 | guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
@@ -146,13 +151,16 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
 | pickup sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | pillars | [Scenery](#scenery) |
-| pinball bumper | [ContactEffect: bounce](#contacteffect-bounce) |
+| pinball | [Bounce](#bounce) |
+| pinball bumper | [Launch](#launch) |
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| pool balls | [Bounce](#bounce) |
+| pool cue | [Launch](#launch) |
 | power-up sound | [Cue: status](#cue-status) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
@@ -166,7 +174,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | reduced motion | [CameraOptions](#cameraoptions) |
 | richer explosion | [Tones](#tones) |
-| ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
+| ricochet | [Bounce](#bounce) |
 | rising embers or bubbles | [Scenery](#scenery) |
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
@@ -190,6 +198,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shop | [Command](#command) |
 | shoving | [Push](#push) |
 | sky | [Look](#look) |
+| slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
 | solid enemies | [Push](#push) |
@@ -199,6 +208,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | space | [Look](#look) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
+| spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | starting layout | [Spawn](#spawn) |
@@ -217,6 +227,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
+| trampoline | [Launch](#launch) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
 | turret | [Emitter](#emitter) |
@@ -398,7 +409,7 @@ Changes a counter when an entity leaves the world for a matching cause.
 
 ### Selector
 
-A kind's name, or a tag. A tag matches every entity whose kind lists it and every entity with a status that grants it. Rules that look for something take a selector. Rules that create something take a kind's name.
+A kind's name, or a tag. A tag matches every entity whose kind lists it and every entity with a status that grants it. The tag `launched` matches whatever has a launch velocity now, so counting it tells when all lie still. Rules that look for something take a selector. Rules that create something take a kind's name.
 
 ```ts
 type Selector = string
@@ -455,6 +466,8 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `emitter` | `Emitter` | no | Shoots or releases other entities. |
 | `drops` | `readonly Drop[]` | no | What it leaves behind, depending on why it left. |
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
+| `friction` | `number` | no | Speed that a launched one loses each tick until it lies still. Needs an `edge`, so that nothing comes to rest outside the arena. |
+| `edge` | `'bounce'` | no | With `bounce`, a launched one turns back at the arena's edge, where others fly out. |
 
 ### Status
 
@@ -549,19 +562,9 @@ Takes that `side` out of the world at once.
 | `amount` | `number` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of changing health. Defaults to 1. |
 
-#### ContactEffect: bounce
+- [Bounce](#bounce): Turns that `side`'s launch velocity around, on one `axis` or off the round shape.
 
-Turns that `side`'s launch velocity around on one `axis` (`x` or `y`), only while it heads toward the other entity. Movement rules are unaffected.
-
-```ts
-{ type: 'bounce', side: 'first', axis: 'x' }
-```
-
-| Option | Type | Needed | What it does |
-| --- | --- | --- | --- |
-| `side` | `Side` | yes | Described above. |
-| `axis` | `'x' \| 'y'` | yes | Described above. |
-| `chance` | `Chance` | no | Probability of bouncing. Defaults to 1. |
+- [Launch](#launch): Sends that `side` off with a launch velocity of its own.
 
 #### ContactEffect: apply
 
@@ -620,6 +623,36 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 | `chance` | `Chance` | no | Probability of changing the kind. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
+
+### Bounce
+
+Turns a launch velocity around where two things meet. Only things that come closer bounce, so a touch that lasts doesn't turn them back again. Movement rules are unaffected.
+
+```ts
+{ type: 'bounce', side: 'second', keep: 0.8 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Which entity turns around. |
+| `chance` | `Chance` | no | Probability of bouncing. Defaults to 1. |
+| `axis` | `'x' \| 'y'` | no | Only flips the velocity along this axis, `x` or `y`. Omit it to bounce off the round shape, at the angle where they met. |
+| `share` | `number` | no | How much of the bounce this side takes, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 and they trade speed as equal balls do. More than 1 in all is scaled down. Not with an `axis`. |
+| `keep` | `number` | no | How much of the speed at which they met is kept, from 0 to 1. Defaults to 1. At 0 it stops dead against a wall. Not with an `axis`. |
+
+### Launch
+
+Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch.
+
+```ts
+{ type: 'launch', side: 'first', speed: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Which entity is sent off. |
+| `speed` | `number` | yes | Arena units per tick, above 0. |
+| `chance` | `Chance` | no | Probability of launching. Defaults to 1. |
 
 ### Push
 
@@ -801,6 +834,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `transitions` | `readonly Transition[]` | no | Moves between states. |
 | `outcomes` | `readonly Outcome[]` | yes | How the run is won or lost. Without a match, it never ends. |
 
+- `LAUNCHED`: The tag that the engine gives to whatever has a launch velocity.
 ### parseGameSpec
 
 ```ts
@@ -835,6 +869,7 @@ Gives one of the spec's commands to one entity.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `target` | `number` | yes | The entity's `id`, from a snapshot. |
+| `aim` | `Point` | no | Which way a `launch` sends it, and how hard: a length of 1 is full strength, and longer counts as 1. It must be finite. |
 
 ### GameSnapshot
 
@@ -1220,6 +1255,9 @@ What to draw in one display frame.
 | `tick` | `number` | yes | The time in ticks, with a fraction, for animations. |
 | `unit` | `number` | yes | Pixels per arena unit on the canvas. |
 | `seconds` | `number` | yes | Real seconds since the frame before, for effects outside the rules. |
+| `flick` | `object` | no | The flick being pulled back now, for drawing its aim. |
+| `flick.target` | `number` | yes | The ID of the entity it would send off. |
+| `flick.aim` | `Point` | yes | Which way and how hard, at most 1 long. |
 
 ### Backdrop
 
@@ -1241,6 +1279,9 @@ What a page tells `play` about its game.
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
+| `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
+| `flick.command` | `string` | yes | The command's `id`. |
+| `flick.reach` | `number` | yes | Arena units to pull back for full strength. |
 | `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
 | `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
