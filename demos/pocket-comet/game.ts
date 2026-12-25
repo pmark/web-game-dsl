@@ -112,7 +112,7 @@ const each = (kind: string, places: readonly Point[] = []): Spawn[] =>
 const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
     version: 1,
     arena: { width: 18, height: 26 },
-    counters: { flicks: FLICKS, moons: 0 },
+    counters: { flicks: FLICKS, moons: 0, chain: 0, score: 0 },
     states: ['aim', 'roll', 'lost', 'out'],
     // Each lasts one tick, so it is gone as soon as a ball rolls off.
     statuses: [
@@ -133,6 +133,14 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
             drops: [
                 { on: 'remove', counter: 'moons', amount: 1 },
                 { on: 'remove', counter: 'flicks', amount: 1 },
+                // The second moon of one flick scores double, the third triple.
+                { on: 'remove', counter: 'chain', amount: 1 },
+                {
+                    on: 'remove',
+                    counter: 'score',
+                    amount: 100,
+                    times: 'chain',
+                },
             ],
         },
         { ...ball, id: 'comet' },
@@ -154,7 +162,10 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
             target: 'comet',
             state: 'aim',
             cost: { counter: 'flicks', amount: 1 },
-            effects: [{ type: 'launch', side: 'first', speed: 1.7 }],
+            effects: [
+                { type: 'set', counter: 'chain', to: 0 },
+                { type: 'launch', side: 'first', speed: 1.7 },
+            ],
         },
     ],
     contacts: [

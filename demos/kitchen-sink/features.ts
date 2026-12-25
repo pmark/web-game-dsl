@@ -351,6 +351,19 @@ export const features: readonly Feature[] = [
         seen: (a, b) => b.counters.seconds > a.counters.seconds,
     },
     {
+        family: 'Counters',
+        label: 'Times a counter: each spot in a row is worth more',
+        seen: (a, b) =>
+            b.counters.streak >= 2 &&
+            b.counters.streak > a.counters.streak &&
+            b.counters.score >= a.counters.score + 10,
+    },
+    {
+        family: 'Counters',
+        label: 'Set a counter: a hit on the sponge ends the streak',
+        seen: (a, b) => a.counters.streak > 0 && b.counters.streak === 0,
+    },
+    {
         family: 'Timers',
         label: 'One-shot: the dinner rush',
         seen: (a, b) => b.counters.rush > a.counters.rush,

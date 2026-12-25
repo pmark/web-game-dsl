@@ -73,6 +73,21 @@ test('a comet that falls in costs its flick and comes back', () => {
     expect(id(last)).toBeGreaterThan(id(start) ?? 0);
 });
 
+test('moons sunk by one flick score more each, and the next starts over', () => {
+    for (const aim of around)
+        for (const next of around.slice(0, 6)) {
+            let before = 0;
+            let score = 0;
+            for (const flicks of [[aim], [aim, next]]) {
+                const { counters } = end(flicks);
+                const sunk = counters.moons - before;
+                score += 50 * sunk * (sunk + 1);
+                before = counters.moons;
+                expect(counters.score).toBe(score);
+            }
+        }
+});
+
 test('one flick can sink two moons, by way of the star', () => {
     const lucky = around
         .map((aim) => play([aim]))

@@ -114,6 +114,7 @@ function randomSpec(seed: number): GameSpec {
                   on: pick(causes),
                   counter: 'c0',
                   amount: whole(-1, 2),
+                  ...(chance(0.3) && { times: 'c0' }),
                   ...luck(),
               }
             : place(causes);
@@ -195,6 +196,7 @@ function randomSpec(seed: number): GameSpec {
         const hurts = mortal(side === 'first' ? first : second);
         const type = pick([
             'add',
+            'set',
             'apply',
             'clear',
             'spawn',
@@ -208,7 +210,14 @@ function randomSpec(seed: number): GameSpec {
         ] as const);
         switch (type) {
             case 'add':
-                return { type, counter: 'c0', amount: whole(-2, 3) };
+                return {
+                    type,
+                    counter: 'c0',
+                    amount: whole(-2, 3),
+                    ...(chance(0.3) && { times: 'c0' }),
+                };
+            case 'set':
+                return { type, counter: 'c0', to: whole(-2, 3) };
             case 'apply':
             case 'clear':
                 return { type, side, status: pick(statusIds) };
@@ -264,6 +273,7 @@ function randomSpec(seed: number): GameSpec {
         some(3, () => ({ ...effect(target, target), ...luck() })).filter(
             (item) =>
                 item.type === 'add' ||
+                item.type === 'set' ||
                 (item.side === 'first' &&
                     item.type !== 'bounce' &&
                     item.type !== 'push'),

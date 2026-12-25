@@ -20,6 +20,7 @@ node demos/pocket-comet/build.mjs <new-directory>   # one self-contained file
 | Green springs throw things back | A contact with a `launch` |
 | The red star goes off | It spawns a wide `blast`, and touching that is a `launch` too |
 | Sand is slow and ice is fast | Wide circles that apply a status with a `friction` for one tick |
+| Sinking several in one flick scores more | Each moon adds 1 to `chain`, then 100 `times` it. The flick uses `set` to put it back to 0 |
 | You wait until everything lies still | A `count` of `launched` moves the game from `roll` to `aim` |
 | Falling in costs you the flick | A spawn in the state `lost` brings a new comet |
 

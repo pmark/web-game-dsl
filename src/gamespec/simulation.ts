@@ -855,6 +855,21 @@ export function createSimulation(data: unknown) {
         );
     }
 
+    /** Adds to a counter or sets it, within the range that a spec allows. */
+    function change(
+        by:
+            | Readonly<{ counter: string; amount: number; times?: string }>
+            | Readonly<{ counter: string; to: number }>,
+    ) {
+        const most = Number.MAX_SAFE_INTEGER;
+        const value =
+            'to' in by
+                ? by.to
+                : counters[by.counter] +
+                  by.amount * (by.times === undefined ? 1 : counters[by.times]);
+        counters[by.counter] = Math.max(-most, Math.min(most, value));
+    }
+
     /** A tag can match kinds without health. Damage passes over those. */
     function hurt(target: Entity, amount: number) {
         if (target.health === undefined) return;
@@ -872,8 +887,8 @@ export function createSimulation(data: unknown) {
         const bounces: Bounce[] = [];
         for (const effect of effects) {
             if (!lucky(effect, first.id, second.id)) continue;
-            if (effect.type === 'add') {
-                counters[effect.counter] += effect.amount;
+            if (effect.type === 'add' || effect.type === 'set') {
+                change(effect);
                 continue;
             }
             const [target, other] =
@@ -1561,7 +1576,7 @@ export function createSimulation(data: unknown) {
             for (const drop of [...(kind.drops ?? []), ...drops]) {
                 if (drop.on !== removed || !lucky(drop, entity.id)) continue;
                 if ('counter' in drop) {
-                    counters[drop.counter] += drop.amount;
+                    change(drop);
                     continue;
                 }
                 const { x, y } = drop.offset ?? { x: 0, y: 0 };
@@ -1742,8 +1757,11 @@ export function createSimulation(data: unknown) {
             const { target, effects } = timer;
             if (target === undefined) {
                 for (const effect of effects)
-                    if (effect.type === 'add' && lucky(effect))
-                        counters[effect.counter] += effect.amount;
+                    if (
+                        (effect.type === 'add' || effect.type === 'set') &&
+                        lucky(effect)
+                    )
+                        change(effect);
                 continue;
             }
             for (const entity of entities)
