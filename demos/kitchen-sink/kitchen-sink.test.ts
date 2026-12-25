@@ -242,6 +242,7 @@ describe('the game uses every GameSpec option', () => {
                 heal: true,
                 bounce: true,
                 apply: true,
+                clear: true,
                 spawn: true,
                 become: true,
                 push: true,
@@ -274,6 +275,8 @@ describe('the game uses every GameSpec option', () => {
         expectAll<keyof Timer>(fields(list(spec.timers)), {
             at: true,
             every: true,
+            state: true,
+            target: true,
             effects: true,
         });
         expect(spec.timers?.some(({ every }) => every === undefined)).toBe(

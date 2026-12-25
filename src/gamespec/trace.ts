@@ -52,7 +52,10 @@ export function describeChanges(
     return changes;
 }
 
-/** Steps `count` ticks and returns `tick: changes` lines for ticks with changes. */
+/**
+ * Steps once for each of `inputs`, passing it to `step`, and returns a
+ * `tick: changes` line for every tick that changed something.
+ */
 export function traceTicks(
     sim: Readonly<{
         snapshot(): GameSnapshot;

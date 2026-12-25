@@ -1,5 +1,10 @@
 # Headless GameSpec v1
 
+This page explains how the engine behaves: the order things happen in, and worked
+examples with their traces. The [reference](../../docs/gamespec-reference.md) lists
+every option and function, with an index of game ideas. To build a game, start with
+the [authoring guide](../../docs/gamespec-authoring.md).
+
 Define a plain object using `satisfies GameSpec` from `spec.ts`, or supply decoded JSON directly to `createSimulation` from `simulation.ts`. The factory validates and copies the spec. It returns `step(pointer?)`, `snapshot()`, `reset()`, and `order()` and `can()` for commands (family 13). The [fixtures](../__tests__/gamespec.test.ts) show complete collection and relay specs. The [family tests](../__tests__/gamespec-families.test.ts) and [examples](./examples.ts) cover the first seven behavior families below.
 
 The caller owns the clock. Each call to `step()` advances one logical tick, using arena units per tick for speeds and ticks for cooldowns and schedules. A point sets a pointer destination, an omitted argument keeps it, and `null` clears it. Snapshots are detached copies with stable entity IDs within each run.
@@ -21,7 +26,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and cleared ones end, in the order of their effects. New statuses first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds. Spawns at tick 0 of the new state are placed at once.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -77,7 +82,7 @@ A kind may declare `health`, which is its maximum and, unless a spawn says other
 - `remove` removes one side.
 - `damage` subtracts health and removes the entity at 0 or below.
 - `heal` adds health, clamped to the maximum.
-- `apply` gives one side a status (family 8).
+- `apply` gives one side a status, and `clear` ends one (family 8).
 - `spawn` places a kind where that side is, at the end of the tick.
 - `become` turns that side into another kind, at the end of the tick (family 13).
 - `push` moves that side away from the other, at the end of the tick (family 11).
@@ -103,7 +108,7 @@ A ball born overlapping a wall with velocity (1, 0.5) moves to (9, 10.5) and ref
 
 ### 4. Timers and cooldowns
 
-A `timer` fires its counter effects at tick `at`. With `every`, it repeats on that interval. Emitter `cooldown` and `aim` are per-entity repeating timers.
+A `timer` fires its effects at tick `at`. With `every`, it repeats on that interval. With a `state`, it only runs in that state, and `at` counts from when the state began. Without a `target`, it can only `add`. With a `target` kind or tag, the effects run once for each matching entity, in spawn order, with that entity as side `first`. A targeted `add` therefore counts once per entity. Emitter `cooldown` and `aim` are per-entity repeating timers.
 
 ```json
 "timers": [
@@ -178,7 +183,7 @@ This family uses the `select` policy from family 1. In [`defenseExample`](./exam
 
 ### 8. Tags, statuses and limits
 
-These make rules combine. A tag is a trait, and a rule can name a tag anywhere it can name a kind: `first`, `second`, and the `target` of `seek`, `flee` and `aim`. When a rule names two different tags and both entities have both, it runs once each way. It covers every kind that lists the tag, and every entity with a status that grants it. A tag can't share a kind's name. `damage` and `heal` pass over matching entities without health.
+These make rules combine. A tag is a trait, and a rule can name a tag anywhere it can name a kind: `first`, `second`, and the `target` of `seek`, `flee`, `aim` and a timer. When a rule names two different tags and both entities have both, it runs once each way. It covers every kind that lists the tag, and every entity with a status that grants it. A tag can't share a kind's name. `damage` and `heal` pass over matching entities without health.
 
 A status is a condition on one entity, given by an `apply` effect:
 
@@ -186,7 +191,7 @@ A status is a condition on one entity, given by an `apply` effect:
 - `tags` are held while it lasts.
 - `speed`, from 0 to 10, multiplies movement rules, not launch velocity. Several statuses multiply together.
 - `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
-- `clears` ends other statuses when this one is applied. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
+- `clears` ends other statuses when this one is applied. A `clear` effect ends a status by itself. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
 - `drops` add to the kind's own drops when an entity leaves with the status.
 
 A status changes nothing until the tick after it is applied, so fire spreads one touch per tick whatever the spawn order. Losing a tag ends a proximity pair without a leave.
@@ -270,7 +275,7 @@ This star gives whoever touches it a second shooter and two circling shields for
 ] }]
 ```
 
-Effects run in order and skip a side that is already removed. A pickup that uses `spawn` on itself must do so before its `remove`.
+Effects run in order and skip a side that is already removed, except `spawn`, which still runs.
 
 ### 11. Push: walls, crowds, knockback and pulling
 
@@ -349,7 +354,7 @@ Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapsho
 
 ### 14. Chance: repeatable luck
 
-`chance` is a number from 0 to 1. Put it on a drop, an emitter, or any effect of a contact, proximity rule or command. Leave it out and the thing always happens.
+`chance` is a number from 0 to 1. Put it on a drop, an emitter, or any effect of a contact, proximity rule, timer or command. Leave it out and the thing always happens.
 
 ```json
 "seed": 7,
@@ -405,22 +410,16 @@ These pinned public sources from bitECS v0.3.40, the version this repository dep
 - [System with enter, update and exit phases](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L211-L249) and the [time system](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L251-L269), which correspond to movement plus timers and cooldowns.
 - [`addEntity` and `removeEntity`](https://github.com/NateTheGreatt/bitECS/blob/57ab9b424ecd18aa2f3b01b415045706d0f702cb/docs/INTRO.md#L54-L62), which correspond to scheduled spawns, emission and expiry.
 
-## Repository baseline and QA
+## Checks
 
-At `9d209701efc0362eb6685c25a85b06ccea483584`, dependencies were installed with `npm ci` using Node `v26.9.0` and npm `11.19.1`.
-
-| Check | Base result |
-| --- | --- |
-| `npm run build:npm` | Exit 1. `src/core/audio.ts` reports TS1005 at 66:64 and 76:49. `src/core/state.ts` reports TS4033 at 7:13, TS4025 at 10:21 and 32:14, and TS1161 at 19:27. |
-| `npm test -- --runInBand` | Exit 0. One suite and one test passed under the existing Jest matcher. |
-
-From the PR branch, run these:
+Run these after a change:
 
 - `npm test -- --runInBand src/__tests__/gamespec` runs the GameSpec fixtures and family tests.
+- `npm run docs:reference` rewrites the [reference](../../docs/gamespec-reference.md) from the comments in this directory. The tests fail if it is out of date.
 - `npm test -- --runInBand` runs the full configured suite.
-- `npx tsc --noEmit --strict --skipLibCheck --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts` is the focused strict check.
+- `npx tsc --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --lib es2023,dom,dom.iterable --module esnext --moduleResolution node --types jest,node src/gamespec/*.ts src/__tests__/gamespec*.ts demos/kitchen-sink/*.ts demos/tinderbox/*.ts` is the focused strict check.
 - `npx biome check src/gamespec src/__tests__/gamespec.test.ts src/__tests__/gamespec-families.test.ts demos` is lint.
-- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It exits 0; the six baseline diagnostics above are fixed. Tests and demos are outside this build.
+- `npm run build:npm -- --outDir node_modules/.cache/gamespec-build` type-checks and builds `src/` with scratch output. It must exit 0. Tests and demos are outside this build.
 
 ## On a page
 

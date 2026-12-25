@@ -256,7 +256,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         /** Whether an order would work now, for showing its button. */
         can: (order: Order) => sim.can(order),
         /** The latest snapshot. */
-        snapshot: () => current,
+        snapshot: (): GameSnapshot => current,
         /** Where the run is now. */
         phase: () => phase,
         /**

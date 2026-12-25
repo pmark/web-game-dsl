@@ -107,24 +107,49 @@ export type Departure = Readonly<{
     /** Why it left. */
     cause: RemovalCause;
 }>;
-/** Gives one of the spec's commands to the entity with this id. */
-export type Order = Readonly<{ command: string; target: number }>;
+
+/**
+ * Gives one of the spec's commands to one entity.
+ *
+ * @plain
+ */
+export type Order = Readonly<{
+    /** The command's `id`. */
+    command: string;
+    /** The entity's `id`, from a snapshot. */
+    target: number;
+}>;
 
 /**
  * Parting one pair can press another together. A few passes keep a crowd calm.
  * `Shove.close` relies on there being four.
  */
 const PUSH_PASSES = 4;
+
+/**
+ * Everything a renderer, sound player or bot can know about one tick. It is a
+ * detached copy, so keeping one is safe.
+ *
+ * @plain
+ */
 export type GameSnapshot = Readonly<{
+    /** Ticks since the start. The starting layout is tick 0. */
     tick: number;
+    /** `running`, or how the run ended: `won` or `lost`. */
     status: 'running' | 'won' | 'lost';
     /** Present only when the spec declares `states`. */
     state?: string;
+    /** Every counter's value now. */
     counters: Readonly<Record<string, number>>;
+    /** Everything alive, in the order it was born. */
     entities: readonly Readonly<{
+        /** Stays the same for an entity's whole life. Unique within a run. */
         id: number;
+        /** The name of its kind. */
         kind: string;
+        /** Its size, in arena units. */
         radius: number;
+        /** Its center, in arena units. */
         at: Point;
         /** Present only for kinds that declare `health`. */
         health?: number;
@@ -203,6 +228,11 @@ function partway({ was, at }: Entity, time: number): Point {
     };
 }
 
+/**
+ * Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't
+ * valid. The spec's `seed` controls randomness, so the same spec and inputs
+ * always give the same run.
+ */
 export function createSimulation(data: unknown) {
     const spec = parseGameSpec(data);
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
@@ -249,6 +279,7 @@ export function createSimulation(data: unknown) {
                 ],
             ),
             ...(spec.commands ?? []).flatMap(({ effects }) => effects),
+            ...(spec.timers ?? []).flatMap(({ effects }) => effects),
         ]
             .filter((part) => 'chance' in part || 'place' in part)
             .map((part, index) => [part, index]),
@@ -306,7 +337,7 @@ export function createSimulation(data: unknown) {
     /** For each proximity rule, which seconds are inside each first's range. */
     let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
-    let applied: { entity: Entity; status: string }[];
+    let applied: { type: 'apply' | 'clear'; entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
     /** What was removed in this tick. */
     let left: Entity[];
@@ -489,6 +520,7 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** The current tick again, without changing anything. */
     function snapshot(): GameSnapshot {
         return {
             tick,
@@ -507,6 +539,7 @@ export function createSimulation(data: unknown) {
         };
     }
 
+    /** Goes back to tick 0 and returns the starting snapshot. */
     function reset(): GameSnapshot {
         tick = 0;
         status = 'running';
@@ -776,7 +809,12 @@ export function createSimulation(data: unknown) {
                     hurt(target, effect.amount);
                     break;
                 case 'apply':
-                    applied.push({ entity: target, status: effect.status });
+                case 'clear':
+                    applied.push({
+                        type: effect.type,
+                        entity: target,
+                        status: effect.status,
+                    });
                     break;
                 case 'push':
                     pushes.push(effect);
@@ -1336,12 +1374,17 @@ export function createSimulation(data: unknown) {
         dropSlots(entity, id);
     }
 
-    /** Starts or renews the statuses applied this tick, then ends those that ran out. */
+    /** Applies and clears statuses in the order it was asked to, then ends those that ran out. */
     function updateStatuses() {
         const changed = new Set<Entity>();
-        for (const { entity, status: id } of applied) {
+        for (const { type, entity, status: id } of applied) {
             const status = statuses.get(id);
             if (!status || entity.removed) continue;
+            if (type === 'clear') {
+                end(entity, id);
+                changed.add(entity);
+                continue;
+            }
             for (const cleared of status.clears ?? []) end(entity, cleared);
             // Keeping `since` lets damage tick on while a touch keeps renewing it.
             const had = entity.statuses.get(id);
@@ -1367,15 +1410,25 @@ export function createSimulation(data: unknown) {
 
     function runTimers() {
         for (const timer of spec.timers ?? []) {
-            const elapsed = tick - timer.at;
+            if (timer.state !== undefined && timer.state !== state) continue;
+            const start = timer.state === undefined ? 0 : since;
+            const elapsed = tick - start - timer.at;
             const due =
                 elapsed === 0 ||
                 (timer.every !== undefined &&
                     elapsed > 0 &&
                     elapsed % timer.every === 0);
             if (!due) continue;
-            for (const effect of timer.effects)
-                counters[effect.counter] += effect.amount;
+            const { target, effects } = timer;
+            if (target === undefined) {
+                for (const effect of effects)
+                    if (effect.type === 'add' && lucky(effect))
+                        counters[effect.counter] += effect.amount;
+                continue;
+            }
+            for (const entity of entities)
+                if (!entity.removed && entity.traits.has(target))
+                    applyEffects(effects, entity, entity);
         }
     }
 
@@ -1389,6 +1442,12 @@ export function createSimulation(data: unknown) {
             : total <= when.value + ROUNDING;
     }
 
+    /**
+     * Advances one tick and returns the new snapshot. A point in arena units
+     * moves the pointer there, `null` lifts it, and no argument leaves it where
+     * it was. A point that isn't finite throws a `TypeError`. After a win or a
+     * loss it changes nothing.
+     */
     function step(input?: Point | null): GameSnapshot {
         if (status !== 'running') return snapshot();
         if (input === null) pointer = undefined;

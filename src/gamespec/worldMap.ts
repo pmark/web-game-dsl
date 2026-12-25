@@ -1,7 +1,36 @@
-export type MapNode = Readonly<{ id: string; next: readonly string[] }>;
-export type WorldMap = Readonly<{ start: string; nodes: readonly MapNode[] }>;
+/**
+ * One place on a world map, such as a level or a room.
+ *
+ * @plain
+ */
+export type MapNode = Readonly<{
+    /** A unique name. */
+    id: string;
+    /** The places a win here opens. Leave it empty to end the campaign. */
+    next: readonly string[];
+}>;
 
-/** Tracks a single route. Games own encounters and report their outcomes. */
+/**
+ * A campaign's places and the routes between them. Every place must be
+ * reachable from the start, and a route can't lead back to an earlier place. Only
+ * the exits of the last place won are open, so a won place can't be replayed and
+ * a branch that wasn't chosen closes.
+ *
+ * @ideas branching paths; campaign; choose the next room
+ * @example { start: 'gate', nodes: [{ id: 'gate', next: ['keep'] }, { id: 'keep', next: [] }] }
+ */
+export type WorldMap = Readonly<{
+    /** The place that is open first. */
+    start: string;
+    /** Every place on the map. */
+    nodes: readonly MapNode[];
+}>;
+
+/**
+ * Tracks one route through a world map. It doesn't run anything itself: play
+ * each place as its own simulation, then report how it ended. Throws an `Error`
+ * if the map isn't valid.
+ */
 export function createWorldMap(spec: WorldMap) {
     const nodes = new Map<string, readonly string[]>();
     for (const node of spec.nodes) {
@@ -39,6 +68,7 @@ export function createWorldMap(spec: WorldMap) {
     }
 
     return {
+        /** What is `cleared`, the place being played now, what is open, and whether the campaign is over. */
         snapshot() {
             const unlocked = available();
             return {
@@ -48,17 +78,20 @@ export function createWorldMap(spec: WorldMap) {
                 complete: current === null && unlocked.length === 0,
             };
         },
+        /** Starts an open place. Returns false, and does nothing, if it isn't open. */
         enter(id: string) {
             if (!available().includes(id)) return false;
             current = id;
             return true;
         },
+        /** Ends the place being played. A win opens its exits. A loss leaves the route as it was. Returns false if nothing was being played. */
         finish(result: 'won' | 'lost') {
             if (current === null) return false;
             if (result === 'won') cleared.push(current);
             current = null;
             return true;
         },
+        /** Clears the route and goes back to the start. */
         reset() {
             cleared = [];
             current = null;

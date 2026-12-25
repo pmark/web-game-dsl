@@ -187,10 +187,14 @@ try {
         : pages.map((page) => [page, () => pathToFileURL(resolve(page)).href]);
 
     const blank = await openPage(browser, 'about:blank');
-    await blank.waitForTimeout(1000);
-    const available = perSecond(
-        (await blank.evaluate(() => window.frameRate.read())).frames,
-    );
+    // A browser that has just started can be slow, so give it a few seconds.
+    let available = 0;
+    for (let second = 0; second < 5 && available < 55; second++) {
+        await blank.evaluate(() => window.frameRate.clear());
+        await blank.waitForTimeout(1000);
+        const { frames } = await blank.evaluate(() => window.frameRate.read());
+        available = Math.max(available, perSecond(frames));
+    }
     await blank.close();
     if (available < 55)
         throw new Error(

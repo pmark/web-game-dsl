@@ -234,6 +234,16 @@ export const features: readonly Feature[] = [
             ),
     },
     {
+        family: 'Statuses',
+        label: 'Clear: the whirlpool rinses off the suds',
+        seen: (a, b) =>
+            of(b, 'swirl').length > 0 &&
+            b.status === 'won' &&
+            kept(a, b, 'sponge').some(
+                ([old, now]) => has(old, 'sudsy') && !has(now, 'sudsy'),
+            ),
+    },
+    {
         family: 'Triggers',
         label: 'Spawn on a hit: fizz knocks a sparkle off the clog',
         seen: (a, b) =>
@@ -313,6 +323,18 @@ export const features: readonly Feature[] = [
         family: 'Timers',
         label: 'One-shot: the dinner rush',
         seen: (a, b) => b.counters.rush > a.counters.rush,
+    },
+    {
+        family: 'Timers',
+        label: 'On a target, in one state: the drain rinses the sponge',
+        seen: (a, b) =>
+            b.state === 'clog' &&
+            kept(a, b, 'sponge').some(
+                ([old, now]) => !has(old, 'fresh') && has(now, 'fresh'),
+            ) &&
+            of(b, 'soap').every(
+                (soap) => gap(soap.at, of(b, 'sponge')[0]?.at ?? soap.at) > 2,
+            ),
     },
     {
         family: 'States',
