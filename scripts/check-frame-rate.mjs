@@ -202,6 +202,9 @@ try {
         const { frames } = await blank.evaluate(() => window.frameRate.read());
         available = Math.max(available, perSecond(frames));
     }
+    // The first page to open audio waits for the browser to start its sound
+    // system, which would count against whichever game with sound comes first.
+    await blank.evaluate(() => new AudioContext().close());
     await blank.close();
     if (available < 55)
         throw new Error(
