@@ -297,12 +297,12 @@ main { position: relative; }
 - **Clear the game canvas** with `clearRect`, not a fill, or it covers the
   scene. If the game paints its own floor, use `shown` to paint it only while
   the backdrop is hidden.
-- **The camera needs no code.** It follows the kind with `pointer` movement,
-  leans towards a boss and drops lower, shakes when the player is hurt, rises
-  on a win and sinks on a loss. With no player it drifts slowly. The boss is
-  the kind with three times the health of any other, or name one with
-  `camera: { boss: 'king' }`. The whole scene holds still for people who ask
-  for reduced motion.
+- **The camera needs no code.** It follows whoever has `pointer` movement,
+  from its kind or a status, leans towards a boss and drops lower, shakes when
+  the player is hurt, rises on a win and sinks on a loss. With no player it
+  drifts slowly. The boss is the kind with three times the health of any
+  other, or name one with `camera: { boss: 'king' }`. The whole scene holds
+  still for people who ask for reduced motion.
 - **The floor stays put.** The camera moves but never turns, so the arena is
   always exactly under the game's own drawing. What is deeper shifts more. For a
   sense of depth, leave out `ground` or give it `grates`.

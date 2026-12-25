@@ -22,6 +22,9 @@
             #room { position: relative; border-radius: 10px; overflow: hidden; }
             canvas { display: block; width: 100%; aspect-ratio: 18 / 26; touch-action: none; }
             #arena { position: relative; }
+            /* The 3D scene fills the first screen, behind everything. */
+            #backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; aspect-ratio: auto; pointer-events: none; }
+            #backdrop[hidden] { display: none; }
             #floor { position: absolute; inset: 0; }
 
             .status {
@@ -92,11 +95,12 @@
                 color: #f6ecdc;
                 cursor: pointer;
             }
-            button:disabled { opacity: 0.45; cursor: default; }
+            button:disabled { background: #2f2637; color: #a99fb1; cursor: default; }
             :focus-visible { outline: 3px solid #ffb648; outline-offset: 2px; }
         </style>
     </head>
     <body>
+        <canvas id="backdrop" aria-hidden="true" hidden></canvas>
         <main id="stage">
             <div id="room">
                 <canvas id="floor" aria-hidden="true"></canvas>

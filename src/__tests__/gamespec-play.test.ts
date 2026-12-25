@@ -282,10 +282,12 @@ describe('a backdrop', () => {
             canvas,
             expect.any(Function),
         );
+        // It hears where the run is, in case it arrived late.
+        expect(backdrop.ticked).toHaveBeenCalledTimes(1);
         game.start();
         frame(0);
         frame(100);
-        expect(backdrop.ticked).toHaveBeenCalledTimes(1);
+        expect(backdrop.ticked).toHaveBeenCalledTimes(2);
         expect(backdrop.draw).toHaveBeenLastCalledWith(
             expect.objectContaining({ seconds: 0.1 }),
             true,

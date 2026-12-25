@@ -22,7 +22,8 @@ function find<T extends HTMLElement>(id: string): T {
     return element as T;
 }
 const canvas = find<HTMLCanvasElement>('arena');
-const autoplay = new URLSearchParams(location.search).has('autoplay');
+const settings = new URLSearchParams(location.search);
+const autoplay = settings.has('autoplay');
 
 /** Storage can be blocked, and the game should still play. */
 function stored(): string | null {
@@ -157,6 +158,16 @@ const game = play(keepRoom(run.plan), {
         : undefined,
     resize: scene.resize,
     draw,
+    backdrop:
+        settings.get('backdrop') === 'off'
+            ? undefined
+            : import('./backdrop.js').then(({ openForge }) =>
+                  openForge(
+                      find<HTMLCanvasElement>('backdrop'),
+                      scene.setBare,
+                      settings.get('backdrop') === 'force',
+                  ),
+              ),
     ticked(before, after) {
         scene.ticked(before, after);
         markSpots();

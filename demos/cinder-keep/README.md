@@ -56,3 +56,10 @@ A room takes the bot from 35 seconds at first to about 95 at the end.
 npx jest --runInBand demos/cinder-keep
 npm run check:fps
 ```
+
+## 3D background
+
+`backdrop.ts` describes the forge under the keep, drawn with ThreeJS behind the
+game. The camera directs itself. Add `?backdrop=off` to the address to play
+without it, or `?backdrop=force` to draw it on a computer without a graphics
+processor, which is slow.
