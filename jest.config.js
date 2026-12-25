@@ -38,5 +38,6 @@ export default {
     "<rootDir>/demos/pond/*.test.ts",
     "<rootDir>/demos/sheepdog/*.test.ts",
     "<rootDir>/demos/paint-tag/*.test.ts",
+    "<rootDir>/demos/corner-coach/*.test.ts",
   ],
 };
