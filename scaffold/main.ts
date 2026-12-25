@@ -32,7 +32,8 @@ canvas.style.aspectRatio = `${width} / ${height}`;
 if (game.floor) canvas.style.background = game.floor;
 document.body.style.setProperty('--shape', String(width / height));
 const autoplay = new URLSearchParams(location.search).has('autoplay');
-const bot = autoplay ? game.bot?.() : undefined;
+const newBot = () => (autoplay ? game.bot?.() : undefined);
+let bot = newBot();
 
 /** Discs in the game's colors, for a game without pictures. */
 function discs(colors: Readonly<Record<string, string>> = {}): SpriteTable {
@@ -119,13 +120,12 @@ const run = play(game.spec, {
         movement?.some(({ type }) => type === 'pointer'),
     )?.id,
     flick: game.flick,
-    tap: () =>
-        chosen?.tap && { command: chosen.command, reach: chosen.tap.reach },
+    tap: () => chosen?.tap && { ...chosen.tap, command: chosen.command },
     tapped() {
         if (!chosen?.tap?.stays) chosen = undefined;
         showTools();
     },
-    bot: bot && ((now) => bot(now, run.order, run.can)),
+    bot: (now) => bot?.(now, run.order, run.can),
     resize: sprites.resize,
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -144,7 +144,10 @@ const run = play(game.spec, {
             'playing',
             phase === 'playing' || phase === 'paused',
         );
-        if (phase === 'ready') tally?.clear();
+        if (phase === 'ready') {
+            tally?.clear();
+            bot = newBot(); // One that remembers things starts afresh.
+        }
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing') start.textContent = 'Restart';
         else if (phase === 'over') start.textContent = 'Play again';
@@ -167,4 +170,4 @@ if (sounds) {
     label();
 }
 showStatus();
-if (autoplay) run.start();
+if (bot) run.start();

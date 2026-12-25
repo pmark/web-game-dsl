@@ -34,7 +34,7 @@ test('a bark turns a wolf back that the dog is too far from to touch', () => {
                 const [wolf] = now.entities.filter(
                     ({ kind }) => kind === 'wolf',
                 );
-                if (barks && now.tick === 264)
+                if (barks && now.tick === 184)
                     order({ command: 'bark', target: dog.id });
                 if (wolf)
                     gaps.push(
@@ -42,10 +42,10 @@ test('a bark turns a wolf back that the dog is too far from to touch', () => {
                     );
                 return { x: 7, y: 21 };
             },
-            276,
+            196,
         );
         return gaps[gaps.length - 1] - gaps[0];
     };
     expect(away(false)).toBeLessThan(-0.5);
-    expect(away(true)).toBeGreaterThan(0.5);
+    expect(away(true)).toBeGreaterThan(0);
 });

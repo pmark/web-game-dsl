@@ -104,7 +104,7 @@ export type Movement =
            * Only for `seek`. Finds a way around whatever stands still and stops
            * it with a `push`, such as walls, trees and ponds. Without it,
            * `seek` walks straight and gets stuck. With no way through, it
-           * walks straight too. In an arena of up to about 30 by 30 it finds
+           * walks straight too. In an arena of up to about 34 by 34 it finds
            * gaps that are half a unit wider than itself.
            */
           route?: true;

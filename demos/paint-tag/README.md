@@ -31,10 +31,10 @@ Open `/tmp/paint-tag/index.html` and press Start, or add `?autoplay` to watch a 
 `npm run trials -- paint-tag 40` plays 40 battles with each bot:
 
 ```text
-idle         won 2, lost 38, stuck 0
-brawler      won 3, lost 37, stuck 0
-spender      won 20, lost 20, stuck 0
-captain      won 29, lost 11, stuck 0
+idle         won 6, lost 34, stuck 0
+brawler      won 6, lost 34, stuck 0
+spender      won 22, lost 18, stuck 0
+captain      won 28, lost 12, stuck 0
 ```
 
 The brawler runs at the nearest dot and never uses a spark. The spender uses every

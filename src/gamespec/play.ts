@@ -64,6 +64,8 @@ export type Tap = Readonly<{
     command: string;
     /** Arena units from the tap to the entity's edge, at most. */
     reach?: number;
+    /** Leaves the pointer where it was, so a tap doesn't move the player. */
+    holds?: true;
 }>;
 
 /**
@@ -92,8 +94,8 @@ export type PlayOptions = Readonly<{
     /**
      * What a tap does now, for a game with things to press or places to put
      * something. A tap gives `command` to the nearest entity that can take it,
-     * no farther from the tap than `reach` if there is one. The pointer goes
-     * there in the same tick, so a kind with fast `pointer` movement can take
+     * no farther from the tap than `reach` if there is one. Unless the tap
+     * `holds`, the pointer goes there in the same tick, so a kind with fast `pointer` movement can take
      * an order that drops something at the tap. Return nothing to only steer.
      */
     tap?: () => Tap | undefined;
@@ -154,6 +156,10 @@ export function play(first: GameSpec, options: PlayOptions) {
     let pull: { target: number; from: Point; aim: Point } | undefined;
     /** The finger that pulls. */
     let puller: number | undefined;
+    /** Taps that wait for their tick. Each has one of its own. */
+    let taps: { order: Order; at?: Point }[] = [];
+    /** A finger that only tapped, so it doesn't steer. */
+    let tapper: number | undefined;
     let sinceTick = 0;
     let lastFrame = 0;
     let request = 0;
@@ -170,7 +176,10 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     function enter(next: Phase) {
         phase = next;
-        if (next === 'over') pull = undefined;
+        if (next === 'over') {
+            pull = undefined;
+            taps = [];
+        }
         options.changed?.(next);
         announce();
         wake();
@@ -196,8 +205,11 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     function tick() {
         previous = current;
-        current = sim.step(bot?.(current) ?? target);
-        target = undefined;
+        const tap = taps.shift();
+        if (tap) sim.order(tap.order);
+        current = sim.step(bot?.(current) ?? tap?.at ?? target);
+        // Where the finger went after the tap still counts, a tick later.
+        if (!tap?.at) target = undefined;
         options.ticked?.(previous, current);
         behind((layer) => layer.ticked(previous, current));
         if (current.status !== 'running') enter('over');
@@ -255,6 +267,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         previous = current;
         target = undefined;
         pull = undefined;
+        taps = [];
         sinceTick = 0;
         behind((layer) => layer.load(loaded, canvas, wake));
         if (spec) fit(); // Draws, so the new run has to be in place.
@@ -316,23 +329,26 @@ export function play(first: GameSpec, options: PlayOptions) {
     }
 
     /** Gives the order that a tap stands for now, if something can take it. */
-    function press({ x, y }: Point) {
+    function press(at: Point): Tap | undefined {
         const tap = phase === 'playing' ? options.tap?.() : undefined;
-        if (!tap) return;
-        const { command, reach = Number.POSITIVE_INFINITY } = tap;
+        if (!tap) return undefined;
+        const { command, reach = Number.POSITIVE_INFINITY, holds } = tap;
         let nearest: number | undefined;
         let least = Number.POSITIVE_INFINITY;
-        for (const { id, at, radius } of current.entities) {
-            const away = Math.sqrt((at.x - x) ** 2 + (at.y - y) ** 2) - radius;
+        for (const { id, at: its, radius } of current.entities) {
+            const x = its.x - at.x;
+            const y = its.y - at.y;
+            const away = Math.sqrt(x * x + y * y) - radius;
             if (away > reach || away >= least) continue;
             if (!sim.can({ command, target: id })) continue;
             nearest = id;
             least = away;
         }
-        if (nearest === undefined) return;
+        if (nearest === undefined) return undefined;
         const order = { command, target: nearest };
-        sim.order(order);
+        taps.push({ order, ...(!holds && { at }) });
         options.tapped?.(order);
+        return tap;
     }
 
     /** Aims away from the pull, as a slingshot does. */
@@ -379,18 +395,21 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (held) {
             pull = { target: held.id, from, aim: { x: 0, y: 0 } };
             puller = event.pointerId;
-        } else {
-            target = from;
-            if (!event.button) press(from);
+            return;
         }
+        const tap = event.button ? undefined : press(from);
+        if (tap?.holds) tapper = event.pointerId;
+        else if (!tap) target = from;
     });
     canvas.addEventListener('pointermove', (event) => {
+        if (tapper !== undefined && event.pointerId === tapper) return;
         if (pull) {
             if (event.pointerId === puller) stretch(event);
         } else if (event.buttons > 0 || event.pointerType === 'mouse')
             target = place(event);
     });
     canvas.addEventListener('pointerup', (event) => {
+        if (event.pointerId === tapper) tapper = undefined;
         if (!pull || event.pointerId !== puller) return;
         stretch(event);
         letGo();
@@ -399,6 +418,7 @@ export function play(first: GameSpec, options: PlayOptions) {
     for (const lost of ['pointercancel', 'lostpointercapture'] as const)
         canvas.addEventListener(lost, (event) => {
             if (event.pointerId === puller) pull = undefined;
+            if (event.pointerId === tapper) tapper = undefined;
         });
     const measure = () => {
         box = canvas.getBoundingClientRect();

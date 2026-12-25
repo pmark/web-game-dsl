@@ -417,7 +417,7 @@ export function createSimulation(data: unknown) {
             );
             barriers.set(sort, walls);
         }
-        return routes.toward(sort, at, to, radius, walls);
+        return routes.toward(at, to, radius, walls);
     }
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
