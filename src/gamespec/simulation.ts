@@ -1287,8 +1287,6 @@ export function createSimulation(data: unknown) {
         const { radius } = target.kind;
         const hits = new Set<Entity>();
         walked.set(target, hits);
-        // A path along a circle isn't straight, and jumps don't have one.
-        if (went === 0 || target.circling) return;
         const walls = still.filter(
             (other) => inReach(target, other) && isWall(other, target),
         );
@@ -1298,6 +1296,7 @@ export function createSimulation(data: unknown) {
             if (went > radius) target.at = eased;
             return;
         }
+        hits.clear();
         let from = was;
         let way = { x: at.x - was.x, y: at.y - was.y };
         for (let turn = 0; turn < WALL_TURNS; turn++) {
@@ -1309,7 +1308,8 @@ export function createSimulation(data: unknown) {
                 const x = wall.at.x - from.x;
                 const y = wall.at.y - from.y;
                 const ahead = (x * way.x + y * way.y) / length;
-                if (ahead <= 0) continue;
+                // Rounding can leave a slide pointing a hair into its wall.
+                if (ahead <= ROUNDING) continue;
                 // A hair inside, so that the rules see them touching.
                 const reach = radius + wall.kind.radius - ROUNDING;
                 const aside = x * x + y * y - ahead * ahead;

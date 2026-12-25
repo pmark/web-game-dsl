@@ -865,6 +865,42 @@ describe('a wall of circles', () => {
         },
     );
 
+    test('never sticks to a rock that a long step runs into', () => {
+        for (let aside = 0.05; aside < 0.4; aside += 0.001) {
+            const sim = createSimulation({
+                version: 1,
+                arena: { width: 40, height: 40 },
+                counters: {},
+                kinds: [
+                    { id: 'rock', radius: 0.5 },
+                    {
+                        id: 'hero',
+                        radius: 0.5,
+                        movement: [{ type: 'pointer', speed: 3 }],
+                    },
+                ],
+                spawns: [
+                    { kind: 'rock', tick: 0, at: { x: 20, y: 20 } },
+                    { kind: 'hero', tick: 0, at: { x: 18.6, y: 20 - aside } },
+                ],
+                contacts: [
+                    {
+                        first: 'hero',
+                        second: 'rock',
+                        effects: [{ type: 'push', side: 'first' }],
+                    },
+                ],
+                outcomes: [],
+            });
+            const { at } = sim.step({ x: 39, y: 20 - aside }).entities[1];
+            // What is left of the step carries on along the rock.
+            const until = 1.4 - Math.sqrt(1 - aside * aside);
+            const slid = (3 - until) * aside;
+            const from = { x: 18.6 + until, y: 20 - aside };
+            expect(Math.hypot(at.x - from.x, at.y - from.y)).toBeCloseTo(slid);
+        }
+    });
+
     test('lets a slanted path slide along it', () => {
         const sim = createSimulation(row(0.83, solid));
         for (let tick = 0; tick < 30; tick++) sim.step({ x: 19, y: 9.9 });
