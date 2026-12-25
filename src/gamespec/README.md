@@ -110,7 +110,7 @@ A ball born overlapping a wall with velocity (1, 0.5) moves to (9, 10.5) and ref
 
 ### 4. Timers and cooldowns
 
-A `timer` fires its effects at tick `at`. With `every`, it repeats on that interval. With a `state`, it only runs in that state, and `at` counts from when the state began. Without a `target`, it can only `add`. With a `target` kind or tag, the effects run once for each matching entity, in spawn order, with that entity as side `first`. A targeted `add` therefore counts once per entity. Emitter `cooldown` and `aim` are per-entity repeating timers.
+A `timer` fires its effects at tick `at`. With `every`, it repeats on that interval. With a `state`, it only runs in that state, and `at` counts from when the state began. Without a `target`, it can only `add` and `set`. With a `target` kind or tag, the effects run once for each matching entity, in spawn order, with that entity as side `first`. A targeted `add` therefore counts once per entity. Emitter `cooldown` and `aim` are per-entity repeating timers.
 
 ```json
 "timers": [

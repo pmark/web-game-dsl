@@ -374,5 +374,6 @@ start.addEventListener('click', () => {
         table = (table + 1) % tables.length;
         paintSpace();
     }
+    rings = [];
     page.start(tables[table].spec);
 });

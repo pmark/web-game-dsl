@@ -616,7 +616,7 @@ export type Timer = Readonly<{
     state?: string;
     /** Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. */
     target?: Selector;
-    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add`, which runs once. */
+    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. */
     effects: readonly ContactEffect[];
 }>;
 

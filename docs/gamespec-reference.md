@@ -725,7 +725,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
 | `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add`, which runs once. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
 
 ### Condition
 

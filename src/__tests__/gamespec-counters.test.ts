@@ -129,7 +129,7 @@ test('the way around a drop that sets: a missed coin ends the combo', () => {
             { kind: 'coin', tick: 0, at: { x: 9, y: 9 } },
         ],
         proximity: [
-            { first: 'hero', second: 'missed', range: 15, enter: [lose] },
+            { first: 'hero', second: 'missed', range: 20, enter: [lose] },
         ],
     });
     const combos = Array.from({ length: 6 }, () => sim.step().counters.combo);
