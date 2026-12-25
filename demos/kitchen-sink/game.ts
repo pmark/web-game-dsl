@@ -150,6 +150,8 @@ export const kitchenSink = {
             },
         },
         { id: 'marble', radius: 0.6 },
+        // Kick one at the grease. It glides, slows down and stays where it stops.
+        { id: 'cork', radius: 0.6, edge: 'bounce', friction: 0.02 },
         {
             id: 'soda',
             radius: 0.7,
@@ -275,6 +277,8 @@ export const kitchenSink = {
             at: { x: 15.4, y: 18 },
             velocity: { x: 0, y: 0.3 },
         },
+        { kind: 'cork', tick: 0, at: { x: 5.5, y: 18 } },
+        { kind: 'cork', tick: 0, at: { x: 12.5, y: 18 } },
         { kind: 'soda', tick: 0, at: { x: 6.2, y: 7.4 } },
         { kind: 'soda', tick: 0, at: { x: 11.8, y: 7.4 } },
         { kind: 'soda', tick: 0, at: { x: 9, y: 7 } },
@@ -518,6 +522,33 @@ export const kitchenSink = {
             first: 'marble',
             second: 'grease',
             effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
+        {
+            first: 'sponge',
+            second: 'cork',
+            effects: [{ type: 'launch', side: 'second', speed: 0.8 }],
+        },
+        {
+            first: 'cork',
+            second: 'grease',
+            effects: [
+                { type: 'damage', side: 'second', amount: 1 },
+                { type: 'bounce', side: 'first', keep: 0.6 },
+            ],
+        },
+        {
+            first: 'cork',
+            second: 'cork',
+            effects: [
+                { type: 'bounce', side: 'first', share: 0.5 },
+                { type: 'bounce', side: 'second', share: 0.5 },
+            ],
+        },
+        // Off a cup at an angle, unlike a marble, which stays in its lane.
+        {
+            first: 'cork',
+            second: 'cup',
+            effects: [{ type: 'bounce', side: 'first', keep: 0.8 }],
         },
         {
             first: 'marble',

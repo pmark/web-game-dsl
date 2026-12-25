@@ -238,6 +238,17 @@ const paints: Record<Kind, Paint> = {
         g.fill();
         disc(g, 0.2, '#ffffff', -0.42, -0.42);
     },
+    cork(g) {
+        disc(g, 1, '#d9a866');
+        outline(g, 0.14, '#7a4f1e');
+        disc(g, 0.68, '#e8bf85');
+        for (const [x, y] of [
+            [-0.3, -0.2],
+            [0.28, -0.32],
+            [0.05, 0.3],
+        ])
+            disc(g, 0.11, '#a87437', x, y);
+    },
     soda(g) {
         disc(g, 1, '#c9d2d6');
         outline(g, 0.12);

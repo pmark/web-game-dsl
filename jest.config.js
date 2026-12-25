@@ -29,6 +29,7 @@ export default {
     "<rootDir>/demos/map-sketch/*.test.ts",
     "<rootDir>/demos/cinder-keep/*.test.ts",
     "<rootDir>/demos/huddle/*.test.ts",
+    "<rootDir>/demos/pocket-comet/*.test.ts",
     "<rootDir>/demos/fathom/*.test.ts",
   ],
 };

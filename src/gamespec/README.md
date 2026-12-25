@@ -22,7 +22,7 @@ All new fields are optional. A spec without them behaves as in v1, except that f
 Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
 
 1. Advance `tick`, then place the spawns scheduled for it. A spawn with a `state` counts its tick from when that state began. Scheduled births move on their birth tick.
-2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots.
+2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots, or `edge` to keep something in (family 15). `friction` then slows what was launched.
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
@@ -34,7 +34,7 @@ A terminal run ignores further steps. No movement, effects, timers or transition
 
 ## Behavior families
 
-Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Families 11 and 14 are about places and luck, which a trace doesn't show well, so their tests check snapshots. The sections for families 12 and 13 link their own tests.
+Each family below gives a data-only fragment and the trace it produces. Trace lines come from `traceTicks` in [`trace.ts`](./trace.ts) and read `tick: changes`. Changes are births (`+kind#id`), removals (`-kind#id`), health, statuses (`+burning`, `-burning`), counters, state and the run's status. An entity born and removed within one tick never appears in a snapshot, so it never appears in a trace. Every trace here, without the parenthetical notes, is asserted verbatim in [`gamespec-families.test.ts`](../__tests__/gamespec-families.test.ts), or for families 8 to 10 in [`gamespec-combine.test.ts`](../__tests__/gamespec-combine.test.ts). Families 11, 14 and 15 are about places and luck, which a trace doesn't show well, so their tests check snapshots. The sections for families 12 and 13 link their own tests.
 
 ### 1. Movement and steering
 
@@ -86,7 +86,8 @@ A kind may declare `health`, which is its maximum and, unless a spawn says other
 - `spawn` places a kind where that side is, at the end of the tick.
 - `become` turns that side into another kind, at the end of the tick (family 13).
 - `push` moves that side away from the other, at the end of the tick (family 11).
-- `bounce` negates the side's velocity on one `axis`, only while that velocity points toward the other entity.
+- `bounce` turns a launch velocity around. With an `axis` it negates the velocity on that axis, only while it points toward the other entity. Without one it bounces off the round shape (family 15).
+- `launch` sends that side off with a velocity of its own (family 15).
 
 Effects on a side that is already removed do nothing. Because of that, a lethal contact removes its target once, and a persistent overlap cannot toggle a bounce back. The exception is `spawn`, which still places its kind there, so a spark on every hit also shows on the killing blow.
 
@@ -297,7 +298,7 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 - A crowd leaning on somebody by a wall that stands still slides them along it. Only a wall much thinner than they are, or a heavy thing walking into them, can still squeeze them through. Make walls about as big as what they hold in. A wall made of circles is bumpy, so something resting in a dip can't be knocked along it.
 - A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
-- A push doesn't change a launch velocity. Add `bounce` to turn something around.
+- A push doesn't change a launch velocity. Add `bounce` to turn something around, or `launch` to send it off.
 - Something that moves farther in one tick than the two radii together is stopped where it met the wall. At slower speeds, one that ends up past the wall's center is still pushed out on the far side.
 - Two things in exactly the same place part sideways. The rule's first side goes left.
 
@@ -376,6 +377,44 @@ Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapsho
 For luck outside the rules, such as choosing rooms or upgrades, use [`randomFrom`](./random.ts) with the same seed and names of your own.
 
 [`gamespec-chance.test.ts`](../__tests__/gamespec-chance.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is a merging game that uses it.
+
+### 15. Flicks: launch, bounce, friction and edge
+
+These make slingshots, golf, pool, pinball and brick breakers. Each works alone.
+
+- `launch` gives a side a velocity of `speed`, in place of any it had. In a command it goes where the order aims. In a contact or proximity rule it goes straight away from the other side, so a contact with it is a pinball bumper.
+- `bounce` without an `axis` reflects off the round shape, at the angle where the two first touched. `keep`, from 0 to 1, is how much of the speed they met at is left.
+- `share`, from 0 to 1, is how much of the bounce a side takes. It defaults to 1, which makes the other side a wall. With 0.5 on both, two launched things trade speed as equal pool balls do. More than 1 between them is scaled down.
+- A kind's `edge: "bounce"` turns a launched one back at the arena's edge.
+- A kind's `friction` is the speed a launched one loses each tick until it lies still. It needs an `edge`, so that nothing comes to rest out of reach.
+- `launched` is a tag the engine gives to anything with a launch velocity. Use it in rules, or count it to wait until everything lies still. A spec can't use the name for a kind or a tag of its own.
+
+```json
+"states": ["aim", "roll"],
+"kinds": [{ "id": "ball", "radius": 0.8, "edge": "bounce", "friction": 0.04 }],
+"commands": [{ "id": "flick", "target": "ball", "state": "aim",
+  "effects": [{ "type": "launch", "side": "first", "speed": 1.7 }] }],
+"contacts": [{ "first": "ball", "second": "ball", "effects": [
+  { "type": "bounce", "side": "first", "share": 0.5 },
+  { "type": "bounce", "side": "second", "share": 0.5 }
+] }],
+"transitions": [
+  { "from": "aim", "to": "roll", "when": { "type": "count", "of": "launched", "comparison": "at-least", "value": 1 } },
+  { "from": "roll", "to": "aim", "when": { "type": "count", "of": "launched", "comparison": "at-most", "value": 0 } }
+]
+```
+
+Give the order an `aim`: `order({ command: 'flick', target: 1, aim: { x: 0, y: -0.5 } })` launches it up at half of `speed`. An aim longer than 1 counts as 1. Without an aim, or with one of no length, or on something in an orbit, the order does nothing and costs nothing.
+
+On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick', reach: 7 }` turns a press, a pull back and a release into that order, at full strength once the pull is 7 arena units long. While the player pulls, each frame has a `flick` with the `target` and `aim`, for drawing the line.
+
+- Launching lasts only while nothing steers the thing. A movement rule that applies takes over, and friction still wears the launch down meanwhile. Something with movement rules hits others as hard as it moves, like a bat, but takes no bounce itself. Something in an orbit can't be launched, nor can a timer launch anything, and others bounce off it as if it stood still.
+- Only things that come closer bounce, so a touch that lasts for several ticks counts once. A `launch` in a contact has no such check, and repeats while they touch.
+- Balls that settle against each other can overlap a little. Add a `push` with a `share` of 0.5 to both sides, as [Pocket Comet](../../demos/pocket-comet/README.md) does.
+- A bounce in a tight crowd is worked out pair by pair, so a rack of balls breaks a little differently than on a real table.
+- `share` also sets how heavy a side seems. With 0.2 and 0.8, the second side leaves faster than the first one came. Between equal balls, no bounce adds speed.
+
+[`gamespec-flick.test.ts`](../__tests__/gamespec-flick.test.ts) covers this family.
 
 ## What left the world
 
