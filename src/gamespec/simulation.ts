@@ -405,7 +405,7 @@ export function createSimulation(data: unknown) {
 
     /** Works out again what its kind and its statuses make of it. */
     function refresh(entity: Entity) {
-        const { kind, at } = entity;
+        const { kind, at, owner } = entity;
         entity.traits = traitsOf(entity);
         let size = 1;
         for (const { status } of entity.statuses.values())
@@ -418,7 +418,20 @@ export function createSimulation(data: unknown) {
         entity.radius = radius;
         // A shot that already left stays out, as it would at its old size.
         const isIn = at.x >= 0 && at.y >= 0 && at.x <= width && at.y <= height;
-        if (grew && isIn && !entity.owner) entity.at = inside(at, radius);
+        if (grew && isIn && !owner) bringInside(entity);
+    }
+
+    /** Moves it wholly into the arena, along with whatever circles it. */
+    function bringInside(entity: Entity) {
+        const { x, y } = inside(entity.at, entity.radius);
+        const by = { x: x - entity.at.x, y: y - entity.at.y };
+        if (by.x === 0 && by.y === 0) return;
+        const shift = (one: Entity) => {
+            one.at = { x: one.at.x + by.x, y: one.at.y + by.y };
+            for (const { held } of one.slots) if (held?.circling) shift(held);
+        };
+        shift(entity);
+        entity.at = { x, y };
     }
 
     function fly(entity: Entity, flight: Point | undefined) {
@@ -1690,7 +1703,8 @@ export function createSimulation(data: unknown) {
             const hurt =
                 health === undefined ? 0 : (entity.kind.health ?? 0) - health;
             entity.kind = kind;
-            if (!entity.owner) entity.at = inside(entity.at, kind.radius);
+            refresh(entity);
+            if (!entity.owner) bringInside(entity);
             // Damage carries over, but turning into something never kills or heals.
             entity.health =
                 kind.health &&
@@ -1702,7 +1716,6 @@ export function createSimulation(data: unknown) {
             entity.expiresAt = kind.lifetime && tick + kind.lifetime;
             dropSlots(entity, undefined);
             equip(entity, kind.carries);
-            refresh(entity);
         }
         turning = [];
     }

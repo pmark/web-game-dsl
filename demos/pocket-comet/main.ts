@@ -386,6 +386,10 @@ const page = play(tables[table].spec, {
     changed,
 });
 changed('ready');
+// `play` covers the arena. Holding the cover must not open a menu either.
+find('stage').addEventListener('contextmenu', (event) =>
+    event.preventDefault(),
+);
 start.addEventListener('click', () => {
     if (page.phase() === 'paused') {
         page.togglePause();

@@ -159,6 +159,125 @@ test('a status keeps its size through becoming another kind', () => {
     expect(heroIn(sim.snapshot()).radius).toBe(2);
 });
 
+test('turning into a big kind while tiny moves it only as far as it must', () => {
+    const sim = game({
+        start: at(1),
+        statuses: [{ id: 'tiny', size: 0.1 }],
+        kinds: [{ id: 'ogre', radius: 5 }],
+        commands: [
+            {
+                id: 'turn',
+                target: 'hero',
+                effects: [{ type: 'become', side: 'first', kind: 'ogre' }],
+            },
+        ],
+    });
+    sim.step();
+    sim.order({ command: 'turn', target: 1 });
+    expect(heroIn(sim.step())).toMatchObject({ radius: 0.5, at: at(1) });
+});
+
+test('what circles it moves along when it grows at the edge', () => {
+    const shield = {
+        id: 'shield',
+        radius: 0.2,
+        movement: [{ type: 'orbit', distance: 4, period: 1000 }],
+    } as const;
+    for (const early of [true, false]) {
+        const carries = [{ kind: 'shield' }];
+        const sim = game({
+            start: at(1),
+            hero: early ? { carries } : {},
+            statuses: [early ? GIANT : { ...GIANT, carries }],
+            kinds: [shield],
+        });
+        const grown = sim.step();
+        expect(heroIn(grown).at.x).toBe(3);
+        const orbiter = grown.entities.find(({ kind }) => kind === 'shield');
+        expect(orbiter?.at.x).toBeCloseTo(7);
+    }
+});
+
+test('something sized moves just as one born with that radius does', () => {
+    // A bent path through bouncing, fast touches, walls and a clamped pointer.
+    const run = (size: number, movement: EntityKind['movement'] = []) => {
+        const big = { id: 'big', size };
+        const ball = (radius: number) => ({
+            radius: radius / size,
+            edge: 'bounce' as const,
+            friction: 0.02,
+        });
+        const sim = createSimulation({
+            version: 1,
+            arena: { width: 30, height: 30 },
+            counters: { hits: 0 },
+            statuses: [big],
+            kinds: [
+                { id: 'hero', ...ball(1), movement },
+                { id: 'ball', ...ball(1.4) },
+                { id: 'post', radius: 1.8 / size },
+            ],
+            spawns: [
+                { kind: 'hero', tick: 0, at: at(15, 25) },
+                { kind: 'ball', tick: 0, at: at(9, 12) },
+                { kind: 'ball', tick: 0, at: at(21, 9) },
+                { kind: 'post', tick: 0, at: at(15, 15) },
+                { kind: 'post', tick: 0, at: at(6, 20) },
+            ],
+            commands: [
+                {
+                    id: 'flick',
+                    target: 'hero',
+                    effects: [{ type: 'launch', side: 'first', speed: 5 }],
+                },
+            ],
+            contacts: (['ball', 'post'] as const).flatMap((second) =>
+                (['hero', 'ball'] as const).map((first) => ({
+                    first,
+                    second,
+                    effects: [
+                        { type: 'bounce', side: 'first', keep: 0.9 },
+                        { type: 'push', side: 'first' },
+                        ...(second === 'ball'
+                            ? ([
+                                  { type: 'bounce', side: 'second' },
+                                  { type: 'push', side: 'second' },
+                              ] as const)
+                            : []),
+                        { type: 'add', counter: 'hits', amount: 1 },
+                    ] satisfies ContactEffect[],
+                })),
+            ),
+            timers: ['hero', 'ball', 'post'].map((target) => ({
+                at: 1,
+                target,
+                effects: [{ type: 'apply', side: 'first', status: 'big' }],
+            })),
+            outcomes: [],
+        });
+        sim.step();
+        const path = [];
+        for (let tick = 0; tick < 240; tick++) {
+            const turn = Math.floor(tick / 12) * 2.2;
+            const way = { x: Math.cos(turn), y: Math.sin(turn) };
+            if (tick % 12 === 0)
+                sim.order({ command: 'flick', target: 1, aim: way });
+            path.push(sim.step({ x: 15 + 30 * way.x, y: 15 + 30 * way.y }));
+        }
+        expect(path[239].counters.hits).toBeGreaterThan(5);
+        return path.flatMap(({ entities }) => entities.map(({ at }) => at));
+    };
+    const pointer = [{ type: 'pointer', speed: 5 }] as const;
+    for (const movement of [[], pointer]) {
+        const plain = run(1, movement);
+        for (const size of [0.5, 4])
+            for (const [index, { x, y }] of run(size, movement).entries()) {
+                expect(x).toBeCloseTo(plain[index].x, 6);
+                expect(y).toBeCloseTo(plain[index].y, 6);
+            }
+    }
+});
+
 test('drawing grows it smoothly over the tick', () => {
     const sim = game({});
     const before = sim.snapshot();
