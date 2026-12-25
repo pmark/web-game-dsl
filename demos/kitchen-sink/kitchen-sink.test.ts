@@ -164,6 +164,7 @@ describe('the game uses every GameSpec option', () => {
         expect(moves.some((move) => 'around' in move && move.around)).toBe(
             true,
         );
+        expect(moves.some((move) => 'trail' in move && move.trail)).toBe(true);
         expectAll<keyof Carry>(
             fields(spec.kinds.flatMap((kind) => list(kind.carries))),
             { kind: true, count: true, return: true },
@@ -254,6 +255,7 @@ describe('the game uses every GameSpec option', () => {
                 clear: true,
                 spawn: true,
                 become: true,
+                join: true,
                 push: true,
             },
         );

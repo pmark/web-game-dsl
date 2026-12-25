@@ -307,6 +307,29 @@ the third 30. A spike puts the combo back to 0 and leaves the score alone.
 }
 ```
 
+### Gather followers in a line
+
+A stray that touches the hero turns into a friend and lines up behind the others.
+
+```json
+{
+    "kinds": [
+        { "id": "stray", "radius": 0.5 },
+        { "id": "friend", "radius": 0.5, "movement": [{ "type": "follow", "distance": 2, "speed": 1.5, "trail": true }] }
+    ],
+    "spawns": [
+        { "tick": 0, "kind": "stray", "at": { "x": 10, "y": 20 } },
+        { "tick": 0, "kind": "stray", "at": { "x": 20, "y": 20 } }
+    ],
+    "contacts": [
+        { "first": "hero", "second": "stray", "effects": [
+            { "type": "join", "side": "second" },
+            { "type": "become", "side": "second", "kind": "friend" }
+        ] }
+    ]
+}
+```
+
 ### Do things in order
 
 Each state allows one contact. Touching a switch too early does nothing.

@@ -53,7 +53,7 @@ type Entity = {
     statuses: Map<string, Held>;
     /** Every selector that matches it now: its kind, its tags and its statuses' tags. */
     traits: ReadonlySet<string>;
-    /** What carries it. Always earlier in the list, because it was born first. */
+    /** What carries it, or what it joined. Always earlier in the list. */
     owner?: Entity;
     /** Where it is on its orbit, in radians. */
     angle: number;
@@ -382,6 +382,7 @@ export function createSimulation(data: unknown) {
     let left: Entity[];
     let orders: Order[];
     let turning: { entity: Entity; kind: string }[];
+    let joining: { entity: Entity; to: Entity }[];
     let shoves: Shove[];
     /** What each thing that a wall could stop ran into in this tick. */
     const walked = new Map<Entity, ReadonlySet<Entity>>();
@@ -428,7 +429,8 @@ export function createSimulation(data: unknown) {
         if (by.x === 0 && by.y === 0) return;
         const shift = (one: Entity) => {
             one.at = { x: one.at.x + by.x, y: one.at.y + by.y };
-            for (const { held } of one.slots) if (held?.circling) shift(held);
+            for (const other of entities)
+                if (other.circling && other.owner === one) shift(other);
         };
         shift(entity);
         entity.at = { x, y };
@@ -640,6 +642,7 @@ export function createSimulation(data: unknown) {
         near = new Map(spec.proximity?.map((rule) => [rule, new Map()]));
         applied = [];
         born = [];
+        joining = [];
         left = [];
         turning = [];
         orders = [];
@@ -749,6 +752,7 @@ export function createSimulation(data: unknown) {
     function nextPosition(
         entity: Entity,
         moved: ReadonlyMap<Entity, Point>,
+        tails: Map<Entity, Entity>,
     ): Point {
         const { at, kind, owner, radius } = entity;
         entity.circling = false;
@@ -802,10 +806,17 @@ export function createSimulation(data: unknown) {
             }
             if (rule.type === 'follow') {
                 if (!owner) continue;
-                const excess = distance(at, owner.at) - rule.distance;
+                let lead = owner.at;
+                if (rule.trail) {
+                    const ahead = tails.get(owner) ?? owner;
+                    tails.set(owner, entity);
+                    // Where it is by now, so a long line doesn't stretch.
+                    lead = moved.get(ahead) ?? ahead.at;
+                }
+                const excess = distance(at, lead) - rule.distance;
                 if (excess <= 0) continue;
                 return inside(
-                    approach(at, owner.at, Math.min(rule.speed * pace, excess)),
+                    approach(at, lead, Math.min(rule.speed * pace, excess)),
                     radius,
                 );
             }
@@ -951,6 +962,11 @@ export function createSimulation(data: unknown) {
                     break;
                 case 'become':
                     turning.push({ entity: target, kind: effect.kind });
+                    break;
+                case 'join':
+                    // A touch that lasts asks again on every tick.
+                    if (!target.owner)
+                        joining.push({ entity: target, to: other });
                     break;
                 case 'heal':
                     if (target.health === undefined) break;
@@ -1720,6 +1736,46 @@ export function createSimulation(data: unknown) {
         turning = [];
     }
 
+    /**
+     * Gives things an owner. One that is carried already stays where it is,
+     * and one that touches a follower joins what that follower belongs to.
+     */
+    function join() {
+        for (const { entity, to } of joining) {
+            const owner = leaderOf(to);
+            if (entity.removed || entity.owner || owner.removed) continue;
+            if (owner === entity) continue;
+            entity.owner = owner;
+            entity.angle = Math.atan2(
+                entity.at.y - owner.at.y,
+                entity.at.x - owner.at.x,
+            );
+            fly(entity, undefined);
+            // Owners come first in the list, so it goes last with all it carries.
+            const moves = new Set(
+                entities.filter((other) => isUnder(other, entity)),
+            );
+            entities = [
+                ...entities.filter((other) => !moves.has(other)),
+                ...moves,
+            ];
+        }
+        joining = [];
+    }
+
+    /** What it belongs to in the end, or itself. */
+    function leaderOf(entity: Entity): Entity {
+        let leader = entity;
+        while (leader.owner) leader = leader.owner;
+        return leader;
+    }
+
+    function isUnder(entity: Entity, owner: Entity): boolean {
+        let link: Entity | undefined = entity;
+        while (link && link !== owner) link = link.owner;
+        return link === owner;
+    }
+
     /** Lets go of what a status, or with no status the kind, let it carry. */
     function dropSlots(entity: Entity, from: string | undefined) {
         for (const { status, held } of entity.slots)
@@ -1831,8 +1887,10 @@ export function createSimulation(data: unknown) {
         left = [];
         spawnScheduled();
         const moved = new Map<Entity, Point>();
+        /** The last in each owner's line so far. */
+        const tails = new Map<Entity, Entity>();
         for (const entity of entities)
-            moved.set(entity, nextPosition(entity, moved));
+            moved.set(entity, nextPosition(entity, moved, tails));
         for (const [entity, at] of moved) {
             entity.at = at;
             entity.went = distance(entity.was, at);
@@ -1853,6 +1911,7 @@ export function createSimulation(data: unknown) {
         runTimers();
         resolvePushes();
         turn();
+        join();
         placeBirths();
         updateStatuses();
         // Again, for what ended statuses had let entities carry.

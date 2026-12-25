@@ -12,6 +12,7 @@ const REACH: Partial<Record<Kind, number>> = {
     pan: 1.7,
     duck: 1.35,
     duckling: 1.35,
+    stray: 1.35,
     clog: 1.3,
     cup: 1.3,
 };
@@ -286,6 +287,7 @@ const paints: Record<Kind, Paint> = {
     },
     duck,
     duckling: duck,
+    stray: duck,
     suds(g) {
         disc(g, 1, 'rgba(255, 255, 255, 0.75)');
         outline(g, 0.12, '#5fb4d8');

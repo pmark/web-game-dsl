@@ -30,6 +30,10 @@ export const games = [
         about: 'Pull back, let go and knock every moon into a black hole, on four tables with sand, ice and giants. Sink several in one flick to score more.',
     },
     {
+        id: 'ducks-in-a-row',
+        about: 'Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.',
+    },
+    {
         id: 'huddle',
         about: 'Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.',
     },

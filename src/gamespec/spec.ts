@@ -61,12 +61,23 @@ export type Movement =
       }>
     /**
      * Moves toward the owner at `speed`, only while the owner is farther away
-     * than `distance`. Both are above 0. Needs a kind that something `carries`.
+     * than `distance`. Both are above 0. Needs a kind that something `carries`
+     * or that can `join`.
      *
-     * @ideas companion or pet that stays close; escort; trailing helper
+     * @ideas companion or pet that stays close; escort; trailing helper; snake or conga line; train of wagons
      * @example { type: 'follow', distance: 1.7, speed: 0.5 }
      */
-    | Readonly<{ type: 'follow'; distance: number; speed: number }>
+    | Readonly<{
+          type: 'follow';
+          distance: number;
+          speed: number;
+          /**
+           * Makes a line: each follows the one ahead of it in place of the
+           * owner, in the order they were born or joined. When one leaves, the
+           * line closes up.
+           */
+          trail?: true;
+      }>
     /**
      * Circles the owner at `distance` (above 0, at most 1000000), one turn per `period`
      * ticks (at least 1). A negative period turns the other way. It may pass
@@ -79,7 +90,7 @@ export type Movement =
 
 /**
  * Entities linked to their owner: born with it, able to `follow` or `orbit`
- * it, and removed with it. They have tags, health and rules of their own. A
+ * it, and removed with it. To add one later, use the `join` effect. They have tags, health and rules of their own. A
  * kind can't carry itself, even through others.
  *
  * @ideas companion or pet; orbiting equipment; boss with a shield; second weapon on one character; aura around a character
@@ -451,6 +462,22 @@ export type ContactEffect =
           side: Side;
           kind: string;
           /** Probability of changing the kind. Defaults to 1. */
+          chance?: Chance;
+      }>
+    /**
+     * Makes that `side` belong to the other at the end of the tick, as if the
+     * other had carried it from the start. If the other belongs to something
+     * itself, it joins that leader. Its launch ends, and `follow`, `orbit` and
+     * `around` rules start to work. Something that already has an owner stays
+     * with it. Not for timers or commands.
+     *
+     * @ideas recruit a follower; pick up a companion; snake that grows; collect a line of ducklings; crowd that gathers people; equipment you find
+     * @example { type: 'join', side: 'second' }
+     */
+    | Readonly<{
+          type: 'join';
+          side: Side;
+          /** Probability of joining. Defaults to 1. */
           chance?: Chance;
       }>
     /** Moves that `side` away from the other, for walls, crowds and knockback. */
@@ -977,15 +1004,19 @@ function readMovement(value: unknown, path: string): Movement {
             };
         }
         case 'follow': {
-            const { distance, speed } = record(value, path, [
+            const { distance, speed, trail } = record(value, path, [
                 'type',
                 'distance',
                 'speed',
+                'trail',
             ]);
+            if (trail !== undefined && trail !== true)
+                invalid(`${path}.trail`, 'true, or nothing', trail);
             return {
                 type,
                 distance: number(distance, `${path}.distance`, true),
                 speed: number(speed, `${path}.speed`, true),
+                ...(trail && { trail }),
             };
         }
         case 'orbit': {
@@ -1622,6 +1653,8 @@ export function parseGameSpec(value: unknown): GameSpec {
 
     /** Kinds that something turns into, so they can have an owner too. */
     const becomes = new Set<string>();
+    /** Kinds that can join something, which then owns them. */
+    const joins = new Set<string>();
     /** Leave out `second` for a timer or command, whose effects act on one entity or none. A command is `aimed`, so it can launch. */
     function effectsFor(first?: string, second?: string, aimed = false) {
         const read = readEffectFor(first, second, aimed);
@@ -1651,7 +1684,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'clear',
                 'spawn',
                 'become',
-                ...(second === undefined ? [] : ['push']),
+                ...(second === undefined ? [] : ['join', 'push']),
             ];
             if (first === undefined)
                 return invalid(
@@ -1722,12 +1755,16 @@ export function parseGameSpec(value: unknown): GameSpec {
                     becomes.add(kind);
                     return { type, side, kind };
                 }
+                case 'join':
+                    for (const { id } of selected(wanted, `${path}.side`))
+                        joins.add(id);
+                    return { type, side };
                 case 'push':
                     return readPush(fields, side, path);
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, launch, apply, clear, spawn, become or push',
+                        'add, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join or push',
                     );
             }
         };
@@ -1875,11 +1912,13 @@ export function parseGameSpec(value: unknown): GameSpec {
                 rule.type === 'orbit' ||
                 ('around' in rule && rule.around !== undefined);
             const owned =
-                carried.has(id) || (carried.size > 0 && becomes.has(id));
+                carried.has(id) ||
+                joins.has(id) ||
+                (carried.size + joins.size > 0 && becomes.has(id));
             if (linked && !owned)
                 invalid(
                     `kinds[${index}].movement[${ruleIndex}]`,
-                    'a rule without an owner, because nothing carries this kind or turns into it',
+                    'a rule without an owner, because nothing carries this kind or turns into it, and it never joins',
                 );
         });
     });
