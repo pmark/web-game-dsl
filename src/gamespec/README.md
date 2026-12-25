@@ -193,6 +193,7 @@ A status is a condition on one entity, given by an `apply` effect:
 - `tags` are held while it lasts.
 - `speed`, from 0 to 10, multiplies movement rules, not launch velocity. Several statuses multiply together.
 - `friction`, from 0.01 to 100, multiplies the friction of a launched one (family 15).
+- `size`, from 0.1 to 10, multiplies the radius, so contacts and pushes reach farther or less far. Proximity ranges, orbits and carried things keep their size. Something that grows at the arena's edge moves inside with whatever circles it, unless it is carried itself, and a wall pushes out whatever grows into it.
 - `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
 - `clears` ends other statuses when this one is applied. A `clear` effect ends a status by itself. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
 - `drops` add to the kind's own drops when an entity leaves with the status.

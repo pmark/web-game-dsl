@@ -41,10 +41,12 @@ export const kitchenSink = {
         { id: 'fresh', duration: 24, clears: ['greased'] },
         // A cork that hit grease slides much farther.
         { id: 'oily', duration: 24, friction: 0.3 },
-        // From a tablet: a second shooter and a ring of suds, for five seconds.
+        // From a tablet: a swollen sponge, a second shooter and a ring of suds,
+        // for five seconds.
         {
             id: 'sudsy',
             duration: 60,
+            size: 1.25,
             emitter: {
                 kind: 'bubble',
                 cooldown: 16,

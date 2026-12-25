@@ -104,11 +104,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | game over | [Outcome](#outcome) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
+| giant or tiny hero | [Status](#status) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
 | golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
+| grow or shrink | [Status](#status) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -467,6 +469,7 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | `tags` | `readonly string[]` | no | Tags the entity has while the status lasts. |
 | `speed` | `number` | no | Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. |
 | `friction` | `number` | no | Multiplies the `friction` of a launched one, from 0.01 to 100. Less than 1 is slippery. It can't be 0, so that everything still comes to rest. |
+| `size` | `number` | no | Multiplies the radius, from 0.1 to 10, so it touches from farther away or slips through gaps. Several statuses multiply together, up to nearly the size of the arena. Ranges, orbits and what it carries keep their size. |
 | `damage` | `object` | no | Takes health again and again, from entities that have health. |
 | `damage.amount` | `number` | yes | Health taken each time, above 0. |
 | `damage.every` | `number` | yes | Ticks between each time, at least 1. Renewing the status keeps the beat. |
