@@ -212,9 +212,11 @@ export const kitchenSink = {
                     speed: 0.25,
                     around: 'owner',
                 },
-                { type: 'follow', distance: 1.7, speed: 0.25 },
+                { type: 'follow', distance: 1.7, speed: 0.25, trail: true },
             ],
         },
+        // Waits for the duck to come by, then lines up behind the other one.
+        { id: 'stray', radius: 0.5 },
         {
             id: 'tablet',
             radius: 0.6,
@@ -330,6 +332,7 @@ export const kitchenSink = {
         { kind: 'plug', tick: 0, at: { x: 9, y: 14.5 } },
         { kind: 'soap', tick: 0, at: { x: 2.6, y: 21 } },
         { kind: 'duck', tick: 0, at: { x: 6, y: 24.6 } },
+        { kind: 'stray', tick: 0, at: { x: 13, y: 24.6 } },
         { kind: 'sponge', tick: 0, at: { x: 9, y: 20 } },
         { kind: 'grease', tick: 6, at: { x: 6, y: 13.5 } },
         { kind: 'grease', tick: 48, at: { x: 1.2, y: 14 } },
@@ -354,6 +357,14 @@ export const kitchenSink = {
         },
     ],
     contacts: [
+        {
+            first: 'duck',
+            second: 'stray',
+            effects: [
+                { type: 'join', side: 'second' },
+                { type: 'become', side: 'second', kind: 'duckling' },
+            ],
+        },
         // Only counts while scrubbing. The rule below still wipes the droplet.
         {
             first: 'sponge',

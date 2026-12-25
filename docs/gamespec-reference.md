@@ -56,6 +56,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | coin chime | [Tone](#tone) |
 | coin chime | [Cue: counter](#cue-counter) |
 | coins | [ContactEffect: add](#contacteffect-add) |
+| collect a line of ducklings | [ContactEffect: join](#contacteffect-join) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
 | combo score | [CounterDrop](#counterdrop) |
@@ -67,6 +68,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | countdown | [Timer](#timer) |
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
+| crowd that gathers people | [ContactEffect: join](#contacteffect-join) |
 | crowds | [Push](#push) |
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | damage on a steady beat | [Status](#status) |
@@ -88,6 +90,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy that splits | [EntityDrop](#entitydrop) |
 | enemy waves | [Spawn](#spawn) |
+| equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
 | every enemy defeated | [Condition: count](#condition-count) |
 | every enemy speeds up after a while | [Timer](#timer) |
@@ -155,6 +158,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
 | phases of a run | [Transition](#transition) |
+| pick up a companion | [ContactEffect: join](#contacteffect-join) |
 | pick up, then deliver | [Transition](#transition) |
 | pickup | [EntityKind](#entitykind) |
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
@@ -181,6 +185,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
+| recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
@@ -212,6 +217,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
+| snake or conga line | [Movement: follow](#movement-follow) |
+| snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
 | solid enemies | [Push](#push) |
 | sound effect without a file | [Tone](#tone) |
@@ -243,6 +250,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
 | trailing helper | [Movement: follow](#movement-follow) |
+| train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
@@ -344,13 +352,17 @@ Options: `path: string`, `speed: number`
 
 #### Movement: follow
 
-Moves toward the owner at `speed`, only while the owner is farther away than `distance`. Both are above 0. Needs a kind that something `carries`.
+Moves toward the owner at `speed`, only while the owner is farther away than `distance`. Both are above 0. Needs a kind that something `carries` or that can `join`.
 
 ```ts
 { type: 'follow', distance: 1.7, speed: 0.5 }
 ```
 
-Options: `distance: number`, `speed: number`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `distance` | `number` | yes | Described above. |
+| `speed` | `number` | yes | Described above. |
+| `trail` | `true` | no | Makes a line: each follows the one ahead of it in place of the owner, in the order they were born or joined. When one leaves, the line closes up. |
 
 #### Movement: orbit
 
@@ -364,7 +376,7 @@ Options: `distance: number`, `period: number`
 
 ### Carry
 
-Entities linked to their owner: born with it, able to `follow` or `orbit` it, and removed with it. They have tags, health and rules of their own. A kind can't carry itself, even through others.
+Entities linked to their owner: born with it, able to `follow` or `orbit` it, and removed with it. To add one later, use the `join` effect. They have tags, health and rules of their own. A kind can't carry itself, even through others.
 
 ```ts
 { kind: 'fox', return: 96 }
@@ -655,6 +667,19 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 | `side` | `Side` | yes | Described above. |
 | `kind` | `string` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of changing the kind. Defaults to 1. |
+
+#### ContactEffect: join
+
+Makes that `side` belong to the other at the end of the tick, as if the other had carried it from the start. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it. Not for timers or commands.
+
+```ts
+{ type: 'join', side: 'second' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `side` | `Side` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of joining. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 

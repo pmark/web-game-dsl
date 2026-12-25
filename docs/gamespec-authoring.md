@@ -81,6 +81,7 @@ handles drawing, input and frame rate.
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
+| Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |

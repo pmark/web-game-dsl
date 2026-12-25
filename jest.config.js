@@ -28,6 +28,7 @@ export default {
     "<rootDir>/demos/ring-out/*.test.ts",
     "<rootDir>/demos/map-sketch/*.test.ts",
     "<rootDir>/demos/cinder-keep/*.test.ts",
+    "<rootDir>/demos/ducks-in-a-row/*.test.ts",
     "<rootDir>/demos/huddle/*.test.ts",
     "<rootDir>/demos/pocket-comet/*.test.ts",
     "<rootDir>/demos/fathom/*.test.ts",
