@@ -82,6 +82,7 @@ handles drawing, input and frame rate.
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |

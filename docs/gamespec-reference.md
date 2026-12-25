@@ -1208,7 +1208,7 @@ What a page tells `play` about its game.
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
-| `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. |
+| `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
 | `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
 | `backdrop` | `Backdrop \| Promise<Backdrop \| undefined>` | no | Drawn before the game in every frame. It can be a promise, so that the game starts without waiting for it, and nothing if the device can't. |
