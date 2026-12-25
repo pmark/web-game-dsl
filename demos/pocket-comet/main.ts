@@ -41,6 +41,11 @@ const radii = new Map<string, number>(
 );
 const moons = () =>
     tables[table].spec.spawns.filter(({ kind }) => kind === 'moon').length;
+const RING_COLORS: Record<string, string> = {
+    nova: '#ffb14d',
+    moon: '#b9a3ff',
+    bloom: '#ff8fd0',
+};
 const MOON_COLORS = ['#ff8fa3', '#7fd8be', '#8ab6ff', '#d6a2ff', '#ffb870'];
 
 let unit = 1;
@@ -209,6 +214,19 @@ function star({ at, radius }: Entity, tick: number) {
     g.restore();
 }
 
+function flower(at: Point, radius: number, tick: number) {
+    const open = radius * (0.62 + 0.05 * Math.sin(tick * 0.3));
+    for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2 + tick * 0.02;
+        const petal = {
+            x: at.x + Math.cos(angle) * open,
+            y: at.y + Math.sin(angle) * open,
+        };
+        disc(g, petal, radius * 0.45, '#ff8fd0');
+    }
+    disc(g, at, radius * 0.42, '#fff0a8');
+}
+
 /** Dots that run from the comet along the way it will go. */
 function drawAim({ at, radius }: Entity, aim: Point, tick: number) {
     const strength = Math.sqrt(aim.x * aim.x + aim.y * aim.y);
@@ -243,6 +261,7 @@ function draw({ entities, tick, seconds, flick }: Frame) {
     for (const entity of entities) {
         const { id, kind, at, radius } = entity;
         if (kind === 'nova') star(entity, tick);
+        if (kind === 'bloom') flower(at, radius, tick);
         if (kind === 'spring') {
             disc(g, at, radius, '#2b7d74');
             drawRing(at, radius * 0.8, '#6ff0d2');
@@ -251,12 +270,17 @@ function draw({ entities, tick, seconds, flick }: Frame) {
         const sprite = sprites.get(
             kind === 'moon' ? `moon${id % MOON_COLORS.length}` : kind,
         );
-        if (sprite)
+        if (sprite) {
+            // Painted at a ball's own size, which a bloom changes for a while.
+            const size = (sprite.width * radius) / (radii.get(kind) ?? radius);
             g.drawImage(
                 sprite,
-                at.x * unit - sprite.width / 2,
-                at.y * unit - sprite.height / 2,
+                at.x * unit - size / 2,
+                at.y * unit - size / 2,
+                size,
+                size,
             );
+        }
         if (kind !== 'comet') continue;
         if (ready)
             drawRing(
@@ -303,6 +327,7 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
     for (const { id, kind, at } of before.entities) {
         if (left.has(id) || kind === 'blast') continue;
         const nova = kind === 'nova';
+        const color = RING_COLORS[kind] ?? '#ff6b6b';
         if (kind === 'moon') chain++;
         rings.push({
             at,
@@ -310,7 +335,7 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
             seconds: kind === 'moon' ? 1.2 : 0.5,
             points: kind === 'moon' ? `+${chain * 100}` : '',
             size: nova ? radii.get('blast') ?? 4 : 2.4,
-            color: nova ? '#ffb14d' : kind === 'moon' ? '#b9a3ff' : '#ff6b6b',
+            color,
         });
     }
     showText(after);
@@ -361,10 +386,6 @@ const page = play(tables[table].spec, {
     changed,
 });
 changed('ready');
-// A long pull must not open the browser's menu.
-find('stage').addEventListener('contextmenu', (event) =>
-    event.preventDefault(),
-);
 start.addEventListener('click', () => {
     if (page.phase() === 'paused') {
         page.togglePause();

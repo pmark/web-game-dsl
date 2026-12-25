@@ -14,11 +14,13 @@ export function interpolate(
     const amount = Math.max(0, progress);
     const before = new Map(previous.entities.map((e) => [e.id, e]));
     const live = current.entities.map((entity) => {
-        const from = before.get(entity.id)?.at;
+        const old = before.get(entity.id);
         before.delete(entity.id);
-        if (!from) return entity;
+        if (!old) return entity;
+        const from = old.at;
         return {
             ...entity,
+            radius: old.radius + (entity.radius - old.radius) * amount,
             at: {
                 x: from.x + (entity.at.x - from.x) * amount,
                 y: from.y + (entity.at.y - from.y) * amount,

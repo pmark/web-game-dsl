@@ -268,6 +268,12 @@ export const features: readonly Feature[] = [
     },
     {
         family: 'Statuses',
+        label: 'Size: a tablet makes the sponge swell',
+        seen: (a, b) =>
+            kept(a, b, 'sponge').some(([old, now]) => now.radius > old.radius),
+    },
+    {
+        family: 'Statuses',
         label: 'Slippery: grease makes a cork slide farther',
         seen: (a, b) =>
             kept(a, b, 'cork').some(
