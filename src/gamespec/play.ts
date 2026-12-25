@@ -324,11 +324,11 @@ export function play(first: GameSpec, options: PlayOptions) {
     }
 
     canvas.addEventListener('pointerdown', (event) => {
-        canvas.setPointerCapture(event.pointerId);
-        box = canvas.getBoundingClientRect();
-        // A second finger must not start the pull again.
+        // A second finger must not start or shift the pull.
         if (pull && event.pointerId !== puller) return;
         pull = undefined;
+        canvas.setPointerCapture(event.pointerId);
+        box = canvas.getBoundingClientRect();
         const from = place(event);
         const held = event.button ? undefined : grab(from);
         if (held) {

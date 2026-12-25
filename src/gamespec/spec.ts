@@ -240,7 +240,7 @@ export type EntityKind = Readonly<{
  * changes nothing until the tick after it is applied. Several can be active at
  * once. It can also grant abilities, which makes it a power-up.
  *
- * @ideas power-up that adds a weapon, a shield or a new way to move; burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat
+ * @ideas power-up that adds a weapon, a shield or a new way to move; burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat; sand or ice underfoot
  * @example { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
  */
 export type Status = Readonly<{
@@ -252,6 +252,11 @@ export type Status = Readonly<{
     tags?: readonly string[];
     /** Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. */
     speed?: number;
+    /**
+     * Multiplies the `friction` of a launched one, from 0.01 to 100. Less than
+     * 1 is slippery. It can't be 0, so that everything still comes to rest.
+     */
+    friction?: number;
     /** Takes health again and again, from entities that have health. */
     damage?: Readonly<{
         /** Health taken each time, above 0. */
@@ -454,7 +459,7 @@ export type Bounce = Readonly<{
     share?: number;
     /**
      * How much of the speed at which they met is kept, from 0 to 1. Defaults
-     * to 1. At 0 it stops dead against a wall. Not with an `axis`.
+     * to 1. At 0 it doesn't come back at all, and only slides on along the other side. Not with an `axis`.
      */
     keep?: number;
 }>;
@@ -1195,6 +1200,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'duration',
                 'tags',
                 'speed',
+                'friction',
                 'damage',
                 'clears',
                 'drops',
@@ -1212,6 +1218,12 @@ export function parseGameSpec(value: unknown): GameSpec {
                     : number(fields.speed, `${path}.speed`);
             if (speed < 0 || speed > 10)
                 invalid(`${path}.speed`, 'a multiplier from 0 to 10');
+            const friction =
+                fields.friction === undefined
+                    ? undefined
+                    : number(fields.friction, `${path}.friction`, true);
+            if (friction !== undefined && (friction < 0.01 || friction > 100))
+                invalid(`${path}.friction`, 'a multiplier from 0.01 to 100');
             const damage =
                 fields.damage === undefined
                     ? undefined
@@ -1232,6 +1244,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                       }),
                 tags: optionalList(fields.tags, `${path}.tags`, ownName),
                 speed,
+                ...(friction !== undefined && { friction }),
                 ...(damage && {
                     damage: {
                         amount: number(

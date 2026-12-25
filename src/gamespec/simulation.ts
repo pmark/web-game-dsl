@@ -36,8 +36,8 @@ type Entity = {
     headings: Map<Movement, 1 | -1>;
     flight?: Point;
     /**
-     * The launch velocity it arrived with in this tick, before the edge turned
-     * it back or friction stopped it. What it touched on the way feels this.
+     * The launch velocity it arrived with in this tick, after friction but
+     * before the edge turned it back. What it touched on the way feels this.
      */
     arrived?: Point;
     /** Its kind's own emitter. Statuses keep their own beside it. */
@@ -805,7 +805,10 @@ export function createSimulation(data: unknown) {
         const { at, flight, kind } = entity;
         entity.arrived = undefined;
         if (!flight || !kind.edge) return;
-        const { friction = 0, radius } = kind;
+        const { radius } = kind;
+        let friction = kind.friction ?? 0;
+        for (const { status } of entity.statuses.values())
+            friction *= status.friction ?? 1;
         const speed = distance({ x: 0, y: 0 }, flight);
         const left = speed > friction ? 1 - friction / speed : 0;
         const arrived = { x: flight.x * left, y: flight.y * left };
@@ -813,7 +816,8 @@ export function createSimulation(data: unknown) {
         const { width, height } = spec.arena;
         if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
         if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
-        fly(entity, { x, y });
+        if (speed * left > ROUNDING) entity.flight = { x, y };
+        else fly(entity, undefined);
         entity.arrived = arrived;
     }
 
