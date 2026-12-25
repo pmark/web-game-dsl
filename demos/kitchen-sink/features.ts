@@ -295,6 +295,14 @@ export const features: readonly Feature[] = [
     },
     {
         family: 'Links',
+        label: 'Join: a stray duckling lines up behind the other',
+        seen: (a, b) =>
+            of(a, 'stray').length > 0 &&
+            of(b, 'stray').length === 0 &&
+            of(b, 'duckling').length > of(a, 'duckling').length,
+    },
+    {
+        family: 'Links',
         label: 'Orbit: gunk circles the clog',
         seen: (a, b) =>
             of(a, 'clog').length > 0 &&

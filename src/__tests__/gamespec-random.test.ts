@@ -78,7 +78,12 @@ function randomSpec(seed: number): GameSpec {
             case 'link':
                 if (linked)
                     return chance(0.5)
-                        ? { type: 'follow', distance: between(1, 4), speed }
+                        ? {
+                              type: 'follow',
+                              distance: between(1, 4),
+                              speed,
+                              ...(chance(0.5) && { trail: true }),
+                          }
                         : {
                               type: 'orbit',
                               distance: between(1, 5),
@@ -192,6 +197,8 @@ function randomSpec(seed: number): GameSpec {
                 health !== undefined &&
                 (id === selector || tags?.includes(selector)),
         );
+    /** Only half of them, because joining changes the order of entities. */
+    const joins = chance(0.5);
     const effect = (first: string, second: string): ContactEffect => {
         const side = pick(['first', 'second'] as const);
         const hurts = mortal(side === 'first' ? first : second);
@@ -205,6 +212,7 @@ function randomSpec(seed: number): GameSpec {
             'bounce',
             'bounce',
             'launch',
+            ...(joins ? (['join'] as const) : []),
             'push',
             'remove',
             ...(hurts ? (['damage', 'damage', 'heal'] as const) : []),
@@ -240,6 +248,7 @@ function randomSpec(seed: number): GameSpec {
                 return chance(0.5)
                     ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
                     : { type, side, share: 0, distance: between(-3, 3) };
+            case 'join':
             case 'remove':
                 return { type, side };
             default:
@@ -277,6 +286,7 @@ function randomSpec(seed: number): GameSpec {
                 item.type === 'set' ||
                 (item.side === 'first' &&
                     item.type !== 'bounce' &&
+                    item.type !== 'join' &&
                     item.type !== 'push'),
         );
     const command = (id: string) => {
@@ -527,6 +537,8 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
     const born = new Map<number, number>();
     const turned = new Map<number, string>();
     let newest = 0;
+    /** Joining moves something to the end of the order. */
+    const joins = text(spec).includes('"join"');
     /** When the state began. */
     let since = 0;
     frames.forEach((frame, index) => {
@@ -556,7 +568,7 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
         for (const { id, kind, at, health, statuses } of frame.entities) {
             const label = `${kind}#${id}`;
             const { health: most, lifetime } = kinds.get(kind) ?? {};
-            if (id <= before) say(`${label} is out of order`);
+            if (id <= before && !joins) say(`${label} is out of order`);
             before = id;
             if (!alive.has(id)) {
                 if (id <= newest) say(`${label} came back`);
@@ -698,6 +710,7 @@ describe('random games', () => {
                     'bounce',
                     'clear.side = second',
                     'damage|heal.side = second',
+                    'join',
                     // Only an order can aim one.
                     rules === 'timers' ? 'launch' : 'launch.side = second',
                     'push',

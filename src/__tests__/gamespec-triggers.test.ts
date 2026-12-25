@@ -122,6 +122,13 @@ describe('the recipes', () => {
             expect(past(20)).toEqual({ combo: 2, score: 30 });
             expect(past(30)).toEqual({ combo: 0, score: 30 });
         },
+        'Gather followers in a line'(go) {
+            const end = last(go(40, at(35, 20)));
+            expect(all(end, 'stray')).toHaveLength(0);
+            const places = all(end, 'friend').map(({ at }) => at.x);
+            expect(places[0]).toBeCloseTo(33);
+            expect(places[1]).toBeCloseTo(31);
+        },
         'Do things in order'(go) {
             go(30, at(30, 10));
             expect(last(go(5)).counters.pressed).toBe(0);
@@ -396,7 +403,7 @@ describe('messages say how to fix the rule', () => {
             effect({ type: 'apply', side: 'first', status: 'slow' }),
         ],
         [
-            'contacts[0].effects[0].type: expected add, set, remove, damage, heal, bounce, launch, apply, clear, spawn, become or push, but got "kill"',
+            'contacts[0].effects[0].type: expected add, set, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join or push, but got "kill"',
             effect({ type: 'kill', side: 'first' }),
         ],
         [

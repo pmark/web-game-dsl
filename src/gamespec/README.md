@@ -26,7 +26,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and cleared ones end, in the order of their effects. New statuses first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds, and `join` effects give things an owner. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and cleared ones end, in the order of their effects. New statuses first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds. Spawns at tick 0 of the new state are placed at once.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -40,7 +40,7 @@ Each family below gives a data-only fragment and the trace it produces. Trace li
 
 `movement` is an ordered list in which the first applicable rule wins. `flee` and `seek` take an optional `select`:
 
-- `nearest` is the default. It picks the closest target in range and breaks distance ties by spawn order.
+- `nearest` is the default. It picks the closest target in range and breaks distance ties by spawn order. Something that joins an owner goes to the end of spawn order, with all it carries (family 9).
 - `first` picks the earliest-spawned target in range, regardless of distance.
 
 `emitter.aim` accepts the same `select`. A spawn may carry an initial `velocity`.
@@ -86,6 +86,7 @@ A kind may declare `health`, which is its maximum and, unless a spawn says other
 - `apply` gives one side a status, and `clear` ends one (family 8).
 - `spawn` places a kind where that side is, at the end of the tick.
 - `become` turns that side into another kind, at the end of the tick (family 13).
+- `join` makes the other side its owner, at the end of the tick (family 9).
 - `push` moves that side away from the other, at the end of the tick (family 11).
 - `bounce` turns a launch velocity around. With an `axis` it negates the velocity on that axis, only while it points toward the other entity. Without one it bounces off the round shape (family 15).
 - `launch` sends that side off with a velocity of its own (family 15).
@@ -238,10 +239,10 @@ A kind's `carries` lists entities that are born with it and linked to it as thei
 - `kind` is what it carries, and `count` is how many (1 if omitted, at most 100).
 - `return` is how many ticks until a lost one is replaced. Without it, a lost one stays lost. One that a limit kept out appears once there is room, after `return` if there is one.
 
-Three movement options use the link. They need a kind that something carries.
+Three movement options use the link. They need a kind that something carries or that can `join`.
 
 - `orbit` circles the owner at `distance`, one turn per `period` ticks (at least 1). A negative period turns the other way. Orbiters start evenly spaced and move with the owner in the same tick. A replacement takes the empty place among those still circling. An orbit may pass outside the arena.
-- `follow` applies only while the owner is farther away than `distance`.
+- `follow` applies only while the owner is farther away than `distance`. With `"trail": true`, each follows the one ahead of it in place of the owner, in spawn order, so they walk in a line that closes up when one leaves.
 - `"around": "owner"` on `seek` or `flee` measures `range` from the owner.
 
 The first applicable rule still wins, so this fox runs back if it strays, then goes for enemies near the hero, then heels:
@@ -256,6 +257,26 @@ The first applicable rule still wins, so this fox runs back if it strays, then g
 ```
 
 When an owner leaves, everything it carries leaves in the same tick with the cause `remove`. Carried entities count toward `limits.entities`, even when their owner was a scheduled spawn, and share their owner's place in a `chain`. A kind can't carry itself, directly or through others.
+
+A `join` effect gives a loose thing an owner during play. From then on the owner carries it, so it can follow or orbit and it leaves with the owner. If what it joins has an owner itself, it joins the one at the top. Something that already has an owner stays with it. Joining ends a launch and moves the thing to the end of spawn order.
+
+This hero gathers a growing line. To tell loose ones from the line, turn them into another kind as they join:
+
+```json
+"kinds": [
+  { "id": "hero", "radius": 0.8, "movement": [{ "type": "pointer", "speed": 0.5 }] },
+  { "id": "stray", "radius": 0.5 },
+  { "id": "friend", "radius": 0.5, "movement": [
+    { "type": "follow", "distance": 1.2, "speed": 0.8, "trail": true }
+  ] }
+],
+"contacts": [{ "first": "hero", "second": "stray", "effects": [
+  { "type": "join", "side": "second" },
+  { "type": "become", "side": "second", "kind": "friend" }
+] }]
+```
+
+Let followers go faster than their leader, or the line falls behind. [`gamespec-join.test.ts`](../__tests__/gamespec-join.test.ts) covers joining, and [Ducks in a Row](../../demos/ducks-in-a-row/README.md) is a game about it.
 
 ### 10. Abilities from a status: power-ups
 
