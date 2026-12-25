@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Beacon Defense · The Outer Light</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Beacon Defense · The Outer Light">
+<meta property="og:description" content="Defend the harbor, choose a coast and carry the light out to the lighthouse.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/beacon-campaign/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/beacon-campaign/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+      <script type="module" crossorigin src="./assets/index-i0tGtoSN.js"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-Du6cnWTd.css">
+    </head>
+    <body>
+        <main>
+            <header>
+                <h1>Beacon Defense</h1>
+                <p>The Outer Light</p>
+            </header>
+            <section id="map" aria-label="World map">
+                <p id="message" role="status">Defend the harbor to open the coastal routes.</p>
+                <ol id="ports"></ol>
+                <button id="reset" type="button" hidden>Start a new campaign</button>
+            </section>
+            <section id="battle" aria-label="Harbor defense" hidden>
+                <h2 id="location"></h2>
+                <p class="hint">Tap or drag to move the beacon. It fires at nearby drifters.</p>
+                <output id="hud" aria-live="off"></output>
+                <canvas id="arena" width="360" height="432" aria-label="Defense arena"></canvas>
+            </section>
+        </main>
+    </body>
+</html>

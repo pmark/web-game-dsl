@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Game DSL: play the games</title>
+<meta name="description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Web Game DSL: play the games">
+<meta property="og:description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/fathom/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+:root { --sun: #ffc83d; --ink: #211a35; color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--sun);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--sun); font-size: 21px; font-weight: 800; }
+.first:hover .play { background: #fff; color: var(--ink); }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li h2 { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+@media (min-width: 760px) {
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } }
+</style>
+</head>
+<body>
+<header><span>Web Game DSL</span><a href="https://github.com/pmark/web-game-dsl">Source</a></header>
+<main>
+<a class="first" href="fathom/">
+<img src="fathom/picture.jpg" alt="">
+<div>
+<h1>Fathom</h1>
+<p>Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.</p>
+<span class="play">Play</span>
+</div>
+</a>
+<ul>
+<li><a href="tinderbox/">
+<img src="tinderbox/picture.jpg" alt="" loading="lazy">
+<h2>Tinderbox</h2>
+<p>Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.</p>
+</a></li>
+<li><a href="huddle/">
+<img src="huddle/picture.jpg" alt="" loading="lazy">
+<h2>Huddle</h2>
+<p>Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.</p>
+</a></li>
+<li><a href="ring-out/">
+<img src="ring-out/picture.jpg" alt="" loading="lazy">
+<h2>Ring Out</h2>
+<p>Shove 35 foes into the whirlpools before the crowd shoves you in.</p>
+</a></li>
+<li><a href="kitchen-sink/">
+<img src="kitchen-sink/picture.jpg" alt="" loading="lazy">
+<h2>Kitchen Sink</h2>
+<p>You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.</p>
+</a></li>
+<li><a href="chain-reaction/">
+<img src="chain-reaction/picture.jpg" alt="" loading="lazy">
+<h2>Chain Reaction</h2>
+<p>Set off kegs that set off more kegs, then collect the gems they leave behind.</p>
+</a></li>
+<li><a href="ghost-lure/">
+<img src="ghost-lure/picture.jpg" alt="" loading="lazy">
+<h2>Ghost Lure</h2>
+<p>You are a wisp that ghosts drift toward. Lead them across the salt without being touched.</p>
+</a></li>
+<li><a href="beacon-campaign/">
+<img src="beacon-campaign/picture.jpg" alt="" loading="lazy">
+<h2>Beacon Defense · The Outer Light</h2>
+<p>Defend the harbor, choose a coast and carry the light out to the lighthouse.</p>
+</a></li>
+<li><a href="three-loop-roguelite/">
+<img src="three-loop-roguelite/picture.jpg" alt="" loading="lazy">
+<h2>Core Salvage</h2>
+<p>Steer a salvage ship to both gold cores before the window closes.</p>
+</a></li>
+<li><a href="map-sketch/">
+<img src="map-sketch/picture.jpg" alt="" loading="lazy">
+<h2>Map Sketch</h2>
+<p>A map drawn in letters. Change a letter and the game changes with it.</p>
+</a></li>
+<li><a href="courier/">
+<img src="courier/picture.jpg" alt="" loading="lazy">
+<h2>Courier Run</h2>
+<p>Grab the parcel, dodge the patrol and reach the exit in 15 seconds.</p>
+</a></li>
+</ul>
+</main>
+<footer>Every game here is mostly a short list of rules. <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">See how to write one</a>.</footer>
+</body>
+</html>
