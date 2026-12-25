@@ -1,0 +1,157 @@
+{
+    "title": "Beacon Defense",
+    "subtitle": "Hold the harbor",
+    "theme": "beacon",
+    "instructions": "Tap or drag to move the beacon. It fires at nearby drifters. Keep the harbor gate lit.",
+    "width": 360,
+    "height": 432,
+    "seconds": 20,
+    "counters": {
+        "charge": 3,
+        "deflected": 0
+    },
+    "hud": [
+        {
+            "counter": "charge",
+            "label": "Gate"
+        },
+        {
+            "counter": "deflected",
+            "label": "Deflected"
+        }
+    ],
+    "recipes": {
+        "gate": {
+            "radius": 21
+        },
+        "beacon": {
+            "radius": 13,
+            "motion": [
+                {
+                    "kind": "pointer",
+                    "speed": 260
+                }
+            ],
+            "emits": {
+                "target": "drifter",
+                "range": 108,
+                "projectile": "pulse",
+                "cooldown": 0.95,
+                "speed": 360
+            }
+        },
+        "drifter": {
+            "radius": 12,
+            "motion": [
+                {
+                    "kind": "seek",
+                    "target": "gate",
+                    "speed": 68
+                }
+            ]
+        },
+        "pulse": {
+            "radius": 5,
+            "lifetime": 0.65
+        }
+    },
+    "spawns": [
+        {
+            "recipe": "gate",
+            "at": [180, 386]
+        },
+        {
+            "recipe": "beacon",
+            "at": [62, 335]
+        },
+        {
+            "recipe": "drifter",
+            "at": [51, 45],
+            "after": 0.5
+        },
+        {
+            "recipe": "drifter",
+            "at": [295, 40],
+            "after": 1.4
+        },
+        {
+            "recipe": "drifter",
+            "at": [149, 38],
+            "after": 2.8
+        },
+        {
+            "recipe": "drifter",
+            "at": [55, 56],
+            "after": 5.8
+        },
+        {
+            "recipe": "drifter",
+            "at": [304, 43],
+            "after": 6.3
+        },
+        {
+            "recipe": "drifter",
+            "at": [188, 30],
+            "after": 6.6
+        },
+        {
+            "recipe": "drifter",
+            "at": [83, 34],
+            "after": 9.7
+        },
+        {
+            "recipe": "drifter",
+            "at": [280, 37],
+            "after": 10.2
+        },
+        {
+            "recipe": "drifter",
+            "at": [187, 26],
+            "after": 10.6
+        },
+        {
+            "recipe": "drifter",
+            "at": [43, 68],
+            "after": 13
+        },
+        {
+            "recipe": "drifter",
+            "at": [319, 66],
+            "after": 13.35
+        },
+        {
+            "recipe": "drifter",
+            "at": [177, 32],
+            "after": 13.7
+        }
+    ],
+    "contacts": [
+        {
+            "actor": "pulse",
+            "target": "drifter",
+            "counter": "deflected",
+            "delta": 1,
+            "remove": ["actor", "target"]
+        },
+        {
+            "actor": "drifter",
+            "target": "gate",
+            "counter": "charge",
+            "delta": -1,
+            "remove": ["actor"]
+        }
+    ],
+    "outcomes": [
+        {
+            "counter": "charge",
+            "atMost": 0,
+            "result": "loss",
+            "message": "The gate went dark."
+        },
+        {
+            "timeUp": true,
+            "result": "win",
+            "message": "The harbor held."
+        }
+    ]
+}

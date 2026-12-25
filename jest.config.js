@@ -32,5 +32,6 @@ export default {
     "<rootDir>/demos/huddle/*.test.ts",
     "<rootDir>/demos/pocket-comet/*.test.ts",
     "<rootDir>/demos/fathom/*.test.ts",
+    "<rootDir>/demos/lab-parity/*.test.ts",
   ],
 };

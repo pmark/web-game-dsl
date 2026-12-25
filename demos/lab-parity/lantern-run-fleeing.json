@@ -1,0 +1,121 @@
+{
+    "title": "Lantern Run",
+    "subtitle": "Fleeing lanterns",
+    "theme": "lantern",
+    "instructions": "Tap or drag to steer the keeper. Close in to count an approach, and catch five lanterns before the light goes out.",
+    "width": 360,
+    "height": 432,
+    "seconds": 18,
+    "counters": {
+        "lights": 0,
+        "approaches": 0
+    },
+    "hud": [
+        {
+            "counter": "lights",
+            "label": "Lights",
+            "goal": 5
+        },
+        {
+            "counter": "approaches",
+            "label": "Approaches"
+        }
+    ],
+    "recipes": {
+        "keeper": {
+            "radius": 13,
+            "motion": [
+                {
+                    "kind": "pointer",
+                    "speed": 235
+                }
+            ]
+        },
+        "lantern": {
+            "radius": 10,
+            "motion": [
+                {
+                    "kind": "flee",
+                    "target": "keeper",
+                    "within": 108,
+                    "speed": 94
+                },
+                {
+                    "kind": "patrol",
+                    "speed": 24
+                }
+            ]
+        }
+    },
+    "spawns": [
+        {
+            "recipe": "keeper",
+            "at": [180, 385]
+        },
+        {
+            "recipe": "lantern",
+            "at": [178, 280]
+        },
+        {
+            "recipe": "lantern",
+            "at": [78, 298]
+        },
+        {
+            "recipe": "lantern",
+            "at": [271, 231]
+        },
+        {
+            "recipe": "lantern",
+            "at": [123, 185]
+        },
+        {
+            "recipe": "lantern",
+            "at": [247, 131]
+        },
+        {
+            "recipe": "lantern",
+            "at": [70, 112]
+        },
+        {
+            "recipe": "lantern",
+            "at": [184, 74],
+            "after": 5
+        }
+    ],
+    "contacts": [
+        {
+            "actor": "keeper",
+            "target": "lantern",
+            "counter": "lights",
+            "delta": 1,
+            "remove": ["target"]
+        }
+    ],
+    "proximity": [
+        {
+            "first": "keeper",
+            "second": "lantern",
+            "range": 64,
+            "enter": [
+                {
+                    "type": "add",
+                    "counter": "approaches",
+                    "amount": 1
+                }
+            ]
+        }
+    ],
+    "outcomes": [
+        {
+            "counter": "lights",
+            "atLeast": 5,
+            "result": "win",
+            "message": "The lanterns are home."
+        },
+        {
+            "timeUp": true,
+            "result": "loss",
+            "message": "The light went out."
+        }
+    ]
+}
