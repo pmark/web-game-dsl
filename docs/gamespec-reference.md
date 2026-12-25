@@ -179,6 +179,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | routes to draw | [MapPath](#mappath) |
 | ruins | [Scenery](#scenery) |
 | run out of lives | [Condition: counter](#condition-counter) |
+| sand or ice underfoot | [Status](#status) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
@@ -457,6 +458,7 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | `duration` | `number` | no | Ticks it lasts, at least 1. Applying it again restarts this. Omit it to last until cleared. |
 | `tags` | `readonly string[]` | no | Tags the entity has while the status lasts. |
 | `speed` | `number` | no | Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. |
+| `friction` | `number` | no | Multiplies the `friction` of a launched one, from 0.01 to 100. Less than 1 is slippery. It can't be 0, so that everything still comes to rest. |
 | `damage` | `object` | no | Takes health again and again, from entities that have health. |
 | `damage.amount` | `number` | yes | Health taken each time, above 0. |
 | `damage.every` | `number` | yes | Ticks between each time, at least 1. Renewing the status keeps the beat. |
@@ -612,7 +614,7 @@ Turns a launch velocity around where two things meet. Only things that come clos
 | `chance` | `Chance` | no | Probability of bouncing. Defaults to 1. |
 | `axis` | `'x' \| 'y'` | no | Only flips the velocity along this axis, `x` or `y`. Omit it to bounce off the round shape, at the angle where they met. |
 | `share` | `number` | no | How much of the bounce this side takes, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 and they trade speed as equal balls do. More than 1 in all is scaled down. Not with an `axis`. |
-| `keep` | `number` | no | How much of the speed at which they met is kept, from 0 to 1. Defaults to 1. At 0 it stops dead against a wall. Not with an `axis`. |
+| `keep` | `number` | no | How much of the speed at which they met is kept, from 0 to 1. Defaults to 1. At 0 it doesn't come back at all, and only slides on along the other side. Not with an `axis`. |
 
 ### Launch
 
