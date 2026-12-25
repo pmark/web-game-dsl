@@ -350,7 +350,7 @@ Turning into a kind that carries something fills those places again. If what it 
 
 Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapshot. It runs in the next `step`. `can` takes the same order and says whether it would work now, which tells a page when to enable a button. An order that can't be paid for, or whose target or state is wrong by then, does nothing and costs nothing. Each entity takes one order per tick. Orders are part of the input, so a replay must give them on the same ticks.
 
-[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Cinder Keep](../../demos/cinder-keep/README.md) uses families 11 and 12 for its waves, gold and totems.
+[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Cinder Keep](../../demos/cinder-keep/README.md) uses families 12 and 13 for its waves, gold and totems.
 
 ### 14. Chance: repeatable luck
 

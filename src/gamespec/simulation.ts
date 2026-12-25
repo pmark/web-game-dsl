@@ -1411,7 +1411,7 @@ export function createSimulation(data: unknown) {
     function runTimers() {
         for (const timer of spec.timers ?? []) {
             if (timer.state !== undefined && timer.state !== state) continue;
-            const start = timer.state === undefined ? 0 : since;
+            const start = timer.state === undefined ? 0 : stateSince;
             const elapsed = tick - start - timer.at;
             const due =
                 elapsed === 0 ||
