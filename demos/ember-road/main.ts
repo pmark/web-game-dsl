@@ -282,7 +282,9 @@ function start() {
 function cycle(by: number) {
     const all = spots();
     const at = all.findIndex(({ id }) => id === selected);
-    choose(all[(Math.max(0, at) + by + all.length) % all.length]?.id);
+    // With none chosen, start at the first pad, or the last when going back.
+    const from = at < 0 && by < 0 ? 0 : at;
+    choose(all[(from + by + all.length) % all.length]?.id);
 }
 
 nextButton.addEventListener('click', next);
