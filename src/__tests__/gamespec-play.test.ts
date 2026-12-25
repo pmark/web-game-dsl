@@ -1,3 +1,4 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { type Frame, type Phase, play } from '../gamespec/play';
 import type { GameSnapshot } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
@@ -33,6 +34,7 @@ function browser() {
         clientWidth: 100,
         width: 0,
         height: 0,
+        style: { touchAction: '' },
         addEventListener: listen,
         setPointerCapture() {},
         getBoundingClientRect: () => ({
@@ -42,7 +44,15 @@ function browser() {
             height: 200,
         }),
     };
-    const page = { hidden: false, addEventListener: listen };
+    const styles: { textContent: string }[] = [];
+    const page = {
+        hidden: false,
+        addEventListener: listen,
+        createElement: () => ({ textContent: '' }),
+        head: {
+            prepend: (style: { textContent: string }) => styles.push(style),
+        },
+    };
     Object.assign(globalThis, {
         document: page,
         devicePixelRatio: 3,
@@ -62,6 +72,7 @@ function browser() {
     return {
         canvas,
         page,
+        styles,
         resize: () => resized(),
         /** Moves the clock and draws, if a frame was asked for. */
         frame(ms: number) {
@@ -363,6 +374,40 @@ test('a listener may subscribe again while it is being told', () => {
     stop();
     game.togglePause();
     expect(calls).toBe(1);
+});
+
+test('touches belong to the game, not to the browser', () => {
+    const { send, styles, canvas } = open();
+    expect(styles).toHaveLength(1);
+    for (const rule of [
+        '-webkit-user-select: none',
+        '-webkit-touch-callout: none',
+        '-webkit-tap-highlight-color: transparent',
+        'touch-action: pan-x pan-y',
+        'overscroll-behavior: none',
+    ])
+        expect(styles[0].textContent).toContain(rule);
+    expect(canvas.style.touchAction).toBe('none');
+    for (const type of ['touchstart', 'contextmenu', 'gesturestart']) {
+        const preventDefault = jest.fn();
+        send(type, { preventDefault });
+        expect(preventDefault).toHaveBeenCalled();
+    }
+});
+
+test('every game page has touches like that', () => {
+    const pages = [
+        'scaffold/main.ts',
+        ...readdirSync('demos')
+            .map((name) => `demos/${name}/main`)
+            .flatMap((main) => [`${main}.ts`, `${main}.tsx`])
+            .filter((file) => existsSync(file)),
+    ];
+    expect(pages.length).toBeGreaterThan(5);
+    const without = pages.filter(
+        (file) => !/\b(play|touchLikeApp)\(/.test(readFileSync(file, 'utf8')),
+    );
+    expect(without).toEqual([]);
 });
 
 describe('flick', () => {

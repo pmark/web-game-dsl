@@ -300,7 +300,7 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 - A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
 - A push doesn't change a launch velocity. Add `bounce` to turn something around, or `launch` to send it off.
-- Something that moves farther in one tick than the two radii together is stopped where it met the wall. At slower speeds, one that ends up past the wall's center is still pushed out on the far side.
+- A wall holds at any speed. Whatever moves into something that stands still stops where they meet and slides along it for the rest of its move. This happens at the wall's own rule, so list that rule before the ones for what stands behind the wall.
 - Two things in exactly the same place part sideways. The rule's first side goes left.
 
 [`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only pushes.

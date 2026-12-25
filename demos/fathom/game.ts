@@ -47,17 +47,33 @@ const statuses: GameSpec['statuses'] = [
 // into a jet smashes coral, urchins and jellies too.
 const contacts: GameSpec['contacts'] = [
     {
+        first: 'ramming',
+        second: 'brittle',
+        effects: [{ type: 'remove', side: 'second' }],
+    },
+    // Walls come before everything else, so nothing is touched through one.
+    ...(['rock', 'coral'] as const).flatMap((second) => [
+        {
+            first: 'swimmer',
+            second,
+            effects: [{ type: 'push', side: 'first' }] as const,
+        },
+        {
+            first: 'jelly',
+            second,
+            effects: [
+                { type: 'bounce', side: 'first', axis: 'x' },
+                { type: 'bounce', side: 'first', axis: 'y' },
+            ] as const,
+        },
+    ]),
+    {
         first: 'swimmer',
         second: 'jet',
         effects: [
             { type: 'remove', side: 'second' },
             { type: 'apply', side: 'first', status: 'jetting' },
         ],
-    },
-    {
-        first: 'ramming',
-        second: 'brittle',
-        effects: [{ type: 'remove', side: 'second' }],
     },
     {
         first: 'diver',
@@ -87,21 +103,6 @@ const contacts: GameSpec['contacts'] = [
         state: 'open',
         effects: [{ type: 'add', counter: 'floors', amount: 1 }],
     },
-    ...(['rock', 'coral'] as const).flatMap((second) => [
-        {
-            first: 'swimmer',
-            second,
-            effects: [{ type: 'push', side: 'first' }] as const,
-        },
-        {
-            first: 'jelly',
-            second,
-            effects: [
-                { type: 'bounce', side: 'first', axis: 'x' },
-                { type: 'bounce', side: 'first', axis: 'y' },
-            ] as const,
-        },
-    ]),
 ];
 
 /** One floor as a game. `hearts` is what the diver has left from the last. */

@@ -434,6 +434,22 @@ overlay, which `mountOverlay` always puts last.
   Replace a list instead of adding to it, as in `upgrades = [...upgrades, id]`.
   A list changed in place looks the same to React, so nothing updates.
 
+## Touch
+
+Every game must feel like an app on a phone. Holding a finger down must never
+select anything or open a menu. A double tap or a pinch must not zoom, pulling
+down must not reload the page, and steering must not scroll it.
+
+[play](../src/gamespec/play.ts) sets this up for its canvas, so a game that uses
+`play` or the scaffold needs nothing more. A page with its own loop must call
+[touchLikeApp](../src/gamespec/touch.ts) with the element the player touches. A
+test fails for any game under `demos/` that does neither. Before handoff, also:
+
+- Hold, double-tap and drag on the game, its buttons and the text around it, on
+  a real phone if you can.
+- Make buttons at least 44 pixels high.
+- Keep keys, focus outlines and labels working. An app has those too.
+
 ## Frame rate
 
 A game must move at the display's frame rate, normally 60 frames per second.

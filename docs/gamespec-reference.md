@@ -90,6 +90,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [Tone](#tone) |
 | explosion | [CirclePicture](#circlepicture) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| feel like an app | [touchLikeApp](#touchlikeapp) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
 | flick | [Launch](#launch) |
@@ -130,6 +131,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magic items | [Glow](#glow) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| mobile web game | [touchLikeApp](#touchlikeapp) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -206,6 +208,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | starting layout | [Spawn](#spawn) |
 | stone floors | [Ground](#ground) |
+| stop pull to refresh | [touchLikeApp](#touchlikeapp) |
+| stop text selection | [touchLikeApp](#touchlikeapp) |
+| stop the long-press menu | [touchLikeApp](#touchlikeapp) |
+| stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
@@ -1564,6 +1570,19 @@ Draws a game's entities from its table of pictures. Pass `resize` and `ticked` o
 - `resize: (pixelsPerUnit: number) => void` Takes the pixels per arena unit.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes who was hurt and which way each entity moves.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
+
+## touch.ts
+
+Source: [`src/gamespec/touch.ts`](../src/gamespec/touch.ts)
+
+### touchLikeApp
+
+```ts
+touchLikeApp(surface: HTMLElement)
+```
+
+Makes a page treat touches the way an app does. Holding a finger down never selects anything or opens a menu. Two quick taps or a pinch don't zoom, pulling down doesn't reload, taps don't flash, and a drag on `surface` doesn't scroll. The rest of a long page still scrolls, and keys, buttons and screen readers work as usual. `play` calls this for its canvas, so a game that uses `play` needs nothing. Every other game page must call it for whatever the player touches.
+
 
 ## trace.ts
 

@@ -1,8 +1,9 @@
 import { describeMap } from '../../src/gamespec/map.js';
+import { randomFrom } from '../../src/gamespec/random.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { practice } from './bot.js';
-import { HEARTS, game } from './game.js';
+import { HEARTS, JET, SPEED, game } from './game.js';
 import { FLOORS, HEIGHT, WIDTH, dive, legend } from './levels.js';
 import { steer } from './replay.js';
 import { run } from './run.js';
@@ -64,6 +65,38 @@ test('a jet lets the diver smash coral that otherwise stops it', () => {
     expect(kinds).not.toContain('coral');
     expect(kinds).not.toContain('urchin');
     expect(counters.hearts).toBe(HEARTS);
+});
+
+test('no way of steering gets a jetting diver into the rock', () => {
+    for (const floor of SEEDS.slice(0, 3).flatMap(dive)) {
+        // Always jetting, with nothing else on the floor.
+        const rows = floor.rows.map((row) => row.replace(/[^#PHo.]/g, '.'));
+        const spec = game({ ...floor, rows });
+        const sim = createSimulation({
+            ...spec,
+            counters: { ...spec.counters, pearls: 9 },
+            kinds: spec.kinds.map((kind) =>
+                kind.id === 'diver'
+                    ? {
+                          ...kind,
+                          movement: [
+                              { type: 'pointer', speed: SPEED * JET.speed },
+                          ],
+                      }
+                    : kind,
+            ),
+        });
+        const random = randomFrom(floor.depth, 'steering', ...rows);
+        let aim = { x: 0, y: 0 };
+        for (let tick = 0; tick < 240; tick++) {
+            if (tick % 12 === 0)
+                aim = { x: random.next() * WIDTH, y: random.next() * HEIGHT };
+            const { entities } = sim.step(aim);
+            const at = entities.find(({ kind }) => kind === 'diver')?.at;
+            if (!at) throw new Error('The diver is gone');
+            expect(rows[Math.floor(at.y)][Math.floor(at.x)]).not.toBe('#');
+        }
+    }
 });
 
 test('an eel that swims into a jet smashes coral too', () => {

@@ -1,6 +1,7 @@
 import { interpolate } from '../../src/gamespec/interpolate.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { touchLikeApp } from '../../src/gamespec/touch.js';
 import {
     choose,
     encounter,
@@ -17,6 +18,7 @@ function element<T extends HTMLElement>(id: string): T {
     return found as T;
 }
 const canvas = element<HTMLCanvasElement>('arena');
+touchLikeApp(canvas);
 const context = canvas.getContext('2d');
 if (!context) throw new Error('Canvas unavailable');
 const ctx = context;

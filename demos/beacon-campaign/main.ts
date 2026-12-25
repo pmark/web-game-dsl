@@ -4,6 +4,7 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { touchLikeApp } from '../../src/gamespec/touch.js';
 import { createWorldMap } from '../../src/gamespec/worldMap.js';
 import { encounter, sites, tickRate, world } from './campaign.js';
 
@@ -157,6 +158,7 @@ function aim(event: PointerEvent) {
     };
 }
 
+touchLikeApp(arena);
 arena.addEventListener('pointerdown', (event) => {
     arena.setPointerCapture(event.pointerId);
     aim(event);
