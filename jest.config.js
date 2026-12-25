@@ -25,6 +25,7 @@ export default {
     "<rootDir>/demos/ghost-lure/*.test.ts",
     "<rootDir>/demos/kitchen-sink/*.test.ts",
     "<rootDir>/demos/star-tug/*.test.ts",
+    "<rootDir>/demos/courier/*.test.ts",
     "<rootDir>/demos/tinderbox/*.test.ts",
     "<rootDir>/demos/ring-out/*.test.ts",
     "<rootDir>/demos/map-sketch/*.test.ts",

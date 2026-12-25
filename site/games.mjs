@@ -78,6 +78,6 @@ export const games = [
     },
     {
         id: 'courier',
-        about: 'Grab the parcel, dodge the patrol and reach the exit in 15 seconds.',
+        about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
 ];
