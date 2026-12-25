@@ -1282,7 +1282,7 @@ export function createSimulation(data: unknown) {
      * out is the smoothest way along a bumpy wall. A long step could come out
      * on the far side, though, so that one stops at the wall and slides.
      */
-    function walk(target: Entity) {
+    function stopAtWalls(target: Entity) {
         const { was, at, went } = target;
         const { radius } = target.kind;
         const hits = new Set<Entity>();
@@ -1416,7 +1416,7 @@ export function createSimulation(data: unknown) {
         if (moving.went === 0 || wall.went > 0 || !inReach(moving, wall))
             return undefined;
         if (!isWall(wall, moving)) return undefined;
-        if (!walked.has(moving)) walk(moving);
+        if (!walked.has(moving)) stopAtWalls(moving);
         return walked.get(moving)?.has(wall);
     }
 
