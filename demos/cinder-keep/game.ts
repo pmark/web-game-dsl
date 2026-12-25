@@ -1,4 +1,3 @@
-import { randomFrom } from '../../src/gamespec/random.js';
 /**
  * Cinder Keep: a run of five rooms built from Tinderbox's rules.
  *
@@ -6,6 +5,7 @@ import { randomFrom } from '../../src/gamespec/random.js';
  * `run.ts` carries health, gold and upgrades from one room to the next.
  * Speeds are arena units per tick and durations are ticks, at 12 per second.
  */
+import { randomFrom } from '../../src/gamespec/random.js';
 import type {
     ContactEffect,
     EntityKind,

@@ -54,19 +54,30 @@ function randomFrom(seed: number) {
 const kindIds = ['k0', 'k1', 'k2', 'k3', 'k4', 'k5'];
 const statusIds = ['s0', 's1', 's2'];
 const tags = ['t0', 't1', 't2'];
+const pathIds = ['p0', 'p1'];
 const commandIds = ['o0', 'o1', 'o2'];
 
 function randomSpec(seed: number): GameSpec {
     const { chance, between, whole, pick, some, maybe } = randomFrom(seed);
     const selectors = [...kindIds, ...tags, 'launched'];
     const select = () =>
-        chance(0.5) ? {} : { select: pick(['nearest', 'first'] as const) };
+        chance(0.5)
+            ? {}
+            : {
+                  select: pick([
+                      'nearest',
+                      'first',
+                      'furthest-along',
+                      'strongest',
+                      'weakest',
+                  ] as const),
+              };
     const luck = () => (chance(0.4) ? { chance: 0.5 } : {});
     const velocity = (): Point => ({ x: between(-2, 2), y: between(-2, 2) });
 
     const movement = (linked: boolean): Movement => {
         const speed = between(0.2, 2);
-        switch (pick(['pointer', 'patrol', 'chase', 'chase', 'link'])) {
+        switch (pick(['pointer', 'patrol', 'path', 'chase', 'chase', 'link'])) {
             case 'pointer':
                 return { type: 'pointer', speed };
             case 'patrol':
@@ -75,6 +86,8 @@ function randomSpec(seed: number): GameSpec {
                     axis: pick(['x', 'y']),
                     speed: chance(0.5) ? speed : -speed,
                 };
+            case 'path':
+                return { type: 'path', path: pick(pathIds), speed };
             case 'link':
                 if (linked)
                     return chance(0.5)
@@ -323,6 +336,14 @@ function randomSpec(seed: number): GameSpec {
         limits: { entities: MOST, ...(chance(0.7) && { chain: whole(1, 6) }) },
         statuses,
         kinds,
+        paths: pathIds.map((id) => ({
+            id,
+            // Corners may lie outside the arena.
+            points: Array.from({ length: whole(2, 5) }, () => ({
+                x: between(-5, SIZE.width + 5),
+                y: between(-5, SIZE.height + 5),
+            })),
+        })),
         spawns: Array.from({ length: 12 }, spawn),
         commands: commandIds.map(command),
         contacts: Array.from({ length: 5 }, () => {
@@ -361,8 +382,7 @@ function randomSpec(seed: number): GameSpec {
                     },
                 ],
             },
-            timer(),
-            timer(),
+            ...Array.from({ length: 5 }, timer),
         ],
         transitions: [
             ...maybe<Transition>(0.3, () => ({

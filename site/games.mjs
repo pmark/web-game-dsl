@@ -21,6 +21,11 @@ export const games = [
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
+        id: 'ember-road',
+        about: 'Build four kinds of tower beside a road and hold it for ten waves. Oil, fire and frost change each other.',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
         id: 'tinderbox',
         about: 'Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.',
         picture: { open: '?autoplay', seconds: 9 },

@@ -1,5 +1,5 @@
-import { randomFrom } from '../../src/gamespec/random.js';
 /** What happens between rooms. It has no clock, page or storage of its own. */
+import { randomFrom } from '../../src/gamespec/random.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import {
     HEALTH,

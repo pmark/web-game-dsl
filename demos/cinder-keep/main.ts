@@ -55,8 +55,9 @@ function choose(upgrade: Upgrade) {
 
 function enterRoom(plan: Run['plan']) {
     run = { plan, save: run.save, offers: [] };
-    scene.clear();
-    game.start(keepRoom(plan));
+    const room = keepRoom(plan);
+    scene.begin(room);
+    game.start(room);
 }
 
 function clearRoom() {

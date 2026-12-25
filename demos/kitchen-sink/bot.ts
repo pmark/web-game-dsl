@@ -9,7 +9,7 @@ import { type Kind, kitchenSink } from './game.js';
 type Entity = GameSnapshot['entities'][number];
 
 const { width, height } = kitchenSink.arena;
-/** How close the bot lets each dangerous thing come, center to center. */
+/** How close a sponge of normal size may come to each danger, center to center. */
 const DANGER: Partial<Record<Kind, number>> = {
     grease: 3.2,
     marble: 2.6,
@@ -18,6 +18,7 @@ const DANGER: Partial<Record<Kind, number>> = {
     gurgle: 5,
     soda: 3.6,
 };
+const NORMAL = kitchenSink.kinds.find(({ id }) => id === 'sponge')?.radius ?? 0;
 const REACH = 1.6;
 const DIRECTIONS = 16;
 
@@ -51,11 +52,13 @@ export function chooseTarget(snapshot: GameSnapshot): Point {
         middle;
 
     // Weigh a short move in each direction: progress against nearby danger.
+    const swell = sponge.radius - NORMAL;
     const cost = (to: Point) => {
         let total = gap(to, wanted);
         for (const { kind, at } of snapshot.entities) {
             const reach = DANGER[kind as Kind];
-            if (reach) total += 6 * Math.max(0, reach - gap(to, at)) ** 2;
+            if (reach)
+                total += 6 * Math.max(0, reach + swell - gap(to, at)) ** 2;
         }
         return total;
     };

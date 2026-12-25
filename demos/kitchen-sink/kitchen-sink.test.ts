@@ -79,8 +79,8 @@ const list = <T>(items: readonly T[] | undefined) => items ?? [];
 describe('the game uses every GameSpec option', () => {
     const moves = spec.kinds.flatMap(({ movement }) => list(movement));
     const drops = spec.kinds.flatMap((kind) => list(kind.drops));
-    const emitters = spec.kinds.flatMap(({ emitter }) =>
-        emitter ? [emitter] : [],
+    const emitters = [...spec.kinds, ...list(spec.statuses)].flatMap(
+        ({ emitter }) => (emitter ? [emitter] : []),
     );
     const aims = emitters.flatMap(({ aim }) => (aim ? [aim] : []));
     const effects = [
@@ -105,6 +105,7 @@ describe('the game uses every GameSpec option', () => {
             states: true,
             limits: true,
             statuses: true,
+            paths: true,
             kinds: true,
             spawns: true,
             contacts: true,
@@ -143,6 +144,7 @@ describe('the game uses every GameSpec option', () => {
             {
                 pointer: true,
                 patrol: true,
+                path: true,
                 flee: true,
                 seek: true,
                 follow: true,
@@ -159,7 +161,13 @@ describe('the game uses every GameSpec option', () => {
             [...moves, ...aims].flatMap((rule) =>
                 'select' in rule && rule.select ? [rule.select] : [],
             ),
-            { nearest: true, first: true },
+            {
+                nearest: true,
+                first: true,
+                'furthest-along': true,
+                strongest: true,
+                weakest: true,
+            },
         );
         expect(moves.some((move) => 'around' in move && move.around)).toBe(
             true,
