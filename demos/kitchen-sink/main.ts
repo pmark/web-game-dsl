@@ -210,7 +210,7 @@ function drawEntity(entity: Entity, tick: number) {
     g.save();
     g.translate(at.x * unit, at.y * unit);
     if (kind === 'swirl') g.rotate(tick * -0.5);
-    if (kind === 'marble') g.rotate((at.x + at.y) * 1.4);
+    if (kind === 'marble' || kind === 'cork') g.rotate((at.x + at.y) * 1.4);
     if (kind === 'duck' || kind === 'duckling') {
         if (leftward.has(id)) g.scale(-1, 1);
     }

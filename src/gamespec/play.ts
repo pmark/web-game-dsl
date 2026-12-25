@@ -26,6 +26,13 @@ export type Frame = Readonly<{
     unit: number;
     /** Real seconds since the frame before, for effects outside the rules. */
     seconds: number;
+    /** The flick being pulled back now, for drawing its aim. */
+    flick?: Readonly<{
+        /** The ID of the entity it would send off. */
+        target: number;
+        /** Which way and how hard, at most 1 long. */
+        aim: Point;
+    }>;
 }>;
 
 /**
@@ -58,6 +65,18 @@ export type PlayOptions = Readonly<{
     /** The kind that arrow keys steer. Omit it for pointer input only. */
     player?: string;
     /**
+     * Turns a press, a pull back and a release into an order with an `aim`,
+     * for a command that has a `launch`. The pull can start anywhere, and picks
+     * the nearest entity that can take the order. Until the release it doesn't
+     * steer. If nothing can take the order, the press steers as usual.
+     */
+    flick?: Readonly<{
+        /** The command's `id`. */
+        command: string;
+        /** Arena units to pull back for full strength. */
+        reach: number;
+    }>;
+    /**
      * Chooses where to go in place of the person, for demos and tests. When it
      * returns undefined, the person steers.
      */
@@ -84,6 +103,8 @@ export type PlayOptions = Readonly<{
 const MAX_GAP_MS = 250;
 /** How far ahead of the player the arrow keys point. */
 const REACH = 1000;
+/** A pull shorter than this part of a full one is let go without a flick. */
+const LEAST_PULL = 0.1;
 const ARROWS: Readonly<Record<string, Point>> = {
     ArrowLeft: { x: -1, y: 0 },
     ArrowRight: { x: 1, y: 0 },
@@ -98,7 +119,7 @@ const ARROWS: Readonly<Record<string, Point>> = {
  * hiding the tab.
  */
 export function play(first: GameSpec, options: PlayOptions) {
-    const { canvas, player, bot } = options;
+    const { canvas, player, bot, flick } = options;
     const tickMs = 1000 / options.ticksPerSecond;
     let loaded = first;
     let arena = first.arena;
@@ -107,6 +128,9 @@ export function play(first: GameSpec, options: PlayOptions) {
     let previous = current;
     let phase: Phase = 'ready';
     let target: Point | undefined;
+    let pull: { target: number; from: Point; aim: Point } | undefined;
+    /** The finger that pulls. */
+    let puller: number | undefined;
     let sinceTick = 0;
     let lastFrame = 0;
     let request = 0;
@@ -123,6 +147,7 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     function enter(next: Phase) {
         phase = next;
+        if (next === 'over') pull = undefined;
         options.changed?.(next);
         announce();
         wake();
@@ -164,6 +189,7 @@ export function play(first: GameSpec, options: PlayOptions) {
             tick: previous.tick + (current.tick - previous.tick) * part,
             unit,
             seconds,
+            ...(pull && { flick: { target: pull.target, aim: pull.aim } }),
         };
         const moving = behind((layer) =>
             layer.draw(shown, phase === 'playing'),
@@ -205,6 +231,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         current = sim.reset();
         previous = current;
         target = undefined;
+        pull = undefined;
         sinceTick = 0;
         behind((layer) => layer.load(loaded, canvas, wake));
         if (spec) fit(); // Draws, so the new run has to be in place.
@@ -244,11 +271,45 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (draw(0)) wake();
     }
 
-    function aim(event: PointerEvent) {
-        target = {
+    /** Where in the arena a pointer is. */
+    function place(event: PointerEvent): Point {
+        return {
             x: ((event.clientX - box.left) / box.width) * arena.width,
             y: ((event.clientY - box.top) / box.height) * arena.height,
         };
+    }
+
+    /** What a pull that starts at `from` would send off, if anything. */
+    function grab({ x, y }: Point) {
+        if (!flick || phase !== 'playing') return undefined;
+        const away = ({ at }: { at: Point }) =>
+            (at.x - x) ** 2 + (at.y - y) ** 2;
+        const { command } = flick;
+        return current.entities
+            .filter(({ id }) =>
+                sim.can({ command, target: id, aim: { x: 1, y: 0 } }),
+            )
+            .sort((one, two) => away(one) - away(two))[0];
+    }
+
+    /** Aims away from the pull, as a slingshot does. */
+    function stretch(event: PointerEvent) {
+        if (!pull || !flick) return;
+        const { x, y } = place(event);
+        const back = { x: pull.from.x - x, y: pull.from.y - y };
+        const long = Math.max(
+            flick.reach,
+            Math.sqrt(back.x * back.x + back.y * back.y),
+        );
+        pull.aim = { x: back.x / long, y: back.y / long };
+    }
+
+    function letGo() {
+        const { target: id, aim } = pull ?? {};
+        pull = undefined;
+        if (!flick || id === undefined || !aim || phase !== 'playing') return;
+        if (aim.x * aim.x + aim.y * aim.y < LEAST_PULL * LEAST_PULL) return;
+        sim.order({ command: flick.command, target: id, aim });
     }
 
     /** Points well ahead of the player, or at the player to stop. */
@@ -267,11 +328,32 @@ export function play(first: GameSpec, options: PlayOptions) {
     canvas.addEventListener('pointerdown', (event) => {
         canvas.setPointerCapture(event.pointerId);
         box = canvas.getBoundingClientRect();
-        aim(event);
+        // A second finger must not start the pull again.
+        if (pull && event.pointerId !== puller) return;
+        pull = undefined;
+        const from = place(event);
+        const held = event.button ? undefined : grab(from);
+        if (held) {
+            pull = { target: held.id, from, aim: { x: 0, y: 0 } };
+            puller = event.pointerId;
+        } else target = from;
     });
     canvas.addEventListener('pointermove', (event) => {
-        if (event.buttons > 0 || event.pointerType === 'mouse') aim(event);
+        if (pull) {
+            if (event.pointerId === puller) stretch(event);
+        } else if (event.buttons > 0 || event.pointerType === 'mouse')
+            target = place(event);
     });
+    canvas.addEventListener('pointerup', (event) => {
+        if (!pull || event.pointerId !== puller) return;
+        stretch(event);
+        letGo();
+    });
+    // The second one also comes when the release itself went missing.
+    for (const lost of ['pointercancel', 'lostpointercapture'] as const)
+        canvas.addEventListener(lost, (event) => {
+            if (event.pointerId === puller) pull = undefined;
+        });
     const measure = () => {
         box = canvas.getBoundingClientRect();
     };
@@ -301,7 +383,11 @@ export function play(first: GameSpec, options: PlayOptions) {
         .then((ready) => {
             if (!ready) return;
             backdrop = ready;
-            behind((layer) => layer.load(loaded, canvas, wake));
+            behind((layer) => {
+                layer.load(loaded, canvas, wake);
+                // The run may have moved on, or ended, while this was loading.
+                layer.ticked(previous, current);
+            });
             wake();
         })
         .catch((error) => console.warn('No backdrop:', error));
