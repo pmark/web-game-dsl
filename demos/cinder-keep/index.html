@@ -11,7 +11,18 @@
                 color: #f6ecdc;
             }
             * { box-sizing: border-box; }
-            body { margin: 0; padding: 8px; }
+            body {
+                margin: 0;
+                padding: 8px;
+                /* Holding, double-tapping or pulling must only ever play the game. */
+                overscroll-behavior: none;
+                touch-action: manipulation;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            input { -webkit-user-select: text; user-select: text; }
             /* The room, with space below it for the buttons. */
             #stage {
                 position: relative;

@@ -184,6 +184,10 @@ mountOverlay(
     }),
 );
 
+// Holding a finger down steers, so it mustn't open a menu.
+addEventListener('contextmenu', (event) => {
+    if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+});
 addEventListener('keydown', (event) => {
     if (event.target instanceof HTMLInputElement || event.repeat) return;
     const action = ACTIONS[Number(event.key) - 1];
