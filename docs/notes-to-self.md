@@ -11,4 +11,10 @@ change: a question as the heading, a `keys:` line of words to search for, then
 at most five lines with the exact command and one gotcha. Correct an entry you
 find wrong. Keep at most 25 entries; fixing the cause beats writing a note.
 
-No entries yet.
+### How do I check a spec against the Lab's older runtime?
+
+keys: game GameSpec Lab parity pinned tags count
+
+Run `node scripts/lab-parity.mjs <lab checkout>` from this repo.
+The Lab pin at `7648a30` supports counters in transitions. Courier Run
+uses a pickup counter and two spawns of one patrol kind on both runtimes.

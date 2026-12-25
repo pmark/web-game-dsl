@@ -1,0 +1,13 @@
+{
+    "schema": "arcadia-not-built-v1",
+    "items": [
+        {
+            "id": "NB-001",
+            "asked": "Produce a verified phone preview of a courier round with pickups, moving hazards, and an exit goal via the same runtime.",
+            "askedSource": "Loop worker brief, acceptance criterion 1",
+            "built": "Courier Run stages a phone-sized static page. Its win and reset replay on the Lab's pinned GameSpec runtime.",
+            "missing": "A verified Tailnet preview URL and a live phone touch run.",
+            "status": "open"
+        }
+    ]
+}
