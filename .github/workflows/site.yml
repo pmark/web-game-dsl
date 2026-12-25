@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+# One run at a time for each branch, so an older merge never publishes last.
+concurrency:
+  group: site-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,7 +39,7 @@ jobs:
         include-hidden-files: true
 
   # GitHub Pages serves the docs folder of the website branch. This writes the
-  # games there and keeps docs/games, which holds the pages from 2024.
+  # games there and keeps the games and samples folders, which hold pages from 2024.
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
@@ -43,8 +47,6 @@ jobs:
     permissions:
       contents: write
       pages: write
-    concurrency:
-      group: publish-site
     steps:
     - uses: actions/checkout@v4
       with:
@@ -55,7 +57,7 @@ jobs:
         path: ${{ runner.temp }}/site
     - name: Put the games on the website branch
       run: |
-        find docs -mindepth 1 -maxdepth 1 ! -name games -exec rm -rf {} +
+        find docs -mindepth 1 -maxdepth 1 ! -name games ! -name samples -exec rm -rf {} +
         cp -R "$RUNNER_TEMP/site/." docs/
         echo "$GITHUB_SHA" > docs/version.txt
         git config user.name 'github-actions[bot]'

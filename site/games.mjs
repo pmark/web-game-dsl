@@ -61,7 +61,7 @@ export const games = [
     {
         id: 'map-sketch',
         about: 'A map drawn in letters. Change a letter and the game changes with it.',
-        picture: { seconds: 1 },
+        picture: { press: '#go', seconds: 1 },
     },
     {
         id: 'courier',

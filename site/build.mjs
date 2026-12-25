@@ -57,13 +57,13 @@ function buildGame(id, scratch) {
         cwd: root,
         stdio: ['ignore', 'ignore', 'inherit'],
     });
-    mkdirSync(join(destination, id), { recursive: true });
     // The scaffold also stages source files, which the site has no use for.
-    for (const name of ['index.html', 'assets'])
-        if (existsSync(join(output, name)))
-            cpSync(join(output, name), join(destination, id, name), {
-                recursive: true,
-            });
+    const staged = command[0] === 'scaffold/build.mjs';
+    mkdirSync(join(destination, id), { recursive: true });
+    for (const name of staged ? ['index.html'] : readdirSync(output))
+        cpSync(join(output, name), join(destination, id, name), {
+            recursive: true,
+        });
 }
 
 /** Plays a game for a few seconds, saves its picture and returns its title. */
