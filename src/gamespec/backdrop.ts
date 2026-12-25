@@ -380,14 +380,26 @@ function addGlows(
 }
 
 /**
+ * A look's scene, ready to draw.
+ * @plain
+ */
+export type World = Readonly<{
+    /** The ThreeJS scene, for a renderer to draw. */
+    scene: Scene;
+    /** Moves lights and rising scenery on by one frame. */
+    frame: (frame: Frame, view: CameraView) => void;
+    /** Frees the graphics memory. */
+    dispose: () => void;
+}>;
+
+/**
  * Builds a look's scene without drawing it. Returns the scene and a function
  * that moves it on by one frame. `createBackdrop` does this for you.
  */
 export function createWorld(
     spec: GameSpec,
     { look, build, camera }: BackdropOptions,
-) {
-    /** The ThreeJS scene, for a renderer to draw. */
+): World {
     const scene = new Scene();
     const { arena } = spec;
     const long = Math.max(arena.width, arena.height);
@@ -426,14 +438,12 @@ export function createWorld(
     let seconds = 0;
     return {
         scene,
-        /** Moves lights and rising scenery on by one frame. */
         frame(frame: Frame, view: CameraView) {
             if (!camera?.still) seconds += frame.seconds;
             for (const rise of risers) rise?.(seconds);
             shine(frame);
             animate?.(camera?.still ? { ...frame, seconds: 0 } : frame, view);
         },
-        /** Frees the graphics memory. */
         dispose() {
             for (const sky of [scene.background, scene.environment])
                 if (sky instanceof Texture) sky.dispose();
@@ -538,9 +548,9 @@ export function createBackdrop(
         camera: { ...options.camera, still: calm || options.camera?.still },
     };
     const director = createCamera(settings.camera);
-    let world: ReturnType<typeof createWorld> | undefined;
+    let world: World | undefined;
     /** The last run's scene, kept until the next one has used its shaders. */
-    let old: typeof world;
+    let old: World | undefined;
     let wake = () => {};
     let arena: GameSpec['arena'] = { width: 1, height: 1 };
     let game: HTMLCanvasElement | undefined;
