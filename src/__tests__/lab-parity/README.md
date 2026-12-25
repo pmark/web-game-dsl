@@ -13,7 +13,7 @@ spec adapter as TypeScript, and one benchmark input per game
 
 | Check | Runtime | Command |
 | --- | --- | --- |
-| Benchmark input, restart, two spec edits | this repository's | `npx jest demos/lab-parity` |
+| Benchmark input, restart, two spec edits | this repository's | `npx jest src/__tests__/lab-parity` |
 | The same, plus "the copies match the Lab" and "both pages load one runtime with no build" | the Lab's pinned copy | `node scripts/lab-parity.mjs <arcadia-lab checkout>` |
 | Both pages in Chrome at 390×844 with touch, then Play again | the Lab's pinned copy | `node scripts/lab-touch.mjs <arcadia-lab checkout> [--base <Operator address>]` |
 

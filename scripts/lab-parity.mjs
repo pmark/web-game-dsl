@@ -2,9 +2,9 @@
 // runtime: node scripts/lab-parity.mjs <path-to-arcadia-lab>
 //
 // It checks that Lantern Run (fleeing) and Beacon Defense load the same
-// runtime file with no build step, that the copies in demos/lab-parity match
+// runtime file with no build step, that the copies in src/__tests__/lab-parity match
 // the Lab's specs, and that the benchmark input, restart and the two spec
-// edits give the results that demos/lab-parity/lab-parity.test.ts expects
+// edits give the results that src/__tests__/lab-parity/lab-parity.test.ts expects
 // from this repository's runtime.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 const lab = resolve(process.argv[2] ?? '../lab');
-const here = new URL('../demos/lab-parity/', import.meta.url);
+const here = new URL('../src/__tests__/lab-parity/', import.meta.url);
 const games = ['lantern-run-fleeing', 'beacon-defense'];
 const shared = join(lab, 'experiments/_lab');
 const load = (file) => import(pathToFileURL(file).href);
@@ -56,7 +56,7 @@ for (const game of games) {
         await load(join(lab, 'experiments', game, 'spec.mjs'))
     ).default;
     check(
-        `demos/lab-parity/${game}.json matches the Lab spec`,
+        `src/__tests__/lab-parity/${game}.json matches the Lab spec`,
         isDeepStrictEqual(readJson(`${game}.json`), specs[game]),
     );
 }

@@ -12,7 +12,7 @@
 // The page clock is paused and advanced 50 ms at a time. Lantern Run steers
 // like a player: it finds the keeper and the nearest lantern by colour on
 // the canvas and touches there. Beacon Defense holds one touch at the gate
-// line, the same input as demos/lab-parity/traces.json.
+// line, the same input as src/__tests__/lab-parity/traces.json.
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';

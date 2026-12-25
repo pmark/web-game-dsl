@@ -39,7 +39,7 @@ Autoplay screenshots do not exercise mouse or touch steering. Say so when report
 ## Playing a Lab game with touch
 
 The Lab drafts in pmark/arcadia-lab are read-only from this workspace; check them in place.
-`node scripts/lab-parity.mjs <lab checkout>` replays `demos/lab-parity` on the Lab's pinned runtime;
+`node scripts/lab-parity.mjs <lab checkout>` replays `src/__tests__/lab-parity` on the Lab's pinned runtime;
 `node scripts/lab-touch.mjs <lab checkout>` plays the pages at 390×844 with touch (outside the sandbox).
 
 - Install Playwright's clock and **pause** it (`page.clock.install()`, then `page.clock.pauseAt(...)`), then advance with `runFor`. Without the pause the game clock keeps running while CDP calls are in flight.

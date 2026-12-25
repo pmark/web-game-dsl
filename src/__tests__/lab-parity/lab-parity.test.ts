@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import {
     type GameSnapshot,
     createSimulation,
-} from '../../src/gamespec/simulation.js';
+} from '../../gamespec/simulation.js';
 import { type LabSpec, toGameSpec } from './labSpec.js';
 
 // Copies of the two Lab drafts and their benchmark input. The same files are
