@@ -21,7 +21,7 @@ export type MapSpawn = Readonly<{
 /**
  * A route drawn on the map, one letter wide, from one letter to another. It
  * may turn, but not split or run beside itself. `readMap` returns its points
- * for the page or your own code. No rule in a GameSpec follows a path yet.
+ * for the page or your own code.
  *
  * @ideas roads; rivers; routes to draw
  * @example { id: 'road', from: 'S', to: 'K', along: '=' }

@@ -54,6 +54,19 @@ export type Backdrop = Readonly<{
 }>;
 
 /**
+ * What a tap on the game does.
+ *
+ * @ideas tap to drop food; tap to catch; tap a friend to help it; placing things
+ * @example { command: 'net', reach: 1.5 }
+ */
+export type Tap = Readonly<{
+    /** The command's `id`. */
+    command: string;
+    /** Arena units from the tap to the entity's edge, at most. */
+    reach?: number;
+}>;
+
+/**
  * What a page tells `play` about its game.
  * @plain
  */
@@ -76,6 +89,16 @@ export type PlayOptions = Readonly<{
         /** Arena units to pull back for full strength. */
         reach: number;
     }>;
+    /**
+     * What a tap does now, for a game with things to press or places to put
+     * something. A tap gives `command` to the nearest entity that can take it,
+     * no farther from the tap than `reach` if there is one. The pointer goes
+     * there in the same tick, so a kind with fast `pointer` movement can take
+     * an order that drops something at the tap. Return nothing to only steer.
+     */
+    tap?: () => Tap | undefined;
+    /** Runs after a tap gave an order. */
+    tapped?: (order: Order) => void;
     /**
      * Chooses where to go in place of the person, for demos and tests. When it
      * returns undefined, the person steers.
@@ -292,6 +315,26 @@ export function play(first: GameSpec, options: PlayOptions) {
             .sort((one, two) => away(one) - away(two))[0];
     }
 
+    /** Gives the order that a tap stands for now, if something can take it. */
+    function press({ x, y }: Point) {
+        const tap = phase === 'playing' ? options.tap?.() : undefined;
+        if (!tap) return;
+        const { command, reach = Number.POSITIVE_INFINITY } = tap;
+        let nearest: number | undefined;
+        let least = Number.POSITIVE_INFINITY;
+        for (const { id, at, radius } of current.entities) {
+            const away = Math.sqrt((at.x - x) ** 2 + (at.y - y) ** 2) - radius;
+            if (away > reach || away >= least) continue;
+            if (!sim.can({ command, target: id })) continue;
+            nearest = id;
+            least = away;
+        }
+        if (nearest === undefined) return;
+        const order = { command, target: nearest };
+        sim.order(order);
+        options.tapped?.(order);
+    }
+
     /** Aims away from the pull, as a slingshot does. */
     function stretch(event: PointerEvent) {
         if (!pull || !flick) return;
@@ -336,7 +379,10 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (held) {
             pull = { target: held.id, from, aim: { x: 0, y: 0 } };
             puller = event.pointerId;
-        } else target = from;
+        } else {
+            target = from;
+            if (!event.button) press(from);
+        }
     });
     canvas.addEventListener('pointermove', (event) => {
         if (pull) {

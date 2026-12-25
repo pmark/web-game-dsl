@@ -1,0 +1,324 @@
+import type { Point } from './spec.js';
+
+/** Something solid that stands still. */
+type Wall = Readonly<{ at: Point; radius: number }>;
+
+/** Where a thing of one size may stand, given what is solid to it. */
+type Ground = {
+    /** The walls as they were then, because one can move or grow. */
+    then: readonly Wall[];
+    /** 1 where its middle can't go, for each point of the grid. */
+    blocked: Uint8Array;
+    /** Ways to each point that something has headed for. */
+    fields: Map<number, Field>;
+};
+
+/** Ways from everywhere to one point. It grows only as far as someone asks. */
+type Field = {
+    cost: Float64Array;
+    /** The next point on the way, or -1 at the end. */
+    next: Int32Array;
+    done: Uint8Array;
+    /** A heap of points to go on from, the nearest first. */
+    open: { point: number; cost: number }[];
+};
+
+/** Points in the grid at most. More would cost a phone too much. */
+const MOST_POINTS = 4096;
+/** How many points ahead to look for a straight line. */
+const LOOK_AHEAD = 14;
+/** How much of its size counts when it asks whether it fits. */
+const SNUG = 0.97;
+/** Forget the ways to old places after this many. */
+const MOST_FIELDS = 48;
+
+const NEIGHBORS = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+] as const;
+
+// Not `Math.hypot`: it is slower, and browsers may round it differently.
+const distance = (a: Point, b: Point) =>
+    Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+
+/** Whether something this big can go straight there without meeting a wall. */
+function isOpen(
+    from: Point,
+    to: Point,
+    radius: number,
+    walls: readonly Wall[],
+): boolean {
+    const x = to.x - from.x;
+    const y = to.y - from.y;
+    const long = x * x + y * y;
+    if (long === 0) return true;
+    for (const { at, radius: its } of walls) {
+        // What it is heading for may be solid too.
+        if (at.x === to.x && at.y === to.y) continue;
+        const ahead = (at.x - from.x) * x + (at.y - from.y) * y;
+        // One that it is leaving can't be in its way.
+        if (ahead <= 0) continue;
+        const part = Math.min(1, ahead / long);
+        const near = distance(at, {
+            x: from.x + x * part,
+            y: from.y + y * part,
+        });
+        if (near < (radius + its) * SNUG) return false;
+    }
+    return true;
+}
+
+function push(heap: Field['open'], entry: Field['open'][number]) {
+    let i = heap.push(entry) - 1;
+    while (i > 0) {
+        const parent = (i - 1) >> 1;
+        if (heap[parent].cost <= heap[i].cost) return;
+        [heap[parent], heap[i]] = [heap[i], heap[parent]];
+        i = parent;
+    }
+}
+
+function pop(heap: Field['open']) {
+    const first = heap[0];
+    const last = heap.pop();
+    if (heap.length === 0 || !last) return first;
+    heap[0] = last;
+    for (let i = 0; ; ) {
+        const left = 2 * i + 1;
+        const right = left + 1;
+        let least = i;
+        if (left < heap.length && heap[left].cost < heap[least].cost)
+            least = left;
+        if (right < heap.length && heap[right].cost < heap[least].cost)
+            least = right;
+        if (least === i) return first;
+        [heap[least], heap[i]] = [heap[i], heap[least]];
+        i = least;
+    }
+}
+
+/**
+ * Finds ways around walls for movement rules with `route`. `createSimulation`
+ * uses it, so a game never has to. What it answers depends only on the walls
+ * and the two places, never on what was asked before, so runs still repeat.
+ */
+export function createRoutes({
+    width,
+    height,
+}: Readonly<{ width: number; height: number }>) {
+    // Halves and doubles of 1, so the middles of a drawn map's cells are on it.
+    let step = 1;
+    const pointsAt = (size: number) =>
+        (Math.floor(width / size) + 1) * (Math.floor(height / size) + 1);
+    while (pointsAt(step) > MOST_POINTS) step *= 2;
+    while (pointsAt(step / 2) <= MOST_POINTS) step /= 2;
+    const columns = Math.floor(width / step) + 1;
+    const rows = Math.floor(height / step) + 1;
+    const grounds = new Map<string, Ground>();
+
+    const placeOf = (point: number): Point => ({
+        x: (point % columns) * step,
+        y: Math.floor(point / columns) * step,
+    });
+    const clamp = (value: number, most: number) =>
+        Math.max(0, Math.min(most, value));
+    const nearest = ({ x, y }: Point) =>
+        clamp(Math.round(y / step), rows - 1) * columns +
+        clamp(Math.round(x / step), columns - 1);
+
+    function survey(walls: readonly Wall[], radius: number): Ground {
+        const blocked = new Uint8Array(columns * rows);
+        for (let point = 0; point < blocked.length; point++) {
+            const { x, y } = placeOf(point);
+            if (
+                x < radius * SNUG ||
+                y < radius * SNUG ||
+                x > width - radius * SNUG ||
+                y > height - radius * SNUG
+            )
+                blocked[point] = 1;
+        }
+        for (const { at, radius: its } of walls) {
+            const reach = (radius + its) * SNUG;
+            const low = (value: number) =>
+                Math.max(0, Math.ceil((value - reach) / step));
+            const high = (value: number, most: number) =>
+                Math.min(most, Math.floor((value + reach) / step));
+            for (let row = low(at.y); row <= high(at.y, rows - 1); row++)
+                for (
+                    let column = low(at.x);
+                    column <= high(at.x, columns - 1);
+                    column++
+                ) {
+                    const point = row * columns + column;
+                    if (distance(placeOf(point), at) < reach)
+                        blocked[point] = 1;
+                }
+        }
+        const then = walls.map(({ at, radius }) => ({ at, radius }));
+        return { then, blocked, fields: new Map() };
+    }
+
+    /** `sort` names everything of one size that the same walls stop. */
+    function groundFor(sort: string, radius: number, walls: readonly Wall[]) {
+        const old = grounds.get(sort);
+        if (
+            old &&
+            old.then.length === walls.length &&
+            walls.every(
+                (wall, i) =>
+                    wall.radius === old.then[i].radius &&
+                    wall.at.x === old.then[i].at.x &&
+                    wall.at.y === old.then[i].at.y,
+            )
+        )
+            return old;
+        const ground = survey(walls, radius);
+        if (grounds.size > MOST_FIELDS) grounds.clear();
+        grounds.set(sort, ground);
+        return ground;
+    }
+
+    /** The free points nearest to a place, which may itself be in a wall. */
+    function freeAround(blocked: Uint8Array, center: number): number[] {
+        if (!blocked[center]) return [center];
+        const column = center % columns;
+        const row = Math.floor(center / columns);
+        const most = Math.max(columns, rows);
+        for (let ring = 1; ring < most; ring++) {
+            const found: number[] = [];
+            for (let y = row - ring; y <= row + ring; y++) {
+                if (y < 0 || y >= rows) continue;
+                const edge = y === row - ring || y === row + ring;
+                for (
+                    let x = column - ring;
+                    x <= column + ring;
+                    x += edge ? 1 : 2 * ring
+                )
+                    if (x >= 0 && x < columns && !blocked[y * columns + x])
+                        found.push(y * columns + x);
+            }
+            if (found.length > 0) {
+                const gaps = found.map((point) =>
+                    distance(placeOf(point), placeOf(center)),
+                );
+                const least = Math.min(...gaps);
+                return found.filter((_, i) => gaps[i] <= least + step * 0.1);
+            }
+        }
+        return [];
+    }
+
+    function fieldTo(ground: Ground, goal: number): Field {
+        const old = ground.fields.get(goal);
+        if (old) return old;
+        const field: Field = {
+            cost: new Float64Array(columns * rows).fill(
+                Number.POSITIVE_INFINITY,
+            ),
+            next: new Int32Array(columns * rows).fill(-1),
+            done: new Uint8Array(columns * rows),
+            open: [],
+        };
+        for (const point of freeAround(ground.blocked, goal)) {
+            field.cost[point] = 0;
+            push(field.open, { point, cost: 0 });
+        }
+        if (ground.fields.size >= MOST_FIELDS) ground.fields.clear();
+        ground.fields.set(goal, field);
+        return field;
+    }
+
+    /** Works outwards from the goal until it reaches `wanted`. */
+    function explore(field: Field, blocked: Uint8Array, wanted: number) {
+        const { cost, next, done, open } = field;
+        while (!done[wanted] && open.length > 0) {
+            const { point, cost: far } = pop(open);
+            if (done[point]) continue;
+            done[point] = 1;
+            const column = point % columns;
+            const row = (point - column) / columns;
+            for (const [x, y] of NEIGHBORS) {
+                const toColumn = column + x;
+                const toRow = row + y;
+                if (
+                    toColumn < 0 ||
+                    toRow < 0 ||
+                    toColumn >= columns ||
+                    toRow >= rows
+                )
+                    continue;
+                const to = toRow * columns + toColumn;
+                if (blocked[to] || done[to]) continue;
+                // Not diagonally past a corner that would stop it.
+                if (
+                    x !== 0 &&
+                    y !== 0 &&
+                    (blocked[row * columns + toColumn] ||
+                        blocked[toRow * columns + column])
+                )
+                    continue;
+                const total = far + (x !== 0 && y !== 0 ? Math.SQRT2 : 1);
+                if (total >= cost[to]) continue;
+                cost[to] = total;
+                next[to] = point;
+                push(open, { point: to, cost: total });
+            }
+        }
+        return done[wanted] === 1;
+    }
+
+    /**
+     * Where to head now to get from one place to another: the place itself
+     * when nothing is in the way or there is no way at all.
+     */
+    function toward(
+        sort: string,
+        from: Point,
+        to: Point,
+        radius: number,
+        walls: readonly Wall[],
+    ): Point {
+        if (isOpen(from, to, radius, walls)) return to;
+        const ground = groundFor(sort, radius, walls);
+        const { blocked } = ground;
+        const field = fieldTo(ground, nearest(to));
+        // The best of the free points around it, as it is rarely on one.
+        let best = -1;
+        let least = Number.POSITIVE_INFINITY;
+        const column = Math.floor(from.x / step);
+        const row = Math.floor(from.y / step);
+        for (let y = row - 1; y <= row + 2; y++)
+            for (let x = column - 1; x <= column + 2; x++) {
+                if (x < 0 || y < 0 || x >= columns || y >= rows) continue;
+                const point = y * columns + x;
+                if (blocked[point] || !explore(field, blocked, point)) continue;
+                const place = placeOf(point);
+                const total =
+                    field.cost[point] * step +
+                    distance(from, place) +
+                    (isOpen(from, place, radius, walls) ? 0 : 4 * step);
+                if (total >= least) continue;
+                least = total;
+                best = point;
+            }
+        if (best < 0) return to;
+        // As far along the way as it can go in a straight line.
+        let way = placeOf(best);
+        for (let i = 0, point = best; i < LOOK_AHEAD; i++) {
+            point = field.next[point];
+            if (point < 0) break;
+            const place = placeOf(point);
+            if (isOpen(from, place, radius, walls)) way = place;
+        }
+        return way;
+    }
+
+    return { toward };
+}

@@ -1,4 +1,5 @@
 import { randomFrom } from './random.js';
+import { createRoutes } from './route.js';
 import {
     type Bounce,
     type Carry,
@@ -401,6 +402,23 @@ export function createSimulation(data: unknown) {
     const walked = new Map<Entity, ReadonlySet<Entity>>();
     /** What didn't move in this tick, which every wall is part of. */
     let still: Entity[];
+    const routes = createRoutes(spec.arena);
+    /** In this tick, what stops each sort of thing that finds a way around. */
+    const barriers = new Map<string, readonly Entity[]>();
+
+    /** Where to head for now, to get to a place around what is in the way. */
+    function wayTo(entity: Entity, to: Point): Point {
+        const { at, radius, traits } = entity;
+        const sort = `${radius} ${[...traits].join(' ')}`;
+        let walls = barriers.get(sort);
+        if (!walls) {
+            walls = entities.filter(
+                (other) => other !== entity && isWall(other, entity),
+            );
+            barriers.set(sort, walls);
+        }
+        return routes.toward(sort, at, to, radius, walls);
+    }
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
         const { flight } = entity;
@@ -831,13 +849,13 @@ export function createSimulation(data: unknown) {
         let ahead: Entity | undefined;
         for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
-                if (pointer)
-                    return approach(
-                        at,
-                        inside(pointer, radius),
-                        rule.speed * pace,
-                    );
-                continue;
+                if (!pointer) continue;
+                const to = inside(pointer, radius);
+                return approach(
+                    at,
+                    rule.route ? wayTo(entity, to) : to,
+                    rule.speed * pace,
+                );
             }
             if (rule.type === 'patrol') {
                 const extent =
@@ -908,7 +926,11 @@ export function createSimulation(data: unknown) {
             const gap = distance(at, target.at);
             if (rule.type === 'seek')
                 return inside(
-                    approach(at, target.at, rule.speed * pace),
+                    approach(
+                        at,
+                        rule.route ? wayTo(entity, target.at) : target.at,
+                        rule.speed * pace,
+                    ),
                     radius,
                 );
             const x = gap === 0 ? 1 : (at.x - target.at.x) / gap;
@@ -1966,6 +1988,7 @@ export function createSimulation(data: unknown) {
         const moved = new Map<Entity, Point>();
         /** The last in each owner's line so far. */
         const tails = new Map<Entity, Entity>();
+        barriers.clear();
         for (const entity of entities)
             moved.set(entity, nextPosition(entity, moved, tails));
         for (const [entity, at] of moved) {

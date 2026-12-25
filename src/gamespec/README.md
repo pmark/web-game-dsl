@@ -466,6 +466,24 @@ Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
 
 [`gamespec-paths.test.ts`](../__tests__/gamespec-paths.test.ts) covers this family. [Ember Road](../../demos/ember-road/README.md) is a tower defense built on it.
 
+### 17. Ways around walls: route
+
+`seek` and `pointer` go straight for their goal and lean on whatever is in the way. With `route: true` they find a way around it:
+
+```json
+{ "type": "seek", "target": "sheep", "range": 40, "speed": 0.19, "route": true }
+```
+
+- It goes around what stands still, has no movement rules and stops it with a `push`, the same things that count as a wall in family 11. Give a pond or a tower such a `push` and it is walked around too. Crowds and moving things are not.
+- While nothing is in the way, it moves exactly as it would without `route`.
+- When there is no way through, it goes straight and leans on the wall.
+- `range` and `select` still measure straight lines, so the nearest target can be the longest walk.
+- It plans on a grid of at most 4096 points. In an arena up to about 30 by 30 they are half a unit apart, and it finds gaps that are one cell wide on a drawn map. In bigger arenas they are farther apart, so make gaps wider.
+- Ways are shared by everything of one size that heads for the same place and kept until a wall moves, changes size, appears or goes.
+- `flee` can't have it. Running away has no goal to find a way to.
+
+[`gamespec-route.test.ts`](../__tests__/gamespec-route.test.ts) covers this family. [Sheepdog](../../demos/sheepdog/README.md) and [Paint Tag](../../demos/paint-tag/README.md) are built on it.
+
 ## What left the world
 
 A snapshot lists in `left` everything that left in its tick, as it was then, with a `cause` of `defeat`, `expire` or `remove`. The field is absent when nothing left. It includes entities that were born and removed in the same tick, which `entities` never shows. Rules don't use it. Pages do, for sounds and effects.

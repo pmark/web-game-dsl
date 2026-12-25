@@ -35,5 +35,9 @@ export default {
     "<rootDir>/demos/pocket-comet/*.test.ts",
     "<rootDir>/demos/fathom/*.test.ts",
     "<rootDir>/demos/ember-road/*.test.ts",
+    "<rootDir>/demos/pond/*.test.ts",
+    "<rootDir>/demos/sheepdog/*.test.ts",
+    "<rootDir>/demos/paint-tag/*.test.ts",
+    "<rootDir>/demos/corner-coach/*.test.ts",
   ],
 };

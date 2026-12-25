@@ -54,10 +54,15 @@ export type Movement =
      * Moves toward the player's pointer at `speed` (above 0) and stops on it.
      * Applies while there is a pointer, and stays inside the arena.
      *
-     * @ideas player follows a finger or mouse; drag to steer
+     * @ideas player follows a finger or mouse; drag to steer; tap to walk there around walls
      * @example { type: 'pointer', speed: 0.5 }
      */
-    | Readonly<{ type: 'pointer'; speed: number }>
+    | Readonly<{
+          type: 'pointer';
+          speed: number;
+          /** Finds a way around whatever stands still and stops it, as in `seek`. */
+          route?: true;
+      }>
     /**
      * Goes back and forth between the arena's edges along `axis`
      * (`x` or `y`). A negative `speed` starts toward 0, and 0 is refused. It always applies, so rules listed after it
@@ -80,7 +85,7 @@ export type Movement =
      * `seek` moves toward a match and `flee` moves away from it. Applies while
      * a match is in range, and stays inside the arena.
      *
-     * @ideas enemy that chases; homing missile; prey that runs away; pickup magnet; bait and decoys
+     * @ideas enemy that chases; enemy that walks around walls; homing missile; prey that runs away; pickup magnet; bait and decoys
      * @example { type: 'seek', target: 'hero', range: 8, speed: 0.2 }
      */
     | Readonly<{
@@ -95,6 +100,14 @@ export type Movement =
           select?: TargetPolicy;
           /** `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. */
           around?: 'owner';
+          /**
+           * Only for `seek`. Finds a way around whatever stands still and stops
+           * it with a `push`, such as walls, trees and ponds. Without it,
+           * `seek` walks straight and gets stuck. With no way through, it
+           * walks straight too. In an arena of up to about 30 by 30 it finds
+           * gaps that are half a unit wider than itself.
+           */
+          route?: true;
       }>
     /**
      * Moves toward the owner at `speed`, only while the owner is farther away
@@ -1000,12 +1013,26 @@ function selection(value: unknown, path: string) {
     return value === undefined ? {} : { select: choice(value, path, POLICIES) };
 }
 
+function readRoute(route: unknown, path: string): { route?: true } {
+    if (route !== undefined && route !== true)
+        invalid(`${path}.route`, 'true, or nothing', route);
+    return route ? { route } : {};
+}
+
 function readMovement(value: unknown, path: string): Movement {
     const { type } = record(value, path);
     switch (type) {
         case 'pointer': {
-            const { speed } = record(value, path, ['type', 'speed']);
-            return { type, speed: number(speed, `${path}.speed`, true) };
+            const { speed, route } = record(value, path, [
+                'type',
+                'speed',
+                'route',
+            ]);
+            return {
+                type,
+                speed: number(speed, `${path}.speed`, true),
+                ...readRoute(route, path),
+            };
         }
         case 'patrol': {
             const { axis, speed } = record(value, path, [
@@ -1029,10 +1056,18 @@ function readMovement(value: unknown, path: string): Movement {
         }
         case 'flee':
         case 'seek': {
-            const { target, range, speed, select, around } = record(
+            const { target, range, speed, select, around, route } = record(
                 value,
                 path,
-                ['type', 'target', 'range', 'speed', 'select', 'around'],
+                [
+                    'type',
+                    'target',
+                    'range',
+                    'speed',
+                    'select',
+                    'around',
+                    ...(type === 'seek' ? ['route'] : []),
+                ],
             );
             return {
                 type,
@@ -1047,6 +1082,7 @@ function readMovement(value: unknown, path: string): Movement {
                               'owner',
                           ] as const),
                       }),
+                ...readRoute(route, path),
             };
         }
         case 'follow': {
