@@ -86,6 +86,7 @@ handles drawing, input and frame rate.
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
+| Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -254,6 +255,12 @@ To stage a different definition without changing the renderer, export
 `npm run scaffold:stage -- /path/to/new-experiment /path/to/game.ts`.
 The definition may import the existing examples and GameSpec types from the
 source checkout. Staging validates the spec before creating output.
+
+For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge),
+add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
+with a `launch` effect and how far to pull back for full strength. The page then
+turns a press, a pull and a release into that command and draws the aim.
+[Star Tug](../demos/star-tug/README.md) does this.
 
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves

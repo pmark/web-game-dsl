@@ -204,6 +204,40 @@ function blank(width: number, height: number) {
 }
 
 /**
+ * Draws the flick being pulled back, if any: dots that run from the entity
+ * along the way it will go, longer for a harder pull. They change to `full` at
+ * full strength. For the `flick` of `play`.
+ */
+export function drawAim(
+    g: CanvasRenderingContext2D,
+    { entities, flick, tick, unit }: Frame,
+    { color = '#ffffff', full = '#ff9a6a' } = {},
+) {
+    const from = entities.find(({ id }) => id === flick?.target);
+    if (!flick || !from) return;
+    const { x, y } = flick.aim;
+    const strength = Math.sqrt(x * x + y * y);
+    if (strength < 0.02) return;
+    const long = strength * 9;
+    g.save();
+    g.fillStyle = strength > 0.98 ? full : color;
+    for (let gap = (tick * 0.25) % 1; gap < long; gap += 1) {
+        const far = (from.radius + 0.3 + gap) / strength;
+        g.globalAlpha = 1 - (gap / long) * 0.8;
+        g.beginPath();
+        g.arc(
+            (from.at.x + x * far) * unit,
+            (from.at.y + y * far) * unit,
+            0.16 * unit,
+            0,
+            Math.PI * 2,
+        );
+        g.fill();
+    }
+    g.restore();
+}
+
+/**
  * Draws a game's entities from its table of pictures. Pass `resize` and
  * `ticked` on from `play`, and call `draw` from its `draw`. An entity that is
  * hurt flinches by itself.

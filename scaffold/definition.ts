@@ -1,3 +1,4 @@
+import type { PlayOptions } from '../src/gamespec/play';
 import type { SoundTable } from '../src/gamespec/sound';
 import type { GameSpec } from '../src/gamespec/spec';
 import type { SpriteTable } from '../src/gamespec/sprites';
@@ -13,4 +14,6 @@ export type GameDefinition = Readonly<{
     sprites?: SpriteTable;
     /** Sounds, and when each one plays. */
     sound?: SoundTable;
+    /** Press, pull back and let go to give this command, with an aiming line. */
+    flick?: PlayOptions['flick'];
 }>;

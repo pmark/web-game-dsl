@@ -1,7 +1,11 @@
 import { game as definition } from '#game-definition';
 import { type Phase, play } from '../src/gamespec/play';
 import { createSounds } from '../src/gamespec/sound';
-import { type SpriteTable, createSprites } from '../src/gamespec/sprites';
+import {
+    type SpriteTable,
+    createSprites,
+    drawAim,
+} from '../src/gamespec/sprites';
 import type { GameDefinition } from './definition';
 
 const game: GameDefinition = definition;
@@ -61,10 +65,12 @@ const run = play(game.spec, {
     player: game.spec.kinds.find(({ movement }) =>
         movement?.some(({ type }) => type === 'pointer'),
     )?.id,
+    flick: game.flick,
     resize: sprites.resize,
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
         sprites.draw(context, frame);
+        drawAim(context, frame);
     },
     ticked(before, after) {
         sprites.ticked(before, after);
