@@ -256,7 +256,7 @@ function draw({ entities, tick, seconds, flick }: Frame) {
 }
 
 function showText({ counters }: GameSnapshot) {
-    find('flicks').textContent = `Flicks ${'●'.repeat(counters.flicks)}`;
+    find('flicks').textContent = `Flicks ${counters.flicks}`;
     find('moons').textContent = `${tables[table].name} · ${
         counters.moons
     }/${moons()} moons`;
