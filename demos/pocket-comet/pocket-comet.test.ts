@@ -3,11 +3,13 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation';
 import type { Point } from '../../src/gamespec/spec';
-import { FLICKS, pocketComet } from './game';
+import { FLICKS, tables } from './game';
+
+const [first] = tables;
 
 /** Plays these flicks, then stops when it is time for one more. */
-function play(aims: readonly Point[]) {
-    const sim = createSimulation(pocketComet);
+function play(aims: readonly Point[], { spec } = first) {
+    const sim = createSimulation(spec);
     const frames: GameSnapshot[] = [sim.snapshot()];
     const left = [...aims];
     for (;;) {
@@ -24,8 +26,8 @@ function play(aims: readonly Point[]) {
         frames.push(sim.step());
     }
 }
-const end = (aims: readonly Point[]) => {
-    const frames = play(aims);
+const end = (aims: readonly Point[], table = first) => {
+    const frames = play(aims, table);
     return frames[frames.length - 1];
 };
 const towards = (turn: number): Point => ({
@@ -34,19 +36,22 @@ const towards = (turn: number): Point => ({
 });
 const around = Array.from({ length: 48 }, (_, index) => towards(index / 48));
 
-test('picking the best flick each time wins with flicks to spare', () => {
+test.each(tables)('$name: picking the best flick each time wins', (table) => {
     const aims: Point[] = [];
-    while (end(aims).status === 'running') {
+    while (end(aims, table).status === 'running') {
         const worth = around.map((aim) => {
-            const { counters } = end([...aims, aim]);
+            const { counters } = end([...aims, aim], table);
             return counters.moons * 3 + counters.flicks;
         });
         aims.push(around[worth.indexOf(Math.max(...worth))]);
     }
-    expect(end(aims)).toMatchObject({ status: 'won', counters: { moons: 5 } });
+    expect(end(aims, table)).toMatchObject({
+        status: 'won',
+        counters: { moons: 5 },
+    });
     expect(aims.length).toBeGreaterThan(1);
     expect(aims.length).toBeLessThanOrEqual(FLICKS);
-    expect(end(aims)).toEqual(end(aims));
+    expect(end(aims, table)).toEqual(end(aims, table));
 });
 
 test('weak flicks lose, once they are all used', () => {
@@ -59,13 +64,13 @@ test('weak flicks lose, once they are all used', () => {
 
 test('a comet that falls in costs its flick and comes back', () => {
     // Down and to the left, straight at a hole.
-    const [first, ...rest] = play([{ x: -0.9, y: 0.4135 }]);
+    const [start, ...rest] = play([{ x: -0.9, y: 0.4135 }]);
     const id = (now: GameSnapshot) =>
         now.entities.find(({ kind }) => kind === 'comet')?.id;
     const last = rest[rest.length - 1];
     expect(last.state).toBe('aim');
     expect(last.counters.flicks).toBe(FLICKS - 1);
-    expect(id(last)).toBeGreaterThan(id(first) ?? 0);
+    expect(id(last)).toBeGreaterThan(id(start) ?? 0);
 });
 
 test('one flick can sink two moons, by way of the star', () => {

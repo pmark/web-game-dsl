@@ -267,6 +267,14 @@ export const features: readonly Feature[] = [
             ),
     },
     {
+        family: 'Statuses',
+        label: 'Slippery: grease makes a cork slide farther',
+        seen: (a, b) =>
+            kept(a, b, 'cork').some(
+                ([old, now]) => has(old, 'oily') && gap(old.at, now.at) > 0,
+            ),
+    },
+    {
         family: 'Triggers',
         label: 'Spawn on a hit: fizz knocks a sparkle off the clog',
         seen: (a, b) =>

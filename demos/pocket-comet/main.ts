@@ -5,7 +5,7 @@
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { FLICKS, REACH, TICKS_PER_SECOND, pocketComet } from './game.js';
+import { FLICKS, REACH, TICKS_PER_SECOND, tables } from './game.js';
 
 type Entity = GameSnapshot['entities'][number];
 type Ring = { at: Point; age: number; size: number; color: string };
@@ -26,11 +26,13 @@ const space = find<HTMLCanvasElement>('space');
 const start = find<HTMLButtonElement>('start');
 const g = brush(canvas);
 
-const { width, height } = pocketComet.arena;
+let table = 0;
+const { width, height } = tables[0].spec.arena;
 const radii = new Map<string, number>(
-    pocketComet.kinds.map(({ id, radius }) => [id, radius]),
+    tables[0].spec.kinds.map(({ id, radius }) => [id, radius]),
 );
-const moons = pocketComet.spawns.filter(({ kind }) => kind === 'moon').length;
+const moons = () =>
+    tables[table].spec.spawns.filter(({ kind }) => kind === 'moon').length;
 const RING_SECONDS = 0.5;
 const MOON_COLORS = ['#ff8fa3', '#7fd8be', '#8ab6ff', '#d6a2ff', '#ffb870'];
 
@@ -88,8 +90,8 @@ function paintBall(radius: number, color: string, craters: boolean) {
     return sprite;
 }
 
-function resize(size: number) {
-    unit = size;
+/** Paints the sky, the patches and the holes of the table being played. */
+function paintSpace() {
     space.width = canvas.width;
     space.height = canvas.height;
     const on = brush(space);
@@ -103,8 +105,31 @@ function resize(size: number) {
         };
         disc(on, at, 0.03 + (i % 4) * 0.015, 'rgba(220, 226, 255, 0.5)');
     }
-    for (const { kind, at } of pocketComet.spawns) {
+    for (const { kind, at } of tables[table].spec.spawns) {
         const radius = radii.get(kind) ?? 1;
+        if (kind === 'sand') {
+            disc(on, at, radius, 'rgba(214, 160, 92, 0.42)');
+            for (let i = 0; i < 40; i++) {
+                const far = Math.sqrt((i + 0.5) / 40) * (radius - 0.2);
+                const angle = i * 2.4;
+                const grain = {
+                    x: at.x + Math.cos(angle) * far,
+                    y: at.y + Math.sin(angle) * far,
+                };
+                disc(on, grain, 0.09, 'rgba(255, 214, 150, 0.6)');
+            }
+        }
+        if (kind === 'ice') {
+            disc(on, at, radius, 'rgba(130, 214, 255, 0.3)');
+            on.lineWidth = 0.1 * unit;
+            on.strokeStyle = 'rgba(225, 247, 255, 0.55)';
+            for (const shift of [-0.9, 0, 0.9]) {
+                on.beginPath();
+                on.moveTo((at.x + shift - 0.7) * unit, (at.y + 0.9) * unit);
+                on.lineTo((at.x + shift + 0.7) * unit, (at.y - 0.9) * unit);
+                on.stroke();
+            }
+        }
         if (kind !== 'hole') continue;
         const { x, y } = at;
         const glow = on.createRadialGradient(
@@ -121,6 +146,11 @@ function resize(size: number) {
         glow.addColorStop(1, 'rgba(125, 92, 255, 0)');
         disc(on, at, radius * 1.25, glow);
     }
+}
+
+function resize(size: number) {
+    unit = size;
+    paintSpace();
     const ball = radii.get('moon') ?? 1;
     sprites = new Map([
         ['comet', paintBall(ball, '#fff3c4', false)],
@@ -226,8 +256,10 @@ function draw({ entities, tick, seconds, flick }: Frame) {
 }
 
 function showText({ counters }: GameSnapshot) {
-    find('flicks').textContent = `Flicks ${'●'.repeat(counters.flicks)}`;
-    find('moons').textContent = `Moons ${counters.moons} of ${moons}`;
+    find('flicks').textContent = `Flicks ${counters.flicks}`;
+    find('moons').textContent = `${tables[table].name} · ${
+        counters.moons
+    }/${moons()} moons`;
 }
 
 function ticked(before: GameSnapshot, after: GameSnapshot) {
@@ -250,15 +282,16 @@ function changed(phase: Phase) {
     const now = page.snapshot();
     const { status, counters } = now;
     showText(now);
-    const down = `${counters.moons} of ${moons} moons`;
+    const down = `${counters.moons} of ${moons()} moons`;
+    const more = table + 1 < tables.length;
     const [title, story, button] =
         phase === 'paused'
             ? ['Paused', '', 'Resume']
             : status === 'won'
               ? [
-                      'All down!',
+                      more ? 'All down!' : 'Every table cleared!',
                       `Every moon sunk with ${counters.flicks} flicks to spare.`,
-                      'Play again',
+                      more ? 'Next table' : 'Play again',
                   ]
               : status === 'lost'
                   ? ['Out of flicks', `You sank ${down}.`, 'Try again']
@@ -272,7 +305,7 @@ function changed(phase: Phase) {
     start.textContent = button;
 }
 
-const page = play(pocketComet, {
+const page = play(tables[table].spec, {
     canvas,
     ticksPerSecond: TICKS_PER_SECOND,
     flick: { command: 'flick', reach: REACH },
@@ -287,6 +320,13 @@ find('stage').addEventListener('contextmenu', (event) =>
     event.preventDefault(),
 );
 start.addEventListener('click', () => {
-    if (page.phase() === 'paused') page.togglePause();
-    else page.start();
+    if (page.phase() === 'paused') {
+        page.togglePause();
+        return;
+    }
+    if (page.snapshot().status === 'won') {
+        table = (table + 1) % tables.length;
+        paintSpace();
+    }
+    page.start(tables[table].spec);
 });
