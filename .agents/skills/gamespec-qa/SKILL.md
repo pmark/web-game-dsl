@@ -35,3 +35,13 @@ description: Use when changing or verifying the headless GameSpec runtime (src/g
 3. `--virtual-time-budget` advances the demo's `requestAnimationFrame` clock: 12 ticks per second, so 9200 ms is about tick 110. `?autoplay` starts the same bot run that the tests play, so a tick always shows the same scene.
 
 Autoplay screenshots do not exercise mouse or touch steering. Say so when reporting.
+
+## Playing a Lab game with touch
+
+The Lab drafts in pmark/arcadia-lab are read-only from this workspace; check them in place.
+`node scripts/lab-parity.mjs <lab checkout>` replays `src/__tests__/lab-parity` on the Lab's pinned runtime;
+`node scripts/lab-touch.mjs <lab checkout>` plays the pages at 390×844 with touch (outside the sandbox).
+
+- Install Playwright's clock and **pause** it (`page.clock.install()`, then `page.clock.pauseAt(...)`), then advance with `runFor`. Without the pause the game clock keeps running while CDP calls are in flight.
+- Even then, browser frames don't land on the same ticks as a headless replay. A recorded trace replayed open-loop drifts by a tick or two, and a game with fleeing targets loses. Steer closed-loop instead: read positions from canvas pixels and touch there.
+- The sandbox refuses this machine's own Tailnet address, and an unsandboxed request to the Operator app is refused as unauthorized access. Leave the live Tailnet check to the operator.
