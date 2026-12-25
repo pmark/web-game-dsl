@@ -18,8 +18,7 @@ const DANGER: Partial<Record<Kind, number>> = {
     gurgle: 5,
     soda: 3.6,
 };
-const NORMAL =
-    kitchenSink.kinds.find(({ id }) => id === 'sponge')?.radius ?? 0;
+const NORMAL = kitchenSink.kinds.find(({ id }) => id === 'sponge')?.radius ?? 0;
 const REACH = 1.6;
 const DIRECTIONS = 16;
 
