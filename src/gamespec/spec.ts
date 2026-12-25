@@ -171,8 +171,8 @@ export type EntityDrop = Readonly<{
 /**
  * Changes a counter when an entity leaves the world for a matching cause.
  *
- * @ideas count defeats; gold for a kill; score for a defeat; lives lost
- * @example { on: 'defeat', counter: 'gold', amount: 3 }
+ * @ideas count defeats; gold for a kill; score for a defeat; lives lost; combo score
+ * @example { on: 'defeat', counter: 'gold', amount: 3, times: 'combo' }
  */
 export type CounterDrop = Readonly<{
     /** The cause that triggers it, with the same needs as in `EntityDrop`. */
@@ -181,6 +181,8 @@ export type CounterDrop = Readonly<{
     counter: string;
     /** How much to add. A negative amount subtracts. */
     amount: number;
+    /** A counter to multiply `amount` by, as it stands at that moment. Drops apply in order, so an earlier one can raise it first. */
+    times?: string;
     /** Probability of changing the counter. Omit it to always change it. */
     chance?: Chance;
 }>;
@@ -363,16 +365,33 @@ export type Side = 'first' | 'second';
 export type ContactEffect =
     /**
      * Adds `amount` to `counter`, even if an earlier effect removed a side. A
-     * negative amount subtracts. Nothing can set or reset a counter.
+     * negative amount subtracts. With `times`, it adds `amount` multiplied by
+     * another counter. Use `set` to put a counter back.
      *
-     * @ideas score; coins; objective progress; chance to score; bonus coins
-     * @example { type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
+     * @ideas score; coins; objective progress; chance to score; bonus coins; combo score; score multiplier
+     * @example { type: 'add', counter: 'score', amount: 10, times: 'combo' }
      */
     | Readonly<{
           type: 'add';
           counter: string;
           amount: number;
+          /** A counter to multiply `amount` by, as it stands at that moment. An earlier effect in the list can raise it first. */
+          times?: string;
           /** Probability of changing the counter. Defaults to 1. */
+          chance?: Chance;
+      }>
+    /**
+     * Puts `counter` at the value `to`, whatever it was, even if an earlier
+     * effect removed a side.
+     *
+     * @ideas reset a combo; lose a streak; empty a meter; drop what you carry
+     * @example { type: 'set', counter: 'combo', to: 0 }
+     */
+    | Readonly<{
+          type: 'set';
+          counter: string;
+          to: number;
+          /** Probability of setting the counter. Defaults to 1. */
           chance?: Chance;
       }>
     /**
@@ -496,7 +515,8 @@ export type Bounce = Readonly<{
     share?: number;
     /**
      * How much of the speed at which they met is kept, from 0 to 1. Defaults
-     * to 1. At 0 it doesn't come back at all, and only slides on along the other side. Not with an `axis`.
+     * to 1. At 0 it doesn't come back at all, and only slides on along the
+     * other side. Not with an `axis`.
      */
     keep?: number;
 }>;
@@ -633,7 +653,7 @@ export type Timer = Readonly<{
     state?: string;
     /** Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. */
     target?: Selector;
-    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add`, which runs once. */
+    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. */
     effects: readonly ContactEffect[];
 }>;
 
@@ -1033,19 +1053,23 @@ function readChance(value: unknown, path: string): { chance?: Chance } {
 
 function readDrop(value: unknown, path: string): Drop {
     const reward = Object.hasOwn(record(value, path), 'counter');
-    const { on, kind, offset, velocity, counter, amount, chance } = record(
-        value,
-        path,
-        reward
-            ? ['on', 'counter', 'amount', 'chance']
-            : ['on', 'kind', 'offset', 'velocity', 'chance'],
-    );
+    const { on, kind, offset, velocity, counter, amount, times, chance } =
+        record(
+            value,
+            path,
+            reward
+                ? ['on', 'counter', 'amount', 'times', 'chance']
+                : ['on', 'kind', 'offset', 'velocity', 'chance'],
+        );
     const cause = choice(on, `${path}.on`, ['defeat', 'expire', 'remove']);
     if (reward)
         return {
             on: cause,
             counter: name(counter, `${path}.counter`),
             amount: number(amount, `${path}.amount`),
+            ...(times === undefined
+                ? {}
+                : { times: name(times, `${path}.times`) }),
             ...readChance(chance, `${path}.chance`),
         };
     return {
@@ -1462,7 +1486,11 @@ export function parseGameSpec(value: unknown): GameSpec {
 
     function checkDrop(drop: Drop, path: string) {
         if ('kind' in drop) knownKind(drop.kind, `${path}.kind`);
-        else knownCounter(drop.counter, `${path}.counter`);
+        else {
+            knownCounter(drop.counter, `${path}.counter`);
+            if (drop.times !== undefined)
+                knownCounter(drop.times, `${path}.times`);
+        }
     }
 
     statuses.forEach((status, index) => {
@@ -1631,16 +1659,23 @@ export function parseGameSpec(value: unknown): GameSpec {
     });
 
     function readCounterEffect(value: unknown, path: string): ContactEffect {
-        const { counter, amount } = record(value, path, [
+        const sets = record(value, path).type === 'set';
+        const { counter, amount, times, to } = record(value, path, [
             'type',
             'counter',
-            'amount',
+            ...(sets ? ['to'] : ['amount', 'times']),
             'chance',
         ]);
+        const id = knownCounter(counter, `${path}.counter`);
+        if (sets)
+            return { type: 'set', counter: id, to: number(to, `${path}.to`) };
         return {
             type: 'add',
-            counter: knownCounter(counter, `${path}.counter`),
+            counter: id,
             amount: number(amount, `${path}.amount`),
+            ...(times === undefined
+                ? {}
+                : { times: knownCounter(times, `${path}.times`) }),
         };
     }
 
@@ -1661,9 +1696,11 @@ export function parseGameSpec(value: unknown): GameSpec {
     function readEffectFor(first?: string, second?: string, aimed = false) {
         return (value: unknown, path: string): ContactEffect => {
             const { type } = record(value, path);
-            if (type === 'add') return readCounterEffect(value, path);
+            if (type === 'add' || type === 'set')
+                return readCounterEffect(value, path);
             const types = [
                 'add',
+                'set',
                 'remove',
                 'damage',
                 'heal',
@@ -1679,8 +1716,8 @@ export function parseGameSpec(value: unknown): GameSpec {
                 return invalid(
                     `${path}.type`,
                     types.some((allowed) => allowed === type)
-                        ? 'add, or a `target` kind or tag on the timer for this effect to act on'
-                        : 'add',
+                        ? 'add or set, or a `target` kind or tag on the timer for this effect to act on'
+                        : 'add or set',
                     type,
                 );
             choice(type, `${path}.type`, types);

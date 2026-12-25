@@ -116,6 +116,12 @@ describe('the recipes', () => {
             const end = last(go(40, at(35, 20)));
             expect(end.counters.defeated).toBe(2);
         },
+        'Score a combo, and lose it'(go) {
+            const past = (x: number) => last(go(10, at(x, 20))).counters;
+            expect(past(10)).toEqual({ combo: 1, score: 10 });
+            expect(past(20)).toEqual({ combo: 2, score: 30 });
+            expect(past(30)).toEqual({ combo: 0, score: 30 });
+        },
         'Do things in order'(go) {
             go(30, at(30, 10));
             expect(last(go(5)).counters.pressed).toBe(0);
@@ -390,7 +396,7 @@ describe('messages say how to fix the rule', () => {
             effect({ type: 'apply', side: 'first', status: 'slow' }),
         ],
         [
-            'contacts[0].effects[0].type: expected add, remove, damage, heal, bounce, launch, apply, clear, spawn, become or push, but got "kill"',
+            'contacts[0].effects[0].type: expected add, set, remove, damage, heal, bounce, launch, apply, clear, spawn, become or push, but got "kill"',
             effect({ type: 'kill', side: 'first' }),
         ],
         [
@@ -426,7 +432,7 @@ describe('messages say how to fix the rule', () => {
             { contacts: [{ first: 'hero', second: 'coin' }] },
         ],
         [
-            'timers[0].effects[0].type: expected add, or a `target` kind or tag on the timer for this effect to act on, but got "apply"',
+            'timers[0].effects[0].type: expected add or set, or a `target` kind or tag on the timer for this effect to act on, but got "apply"',
             {
                 timers: [
                     {
@@ -447,7 +453,7 @@ describe('messages say how to fix the rule', () => {
             { timers: [{ at: BigInt(5), effects: [] }] },
         ],
         ...['bounce', 'kill'].map((type): [string, object] => [
-            `timers[0].effects[0].type: expected add, but got "${type}"`,
+            `timers[0].effects[0].type: expected add or set, but got "${type}"`,
             { timers: [{ at: 1, effects: [{ type, side: 'first' }] }] },
         ]),
         [
@@ -477,7 +483,7 @@ describe('messages say how to fix the rule', () => {
             },
         ],
         [
-            'timers[0].effects[0].type: expected add, remove, damage, heal, apply, clear, spawn or become, but got "bounce"',
+            'timers[0].effects[0].type: expected add, set, remove, damage, heal, apply, clear, spawn or become, but got "bounce"',
             {
                 timers: [
                     {

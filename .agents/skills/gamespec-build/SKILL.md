@@ -12,4 +12,5 @@ Read [the authoring guide](../../../docs/gamespec-authoring.md) and its examples
 3. Replay identical inputs twice and compare snapshots. Playtest two separate spec-only changes, recording ticks to outcome, score and outcome for each against the baseline. Keep the preferred change with its evidence.
 4. Generate static output and check the Lab preview at the verified Tailnet address. Exercise touch steering, outcome and reset. If Tailnet is unavailable, report the blocker. Do not share localhost.
 5. Follow the guide's Frame rate rules. Run `npm run check:fps -- <staged index.html>` from the source checkout and report the measured number. Under 50 moving frames per second is a defect: fix it before handoff. If the check can't run, report the frame rate as unverified.
-6. Report reusable gaps to the Web Game DSL project through its authorized intake. Publication, messaging and deployment require their own authority.
+6. Follow the guide's Touch rules. Every game must turn off the browser's own touch behavior, which `play` does by default.
+7. Report reusable gaps to the Web Game DSL project through its authorized intake. Publication, messaging and deployment require their own authority.

@@ -8,7 +8,15 @@ import type { Point } from '../../src/gamespec/spec.js';
 import { FLICKS, REACH, TICKS_PER_SECOND, tables } from './game.js';
 
 type Entity = GameSnapshot['entities'][number];
-type Ring = { at: Point; age: number; size: number; color: string };
+type Ring = {
+    at: Point;
+    age: number;
+    seconds: number;
+    size: number;
+    color: string;
+    /** What the moon that fell in here scored. */
+    points: string;
+};
 
 function find<T extends HTMLElement>(id: string): T {
     const element = document.getElementById(id);
@@ -33,12 +41,28 @@ const radii = new Map<string, number>(
 );
 const moons = () =>
     tables[table].spec.spawns.filter(({ kind }) => kind === 'moon').length;
-const RING_SECONDS = 0.5;
 const MOON_COLORS = ['#ff8fa3', '#7fd8be', '#8ab6ff', '#d6a2ff', '#ffb870'];
 
 let unit = 1;
 let sprites = new Map<string, HTMLCanvasElement>();
 let rings: Ring[] = [];
+
+const bestKey = () => `pocket-comet-best-${table}`;
+/** The best score on this table. Without storage there is none to beat. */
+function best() {
+    try {
+        return Number(localStorage.getItem(bestKey())) || 0;
+    } catch {
+        return 0;
+    }
+}
+function saveBest(score: number) {
+    try {
+        localStorage.setItem(bestKey(), String(score));
+    } catch {
+        // Playing still works when the browser refuses to store anything.
+    }
+}
 
 function disc(
     on: CanvasRenderingContext2D,
@@ -245,10 +269,19 @@ function draw({ entities, tick, seconds, flick }: Frame) {
     }
     rings = rings.filter((ring) => {
         ring.age += seconds;
-        const part = ring.age / RING_SECONDS;
+        const part = ring.age / ring.seconds;
         if (part >= 1) return false;
         g.globalAlpha = 1 - part;
         drawRing(ring.at, ring.size * Math.sqrt(part), ring.color, 0.3);
+        if (ring.points) {
+            g.font = `800 ${1.3 * unit}px ui-rounded, system-ui, sans-serif`;
+            g.textAlign = 'center';
+            g.fillStyle = '#ffd76a';
+            // Kept inside the arena, because every hole is in a corner.
+            const x = Math.max(2.5, Math.min(width - 2.5, ring.at.x));
+            const y = Math.max(3.5, ring.at.y - 1.5) - part;
+            g.fillText(ring.points, x * unit, y * unit);
+        }
         g.globalAlpha = 1;
         return true;
     });
@@ -257,19 +290,25 @@ function draw({ entities, tick, seconds, flick }: Frame) {
 
 function showText({ counters }: GameSnapshot) {
     find('flicks').textContent = `Flicks ${counters.flicks}`;
-    find('moons').textContent = `${tables[table].name} · ${
-        counters.moons
-    }/${moons()} moons`;
+    find('moons').textContent = `Moons ${counters.moons}/${moons()}`;
+    find('score').textContent = `Score ${counters.score}`;
 }
 
 function ticked(before: GameSnapshot, after: GameSnapshot) {
     const left = new Set(after.entities.map(({ id }) => id));
+    const sunk = before.entities.filter(
+        ({ id, kind }) => kind === 'moon' && !left.has(id),
+    );
+    let chain = after.counters.chain - sunk.length;
     for (const { id, kind, at } of before.entities) {
         if (left.has(id) || kind === 'blast') continue;
         const nova = kind === 'nova';
+        if (kind === 'moon') chain++;
         rings.push({
             at,
             age: 0,
+            seconds: kind === 'moon' ? 1.2 : 0.5,
+            points: kind === 'moon' ? `+${chain * 100}` : '',
             size: nova ? radii.get('blast') ?? 4 : 2.4,
             color: nova ? '#ffb14d' : kind === 'moon' ? '#b9a3ff' : '#ff6b6b',
         });
@@ -284,20 +323,27 @@ function changed(phase: Phase) {
     showText(now);
     const down = `${counters.moons} of ${moons()} moons`;
     const more = table + 1 < tables.length;
+    const record = best();
+    const won = status === 'won';
+    if (won && counters.score > record) saveBest(counters.score);
+    const result =
+        counters.score > record
+            ? `${counters.score} points, your best on this table.`
+            : `${counters.score} points. Your best here is ${record}.`;
     const [title, story, button] =
         phase === 'paused'
             ? ['Paused', '', 'Resume']
-            : status === 'won'
+            : won
               ? [
                       more ? 'All down!' : 'Every table cleared!',
-                      `Every moon sunk with ${counters.flicks} flicks to spare.`,
-                      more ? 'Next table' : 'Play again',
+                      result,
+                      more ? `Next: ${tables[table + 1].name}` : 'Play again',
                   ]
               : status === 'lost'
                   ? ['Out of flicks', `You sank ${down}.`, 'Try again']
                   : [
                           'Pocket Comet',
-                          `Pull back and let go to flick the comet. Knock every moon into a black hole. You have ${FLICKS} flicks, and each moon gives one back.`,
+                          `Pull back and let go to flick the comet. Knock every moon into a black hole. Sink several with one flick and each scores more. You have ${FLICKS} flicks, and each moon gives one back.`,
                           'Start',
                       ];
     find('title').textContent = title;
@@ -328,5 +374,6 @@ start.addEventListener('click', () => {
         table = (table + 1) % tables.length;
         paintSpace();
     }
+    rings = [];
     page.start(tables[table].spec);
 });

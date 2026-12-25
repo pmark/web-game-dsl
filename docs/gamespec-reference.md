@@ -58,6 +58,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | coins | [ContactEffect: add](#contacteffect-add) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
+| combo score | [CounterDrop](#counterdrop) |
+| combo score | [ContactEffect: add](#contacteffect-add) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | conveyor | [Path](#path) |
@@ -74,9 +76,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
+| drop what you carry | [ContactEffect: set](#contacteffect-set) |
 | dungeons | [MapSpec](#mapspec) |
 | egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
+| empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
 | endless spawning | [Emitter](#emitter) |
 | enemy | [EntityKind](#entitykind) |
@@ -92,6 +96,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [Tone](#tone) |
 | explosion | [CirclePicture](#circlepicture) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| feel like an app | [touchLikeApp](#touchlikeapp) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
@@ -130,10 +135,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
 | lose a shield when hit | [ContactEffect: clear](#contacteffect-clear) |
+| lose a streak | [ContactEffect: set](#contacteffect-set) |
 | lucky pickups | [Chance](#chance) |
 | magic items | [Glow](#glow) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| mobile web game | [touchLikeApp](#touchlikeapp) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -173,6 +180,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | rising embers or bubbles | [Scenery](#scenery) |
@@ -187,6 +195,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sand or ice underfoot | [Status](#status) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
+| score multiplier | [ContactEffect: add](#contacteffect-add) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
 | scoring sound | [Cue: counter](#cue-counter) |
@@ -214,6 +223,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | starting layout | [Spawn](#spawn) |
 | stone floors | [Ground](#ground) |
+| stop pull to refresh | [touchLikeApp](#touchlikeapp) |
+| stop text selection | [touchLikeApp](#touchlikeapp) |
+| stop the long-press menu | [touchLikeApp](#touchlikeapp) |
+| stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
@@ -398,7 +411,7 @@ Leaves a new entity behind when an entity leaves the world. Each generation take
 Changes a counter when an entity leaves the world for a matching cause.
 
 ```ts
-{ on: 'defeat', counter: 'gold', amount: 3 }
+{ on: 'defeat', counter: 'gold', amount: 3, times: 'combo' }
 ```
 
 | Option | Type | Needed | What it does |
@@ -406,6 +419,7 @@ Changes a counter when an entity leaves the world for a matching cause.
 | `on` | `RemovalCause` | yes | The cause that triggers it, with the same needs as in `EntityDrop`. |
 | `counter` | `string` | yes | A name declared in the spec's `counters`. |
 | `amount` | `number` | yes | How much to add. A negative amount subtracts. |
+| `times` | `string` | no | A counter to multiply `amount` by, as it stands at that moment. Drops apply in order, so an earlier one can raise it first. |
 | `chance` | `Chance` | no | Probability of changing the counter. Omit it to always change it. |
 
 ### Selector
@@ -525,17 +539,32 @@ What a contact or proximity rule does to its pair, or a timer or command to its 
 
 #### ContactEffect: add
 
-Adds `amount` to `counter`, even if an earlier effect removed a side. A negative amount subtracts. Nothing can set or reset a counter.
+Adds `amount` to `counter`, even if an earlier effect removed a side. A negative amount subtracts. With `times`, it adds `amount` multiplied by another counter. Use `set` to put a counter back.
 
 ```ts
-{ type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
+{ type: 'add', counter: 'score', amount: 10, times: 'combo' }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `counter` | `string` | yes | Described above. |
 | `amount` | `number` | yes | Described above. |
+| `times` | `string` | no | A counter to multiply `amount` by, as it stands at that moment. An earlier effect in the list can raise it first. |
 | `chance` | `Chance` | no | Probability of changing the counter. Defaults to 1. |
+
+#### ContactEffect: set
+
+Puts `counter` at the value `to`, whatever it was, even if an earlier effect removed a side.
+
+```ts
+{ type: 'set', counter: 'combo', to: 0 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `counter` | `string` | yes | Described above. |
+| `to` | `number` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of setting the counter. Defaults to 1. |
 
 #### ContactEffect: remove
 
@@ -734,7 +763,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
 | `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add`, which runs once. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
 
 ### Condition
 
@@ -1597,6 +1626,19 @@ Draws a game's entities from its table of pictures. Pass `resize` and `ticked` o
 - `resize: (pixelsPerUnit: number) => void` Takes the pixels per arena unit.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes who was hurt and which way each entity moves.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
+
+## touch.ts
+
+Source: [`src/gamespec/touch.ts`](../src/gamespec/touch.ts)
+
+### touchLikeApp
+
+```ts
+touchLikeApp(surface: HTMLElement)
+```
+
+Makes a page treat touches the way an app does. Holding a finger down never selects anything or opens a menu. Two quick taps or a pinch don't zoom, pulling down doesn't reload, taps don't flash, and a drag on `surface` doesn't scroll. The rest of a long page still scrolls, and keys, buttons and screen readers work as usual. `play` calls this for its canvas, so a game that uses `play` needs nothing. Every other game page must call it for whatever the player touches.
+
 
 ## trace.ts
 

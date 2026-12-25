@@ -17,6 +17,7 @@ export const kitchenSink = {
     counters: {
         spots: 15,
         score: 0,
+        streak: 0,
         pulled: 0,
         rinsed: 0,
         fallen: 0,
@@ -283,6 +284,7 @@ export const kitchenSink = {
             drops: [
                 { on: 'defeat', kind: 'swirl' },
                 { on: 'defeat', counter: 'score', amount: 100 },
+                { on: 'defeat', counter: 'score', amount: 5, times: 'streak' },
             ],
             carries: [{ kind: 'gunk', count: 2, return: 24 }],
         },
@@ -367,7 +369,9 @@ export const kitchenSink = {
             second: 'droplet',
             effects: [
                 { type: 'remove', side: 'second' },
-                { type: 'add', counter: 'score', amount: 10 },
+                // Each spot is worth more, until something hurts the sponge.
+                { type: 'add', counter: 'streak', amount: 1 },
+                { type: 'add', counter: 'score', amount: 5, times: 'streak' },
             ],
         },
         {
@@ -383,6 +387,7 @@ export const kitchenSink = {
             second: 'grease',
             effects: [
                 { type: 'damage', side: 'first', amount: 1 },
+                { type: 'set', counter: 'streak', to: 0 },
                 { type: 'apply', side: 'first', status: 'greased' },
                 { type: 'remove', side: 'second' },
             ],
@@ -392,6 +397,7 @@ export const kitchenSink = {
             second: 'spit',
             effects: [
                 { type: 'damage', side: 'first', amount: 1 },
+                { type: 'set', counter: 'streak', to: 0 },
                 { type: 'apply', side: 'first', status: 'greased' },
                 { type: 'remove', side: 'second' },
             ],
@@ -399,7 +405,10 @@ export const kitchenSink = {
         {
             first: 'sponge',
             second: 'splash',
-            effects: [{ type: 'damage', side: 'first', amount: 1 }],
+            effects: [
+                { type: 'damage', side: 'first', amount: 1 },
+                { type: 'set', counter: 'streak', to: 0 },
+            ],
         },
         {
             first: 'sponge',

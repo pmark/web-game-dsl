@@ -145,6 +145,10 @@ export type Order = Readonly<{
  * `Shove.close` relies on there being four.
  */
 const PUSH_PASSES = 4;
+/** How often one move can run into another wall while it slides along one. */
+const WALL_TURNS = 8;
+/** Walls closer than this part of the way they should be are squeezing. */
+const SNUG = 0.98;
 
 /**
  * Everything a renderer, sound player or bot can know about one tick. It is a
@@ -390,6 +394,10 @@ export function createSimulation(data: unknown) {
     let orders: Order[];
     let turning: { entity: Entity; kind: string }[];
     let shoves: Shove[];
+    /** What each thing that a wall could stop ran into in this tick. */
+    const walked = new Map<Entity, ReadonlySet<Entity>>();
+    /** What didn't move in this tick, which every wall is part of. */
+    let still: Entity[];
 
     function traitsOf(entity: Entity): ReadonlySet<string> {
         const { flight } = entity;
@@ -919,6 +927,21 @@ export function createSimulation(data: unknown) {
         );
     }
 
+    /** Adds to a counter or sets it, within the range that a spec allows. */
+    function change(
+        by:
+            | Readonly<{ counter: string; amount: number; times?: string }>
+            | Readonly<{ counter: string; to: number }>,
+    ) {
+        const most = Number.MAX_SAFE_INTEGER;
+        const value =
+            'to' in by
+                ? by.to
+                : counters[by.counter] +
+                  by.amount * (by.times === undefined ? 1 : counters[by.times]);
+        counters[by.counter] = Math.max(-most, Math.min(most, value));
+    }
+
     /** A tag can match kinds without health. Damage passes over those. */
     function hurt(target: Entity, amount: number) {
         if (target.health === undefined) return;
@@ -936,8 +959,8 @@ export function createSimulation(data: unknown) {
         const bounces: Bounce[] = [];
         for (const effect of effects) {
             if (!lucky(effect, first.id, second.id)) continue;
-            if (effect.type === 'add') {
-                counters[effect.counter] += effect.amount;
+            if (effect.type === 'add' || effect.type === 'set') {
+                change(effect);
                 continue;
             }
             const [target, other] =
@@ -1346,6 +1369,149 @@ export function createSimulation(data: unknown) {
     }
 
     /**
+     * Lets this tick's move touch walls, but not go into them. Pushing it back
+     * out is the smoothest way along a bumpy wall. A long step could come out
+     * on the far side, though, so that one stops at the wall and slides.
+     */
+    function stopAtWalls(target: Entity) {
+        const { was, at, went } = target;
+        const { radius } = target.kind;
+        const hits = new Set<Entity>();
+        walked.set(target, hits);
+        const walls = still.filter(
+            (other) => inReach(target, other) && isWall(other, target),
+        );
+        const eased = easeOut(target, walls, hits);
+        if (eased && isClear(target, eased, walls)) {
+            // A short step stays put until the pushes, which end the same.
+            if (went > radius) target.at = eased;
+            return;
+        }
+        hits.clear();
+        let from = was;
+        let way = { x: at.x - was.x, y: at.y - was.y };
+        for (let turn = 0; turn < WALL_TURNS; turn++) {
+            const length = distance({ x: 0, y: 0 }, way);
+            if (length < ROUNDING) break;
+            let free = length;
+            let hit: Entity | undefined;
+            for (const wall of walls) {
+                const x = wall.at.x - from.x;
+                const y = wall.at.y - from.y;
+                const ahead = (x * way.x + y * way.y) / length;
+                // Rounding can leave a slide pointing a hair into its wall.
+                if (ahead <= ROUNDING) continue;
+                // A hair inside, so that the rules see them touching.
+                const reach = radius + wall.kind.radius - ROUNDING;
+                const aside = x * x + y * y - ahead * ahead;
+                if (aside >= reach * reach) continue;
+                const stop = Math.max(
+                    0,
+                    ahead - Math.sqrt(reach * reach - aside),
+                );
+                if (stop >= free) continue;
+                free = stop;
+                hit = wall;
+            }
+            const part = free / length;
+            from = { x: from.x + way.x * part, y: from.y + way.y * part };
+            if (!hit) break;
+            hits.add(hit);
+            const gap = distance(from, hit.at);
+            if (gap === 0) break;
+            const x = (hit.at.x - from.x) / gap;
+            const y = (hit.at.y - from.y) / gap;
+            const rest = { x: way.x * (1 - part), y: way.y * (1 - part) };
+            const into = rest.x * x + rest.y * y;
+            // Along the wall, but never around its end outside the arena.
+            const end = kept(target, {
+                x: from.x + rest.x - x * into,
+                y: from.y + rest.y - y * into,
+            });
+            way = { x: end.x - from.x, y: end.y - from.y };
+        }
+        if (hits.size > 0) target.at = from;
+    }
+
+    /**
+     * Where a move ends once every wall has pushed it straight out, or nothing
+     * if it is still inside one. Adds the walls it ended in to `hits`.
+     */
+    function easeOut(
+        target: Entity,
+        walls: readonly Entity[],
+        hits: Set<Entity>,
+    ): Point | undefined {
+        const { radius } = target.kind;
+        let to = target.at;
+        for (let pass = 0; pass < WALL_TURNS; pass++) {
+            let inside = false;
+            for (const wall of walls) {
+                const reach = radius + wall.kind.radius;
+                const gap = distance(to, wall.at);
+                if (gap >= reach - ROUNDING) continue;
+                if (gap === 0) return undefined;
+                hits.add(wall);
+                inside = true;
+                to = kept(target, {
+                    x: wall.at.x + ((to.x - wall.at.x) / gap) * reach,
+                    y: wall.at.y + ((to.y - wall.at.y) / gap) * reach,
+                });
+            }
+            if (!inside) return to;
+        }
+        return undefined;
+    }
+
+    /**
+     * Whether a straight move only brushes past walls. It may not take the
+     * middle into one, nor squeeze between two that are too close together.
+     */
+    function isClear(
+        { was, kind: { radius } }: Entity,
+        to: Point,
+        walls: readonly Entity[],
+    ): boolean {
+        const x = to.x - was.x;
+        const y = to.y - was.y;
+        const long = x * x + y * y;
+        const beside = new Set<number>();
+        for (const { at, kind } of walls) {
+            const ahead = (at.x - was.x) * x + (at.y - was.y) * y;
+            const part = long === 0 ? 0 : clamp(ahead / long, 0, 1);
+            const near = distance(at, {
+                x: was.x + x * part,
+                y: was.y + y * part,
+            });
+            if (near <= kind.radius) return false;
+            if (near < (radius + kind.radius) * SNUG)
+                beside.add(Math.sign(x * (at.y - was.y) - y * (at.x - was.x)));
+        }
+        return beside.size < 2;
+    }
+
+    /** Whether this tick's move could have touched something still. */
+    function inReach({ was, went, kind }: Entity, other: Entity): boolean {
+        const reach = went + kind.radius + other.kind.radius;
+        return (
+            !other.removed &&
+            Math.abs(other.at.x - was.x) <= reach &&
+            Math.abs(other.at.y - was.y) <= reach
+        );
+    }
+
+    /** Whether one of the two is a wall that the other's move ran into. */
+    function ranInto(first: Entity, second: Entity): boolean | undefined {
+        const moving = first.went > 0 ? first : second;
+        const wall = moving === first ? second : first;
+        if (moving.went === 0 || wall.went > 0 || !inReach(moving, wall))
+            return undefined;
+        if (!isWall(wall, moving)) return undefined;
+        if (!walked.has(moving)) stopAtWalls(moving);
+        return walked.get(moving)?.has(wall);
+    }
+
+    /**
      * Runs effects where a fast pair met. Whatever left, bounced or was pushed
      * out stays there, and the rest goes on to where it was heading.
      */
@@ -1381,16 +1547,28 @@ export function createSimulation(data: unknown) {
     }
 
     function resolveContacts() {
+        walked.clear();
+        still = entities.filter(({ went }) => went === 0);
         for (const contact of spec.contacts) {
             if (contact.state !== undefined && contact.state !== state)
                 continue;
+            const solid = contact.effects.some(({ type }) => type === 'push');
             forEachPair(contact.first, contact.second, (first, second) => {
+                const stopped = solid
+                    ? ranInto(first, second)
+                    : walked.get(first)?.has(second) ||
+                      walked.get(second)?.has(first) ||
+                      undefined;
                 const reach = first.kind.radius + second.kind.radius;
                 // The length of the moves rules out nearly every pair cheaply.
                 const passed =
+                    stopped === undefined &&
                     first.went + second.went > reach &&
                     touchInPassing(contact.effects, first, second);
-                if (!passed && distance(first.at, second.at) <= reach)
+                if (
+                    !passed &&
+                    (stopped || distance(first.at, second.at) <= reach)
+                )
                     applyEffects(contact.effects, first, second);
             });
         }
@@ -1470,7 +1648,7 @@ export function createSimulation(data: unknown) {
             for (const drop of [...(kind.drops ?? []), ...drops]) {
                 if (drop.on !== removed || !lucky(drop, entity.id)) continue;
                 if ('counter' in drop) {
-                    counters[drop.counter] += drop.amount;
+                    change(drop);
                     continue;
                 }
                 const { x, y } = drop.offset ?? { x: 0, y: 0 };
@@ -1652,8 +1830,11 @@ export function createSimulation(data: unknown) {
             const { target, effects } = timer;
             if (target === undefined) {
                 for (const effect of effects)
-                    if (effect.type === 'add' && lucky(effect))
-                        counters[effect.counter] += effect.amount;
+                    if (
+                        (effect.type === 'add' || effect.type === 'set') &&
+                        lucky(effect)
+                    )
+                        change(effect);
                 continue;
             }
             for (const entity of entities)

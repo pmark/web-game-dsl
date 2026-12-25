@@ -108,7 +108,7 @@ them and show how to write each one.
 | Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
-| Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
+| A drop that sets a counter, or an amount that divides | Drops only add. To lose a combo when a coin is missed, let the coin drop an unseen kind with a `lifetime` of 2 on `expire`. Give the hero a `proximity` rule for that kind, with a `range` of the arena's width plus its height and [`set`](gamespec-reference.md#contacteffect-set) in its `enter`. |
 | Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. For a route around things, draw it as a [path](gamespec-reference.md#path). A launched thing can slow to a stop with a kind's `friction` and bounce off things, as in [Flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge). Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
@@ -435,6 +435,22 @@ overlay, which `mountOverlay` always puts last.
   `useGameValue` too. Change it in `ticked` or `changed`, which run first.
   Replace a list instead of adding to it, as in `upgrades = [...upgrades, id]`.
   A list changed in place looks the same to React, so nothing updates.
+
+## Touch
+
+Every game must feel like an app on a phone. Holding a finger down must never
+select anything or open a menu. A double tap or a pinch must not zoom, pulling
+down must not reload the page, and steering must not scroll it.
+
+[play](../src/gamespec/play.ts) sets this up for its canvas, so a game that uses
+`play` or the scaffold needs nothing more. A page with its own loop must call
+[touchLikeApp](../src/gamespec/touch.ts) with the element the player touches. A
+test fails for any game under `demos/` that does neither. Before handoff, also:
+
+- Hold, double-tap and drag on the game, its buttons and the text around it, on
+  a real phone if you can.
+- Make buttons at least 44 pixels high.
+- Keep keys, focus outlines and labels working. An app has those too.
 
 ## Frame rate
 

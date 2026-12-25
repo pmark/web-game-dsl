@@ -82,7 +82,8 @@ A walker moves one unit per tick past a lamp 6 units away, with a contact rule c
 
 A kind may declare `health`, which is its maximum and, unless a spawn says otherwise, its starting value. Effects apply in listed order:
 
-- `add` changes a counter.
+- `add` changes a counter. With `times`, it adds `amount` multiplied by another counter, as that one stands at that moment.
+- `set` puts a counter at a value, such as a combo back at 0. A counter stays within the safe integer range.
 - `remove` removes one side.
 - `damage` subtracts health and removes the entity at 0 or below.
 - `heal` adds health, clamped to the maximum.
@@ -113,7 +114,7 @@ A ball born overlapping a wall with velocity (1, 0.5) moves to (9, 10.5) and ref
 
 ### 4. Timers and cooldowns
 
-A `timer` fires its effects at tick `at`. With `every`, it repeats on that interval. With a `state`, it only runs in that state, and `at` counts from when the state began. Without a `target`, it can only `add`. With a `target` kind or tag, the effects run once for each matching entity, in spawn order, with that entity as side `first`. A targeted `add` therefore counts once per entity. Emitter `cooldown` and `aim` are per-entity repeating timers.
+A `timer` fires its effects at tick `at`. With `every`, it repeats on that interval. With a `state`, it only runs in that state, and `at` counts from when the state began. Without a `target`, it can only `add` and `set`. With a `target` kind or tag, the effects run once for each matching entity, in spawn order, with that entity as side `first`. A targeted `add` therefore counts once per entity. Emitter `cooldown` and `aim` are per-entity repeating timers.
 
 ```json
 "timers": [
@@ -304,14 +305,14 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 - A push never takes anything out of the arena. Something that already flew out isn't brought back, or pushed farther out.
 - Something moved by `orbit` can push but isn't pushed. It moves along when its owner is pushed.
 - A push doesn't change a launch velocity. Add `bounce` to turn something around, or `launch` to send it off.
-- Something that moves farther in one tick than the two radii together is stopped where it met the wall. At slower speeds, one that ends up past the wall's center is still pushed out on the far side.
+- A wall holds at any speed. Whatever moves into something that stands still stops where they meet and slides along it for the rest of its move. This happens at the wall's own rule, so list that rule before the ones for what stands behind the wall.
 - Two things in exactly the same place part sideways. The rule's first side goes left.
 
 [`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only pushes.
 
 ### 12. Rewards and waves
 
-A drop with a `counter` in place of a `kind` changes a counter by `amount` when the entity leaves. It is how a defeat pays gold or scores, whatever caused it.
+A drop with a `counter` in place of a `kind` changes a counter by `amount` when the entity leaves. It is how a defeat pays gold or scores, whatever caused it. It can have `times` too, and drops run in order, so one drop can raise a combo and the next can score by it.
 
 A spawn with a `state` appears only in that state. Its `tick` counts from the start of the state, and tick 0 appears at once. If the state ends first, the spawn is called off. If the state begins again, so does the spawn.
 

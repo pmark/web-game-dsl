@@ -32,7 +32,7 @@ export const games = [
     },
     {
         id: 'pocket-comet',
-        about: 'Pull back, let go and knock every moon into a black hole, on three tables with sand and ice.',
+        about: 'Pull back, let go and knock every moon into a black hole, on three tables with sand and ice. Sink several in one flick to score more.',
     },
     {
         id: 'huddle',
