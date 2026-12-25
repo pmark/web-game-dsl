@@ -335,6 +335,29 @@ describe('a timer with a target', () => {
         expect(once.n).toBeLessThan(30);
     });
 
+    test('turns a carried thing into a kind that needs an owner', () => {
+        const run = player({
+            kinds: [
+                { ...imp, carries: [{ kind: 'egg' }] },
+                { id: 'egg', radius: 1 },
+                {
+                    id: 'pet',
+                    radius: 1,
+                    movement: [{ type: 'follow', distance: 3, speed: 1 }],
+                },
+            ],
+            spawns: [{ tick: 0, kind: 'imp', at: at(20, 20) }],
+            timers: [
+                {
+                    at: 3,
+                    target: 'egg',
+                    effects: [{ type: 'become', side: 'first', kind: 'pet' }],
+                },
+            ],
+        });
+        expect(last(run(3)).entities.map(({ kind }) => kind)).toContain('pet');
+    });
+
     test('that matches nothing does nothing', () => {
         const states = run({ at: 2, target: 'ash', effects: [count] }, 9);
         expect(last(states).counters.n).toBe(0);
@@ -422,6 +445,24 @@ describe('messages say how to fix the rule', () => {
         [
             'timers[0].at: expected an integer >= 1, but got 5n',
             { timers: [{ at: BigInt(5), effects: [] }] },
+        ],
+        ...['bounce', 'kill'].map((type): [string, object] => [
+            `timers[0].effects[0].type: expected add, but got "${type}"`,
+            { timers: [{ at: 1, effects: [{ type, side: 'first' }] }] },
+        ]),
+        [
+            'timers[0].effects[0].chanse: expected a known field (type, side or chance)',
+            {
+                timers: [
+                    {
+                        at: 1,
+                        target: 'coin',
+                        effects: [
+                            { type: 'remove', side: 'first', chanse: 0.5 },
+                        ],
+                    },
+                ],
+            },
         ],
         [
             'timers[0].effects[0].side: expected first, the `target`, but got "second"',

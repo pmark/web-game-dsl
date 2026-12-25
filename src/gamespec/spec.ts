@@ -457,7 +457,7 @@ export type Push = Readonly<{
 /**
  * Acts on every pair of overlapping circles, on every tick they overlap. They
  * overlap when their centers are no farther apart than both `radius` values
- * together. A
+ * together. A fast pair that crosses during a tick also counts. A
  * pair that should be hit once needs a `remove` effect, or a proximity rule. A
  * rule that names two different tags runs twice for a pair in which both
  * entities have both tags, once each way.
@@ -1445,6 +1445,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'type',
             'counter',
             'amount',
+            'chance',
         ]);
         return {
             type: 'add',
@@ -1459,10 +1460,9 @@ export function parseGameSpec(value: unknown): GameSpec {
     function effectsFor(first?: string, second?: string) {
         const read = readEffectFor(first, second);
         return (value: unknown, path: string): ContactEffect => {
-            // Every effect can have a chance, so it is taken off before the rest.
-            const { chance, ...effect } = record(value, path);
+            const { chance } = record(value, path);
             return {
-                ...read(effect, path),
+                ...read(value, path),
                 ...readChance(chance, `${path}.chance`),
             };
         };
@@ -1472,13 +1472,7 @@ export function parseGameSpec(value: unknown): GameSpec {
         return (value: unknown, path: string): ContactEffect => {
             const { type } = record(value, path);
             if (type === 'add') return readCounterEffect(value, path);
-            if (first === undefined)
-                return invalid(
-                    `${path}.type`,
-                    'add, or a `target` kind or tag on the timer for this effect to act on',
-                    type,
-                );
-            choice(type, `${path}.type`, [
+            const types = [
                 'add',
                 'remove',
                 'damage',
@@ -1489,14 +1483,23 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'spawn',
                 'become',
                 ...(second === undefined ? [] : ['push']),
-            ]);
+            ];
+            if (first === undefined)
+                return invalid(
+                    `${path}.type`,
+                    types.some((allowed) => allowed === type)
+                        ? 'add, or a `target` kind or tag on the timer for this effect to act on'
+                        : 'add',
+                    type,
+                );
+            choice(type, `${path}.type`, types);
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis');
             if (type === 'apply' || type === 'clear') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'push') keys.push('share', 'distance');
-            const fields = record(value, path, keys);
+            const fields = record(value, path, [...keys, 'chance']);
             if (second === undefined && fields.side !== 'first')
                 invalid(`${path}.side`, 'first, the `target`', fields.side);
             const side = choice(fields.side, `${path}.side`, [
@@ -1663,22 +1666,6 @@ export function parseGameSpec(value: unknown): GameSpec {
         },
     );
 
-    kinds.forEach(({ id, movement }, index) => {
-        movement?.forEach((rule, ruleIndex) => {
-            const linked =
-                rule.type === 'follow' ||
-                rule.type === 'orbit' ||
-                ('around' in rule && rule.around !== undefined);
-            const owned =
-                carried.has(id) || (carried.size > 0 && becomes.has(id));
-            if (linked && !owned)
-                invalid(
-                    `kinds[${index}].movement[${ruleIndex}]`,
-                    'a rule without an owner, because no kind carries this one',
-                );
-        });
-    });
-
     const timers = optionalList(spec.timers, 'timers', (value, path): Timer => {
         const fields = record(value, path, [
             'at',
@@ -1706,6 +1693,23 @@ export function parseGameSpec(value: unknown): GameSpec {
                 effectsFor(target),
             ),
         };
+    });
+
+    // Every `become` has been read by now.
+    kinds.forEach(({ id, movement }, index) => {
+        movement?.forEach((rule, ruleIndex) => {
+            const linked =
+                rule.type === 'follow' ||
+                rule.type === 'orbit' ||
+                ('around' in rule && rule.around !== undefined);
+            const owned =
+                carried.has(id) || (carried.size > 0 && becomes.has(id));
+            if (linked && !owned)
+                invalid(
+                    `kinds[${index}].movement[${ruleIndex}]`,
+                    'a rule without an owner, because no kind carries this one',
+                );
+        });
     });
 
     function readCondition(

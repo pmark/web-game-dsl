@@ -21,6 +21,9 @@ the first table, then copy the nearest recipe. Each option is described in the
 - Two circles touch when their centers are no farther apart than both radii
   together. A proximity `range` ignores the radii, so to mean "touch", set
   `range` to their sum.
+- A contact also catches a fast pair that crosses during a tick. Proximity looks
+  only at where the two end up, so a dash or a fast shot can pass through a small
+  `range` unseen. Use a contact for those, or a wider `range`.
 - A contact repeats on every tick. Damage in a contact usually needs a `remove`
   in the same list, or a proximity rule instead.
 - `leave` doesn't run when one of the two is removed. If `enter` gave a status
@@ -29,7 +32,8 @@ the first table, then copy the nearest recipe. Each option is described in the
 - A status applied on tick 60 shows in that tick's snapshot and works on the ticks
   after it. With `duration` 30, that is ticks 61 to 90.
 - Anything a `spawn` or a drop places first moves and touches on the next tick.
-  Scheduled `spawns` do both on the tick they appear. A shot can touch on the
+  Scheduled `spawns` do both on the tick they appear, except at `tick` 0 of a
+  `state`, which places them at the end of the tick. A shot can touch on the
   tick it is fired, and moves on the next.
 - One tick moves the run through at most one transition.
 

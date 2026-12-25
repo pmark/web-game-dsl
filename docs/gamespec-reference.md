@@ -585,7 +585,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 
 ### Contact
 
-Acts on every pair of overlapping circles, on every tick they overlap. They overlap when their centers are no farther apart than both `radius` values together. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
+Acts on every pair of overlapping circles, on every tick they overlap. They overlap when their centers are no farther apart than both `radius` values together. A fast pair that crosses during a tick also counts. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
 
 ```ts
 { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
