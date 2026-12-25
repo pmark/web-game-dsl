@@ -133,7 +133,11 @@ export function play(first: GameSpec, options: PlayOptions) {
         } catch (error) {
             console.warn('No backdrop:', error);
             backdrop = undefined;
-            layer.hide();
+            try {
+                layer.hide();
+            } catch {
+                // It is already out of use.
+            }
             return undefined;
         }
     }
