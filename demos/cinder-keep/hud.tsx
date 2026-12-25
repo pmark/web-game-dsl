@@ -139,8 +139,8 @@ export function readyOrder(game: Game, action: Action) {
 /** Covers the room, so touches on it must not steer. */
 function Menu({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <div className='menu' data-touch>
-            <h1 role='status'>{title}</h1>
+        <div className='menu' role='dialog' aria-label={title} data-touch>
+            <h1>{title}</h1>
             {children}
         </div>
     );
@@ -160,6 +160,7 @@ function Welcome({ run, actions }: HudProps) {
                 onClick={() => actions.begin(plan.seed)}
             />
             <Progress save={save} />
+            <SeedForm seed={plan.seed} begin={actions.begin} />
         </Menu>
     );
 }
@@ -180,24 +181,48 @@ function Paused({ run, actions }: HudProps) {
                 </ul>
             )}
             <Progress save={save} />
-            <form
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    const seed = new FormData(event.currentTarget).get('seed');
-                    actions.begin(Math.trunc(Number(seed)) || 0);
-                }}
-            >
-                <label htmlFor='seed'>Seed</label>
-                <input
-                    id='seed'
-                    name='seed'
-                    inputMode='numeric'
-                    autoComplete='off'
-                    defaultValue={plan.seed}
-                />
-                <button type='submit'>Start this seed</button>
-            </form>
+            <SeedForm seed={plan.seed} begin={actions.begin} />
+            <Help />
         </Menu>
+    );
+}
+
+/** Starts a run that someone has played before. */
+function SeedForm({
+    seed,
+    begin,
+}: { seed: number } & Pick<RunActions, 'begin'>) {
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                const typed = new FormData(event.currentTarget).get('seed');
+                begin(Math.trunc(Number(typed)) || 0);
+            }}
+        >
+            <label htmlFor='seed'>Seed</label>
+            <input
+                id='seed'
+                name='seed'
+                inputMode='numeric'
+                autoComplete='off'
+                defaultValue={seed}
+            />
+            <button type='submit'>Start this seed</button>
+        </form>
+    );
+}
+
+function Help() {
+    return (
+        <p className='help'>
+            Each button works on the nearest totem or pad it can. A solid ring
+            marks one to build or upgrade, a dashed ring one you can only sell.{' '}
+            <span className='keys'>
+                Keys: arrows steer, P pauses, and 1, 2 and 3 build, upgrade and
+                sell.
+            </span>
+        </p>
     );
 }
 
@@ -215,6 +240,14 @@ function RoomOver({ run, actions }: HudProps) {
                     Choose one upgrade:
                 </p>
                 {news}
+                {plan.upgrades.length > 0 && (
+                    <p className='help'>
+                        You have:{' '}
+                        {plan.upgrades
+                            .map((id) => upgrades[id].name)
+                            .join(', ')}
+                    </p>
+                )}
                 {offers.map((id, index) => (
                     <Choice
                         key={id}

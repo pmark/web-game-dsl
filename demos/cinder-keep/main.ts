@@ -81,6 +81,7 @@ function changed(phase: Phase) {
     if (game.snapshot().status === 'won') clearRoom();
     if (autoplay)
         setTimeout(() => {
+            if (game.phase() !== 'over') return; // Someone chose already.
             const [first] = run.offers;
             if (first) choose(first);
             else beginNew();

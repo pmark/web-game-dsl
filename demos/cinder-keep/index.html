@@ -16,7 +16,6 @@
             #stage {
                 position: relative;
                 width: min(100%, 560px, calc((100dvh - 84px) * 18 / 26));
-                min-width: 280px;
                 margin: 0 auto;
                 padding-bottom: 68px;
             }
@@ -27,17 +26,17 @@
 
             .status {
                 display: grid;
-                grid-template-columns: 1fr auto;
+                grid-template-columns: minmax(0, 1fr) auto;
                 gap: 2px 8px;
                 padding: 8px 10px;
                 font-weight: 700;
                 font-variant-numeric: tabular-nums;
                 text-shadow: 0 1px 2px #1b1720, 0 0 5px #1b1720;
             }
-            .hearts { color: #ff8a5c; font-size: 18px; }
+            .hearts { color: #ff8a5c; font-size: 18px; line-height: 1.1; overflow-wrap: anywhere; }
             .hearts i { color: #1b1720; opacity: 0.6; font-style: normal; text-shadow: none; }
-            .gold { color: #ffb648; font-size: 18px; }
-            .place { font-size: 13px; }
+            .gold { color: #ffb648; font-size: 18px; white-space: nowrap; }
+            .place { grid-column: 1 / -1; font-size: 13px; }
             .orders {
                 position: absolute;
                 inset: auto 0 0;
@@ -48,6 +47,15 @@
             .orders button { height: 60px; padding: 4px; font-weight: 700; }
             .orders button:not(:disabled):not(.pause) { background: #ffb648; color: #2a1a08; }
             .orders small { display: block; font-weight: 400; }
+            /* A phone on its side has room beside the room, not below it. */
+            @media (max-height: 480px) and (orientation: landscape) {
+                #stage { width: calc((100dvh - 16px) * 18 / 26 + 112px); padding: 0 112px 0 0; }
+                .status { margin-right: 112px; padding: 5px 7px; }
+                .hearts, .gold { font-size: 14px; }
+                .place { font-size: 12px; }
+                .orders { inset: 0 0 0 auto; width: 104px; grid-template-columns: 1fr; }
+                .orders button { height: auto; }
+            }
             .menu {
                 position: absolute;
                 inset: 0;
@@ -66,6 +74,8 @@
             .menu::before, .menu::after { content: ""; margin: auto; }
             .menu h1 { font-size: 28px; margin: 0; color: #ffb648; }
             .menu p { margin: 0; max-width: 34ch; }
+            .menu .help { font-size: 14px; opacity: 0.85; }
+            @media (hover: none) { .keys { display: none; } }
             .menu ul { list-style: none; margin: 0; padding: 0; max-width: 40ch; font-size: 14px; }
             .menu li b { color: #ffb648; }
             .menu form { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; }
