@@ -35,7 +35,11 @@ const metadata = await build({
     loader,
     alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
 });
-const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`);
+const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`).catch((error) => {
+    // Node would print the whole encoded game around the message, which hides it.
+    console.error(String(error));
+    process.exit(1);
+});
 for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
     if (file && !/^(data|https?):/.test(file))
         throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);

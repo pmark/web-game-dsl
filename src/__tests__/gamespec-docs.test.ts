@@ -282,6 +282,21 @@ function brokenLinks(file: string) {
     });
 }
 
+test('staging a wrong spec prints only what to fix', () => {
+    const game = join(scratch, 'wrong-game.ts');
+    writeFileSync(
+        game,
+        `import { game as good } from '${join(root, 'scaffold/game')}';
+export const game = { ...good, spec: { ...good.spec, timers: [{ at: 1, target: 'coinn', effects: [] }] } };
+`,
+    );
+    const output = join(scratch, 'refused');
+    expect(run('scaffold/build.mjs', output, game)).toEqual({
+        code: 1,
+        errors: 'TypeError: Invalid GameSpec at timers[0].target: expected a declared kind or tag (cursor, coin or sprite), but got "coinn"\n',
+    });
+});
+
 describe('links', () => {
     test.each([
         'README.md',
