@@ -52,6 +52,7 @@ export type PlayOptions = Readonly<{
      * steer. If nothing can take the order, the press steers as usual.
      */
     flick?: Readonly<{
+        /** The command's `id`. */
         command: string;
         /** Arena units to pull back for full strength. */
         reach: number;
@@ -337,7 +338,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         /** Whether an order would work now, for showing its button. */
         can: (order: Order) => sim.can(order),
         /** The latest snapshot. */
-        snapshot: () => current,
+        snapshot: (): GameSnapshot => current,
         /** Where the run is now. */
         phase: () => phase,
         /**

@@ -195,6 +195,7 @@ function randomSpec(seed: number): GameSpec {
         const type = pick([
             'add',
             'apply',
+            'clear',
             'spawn',
             'become',
             'bounce',
@@ -208,6 +209,7 @@ function randomSpec(seed: number): GameSpec {
             case 'add':
                 return { type, counter: 'c0', amount: whole(-2, 3) };
             case 'apply':
+            case 'clear':
                 return { type, side, status: pick(statusIds) };
             case 'spawn':
             case 'become':
@@ -256,7 +258,15 @@ function randomSpec(seed: number): GameSpec {
                 chance(0.3) && { health: kind.health / 2 }),
         };
     };
-    /** Its effects can only be on the target, and need no other side. */
+    /** For a command or a timer, which act on one entity, with no other side. */
+    const effectsOn = (target: string) =>
+        some(3, () => ({ ...effect(target, target), ...luck() })).filter(
+            (item) =>
+                item.type === 'add' ||
+                (item.side === 'first' &&
+                    item.type !== 'bounce' &&
+                    item.type !== 'push'),
+        );
     const command = (id: string) => {
         const target = pick(selectors);
         return {
@@ -266,16 +276,19 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.5) && {
                 cost: { counter: 'c0', amount: whole(1, 3) },
             }),
-            effects: some(3, () => ({
-                ...effect(target, target),
-                ...luck(),
-            })).filter(
-                (item) =>
-                    item.type === 'add' ||
-                    (item.side === 'first' &&
-                        item.type !== 'bounce' &&
-                        item.type !== 'push'),
-            ),
+            effects: effectsOn(target),
+        };
+    };
+
+    const timer = () => {
+        const target = pick(selectors);
+        return {
+            at: whole(1, 30),
+            ...(chance(0.6) && { every: whole(2, 20) }),
+            ...(chance(0.4) && { state: pick(['calm', 'busy']) }),
+            target,
+            // Nothing aims a launch here.
+            effects: effectsOn(target).filter(({ type }) => type !== 'launch'),
         };
     };
 
@@ -317,8 +330,17 @@ function randomSpec(seed: number): GameSpec {
             },
             {
                 at: whole(1, 30),
-                effects: [{ type: 'add', counter: 'c0', amount: whole(-3, 3) }],
+                effects: [
+                    {
+                        type: 'add',
+                        counter: 'c0',
+                        amount: whole(-3, 3),
+                        ...luck(),
+                    },
+                ],
             },
+            timer(),
+            timer(),
         ],
         transitions: [
             ...maybe<Transition>(0.3, () => ({
@@ -655,17 +677,23 @@ describe('random games', () => {
             SEEDS.map(randomSpec),
         );
         // Add whatever is named here to `randomSpec`.
-        // The rest can't be used: a command has no second side.
-        expect(unused).toEqual([
-            'commands[].effects[].apply.side = second',
-            'commands[].effects[].become.side = second',
-            'commands[].effects[].bounce',
-            'commands[].effects[].damage|heal.side = second',
-            'commands[].effects[].launch.side = second',
-            'commands[].effects[].push',
-            'commands[].effects[].remove.side = second',
-            'commands[].effects[].spawn.side = second',
-        ]);
+        // The rest can't be used: commands and timers have no second side.
+        expect(unused).toEqual(
+            ['commands', 'timers'].flatMap((rules) =>
+                [
+                    'apply.side = second',
+                    'become.side = second',
+                    'bounce',
+                    'clear.side = second',
+                    'damage|heal.side = second',
+                    // Only an order can aim one.
+                    rules === 'timers' ? 'launch' : 'launch.side = second',
+                    'push',
+                    'remove.side = second',
+                    'spawn.side = second',
+                ].map((option) => `${rules}[].effects[].${option}`),
+            ),
+        );
         // A new one goes in `selectorFields`.
         expect(selectors).toEqual(selectorFields);
         // `take` should use anything new here, as a player would.

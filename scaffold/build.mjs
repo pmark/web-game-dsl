@@ -1,6 +1,6 @@
 import { build, version } from 'esbuild';
-import { readFileSync, mkdirSync, writeFileSync, existsSync, copyFileSync, symlinkSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync, copyFileSync, symlinkSync } from 'node:fs';
+import { resolve, join, dirname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 if (version !== '0.20.2') throw new Error('Install esbuild 0.20.2 with npm ci');
@@ -8,7 +8,12 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = process.argv[2] && resolve(process.argv[2]);
 if (!destination || existsSync(destination)) throw new Error('Pass a new output directory');
 const definition = process.argv[3] ? resolve(process.argv[3]) : join(root, 'scaffold/game.ts');
+/** Pictures and sounds a game imports become part of its one file. */
+const loader = Object.fromEntries(
+    ['.png', '.webp', '.gif', '.jpg', '.svg', '.mp3', '.wav', '.ogg', '.m4a'].map((type) => [type, 'dataurl']),
+);
 const bundle = await build({
+    loader,
     absWorkingDir: root, alias: { '#game-definition': definition }, entryPoints: ['scaffold/main.ts'], bundle: true,
     write: false, format: 'iife', target: 'es2020', minify: true,
 });
@@ -18,27 +23,52 @@ const metadata = await build({
     stdin: {
         contents: `import { game } from '#game-definition';
             import { createSimulation } from './src/gamespec/simulation';
+            import { checkSounds } from './src/gamespec/sound';
+            import { checkSprites } from './src/gamespec/sprites';
             createSimulation(game.spec);
-            if (!game.title || !game.instructions || !game.colors) throw new Error('Invalid game definition');
+            if (game.sprites) checkSprites(game.spec, game.sprites);
+            if (game.sound) checkSounds(game.spec, game.sound);
+            if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,
     },
+    loader,
     alias: { '#game-definition': definition }, bundle: true, write: false, format: 'esm', platform: 'node',
 });
-const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`);
+const { game } = await import(`data:text/javascript;base64,${Buffer.from(metadata.outputFiles[0].text).toString('base64')}`).catch((error) => {
+    // Node would print the whole encoded game around the message, which hides it.
+    console.error(String(error));
+    process.exit(1);
+});
+for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
+    if (file && !/^(data|https?):/.test(file))
+        throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
 mkdirSync(destination, { recursive: true });
 writeFileSync(join(destination, 'index.html'), html);
 writeFileSync(join(destination, 'experiment.json'), `${JSON.stringify({
     title: game.title, about: game.instructions,
 }, null, 2)}\n`);
-for (const path of [
+const copied = [
     'docs/gamespec-authoring.md',
+    'docs/gamespec-reference.md',
+    'docs/gamespec-triggers.md',
     '.agents/skills/gamespec-build/SKILL.md',
-    'src/gamespec/examples.ts', 'src/gamespec/spec.ts',
-]) {
+    ...readdirSync(join(root, 'src/gamespec')).filter(name => /\.(ts|md)$/.test(name)).map(name => `src/gamespec/${name}`),
+];
+/** Turns links to files that stay behind into plain text that says where they are. */
+function keepWorkingLinks(text, path) {
+    return text.replace(/```[\s\S]*?```|\[([^\]]+)\]\(([^)#\s]+)(#[^)]*)?\)/g, (link, label, href) => {
+        // Code blocks match too, so that nothing inside them changes.
+        if (!href || /^[a-z]+:/.test(href)) return link;
+        const target = normalize(join(dirname(path), href));
+        return copied.includes(target) ? link : `${label} (\`${target}\` in the source checkout)`;
+    });
+}
+for (const path of copied) {
     const target = join(destination, path);
     mkdirSync(resolve(target, '..'), { recursive: true });
-    copyFileSync(join(root, path), target);
+    if (path.endsWith('.md')) writeFileSync(target, keepWorkingLinks(readFileSync(join(root, path), 'utf8'), path));
+    else copyFileSync(join(root, path), target);
 }
 copyFileSync(join(root, 'scaffold/AGENTS.md'), join(destination, 'AGENTS.md'));
 mkdirSync(join(destination, '.claude/skills'), { recursive: true });

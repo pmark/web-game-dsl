@@ -1,16 +1,69 @@
 # Authoring a GameSpec
 
-Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
-encounters into one campaign. Declare a starting node and the next node IDs for
-each encounter. Start only a currently available node, then report its outcome
-to the map. A win opens the node's exits. A loss leaves the cleared route
-unchanged. An encounter with no exits ends the campaign when won. The map reads
-no input or clock. Each encounter still owns its own GameSpec simulation.
+A GameSpec describes a game's rules as plain data. A simulation runs them one
+fixed tick at a time. A renderer draws the snapshots and supplies pointer input.
+Keep rules out of the renderer.
 
-[Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
-complete campaign built from one defense encounter shape.
+Before you design anything, look at what the engine can do:
 
-The spec describes rules as plain data. The renderer draws snapshots and supplies pointer input. Keep rules out of the renderer. Each step advances one fixed logical tick; reset restores the initial run. See [the examples](../src/gamespec/examples.ts) and [the types](../src/gamespec/spec.ts).
+1. Find each idea in the [reference's index](gamespec-reference.md#find-a-feature-by-idea).
+   It leads to every option, with its limits and an example.
+2. Read [what GameSpec can't do yet](#what-gamespec-cant-do-yet), so you don't
+   plan around something that is missing.
+3. For each rule of the form "when this happens, do that", copy the nearest
+   [trigger recipe](gamespec-triggers.md).
+4. Copy the nearest example below.
+5. When order matters, such as what a lethal hit and a pickup do in the same
+   tick, read [the tick order](../src/gamespec/README.md#tick-order-and-same-tick-priority).
+
+Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
+`src/deprecated` is an earlier prototype that GameSpec doesn't use.
+
+## The smallest game
+
+```ts
+import { createSimulation } from '../src/gamespec/simulation';
+import type { GameSpec } from '../src/gamespec/spec';
+
+const spec: GameSpec = {
+    version: 1,
+    arena: { width: 20, height: 20 },
+    counters: { coins: 0 },
+    kinds: [
+        { id: 'hero', radius: 1, movement: [{ type: 'pointer', speed: 1 }] },
+        { id: 'coin', radius: 0.5 },
+    ],
+    spawns: [
+        { kind: 'hero', tick: 0, at: { x: 2, y: 10 } },
+        { kind: 'coin', tick: 0, at: { x: 10, y: 10 } },
+    ],
+    contacts: [
+        {
+            first: 'hero',
+            second: 'coin',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'coins', amount: 1 },
+            ],
+        },
+    ],
+    outcomes: [
+        {
+            result: 'won',
+            when: { type: 'counter', counter: 'coins', comparison: 'at-least', value: 1 },
+        },
+    ],
+};
+
+const sim = createSimulation(spec);
+let now = sim.snapshot();
+while (now.status === 'running') now = sim.step({ x: 10, y: 10 });
+```
+
+To put it on a page, [stage it](#change-the-game) with the scaffold, which already
+handles drawing, input and frame rate.
+
+## Examples to copy
 
 | Family | Runnable example to inspect |
 | --- | --- |
@@ -20,6 +73,7 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 | Timers and cooldowns | defenseExample |
 | Spawning and expiry | defenseExample |
 | Drops: loot, splitting and chain reactions | chainReactionExample |
+| Pictures and sound | [Chain Reaction](../demos/chain-reaction/art.ts) |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
@@ -36,6 +90,44 @@ The spec describes rules as plain data. The renderer draws snapshots and supplie
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
 doesn't use, so add new behaviors there too.
+
+## What GameSpec can't do yet
+
+Don't invent options for these. An unknown field is refused.
+[Tests](../src/__tests__/gamespec-docs.test.ts) play the less obvious ways around
+them and show how to write each one.
+
+| Missing | What to do instead |
+| --- | --- |
+| Generated levels | Before you call `createSimulation`, use [`randomFrom`](gamespec-reference.md#randomfrom) to make the `spawns` or rows of letters for [readMap](#draw-a-map). For random spawns during play, set an [emitter's](gamespec-reference.md#emitter) `place` to `edge` or `anywhere`. [Chance](gamespec-reference.md#chance) covers drops, shots and effects. |
+| Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
+| Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
+| Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
+| Resetting, setting or multiplying a counter | Counters only add. A combo that falls back to 0 isn't possible. |
+| Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. A launched thing can slow to a stop with a kind's `friction` and bounce off things, as in [Flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge). Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
+| Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
+| A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
+| Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
+| Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
+| Movement, emitters or proximity that depend on the state | Only contacts, spawns, timers and commands take a `state`. |
+| Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
+| Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
+| Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
+| Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
+
+## Several levels
+
+Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
+encounters into one campaign. Declare a starting node and the next node IDs for
+each encounter. Start only a currently available node, then report its outcome
+to the map. A win opens the node's exits. A loss leaves the cleared route
+unchanged. Only the exits of the last win are open, so earlier places and
+unchosen branches stay closed. An encounter with no exits ends the campaign when won. The map reads
+no input or clock. Each encounter still owns its own GameSpec simulation.
+
+[Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
+complete campaign built from one defense encounter shape.
 
 ## Draw a map
 
@@ -94,6 +186,24 @@ Emergent play comes from rules that feed each other, not from rules for pairs.
 
 The upstream repository runs the examples and traces with `npm test -- --runInBand src/__tests__/gamespec-families.test.ts`. The starter uses collectionExample. Change its data in the upstream checkout, validate with createSimulation, and replay the same pointer inputs twice. A copied Lab experiment is static output. Regenerate it from the source checkout after changes.
 
+## Add an option to the engine
+
+1. Describe it in a comment where it is declared in `src/gamespec`. For a new
+   mechanic, list the game ideas it serves after `@ideas` and give one value after
+   `@example`. Tag a type that isn't a mechanic with `@plain` instead.
+2. Run `npm run docs:reference`, which rewrites the [reference](gamespec-reference.md).
+   Never edit the reference by hand.
+3. Remove it from [what GameSpec can't do yet](#what-gamespec-cant-do-yet) if it
+   is listed there.
+4. If it changes the order things happen in, update the
+   [engine README](../src/gamespec/README.md).
+5. Use it in [Kitchen Sink](../demos/kitchen-sink/README.md).
+6. If it is a new kind of trigger, or makes a [recipe](gamespec-triggers.md)
+   shorter, update the recipes. Tests run them as written.
+
+`npm test` fails if step 1, 2 or 5 is missing, if an example doesn't fit its
+type, or if a link in these guides is broken.
+
 ## Stage a Lab experiment
 
 In a clean Web Game DSL checkout at the reviewed commit, run `npm ci`, then
@@ -111,7 +221,7 @@ renderer limited to snapshot drawing and input.
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
-instructions and colors. Press Start to begin, or Restart to reset the run.
+instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Start to begin, or Restart to reset the run.
 The renderer reads arena dimensions and displays all snapshot counters.
 Rules advance 12 times a second. The renderer draws every display frame and
 glides entities between ticks with [interpolate](../src/gamespec/interpolate.ts),
@@ -125,6 +235,66 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## Pictures and sound
+
+A game names its pictures and sounds in two tables, next to its spec. Give them
+to the scaffold as `sprites` and `sound` in place of `colors`.
+[Chain Reaction](../demos/chain-reaction/art.ts) is a complete example to copy.
+The spec stays free of both, so the rules run the same without them.
+
+```ts
+const sprites: SpriteTable = {
+    pictures: {
+        slime: {
+            pixels: ['.ggg.', 'gwgwg', 'ggggg'],
+            colors: { g: '#36a76e', w: '#fff' },
+        },
+        flame: { circle: '#ff7a2f88' },
+    },
+    // Every kind needs a line. Later kinds are drawn on top. null hides one.
+    kinds: { slime: { pictures: ['slime'], faces: 'right' }, tally: null },
+    // Drawn over whoever has the status.
+    statuses: { burning: 'flame' },
+};
+const sound: SoundTable = {
+    sounds: {
+        thud: { wave: 'triangle', notes: [240], slide: 0.5, seconds: 0.1 },
+        jingle: { wave: 'square', notes: [523, 659, 784], seconds: 0.6, volume: 0.25 },
+    },
+    cues: [
+        { on: 'hurt', who: 'enemy', sound: 'thud' },
+        { on: 'won', sound: 'jingle' },
+    ],
+};
+```
+
+- **Name tags in cues**, as in rules. A new kind tagged `enemy` then has every
+  sound that names `enemy`.
+- **A cue's `on`** is `spawn`, `hurt`, `heal`, `defeat`, `expire`, `remove`,
+  `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
+  `defeat` and not also `hurt`.
+- **Make assets in code first.** Pixel pictures and tones need no download and
+  no license. Shots repeat most, so keep them short and near 0.15 in volume.
+- **Files work too.** Put one beside the game, `import slime from './slime.png'`
+  and use `{ file: slime }`. For a sheet, add a `tile`. Staging packs the file
+  into the page. Before you add one, check its license, and record its source and
+  license in the game's README. [Kenney](https://kenney.nl/support) packs are
+  public domain (CC0). OpenGameArt and Freesound mix licenses, so check each
+  file there.
+- **Mistakes stop the game at once.** Staging refuses a missing picture, an
+  unknown tag or field, a row of the wrong length or a file it can't pack, and
+  says where. It can't check that a color's name is spelled right.
+- **Test cues without a browser.** `soundsFor(spec, cues, before, after)` lists
+  what one tick plays.
+
+A custom page calls [createSprites](gamespec-reference.md#createsprites) and
+[createSounds](gamespec-reference.md#createsounds), and passes `resize` and `ticked` on
+from `play`. [scaffold/main.ts](../scaffold/main.ts) shows both, with a button
+that turns sound off. Tinderbox draws its own art and uses only `createSounds`.
+
+Phones allow sound only after a tap, which the Start button provides. An iPhone's
+silent switch can also mute it. There is no music or looping yet.
 
 ## Add a HUD or menus with React
 

@@ -1,7 +1,5 @@
 import type { GameSnapshot } from './simulation.js';
 
-type Entities = GameSnapshot['entities'];
-
 /**
  * Entities to draw part-way between two consecutive ticks, for display only.
  * `progress` is 0 at `previous` and 1 at `current`. An entity removed by the
@@ -11,7 +9,7 @@ export function interpolate(
     previous: GameSnapshot,
     current: GameSnapshot,
     progress: number,
-): Entities {
+): GameSnapshot['entities'] {
     if (progress >= 1) return current.entities;
     const amount = Math.max(0, progress);
     const before = new Map(previous.entities.map((e) => [e.id, e]));

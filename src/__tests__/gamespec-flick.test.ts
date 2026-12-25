@@ -440,6 +440,19 @@ test.each<[string, GameSpec, string]>([
         table([], {}, { friction: 1, edge: undefined }),
         'kinds[0].edge',
     ],
+    [
+        'a timer that launches, because nothing aims it',
+        table([], {
+            timers: [
+                {
+                    at: 1,
+                    target: 'ball',
+                    effects: [{ type: 'launch', side: 'first', speed: 1 }],
+                },
+            ],
+        }),
+        'timers[0].effects[0].type',
+    ],
     ['a tag the engine uses', table([], {}, { tags: ['launched'] }), 'tags[0]'],
     ...(
         [

@@ -269,7 +269,7 @@ test.each<[string, GameSpec, string]>([
         'contacts[0].effects[0].chance',
     ],
     [
-        'timer with a chance',
+        'timer chance',
         gate(
             {},
             {
@@ -281,8 +281,8 @@ test.each<[string, GameSpec, string]>([
                                 type: 'add',
                                 counter: 'hits',
                                 amount: 1,
-                                chance: 0.5,
-                            } as never,
+                                chance: 2,
+                            },
                         ],
                     },
                 ],

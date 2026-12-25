@@ -18,7 +18,7 @@ Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
 2. **Pull.** The plug comes loose. Touch it.
 3. **Clog.** The drain gurgles, then the clog comes out. Grab the duck's
    tablets to launch homing fizz at it. Gunk circles it and soaks up bubbles.
-4. **Rinse.** Touch the whirlpool to win.
+4. **Rinse.** Touch the whirlpool to win. It also rinses off any suds.
 
 A tablet also gives you suds for five seconds: a second shooter, and three
 bubbles that circle you and scare grease away.
@@ -60,6 +60,7 @@ option that the game doesn't use. To fix it, use the option in
 | Knockback | A `push` with a `distance`, as with a burst |
 | Luck that can be repeated | A `chance` on the grease's sparkle, and the cups' glint |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
+| Something that happens a moment into a phase | A timer with the `clog` state and the `sponge` as its `target` |
 | Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
 | A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |
 | A power-up | A tablet applies `sudsy`, a status with an `emitter` and `carries` |
