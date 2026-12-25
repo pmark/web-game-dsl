@@ -279,6 +279,34 @@ leaves in another way isn't counted.
 }
 ```
 
+### Score a combo, and lose it
+
+Each coin raises the combo first, so the first is worth 10, the second 20 and
+the third 30. A spike puts the combo back to 0 and leaves the score alone.
+
+```json
+{
+    "counters": { "combo": 0, "score": 0 },
+    "kinds": [
+        { "id": "coin", "radius": 1 },
+        { "id": "spike", "radius": 1 }
+    ],
+    "spawns": [
+        { "tick": 0, "kind": "coin", "at": { "x": 10, "y": 20 } },
+        { "tick": 0, "kind": "coin", "at": { "x": 20, "y": 20 } },
+        { "tick": 0, "kind": "spike", "at": { "x": 30, "y": 20 } }
+    ],
+    "contacts": [
+        { "first": "hero", "second": "coin", "effects": [
+            { "type": "remove", "side": "second" },
+            { "type": "add", "counter": "combo", "amount": 1 },
+            { "type": "add", "counter": "score", "amount": 10, "times": "combo" }
+        ] },
+        { "first": "hero", "second": "spike", "effects": [{ "type": "set", "counter": "combo", "to": 0 }] }
+    ]
+}
+```
+
 ### Do things in order
 
 Each state allows one contact. Touching a switch too early does nothing.

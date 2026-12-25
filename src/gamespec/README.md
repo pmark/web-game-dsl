@@ -78,7 +78,8 @@ A walker moves one unit per tick past a lamp 6 units away, with a contact rule c
 
 A kind may declare `health`, which is its maximum and, unless a spawn says otherwise, its starting value. Effects apply in listed order:
 
-- `add` changes a counter.
+- `add` changes a counter. With `times`, it adds `amount` multiplied by another counter, as that one stands at that moment.
+- `set` puts a counter at a value, such as a combo back at 0. A counter stays within the safe integer range.
 - `remove` removes one side.
 - `damage` subtracts health and removes the entity at 0 or below.
 - `heal` adds health, clamped to the maximum.
@@ -307,7 +308,7 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 
 ### 12. Rewards and waves
 
-A drop with a `counter` in place of a `kind` changes a counter by `amount` when the entity leaves. It is how a defeat pays gold or scores, whatever caused it.
+A drop with a `counter` in place of a `kind` changes a counter by `amount` when the entity leaves. It is how a defeat pays gold or scores, whatever caused it. It can have `times` too, and drops run in order, so one drop can raise a combo and the next can score by it.
 
 A spawn with a `state` appears only in that state. Its `tick` counts from the start of the state, and tick 0 appears at once. If the state ends first, the spawn is called off. If the state begins again, so does the spawn.
 

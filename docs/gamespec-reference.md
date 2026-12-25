@@ -58,6 +58,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | coins | [ContactEffect: add](#contacteffect-add) |
 | collect a pickup | [ContactEffect: remove](#contacteffect-remove) |
 | collision | [Contact](#contact) |
+| combo score | [CounterDrop](#counterdrop) |
+| combo score | [ContactEffect: add](#contacteffect-add) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | count defeats | [CounterDrop](#counterdrop) |
@@ -72,9 +74,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
+| drop what you carry | [ContactEffect: set](#contacteffect-set) |
 | dungeons | [MapSpec](#mapspec) |
 | egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
+| empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
 | endless spawning | [Emitter](#emitter) |
 | enemy | [EntityKind](#entitykind) |
@@ -126,6 +130,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
 | lose a shield when hit | [ContactEffect: clear](#contacteffect-clear) |
+| lose a streak | [ContactEffect: set](#contacteffect-set) |
 | lucky pickups | [Chance](#chance) |
 | magic items | [Glow](#glow) |
 | magnets | [Push](#push) |
@@ -167,6 +172,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | rising embers or bubbles | [Scenery](#scenery) |
@@ -180,6 +186,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sand or ice underfoot | [Status](#status) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
+| score multiplier | [ContactEffect: add](#contacteffect-add) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
 | scoring sound | [Cue: counter](#cue-counter) |
@@ -366,7 +373,7 @@ Leaves a new entity behind when an entity leaves the world. Each generation take
 Changes a counter when an entity leaves the world for a matching cause.
 
 ```ts
-{ on: 'defeat', counter: 'gold', amount: 3 }
+{ on: 'defeat', counter: 'gold', amount: 3, times: 'combo' }
 ```
 
 | Option | Type | Needed | What it does |
@@ -374,6 +381,7 @@ Changes a counter when an entity leaves the world for a matching cause.
 | `on` | `RemovalCause` | yes | The cause that triggers it, with the same needs as in `EntityDrop`. |
 | `counter` | `string` | yes | A name declared in the spec's `counters`. |
 | `amount` | `number` | yes | How much to add. A negative amount subtracts. |
+| `times` | `string` | no | A counter to multiply `amount` by, as it stands at that moment. Drops apply in order, so an earlier one can raise it first. |
 | `chance` | `Chance` | no | Probability of changing the counter. Omit it to always change it. |
 
 ### Selector
@@ -493,17 +501,32 @@ What a contact or proximity rule does to its pair, or a timer or command to its 
 
 #### ContactEffect: add
 
-Adds `amount` to `counter`, even if an earlier effect removed a side. A negative amount subtracts. Nothing can set or reset a counter.
+Adds `amount` to `counter`, even if an earlier effect removed a side. A negative amount subtracts. With `times`, it adds `amount` multiplied by another counter. Use `set` to put a counter back.
 
 ```ts
-{ type: 'add', counter: 'coins', amount: 1, chance: 0.5 }
+{ type: 'add', counter: 'score', amount: 10, times: 'combo' }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `counter` | `string` | yes | Described above. |
 | `amount` | `number` | yes | Described above. |
+| `times` | `string` | no | A counter to multiply `amount` by, as it stands at that moment. An earlier effect in the list can raise it first. |
 | `chance` | `Chance` | no | Probability of changing the counter. Defaults to 1. |
+
+#### ContactEffect: set
+
+Puts `counter` at the value `to`, whatever it was, even if an earlier effect removed a side.
+
+```ts
+{ type: 'set', counter: 'combo', to: 0 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `counter` | `string` | yes | Described above. |
+| `to` | `number` | yes | Described above. |
+| `chance` | `Chance` | no | Probability of setting the counter. Defaults to 1. |
 
 #### ContactEffect: remove
 

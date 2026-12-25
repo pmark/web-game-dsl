@@ -220,6 +220,7 @@ describe('the game uses every GameSpec option', () => {
             velocity: true,
             counter: true,
             amount: true,
+            times: true,
             chance: true,
         });
     });
@@ -242,6 +243,7 @@ describe('the game uses every GameSpec option', () => {
             effects.map(({ type }) => type),
             {
                 add: true,
+                set: true,
                 remove: true,
                 damage: true,
                 heal: true,
