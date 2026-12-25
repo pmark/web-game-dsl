@@ -242,7 +242,7 @@ A kind's `carries` lists entities that are born with it and linked to it as thei
 Three movement options use the link. They need a kind that something carries or that can `join`.
 
 - `orbit` circles the owner at `distance`, one turn per `period` ticks (at least 1). A negative period turns the other way. Orbiters start evenly spaced and move with the owner in the same tick. A replacement takes the empty place among those still circling. An orbit may pass outside the arena.
-- `follow` applies only while the owner is farther away than `distance`. With `"trail": true`, each follows the one ahead of it in place of the owner, in spawn order, so they walk in a line that closes up when one leaves.
+- `follow` applies only while the owner is farther away than `distance`. With `"trail": true`, each follows the one ahead of it in place of the owner, in spawn order, so they walk in a line that closes up when one leaves. One that is busy with an earlier rule, such as a `seek`, is out of the line until it follows again.
 - `"around": "owner"` on `seek` or `flee` measures `range` from the owner.
 
 The first applicable rule still wins, so this fox runs back if it strays, then goes for enemies near the hero, then heels:
@@ -276,7 +276,7 @@ This hero gathers a growing line. To tell loose ones from the line, turn them in
 ] }]
 ```
 
-Let followers go faster than their leader, or the line falls behind. [`gamespec-join.test.ts`](../__tests__/gamespec-join.test.ts) covers joining, and [Ducks in a Row](../../demos/ducks-in-a-row/README.md) is a game about it.
+Let followers go faster than their leader, or the line falls behind. A thing that joins brings all it carries, and those keep following it. So when one with a line of its own joins, its line branches off instead of merging into the longer one. [`gamespec-join.test.ts`](../__tests__/gamespec-join.test.ts) covers joining, and [Ducks in a Row](../../demos/ducks-in-a-row/README.md) is a game about it.
 
 ### 10. Abilities from a status: power-ups
 

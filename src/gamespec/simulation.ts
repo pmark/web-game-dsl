@@ -406,7 +406,7 @@ export function createSimulation(data: unknown) {
 
     /** Works out again what its kind and its statuses make of it. */
     function refresh(entity: Entity) {
-        const { kind, at, owner } = entity;
+        const { kind, at, circling } = entity;
         entity.traits = traitsOf(entity);
         let size = 1;
         for (const { status } of entity.statuses.values())
@@ -419,7 +419,8 @@ export function createSimulation(data: unknown) {
         entity.radius = radius;
         // A shot that already left stays out, as it would at its old size.
         const isIn = at.x >= 0 && at.y >= 0 && at.x <= width && at.y <= height;
-        if (grew && isIn && !owner) bringInside(entity);
+        // An orbit may pass outside.
+        if (grew && isIn && !circling) bringInside(entity);
     }
 
     /** Moves it wholly into the arena, along with whatever circles it. */
@@ -760,6 +761,7 @@ export function createSimulation(data: unknown) {
         let pace = 1;
         for (const { status } of entity.statuses.values())
             pace *= status.speed ?? 1;
+        let ahead: Entity | undefined;
         for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
                 if (pointer)
@@ -808,7 +810,8 @@ export function createSimulation(data: unknown) {
                 if (!owner) continue;
                 let lead = owner.at;
                 if (rule.trail) {
-                    const ahead = tails.get(owner) ?? owner;
+                    // Asked once, or a second rule would find the entity itself.
+                    ahead ??= tails.get(owner) ?? owner;
                     tails.set(owner, entity);
                     // Where it is by now, so a long line doesn't stretch.
                     lead = moved.get(ahead) ?? ahead.at;
@@ -891,6 +894,7 @@ export function createSimulation(data: unknown) {
             (flight.y > 0 && was.y > 2 * height);
         return (
             leaving &&
+            !entities.some(({ owner }) => owner === entity) &&
             movementOf(entity).every(
                 (rule) =>
                     (rule.type === 'seek' || rule.type === 'flee') &&

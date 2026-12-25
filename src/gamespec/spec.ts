@@ -90,8 +90,9 @@ export type Movement =
 
 /**
  * Entities linked to their owner: born with it, able to `follow` or `orbit`
- * it, and removed with it. To add one later, use the `join` effect. They have tags, health and rules of their own. A
- * kind can't carry itself, even through others.
+ * it, and removed with it. They have tags, health and rules of their own. A
+ * kind can't carry itself, even through others. To add one during play, use the
+ * `join` effect.
  *
  * @ideas companion or pet; orbiting equipment; boss with a shield; second weapon on one character; aura around a character
  * @example { kind: 'fox', return: 96 }
@@ -465,11 +466,11 @@ export type ContactEffect =
           chance?: Chance;
       }>
     /**
-     * Makes that `side` belong to the other at the end of the tick, as if the
-     * other had carried it from the start. If the other belongs to something
-     * itself, it joins that leader. Its launch ends, and `follow`, `orbit` and
-     * `around` rules start to work. Something that already has an owner stays
-     * with it. Not for timers or commands.
+     * Makes that `side` belong to the other at the end of the tick, and leave
+     * with it. If the other belongs to something itself, it joins that leader.
+     * Its launch ends, and `follow`, `orbit` and `around` rules start to work.
+     * Something that already has an owner stays with it, also when that owner
+     * turns into another kind. Not for timers or commands.
      *
      * @ideas recruit a follower; pick up a companion; snake that grows; collect a line of ducklings; crowd that gathers people; equipment you find
      * @example { type: 'join', side: 'second' }
