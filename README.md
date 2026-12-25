@@ -2,6 +2,8 @@
 
 __WORK IN PROGRESS__
 
+**Play the demo games:** <https://pmark.github.io/web-game-dsl/>
+
 **Building a game? Use GameSpec**, the current engine in [`src/gamespec`](src/gamespec/README.md).
 Start with the [authoring guide](docs/gamespec-authoring.md), and look up every
 mechanic in the [reference](docs/gamespec-reference.md). Copy rules from the

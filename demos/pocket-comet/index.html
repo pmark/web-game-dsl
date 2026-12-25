@@ -7,16 +7,16 @@
         <style>
             :root { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #0d1026; color: #eef0ff; }
             * { box-sizing: border-box; }
-            body { margin: 0; padding: 10px; display: flex; justify-content: center; }
+            body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; margin: 0; padding: 10px; display: flex; justify-content: center; }
             main { width: min(100%, 480px, calc((100dvh - 76px) * 18 / 26)); min-width: 280px; }
             header { display: flex; justify-content: space-between; align-items: center; height: 44px; font-size: 17px; font-weight: 700; }
-            #stage { position: relative; aspect-ratio: 18 / 26; border-radius: 14px; overflow: hidden; }
+            #stage { touch-action: none; position: relative; aspect-ratio: 18 / 26; border-radius: 14px; overflow: hidden; }
             canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
             #cover { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 20px; background: rgba(9, 11, 30, 0.8); }
             #cover[hidden] { display: none; }
             #cover p { margin: 0; max-width: 30ch; line-height: 1.45; }
             #title { font-size: 32px; font-weight: 800; color: #ffd76a; }
-            button { font: inherit; font-size: 20px; font-weight: 800; min-height: 48px; padding: 10px 34px; border: 0; border-radius: 14px; background: #ffd76a; color: #2b2008; cursor: pointer; }
+            button { touch-action: manipulation; font: inherit; font-size: 20px; font-weight: 800; min-height: 48px; padding: 10px 34px; border: 0; border-radius: 14px; background: #ffd76a; color: #2b2008; cursor: pointer; }
         </style>
     </head>
     <body>

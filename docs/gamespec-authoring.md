@@ -82,10 +82,13 @@ handles drawing, input and frame rate.
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
-| Rewards for a defeat, and waves that wait for the last | [Kitchen Sink](../demos/kitchen-sink/README.md) |
 | Flicks, slingshots and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
-| Orders such as build, upgrade and sell | [Kitchen Sink](../demos/kitchen-sink/README.md) |
+| A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
+| Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
+| A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -113,7 +116,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## Several levels
@@ -204,6 +207,22 @@ The upstream repository runs the examples and traces with `npm test -- --runInBa
 `npm test` fails if step 1, 2 or 5 is missing, if an example doesn't fit its
 type, or if a link in these guides is broken.
 
+## Publish a demo game
+
+Every directory under `demos/` is published at
+`https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. Add
+a line about the game to [the site's list](../site/games.mjs), which also sets
+the order and the moment its picture is taken. To see the site first:
+
+```sh
+npm run site:build -- /tmp/site   # a new directory; CHROME_PATH works as above
+npx vite preview --outDir /tmp/site
+```
+
+The build plays each game to take its picture. A game that throws an error or
+has no canvas stops the whole site from publishing, so the same build runs on
+every pull request that touches a game.
+
 ## Stage a Lab experiment
 
 In a clean Web Game DSL checkout at the reviewed commit, run `npm ci`, then
@@ -235,6 +254,66 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## 3D background
+
+Any game can have a ThreeJS scene behind it, with a camera that directs
+itself. It is optional: a game that doesn't ask for it never loads ThreeJS.
+Describe the scene as data in a file of its own, and load that file with
+`import()`, so the game starts first:
+
+```ts
+// backdrop.ts
+import { type Look, createBackdrop } from '../../src/gamespec/backdrop.js';
+
+const look: Look = {
+    haze: '#0b1030',
+    light: '#cdd8ff',
+    glows: [{ from: 'hot', color: '#ff8430', reach: 8 }],
+    scenery: [
+        { shape: 'rock', count: 80, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' },
+    ],
+};
+export const open = (canvas: HTMLCanvasElement) => createBackdrop(canvas, { look });
+
+// main.ts
+play(spec, {
+    canvas,
+    ticksPerSecond: 12,
+    draw,
+    backdrop: import('./backdrop.js').then(({ open }) => open(backdropCanvas)),
+});
+```
+
+Put `<canvas id="backdrop" aria-hidden="true" hidden></canvas>` first in the
+body, then the game, then any HUD:
+
+```css
+#backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; pointer-events: none; }
+#backdrop[hidden] { display: none; }
+main { position: relative; }
+```
+
+- **Clear the game canvas** with `clearRect`, not a fill, or it covers the
+  scene. If the game paints its own floor, use `shown` to paint it only while
+  the backdrop is hidden.
+- **The camera needs no code.** It follows whoever has `pointer` movement,
+  from its kind or a status, leans towards a boss and drops lower, shakes when
+  the player is hurt, rises on a win and sinks on a loss. With no player it
+  drifts slowly. The boss is the kind with three times the health of any
+  other, or name one with `camera: { boss: 'king' }`. The whole scene holds
+  still for people who ask for reduced motion.
+- **The floor stays put.** The camera moves but never turns, so the arena is
+  always exactly under the game's own drawing. What is deeper shifts more. For a
+  sense of depth, leave out `ground` or give it `grates`.
+- **`glows` ties the scene to the rules.** Name a tag such as `hot`, and
+  everything that has it, or catches it from a status, lights the scene. Four
+  lights at most shine at once.
+- **`build`** adds your own ThreeJS objects when shapes aren't enough.
+- **Phones that can't keep up** get a less sharp scene, then none, and the game
+  goes on without it. Browsers without a graphics processor never show it, so
+  `npm run check:fps` measures the game without its backdrop on such a machine.
+  Try a real phone before you hand over a game that has one.
 
 ## Pictures and sound
 

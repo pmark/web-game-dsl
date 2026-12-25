@@ -14,10 +14,14 @@ const STEPS = 16;
 export function chooseTarget(
     { entities }: GameSnapshot,
     lean: Point = { x: 0, y: 0 },
+    /** Enemy kinds from another game. */
+    others: readonly string[] = [],
 ): Point | undefined {
     const hero = entities.find(({ kind }) => kind === 'hero');
     if (!hero) return undefined;
-    const threats = entities.filter(({ kind }) => ENEMIES.has(kind));
+    const threats = entities.filter(
+        ({ kind }) => ENEMIES.has(kind) || others.includes(kind),
+    );
     let best: Point = hero.at;
     let least = Number.POSITIVE_INFINITY;
     for (let i = 0; i <= STEPS; i++) {

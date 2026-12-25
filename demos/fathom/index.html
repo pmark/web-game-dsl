@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Fathom</title>
+        <style>
+            :root {
+                font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+                background: #06101f;
+                color: #e6fbff;
+            }
+            * { box-sizing: border-box; }
+            body { margin: 0; padding: 8px; }
+            main { width: min(100%, 460px, calc((100dvh - 110px) * 15 / 23)); min-width: 260px; margin: 0 auto; }
+            .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 40px; }
+            #clock { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: #ffc933; }
+            #hearts { color: #ff6b5e; letter-spacing: 2px; }
+            #stage { position: relative; border-radius: 12px; overflow: hidden; }
+            canvas { display: block; width: 100%; aspect-ratio: 15 / 23; touch-action: none; }
+            #arena { position: relative; }
+            #ground { position: absolute; inset: 0; }
+            #cover {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                gap: 12px;
+                padding: 16px;
+                text-align: center;
+                background: rgba(4, 12, 28, 0.82);
+            }
+            #cover[hidden] { display: none; }
+            #title { margin: 0; font-size: 34px; color: #ffc933; }
+            #story { margin: 0; max-width: 32ch; line-height: 1.45; white-space: pre-line; }
+            button {
+                font: inherit;
+                min-height: 44px;
+                padding: 8px 18px;
+                border: 0;
+                border-radius: 12px;
+                background: #1d3a55;
+                color: inherit;
+                cursor: pointer;
+            }
+            #start { background: #ffc933; color: #2a1a00; font-size: 20px; font-weight: 800; padding: 10px 34px; }
+            :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        </style>
+    </head>
+    <body>
+        <main>
+            <div class="bar">
+                <span id="floor"></span>
+                <span id="clock"></span>
+                <span id="hearts" role="img"></span>
+            </div>
+            <div id="stage">
+                <canvas id="ground" aria-hidden="true"></canvas>
+                <canvas id="arena" aria-label="A reef seen from above"></canvas>
+                <div id="cover">
+                    <h1 id="title">Fathom</h1>
+                    <p id="story"></p>
+                    <button id="start" type="button">Dive</button>
+                    <button id="watch" type="button">Watch the AI</button>
+                    <button id="fresh" type="button">Dig a new reef</button>
+                </div>
+            </div>
+            <div class="bar">
+                <span id="split"></span>
+                <button id="mute" type="button"></button>
+            </div>
+        </main>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>

@@ -282,6 +282,10 @@ const page = play(pocketComet, {
     changed,
 });
 changed('ready');
+// A long pull must not open the browser's menu.
+find('stage').addEventListener('contextmenu', (event) =>
+    event.preventDefault(),
+);
 start.addEventListener('click', () => {
     if (page.phase() === 'paused') page.togglePause();
     else page.start();
