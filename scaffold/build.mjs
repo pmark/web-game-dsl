@@ -25,6 +25,7 @@ const metadata = await build({
             import { createSimulation } from './src/gamespec/simulation';
             import { checkSounds } from './src/gamespec/sound';
             import { checkSprites } from './src/gamespec/sprites';
+            import { checkTally } from './src/gamespec/tally';
             createSimulation(game.spec);
             if (game.sprites) checkSprites(game.spec, game.sprites);
             if (game.sound) checkSounds(game.spec, game.sound);
@@ -35,6 +36,10 @@ const metadata = await build({
                     throw new TypeError(\`Invalid flick.command: expected a command with a launch effect, but got "\${command}"\`);
                 if (!(Number.isFinite(reach) && reach > 0)) throw new TypeError('Invalid flick.reach: expected arena units above 0');
             }
+            if (game.tally) checkTally(game.spec, game.tally);
+            for (const { command } of game.tools ?? [])
+                if (!game.spec.commands?.some(({ id }) => id === command))
+                    throw new TypeError(\`Invalid tools: the game has no command "\${command}"\`);
             if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,

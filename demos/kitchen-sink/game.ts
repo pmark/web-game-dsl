@@ -114,7 +114,13 @@ export const kitchenSink = {
             health: 2,
             tags: ['greasy'],
             movement: [
-                { type: 'seek', target: 'sponge', range: 40, speed: 0.12 },
+                {
+                    type: 'seek',
+                    target: 'sponge',
+                    range: 40,
+                    speed: 0.12,
+                    route: true,
+                },
             ],
             drops: [
                 { on: 'defeat', kind: 'droplet', offset: { x: -1, y: 0 } },

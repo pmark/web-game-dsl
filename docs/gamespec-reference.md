@@ -49,6 +49,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | carry wounds into the next room | [Spawn](#spawn) |
 | chain reaction | [EntityDrop](#entitydrop) |
 | chance to score | [ContactEffect: add](#contacteffect-add) |
+| check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
@@ -63,9 +64,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | combo score | [ContactEffect: add](#contacteffect-add) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
+| compare strategies | [runTrials](#runtrials) |
 | conveyor | [Path](#path) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
+| countdown | [TallyItem](#tallyitem) |
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
 | crowd that gathers people | [ContactEffect: join](#contacteffect-join) |
@@ -89,6 +92,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy nest | [Emitter](#emitter) |
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy that splits | [EntityDrop](#entitydrop) |
+| enemy that walks around walls | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy waves | [Spawn](#spawn) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
@@ -100,6 +104,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [CirclePicture](#circlepicture) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
+| find runs that never end | [runTrials](#runtrials) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
@@ -125,6 +130,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | hearts | [mountOverlay](#mountoverlay) |
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
+| how many are left on each side | [TallyItem](#tallyitem) |
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
 | income from each building | [Timer](#timer) |
@@ -168,12 +174,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pinball bumper | [Launch](#launch) |
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
+| placing things | [Tap](#tap) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | pool balls | [Bounce](#bounce) |
 | pool cue | [Launch](#launch) |
+| population of a species | [TallyItem](#tallyitem) |
 | power-up sound | [Cue: status](#cue-status) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
@@ -205,6 +213,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | score multiplier | [ContactEffect: add](#contacteffect-add) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
+| score with a goal | [TallyItem](#tallyitem) |
 | scoring sound | [Cue: counter](#cue-counter) |
 | screen shake | [CameraOptions](#cameraoptions) |
 | second weapon on one character | [Carry](#carry) |
@@ -239,6 +248,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
+| tap a friend to help it | [Tap](#tap) |
+| tap to catch | [Tap](#tap) |
+| tap to drop food | [Tap](#tap) |
+| tap to walk there around walls | [Movement: pointer](#movement-pointer) |
+| test every seed of a generated level | [runTrials](#runtrials) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
@@ -254,6 +268,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | trampoline | [Launch](#launch) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
+| tune the difficulty | [runTrials](#runtrials) |
 | turret | [Emitter](#emitter) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
@@ -265,6 +280,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
 | walls and terrain | [MapSpec](#mapspec) |
+| warning when something runs low | [TallyItem](#tallyitem) |
 | wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
 | win | [Outcome](#outcome) |
@@ -312,7 +328,10 @@ Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies 
 { type: 'pointer', speed: 0.5 }
 ```
 
-Options: `speed: number`
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `speed` | `number` | yes | Described above. |
+| `route` | `true` | no | Finds a way around whatever stands still and stops it, as in `seek`. |
 
 #### Movement: patrol
 
@@ -349,6 +368,7 @@ Options: `path: string`, `speed: number`
 | `speed` | `number` | yes | Arena units per tick, above 0. |
 | `select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
 | `around` | `'owner'` | no | `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
+| `route` | `true` | no | Only for `seek`. Finds a way around whatever stands still and stops it with a `push`, such as walls, trees and ponds. Without it, `seek` walks straight and gets stuck. With no way through, it walks straight too. In an arena of up to about 30 by 30 it finds gaps that are half a unit wider than itself. |
 
 #### Movement: follow
 
@@ -1191,7 +1211,7 @@ What a letter spawns, when its kind's name alone isn't enough.
 
 ### MapPath
 
-A route drawn on the map, one letter wide, from one letter to another. It may turn, but not split or run beside itself. `readMap` returns its points for the page or your own code. No rule in a GameSpec follows a path yet.
+A route drawn on the map, one letter wide, from one letter to another. It may turn, but not split or run beside itself. `readMap` returns its points for the page or your own code.
 
 ```ts
 { id: 'road', from: 'S', to: 'K', along: '=' }
@@ -1329,6 +1349,19 @@ Something drawn behind the game, such as what `createBackdrop` makes.
 | `draw` | `(frame: Frame, playing: boolean) => boolean` | yes | Draws one frame. Returns true to be called again when nothing is playing. |
 | `hide` | `() => void` | yes | Hides it for good, after an error in it. |
 
+### Tap
+
+What a tap on the game does.
+
+```ts
+{ command: 'net', reach: 1.5 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `command` | `string` | yes | The command's `id`. |
+| `reach` | `number` | no | Arena units from the tap to the entity's edge, at most. |
+
 ### PlayOptions
 
 What a page tells `play` about its game.
@@ -1341,6 +1374,8 @@ What a page tells `play` about its game.
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
 | `flick.reach` | `number` | yes | Arena units to pull back for full strength. |
+| `tap` | `() => Tap \| undefined` | no | What a tap does now, for a game with things to press or places to put something. A tap gives `command` to the nearest entity that can take it, no farther from the tap than `reach` if there is one. The pointer goes there in the same tick, so a kind with fast `pointer` movement can take an order that drops something at the tap. Return nothing to only steer. |
+| `tapped` | `(order: Order) => void` | no | Runs after a tap gave an order. |
 | `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
 | `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
@@ -1390,6 +1425,20 @@ Repeatable randomness. The same seed and names always give the same luck. Each u
 - `next: () => number` From 0 up to but not including 1.
 - `pick: <T>(from: readonly T[]) => T` Picks one item from a nonempty list.
 - `some: <T>(from: readonly T[], count: number) => T[]` `count` different items, or all of them if there are fewer.
+
+## route.ts
+
+Source: [`src/gamespec/route.ts`](../src/gamespec/route.ts)
+
+### createRoutes
+
+```ts
+createRoutes({ width, height, }: Readonly<{ width: number; height: number }>)
+```
+
+Finds ways around walls for movement rules with `route`. `createSimulation` uses it, so a game never has to. What it answers depends only on the walls and the two places, never on what was asked before, so runs still repeat.
+
+- `toward: (sort: string, from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all.
 
 ## sound.ts
 
@@ -1664,6 +1713,77 @@ Draws a game's entities from its table of pictures. Pass `resize` and `ticked` o
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes who was hurt and which way each entity moves.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
 
+## tally.ts
+
+Source: [`src/gamespec/tally.ts`](../src/gamespec/tally.ts)
+
+### TallyItem
+
+One thing to count. Give it exactly one of `of`, `counter` and `until`.
+
+```ts
+{ label: 'Minnows', of: 'minnow', color: '#6fd0ff', low: 3 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | What to call it. |
+| `of` | `Selector` | no | Counts living entities of this kind, or with this tag. |
+| `counter` | `string` | no | Shows this counter. |
+| `until` | `number` | no | Counts down to this tick, in seconds. |
+| `color` | `string` | no | The color of its dot. Leave it out for no dot. |
+| `goal` | `number` | no | Shows `/ goal` after the number. |
+| `low` | `number` | no | Warns when the number is this or less. |
+| `high` | `number` | no | Warns when the number is this or more. |
+| `trend` | `true` | no | Shows an arrow while the number is rising or falling. |
+
+### Count
+
+What to show for one item now.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | The item's own label. |
+| `value` | `number` | yes | The number, without its goal. |
+| `text` | `string` | yes | What to print, such as `4 / 12` or `1:05`. |
+| `warns` | `boolean` | yes | Whether it is past `low` or `high`. |
+
+### countOf
+
+```ts
+countOf(spec: GameSpec, { entities }: Pick<GameSnapshot, 'entities'>, wanted: Selector): number
+```
+
+How many entities match a kind or a tag, also one from a status.
+
+### readTally
+
+```ts
+readTally(spec: GameSpec, items: readonly TallyItem[], now: GameSnapshot, ticksPerSecond = 12): Count[]
+```
+
+Reads every item from a snapshot, for a page that shows them its own way.
+
+### checkTally
+
+```ts
+checkTally(spec: GameSpec, items: readonly TallyItem[])
+```
+
+Throws if an item counts nothing, or something the game doesn't have.
+
+
+### createTally
+
+```ts
+createTally(host: HTMLElement, spec: GameSpec, items: readonly TallyItem[], ticksPerSecond = 12)
+```
+
+Puts the count in `host`. Call `show` after each tick, and `clear` when a new run loads. It touches the page only where a number changed.
+
+- `show: (now: GameSnapshot) => void` Shows the numbers of this tick.
+- `clear: () => void` Forgets the last run, so that its numbers don't make arrows.
+
 ## touch.ts
 
 Source: [`src/gamespec/touch.ts`](../src/gamespec/touch.ts)
@@ -1696,6 +1816,56 @@ traceTicks(sim: Readonly<{ snapshot(): GameSnapshot; step(input?: Readonly<{ x: 
 ```
 
 Steps once for each of `inputs`, passing it to `step`, and returns a `tick: changes` line for every tick that changed something.
+
+## trials.ts
+
+Source: [`src/gamespec/trials.ts`](../src/gamespec/trials.ts)
+
+### Player
+
+Plays in place of a person. It gets the snapshot before each tick and answers where to point, or nothing to leave the pointer where it is. It gives orders with `order`, and asks `can` whether one would work now.
+
+```ts
+type Player = ( now: GameSnapshot, order: (order: Order) => void, can: (order: Order) => boolean, ) => Point | undefined
+```
+
+### Run
+
+How one run went.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `result` | `'won' \| 'lost' \| 'stuck'` | yes | `won`, `lost`, or `stuck` when it was still going after the most ticks allowed. |
+| `ticks` | `number` | yes | How many ticks it took. |
+| `end` | `GameSnapshot` | yes | The last snapshot, for its counters and who was left. |
+
+### Trials
+
+How many runs of a game went.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `runs` | `readonly Run[]` | yes | One for each seed, in the same order. |
+| `won` | `number` | yes | How many were won. |
+| `lost` | `number` | yes | How many were lost. |
+| `stuck` | `number` | yes | How many never ended. Any at all is a mistake in most games. |
+| `ticks` | `number` | yes | The middle length of a run, in ticks. |
+
+### playOut
+
+```ts
+playOut(spec: GameSpec, player: Player, most = MOST_TICKS): Run
+```
+
+Plays one run to its end, or for `most` ticks if it doesn't end.
+
+### runTrials
+
+```ts
+runTrials({ spec, player, seeds, most, }: Readonly<{ /** The game for a seed. */ spec: (seed: number) => GameSpec; /** A new player for a seed. */ player: (seed: number) => Player; /** Which seeds, or how many, counted from 1. */ seeds: number | readonly number[]; /** Ticks before a run counts as stuck. Defaults to 7200. */ most?: number; }>): Trials
+```
+
+Plays one run for each seed and adds them up. `spec` and `player` are made afresh for each seed, so a player may remember things during its run. Compare a good player with one that does nothing: a game is worth playing when the first wins far more often.
 
 ## worldMap.ts
 

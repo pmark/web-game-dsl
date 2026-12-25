@@ -92,6 +92,9 @@ handles drawing, input and frame rate.
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
+| Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |
+| Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
+| Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
 | Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
@@ -111,7 +114,8 @@ them and show how to write each one.
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | A drop that sets a counter, or an amount that divides | Drops only add. To lose a combo when a coin is missed, let the coin drop an unseen kind with a `lifetime` of 2 on `expire`. Give the hero a `proximity` rule for that kind, with a `range` of the arena's width plus its height and [`set`](gamespec-reference.md#contacteffect-set) in its `enter`. |
-| Pathfinding, gravity or acceleration | Movement goes straight at a steady speed. For a route around things, draw it as a [path](gamespec-reference.md#path). A launched thing can slow to a stop with a kind's `friction` and bounce off things, as in [Flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge). Things can be solid and be knocked back with [push](gamespec-reference.md#push), but `seek` gets stuck behind walls. |
+| Gravity or acceleration | Movement goes at a steady speed. A launched thing can slow to a stop with a kind's `friction` and bounce off things, as in [Flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge). Things can be solid and be knocked back with [push](gamespec-reference.md#push). |
+| Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
@@ -174,7 +178,8 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
   names whatever can't be walked to.
 - Count letters with care in wide rows. That is where models slip.
 
-One limit: `seek` walks straight and gets stuck behind walls.
+`seek` and `pointer` walk straight and get stuck behind walls, unless you give them
+[`route: true`](../src/gamespec/README.md#17-ways-around-walls-route).
 [Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
 while it runs.
 
@@ -193,6 +198,33 @@ Emergent play comes from rules that feed each other, not from rules for pairs.
 - Set `limits` in any game where entities can create entities.
 
 The upstream repository runs the examples and traces with `npm test -- --runInBand src/__tests__/gamespec-families.test.ts`. The starter uses collectionExample. Change its data in the upstream checkout, validate with createSimulation, and replay the same pointer inputs twice. A copied Lab experiment is static output. Regenerate it from the source checkout after changes.
+
+## Check that a game is worth playing
+
+Bots can't tell you that a game is fun, but they can tell you that it can't be won,
+that it wins itself, or that thinking doesn't help. Write a few players in the
+game's `bot.ts`: one that does nothing, one that acts without looking, and one that
+plays the way you hope a person will. Export them as `players`, with a `specFor`
+that makes the game for a seed, and play them:
+
+```sh
+npm run trials -- sheepdog 40   # 40 runs with each bot
+```
+
+```text
+idle         won 0, lost 40, stuck 0
+chaser       won 0, lost 40, stuck 0
+herder       won 11, lost 29, stuck 0
+guard        won 37, lost 3, stuck 0
+```
+
+What to look for:
+
+- The thoughtful player wins far more often than the others. If a careless one
+  does as well, the choices in the game don't matter yet.
+- `stuck` is 0. A run that never ends is a bug.
+- Test the gap with [`runTrials`](gamespec-reference.md#runtrials) on a few seeds, so
+  that later tuning can't close it unnoticed.
 
 ## Add an option to the engine
 
@@ -261,6 +293,18 @@ add `flick: { command: 'flick', reach: 7 }` to the definition. It names a comman
 with a `launch` effect and how far to pull back for full strength. The page then
 turns a press, a pull and a release into that command and draws the aim.
 [Star Tug](../demos/star-tug/README.md) does this.
+
+For buttons, a live count and a bot, add any of these to the definition.
+[Pond](../demos/pond/game.ts) and [Paint Tag](../demos/paint-tag/game.ts) use them all:
+
+- `tools` puts buttons under the game. Each gives one of the spec's commands, at
+  once or, with `tap`, to what the player taps next. To drop something at the tap,
+  give the command to an unseen kind whose `pointer` movement crosses the arena in
+  one tick.
+- `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
+  each side's size, a goal or the time left, in place of the line with every counter.
+- `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`.
+- `floor` colors the ground.
 
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves

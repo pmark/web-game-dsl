@@ -7,10 +7,20 @@
 body{margin:0 auto;padding:1rem;max-width:32rem;font:18px system-ui;background:#17202d;color:#fff}
 canvas{display:block;width:100%;background:#263548;touch-action:none}
 button{font:inherit;padding:.6rem 1rem;margin-top:.8rem}
+#tools{display:flex;gap:.5rem}
+#tools:empty{display:none}
+#tools button{flex:1;min-height:52px;padding:.4rem;border:3px solid transparent;border-radius:10px;font-weight:700}
+#tools [aria-pressed=true]{border-color:#ffd23f}
+/* A game with tools needs the room, so what is only read before it goes away. */
+.tooled.playing h1,.tooled.playing #instructions{display:none}
+.tooled{padding:.5rem}
+.tooled canvas{width:min(100%,(100dvh - 190px)*var(--shape));margin:0 auto}
 </style>
 <h1>GameSpec starter</h1>
 <p id="instructions"></p>
+<div id="tally"></div>
 <canvas width="400" height="400" aria-label="Game arena"></canvas>
+<div id="tools"></div>
 <p><output aria-live="off"></output></p>
 <button type="button" id="start">Start</button>
 <button type="button" id="mute" hidden>Sound: on</button>

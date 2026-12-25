@@ -512,3 +512,89 @@ describe('flick', () => {
         expect(last(frames).flick).toBeUndefined();
     });
 });
+
+describe('a tap that gives an order', () => {
+    /** An unseen hand that drops food, and two fish. */
+    const pond: GameSpec = {
+        ...spec,
+        counters: { food: 1 },
+        kinds: [
+            {
+                id: 'hand',
+                radius: 0.1,
+                movement: [{ type: 'pointer', speed: 100 }],
+            },
+            { id: 'fish', radius: 1 },
+            { id: 'food', radius: 0.5 },
+        ],
+        spawns: [
+            { kind: 'hand', tick: 0, at: { x: 1, y: 1 } },
+            { kind: 'fish', tick: 0, at: { x: 5, y: 20 } },
+            { kind: 'fish', tick: 0, at: { x: 15, y: 20 } },
+        ],
+        commands: [
+            {
+                id: 'feed',
+                target: 'hand',
+                cost: { counter: 'food', amount: 1 },
+                effects: [{ type: 'spawn', side: 'first', kind: 'food' }],
+            },
+            {
+                id: 'net',
+                target: 'fish',
+                effects: [{ type: 'remove', side: 'first' }],
+            },
+        ],
+    };
+    /** Taps in arena units, then runs a tick. */
+    function pondWith(tap: { command: string; reach?: number } | undefined) {
+        const orders: string[] = [];
+        const view = open({
+            tap: () => tap,
+            tapped: ({ command }) => orders.push(command),
+        });
+        view.game.start(pond);
+        view.frame(0);
+        const press = (x: number, y: number) => {
+            const at = { clientX: 10 + x * 5, clientY: y * 5, button: 0 };
+            view.send('pointerdown', at);
+            view.frame(100);
+        };
+        const kinds = () =>
+            view.game.snapshot().entities.map(({ kind }) => kind);
+        return { ...view, orders, press, kinds };
+    }
+
+    test('drops something exactly there', () => {
+        const { press, game, orders } = pondWith({ command: 'feed' });
+        press(7, 30);
+        const [food] = game
+            .snapshot()
+            .entities.filter(({ kind }) => kind === 'food');
+        expect(food.at.x).toBeCloseTo(7);
+        expect(food.at.y).toBeCloseTo(30);
+        // Nothing is left to pay for a second one.
+        press(3, 3);
+        expect(orders).toEqual(['feed']);
+    });
+
+    test('goes to the nearest that can take it, within reach', () => {
+        const { press, game, kinds, orders } = pondWith({
+            command: 'net',
+            reach: 2,
+        });
+        press(10, 20);
+        expect(kinds()).toEqual(['hand', 'fish', 'fish']);
+        press(13, 20);
+        expect(kinds()).toEqual(['hand', 'fish']);
+        expect(game.snapshot().entities[1].at.x).toBe(5);
+        expect(orders).toEqual(['net']);
+    });
+
+    test('only steers when no tool is chosen', () => {
+        const { press, orders, x } = pondWith(undefined);
+        press(5, 20);
+        expect(orders).toEqual([]);
+        expect(x()).toBeCloseTo(5);
+    });
+});

@@ -79,7 +79,11 @@ function randomSpec(seed: number): GameSpec {
         const speed = between(0.2, 2);
         switch (pick(['pointer', 'patrol', 'path', 'chase', 'chase', 'link'])) {
             case 'pointer':
-                return { type: 'pointer', speed };
+                return {
+                    type: 'pointer',
+                    speed,
+                    ...(chance(0.4) && { route: true }),
+                };
             case 'patrol':
                 return {
                     type: 'patrol',
@@ -103,13 +107,15 @@ function randomSpec(seed: number): GameSpec {
                               period: pick([-1, 1]) * between(4, 30),
                           };
         }
+        const type = pick(['seek', 'flee'] as const);
         return {
-            type: pick(['seek', 'flee']),
+            type,
             target: pick(selectors),
             range: between(2, 20),
             speed,
             ...select(),
             ...(linked && chance(0.3) ? { around: 'owner' } : {}),
+            ...(type === 'seek' && chance(0.4) && { route: true }),
         };
     };
     const emitter = (): Emitter => ({

@@ -26,6 +26,21 @@ export const games = [
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
+        id: 'pond',
+        about: 'A fish tank that runs itself into the ground. Keep algae, minnows and pike alive together for three minutes.',
+        picture: { open: '?autoplay', seconds: 20 },
+    },
+    {
+        id: 'sheepdog',
+        about: 'Get behind twelve sheep, squeeze them through the gate and keep the wolves off the stragglers.',
+        picture: { open: '?autoplay', seconds: 12 },
+    },
+    {
+        id: 'paint-tag',
+        about: 'Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.',
+        picture: { open: '?autoplay', seconds: 14 },
+    },
+    {
         id: 'tinderbox',
         about: 'Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.',
         picture: { open: '?autoplay', seconds: 9 },
