@@ -279,7 +279,7 @@ export type EntityKind = Readonly<{
  * changes nothing until the tick after it is applied. Several can be active at
  * once. It can also grant abilities, which makes it a power-up.
  *
- * @ideas power-up that adds a weapon, a shield or a new way to move; burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat; sand or ice underfoot
+ * @ideas power-up that adds a weapon, a shield or a new way to move; burning, poison or bleeding; slow or stop movement; speed boost; permanent upgrade during a run; fire that spreads; damage on a steady beat; sand or ice underfoot; grow or shrink; giant or tiny hero
  * @example { id: 'burning', duration: 36, tags: ['hot'], damage: { amount: 1, every: 12 } }
  */
 export type Status = Readonly<{
@@ -296,6 +296,12 @@ export type Status = Readonly<{
      * 1 is slippery. It can't be 0, so that everything still comes to rest.
      */
     friction?: number;
+    /**
+     * Multiplies the radius, from 0.1 to 10, so it touches from farther away
+     * or slips through gaps. Several statuses multiply together, up to nearly
+     * the size of the arena. Ranges, orbits and what it carries keep their size.
+     */
+    size?: number;
     /** Takes health again and again, from entities that have health. */
     damage?: Readonly<{
         /** Health taken each time, above 0. */
@@ -1271,6 +1277,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'tags',
                 'speed',
                 'friction',
+                'size',
                 'damage',
                 'clears',
                 'drops',
@@ -1294,6 +1301,12 @@ export function parseGameSpec(value: unknown): GameSpec {
                     : number(fields.friction, `${path}.friction`, true);
             if (friction !== undefined && (friction < 0.01 || friction > 100))
                 invalid(`${path}.friction`, 'a multiplier from 0.01 to 100');
+            const size =
+                fields.size === undefined
+                    ? undefined
+                    : number(fields.size, `${path}.size`, true);
+            if (size !== undefined && (size < 0.1 || size > 10))
+                invalid(`${path}.size`, 'a multiplier from 0.1 to 10');
             const damage =
                 fields.damage === undefined
                     ? undefined
@@ -1315,6 +1328,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 tags: optionalList(fields.tags, `${path}.tags`, ownName),
                 speed,
                 ...(friction !== undefined && { friction }),
+                ...(size !== undefined && { size }),
                 ...(damage && {
                     damage: {
                         amount: number(

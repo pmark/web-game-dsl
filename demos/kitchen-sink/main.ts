@@ -205,7 +205,9 @@ function drawEntity(entity: Entity, tick: number) {
             ? 1 + 0.07 * Math.sin(tick * 0.9)
             : 1;
     const flash = tick - (hurt.get(id) ?? Number.NEGATIVE_INFINITY) < 2.5;
-    const scale = grow * pulse;
+    // Sprites are painted at each kind's own size. A status can change it.
+    const swell = radius / (radii.get(kind) ?? radius);
+    const scale = grow * pulse * swell;
     const half = sprite.width / 2;
     g.save();
     g.translate(at.x * unit, at.y * unit);

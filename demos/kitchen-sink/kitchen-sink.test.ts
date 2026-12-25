@@ -198,6 +198,7 @@ describe('the game uses every GameSpec option', () => {
             tags: true,
             speed: true,
             friction: true,
+            size: true,
             damage: true,
             clears: true,
             drops: true,

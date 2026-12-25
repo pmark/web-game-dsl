@@ -72,7 +72,7 @@ function randomSpec(seed: number): GameSpec {
                       'weakest',
                   ] as const),
               };
-    const luck = () => (chance(0.3) ? { chance: 0.5 } : {});
+    const luck = () => (chance(0.4) ? { chance: 0.5 } : {});
     const velocity = (): Point => ({ x: between(-2, 2), y: between(-2, 2) });
 
     const movement = (linked: boolean): Movement => {
@@ -178,6 +178,7 @@ function randomSpec(seed: number): GameSpec {
             tags: some(2, () => pick([...tags, 'extra'])),
             ...(chance(0.5) && { speed: pick([0, 0.5, 2]) }),
             ...(chance(0.3) && { friction: pick([0.2, 5]) }),
+            ...(chance(0.4) && { size: pick([0.4, 1.7]) }),
             ...(chance(0.4) && {
                 damage: { amount: whole(1, 2), every: whole(1, 4) },
             }),

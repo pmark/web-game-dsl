@@ -24,6 +24,7 @@ type Table = Readonly<{
     springs?: readonly Point[];
     sand?: readonly Point[];
     ice?: readonly Point[];
+    blooms?: readonly Point[];
 }>;
 
 const START: Point = { x: 9, y: 21 };
@@ -91,6 +92,25 @@ const TABLES: readonly Table[] = [
             { x: 13, y: 9 },
         ],
     },
+    {
+        name: 'Giant garden',
+        moons: [
+            { x: 4, y: 8 },
+            { x: 14, y: 8 },
+            { x: 9, y: 4 },
+            { x: 3.5, y: 15 },
+            { x: 14.5, y: 15 },
+        ],
+        novas: [{ x: 9, y: 9 }],
+        springs: [{ x: 9, y: 1.2 }],
+        ice: [{ x: 9, y: 9 }],
+        blooms: [
+            { x: 6, y: 16 },
+            { x: 12, y: 16 },
+            { x: 6, y: 5.5 },
+            { x: 12, y: 5.5 },
+        ],
+    },
 ];
 
 const ball = {
@@ -109,7 +129,14 @@ const knock = (side: 'first' | 'second'): ContactEffect[] => [
 const each = (kind: string, places: readonly Point[] = []): Spawn[] =>
     places.map((at) => ({ kind, tick: 0, at }));
 
-const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
+const build = ({
+    moons,
+    novas,
+    springs,
+    sand,
+    ice,
+    blooms,
+}: Table): GameSpec => ({
     version: 1,
     arena: { width: 18, height: 26 },
     counters: { flicks: FLICKS, moons: 0, chain: 0, score: 0 },
@@ -118,6 +145,7 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
     statuses: [
         { id: 'dusty', duration: 1, friction: 3 },
         { id: 'icy', duration: 1, friction: 0.15 },
+        { id: 'giant', duration: 6 * TICKS_PER_SECOND, size: 1.9 },
     ],
     kinds: [
         { id: 'sand', radius: 3 },
@@ -126,6 +154,7 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
         { id: 'spring', radius: 1 },
         // One hit sets it off, and the blast sends every ball near it flying.
         { id: 'nova', radius: 0.8 },
+        { id: 'bloom', radius: 0.7 },
         { id: 'blast', radius: 4.2, lifetime: 2 },
         {
             ...ball,
@@ -151,6 +180,7 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
         ...each('hole', HOLES),
         ...each('spring', springs),
         ...each('nova', novas),
+        ...each('bloom', blooms),
         ...each('moon', moons),
         { kind: 'comet', tick: 0, at: START },
         // After it fell into a hole, a new one appears at the start.
@@ -198,6 +228,15 @@ const build = ({ moons, novas, springs, sand, ice }: Table): GameSpec => ({
             effects: [
                 { type: 'spawn', side: 'first', kind: 'blast' },
                 { type: 'remove', side: 'first' },
+            ],
+        },
+        // Whatever eats a bloom, comet or moon, is a giant for a while.
+        {
+            first: 'bloom',
+            second: 'ball',
+            effects: [
+                { type: 'remove', side: 'first' },
+                { type: 'apply', side: 'second', status: 'giant' },
             ],
         },
         {
