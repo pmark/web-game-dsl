@@ -431,7 +431,7 @@ These make slingshots, golf, pool, pinball and brick breakers. Each works alone.
 
 Give the order an `aim`: `order({ command: 'flick', target: 1, aim: { x: 0, y: -0.5 } })` launches it up at half of `speed`. An aim longer than 1 counts as 1. Without an aim, or with one of no length, or on something in an orbit, the order does nothing and costs nothing.
 
-On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick', reach: 7 }` turns a press, a pull back and a release into that order, at full strength once the pull is 7 arena units long. While the player pulls, each frame has a `flick` with the `target` and `aim`, for drawing the line.
+On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick', reach: 7 }` turns a press, a pull back and a release into that order, at full strength once the pull is 7 arena units long. While the player pulls, each frame has a `flick` with the `target` and `aim`, and `drawAim` from [`sprites.ts`](./sprites.ts) draws them as a line of dots. A game that the scaffold draws only needs that same `flick` in its definition, as [Star Tug](../../demos/star-tug/README.md) has.
 
 - Launching lasts only while nothing steers the thing. A movement rule that applies takes over, and friction still wears the launch down meanwhile. Something with movement rules hits others as hard as it moves, like a bat, but takes no bounce itself. Something in an orbit can't be launched, nor can a timer launch anything, and others bounce off it as if it stood still.
 - Only things that come closer bounce, so a touch that lasts for several ticks counts once. A `launch` in a contact has no such check, and repeats while they touch.

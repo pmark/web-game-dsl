@@ -28,6 +28,13 @@ const metadata = await build({
             createSimulation(game.spec);
             if (game.sprites) checkSprites(game.spec, game.sprites);
             if (game.sound) checkSounds(game.spec, game.sound);
+            if (game.flick) {
+                const { command, reach } = game.flick;
+                const flicked = game.spec.commands?.find(({ id }) => id === command);
+                if (!flicked?.effects.some(({ type }) => type === 'launch'))
+                    throw new TypeError(\`Invalid flick.command: expected a command with a launch effect, but got "\${command}"\`);
+                if (!(Number.isFinite(reach) && reach > 0)) throw new TypeError('Invalid flick.reach: expected arena units above 0');
+            }
             if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,

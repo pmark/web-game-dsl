@@ -298,6 +298,20 @@ export const game = { ...good, spec: { ...good.spec, timers: [{ at: 1, target: '
     });
 });
 
+test('staging refuses a flick that nothing answers', () => {
+    const game = join(scratch, 'wrong-flick.ts');
+    writeFileSync(
+        game,
+        `import { game as good } from '${join(root, 'demos/star-tug/game')}';
+export const game = { ...good, flick: { command: 'flik', reach: 7 } };
+`,
+    );
+    expect(run('scaffold/build.mjs', join(scratch, 'no-flick'), game)).toEqual({
+        code: 1,
+        errors: 'TypeError: Invalid flick.command: expected a command with a launch effect, but got "flik"\n',
+    });
+});
+
 describe('links', () => {
     test.each([
         'README.md',

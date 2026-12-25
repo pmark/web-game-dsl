@@ -1610,6 +1610,15 @@ checkSprites(spec: GameSpec, table: SpriteTable)
 Throws if a kind has no look, a picture is malformed, or a look names something that is missing.
 
 
+### drawAim
+
+```ts
+drawAim(g: CanvasRenderingContext2D, { entities, flick, tick, unit }: Frame, { color = '#ffffff', full = '#ff9a6a' } = {})
+```
+
+Draws the flick being pulled back, if any: dots that run from the entity along the way it will go, longer for a harder pull. They change to `full` at full strength. For the `flick` of `play`.
+
+
 ### createSprites
 
 ```ts

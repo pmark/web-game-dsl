@@ -5,6 +5,7 @@
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { drawAim } from '../../src/gamespec/sprites.js';
 import { FLICKS, REACH, TICKS_PER_SECOND, tables } from './game.js';
 
 type Entity = GameSnapshot['entities'][number];
@@ -227,26 +228,6 @@ function flower(at: Point, radius: number, tick: number) {
     disc(g, at, radius * 0.42, '#fff0a8');
 }
 
-/** Dots that run from the comet along the way it will go. */
-function drawAim({ at, radius }: Entity, aim: Point, tick: number) {
-    const strength = Math.sqrt(aim.x * aim.x + aim.y * aim.y);
-    if (strength < 0.02) return;
-    const along = { x: aim.x / strength, y: aim.y / strength };
-    const long = strength * 9;
-    const color = strength > 0.98 ? '#ff9a6a' : '#ffffff';
-    for (let gap = (tick * 0.25) % 1; gap < long; gap += 1) {
-        const far = radius + 0.3 + gap;
-        g.globalAlpha = 1 - (gap / long) * 0.8;
-        disc(
-            g,
-            { x: at.x + along.x * far, y: at.y + along.y * far },
-            0.16,
-            color,
-        );
-    }
-    g.globalAlpha = 1;
-}
-
 function drawRing(at: Point, radius: number, color: string, wide = 0.14) {
     g.beginPath();
     g.arc(at.x * unit, at.y * unit, radius * unit, 0, Math.PI * 2);
@@ -255,7 +236,8 @@ function drawRing(at: Point, radius: number, color: string, wide = 0.14) {
     g.stroke();
 }
 
-function draw({ entities, tick, seconds, flick }: Frame) {
+function draw(frame: Frame) {
+    const { entities, tick, seconds, flick } = frame;
     g.clearRect(0, 0, canvas.width, canvas.height);
     const ready = page.snapshot().state === 'aim' && !flick;
     for (const entity of entities) {
@@ -289,7 +271,7 @@ function draw({ entities, tick, seconds, flick }: Frame) {
                 '#ffd76a',
                 0.1,
             );
-        if (flick?.target === id) drawAim(entity, flick.aim, tick);
+        drawAim(g, frame);
     }
     rings = rings.filter((ring) => {
         ring.age += seconds;

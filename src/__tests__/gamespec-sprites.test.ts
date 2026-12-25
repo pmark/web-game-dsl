@@ -6,6 +6,7 @@ import {
     type SpriteTable,
     checkSprites,
     createSprites,
+    drawAim,
 } from '../gamespec/sprites';
 
 const spec: GameSpec = {
@@ -257,6 +258,52 @@ test.each<[string, Partial<SpriteTable>]>([
 
 test('Chain Reaction has a picture for every kind', () => {
     checkSprites(chainReactionExample, chainSprites);
+});
+
+describe('drawAim', () => {
+    /** Where the dots go for this aim, on a canvas of 10 pixels a unit. */
+    function dots(aim?: { x: number; y: number }) {
+        const drawn: { x: number; y: number; color: string }[] = [];
+        const g = {
+            fillStyle: '',
+            save() {},
+            restore() {},
+            beginPath() {},
+            fill() {},
+            arc: (x: number, y: number) =>
+                drawn.push({ x, y, color: g.fillStyle }),
+        };
+        const at = { x: 5, y: 5 };
+        drawAim(g as unknown as CanvasRenderingContext2D, {
+            entities: [
+                { id: 1, kind: 'floor', at: { x: 1, y: 1 }, radius: 1 },
+                { id: 2, kind: 'slime', at, radius: 1 },
+            ],
+            tick: 0,
+            unit: 10,
+            seconds: 0,
+            ...(aim && { flick: { target: 2, aim } }),
+        });
+        return drawn;
+    }
+
+    test('runs from the edge of what it sends off, the way it will go', () => {
+        const [first, second] = dots({ x: 0, y: -0.5 });
+        expect([first.x, first.y]).toEqual([50, expect.closeTo(37)]);
+        expect([second.x, second.y]).toEqual([50, expect.closeTo(27)]);
+    });
+
+    test('is longer for a harder pull, and changes color at full strength', () => {
+        const soft = dots({ x: 0.3, y: 0 });
+        const hard = dots({ x: 0.6, y: 0.8 });
+        expect(hard.length).toBeGreaterThan(soft.length);
+        expect(hard[0].color).not.toBe(soft[0].color);
+    });
+
+    test('draws nothing without a pull', () => {
+        expect(dots()).toEqual([]);
+        expect(dots({ x: 0, y: 0 })).toEqual([]);
+    });
 });
 
 function look(slime: object) {
