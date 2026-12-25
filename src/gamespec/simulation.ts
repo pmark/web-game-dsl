@@ -329,7 +329,7 @@ export function createSimulation(data: unknown) {
     let status: GameSnapshot['status'];
     let state: string | undefined;
     /** The tick on which the state began. */
-    let since: number;
+    let stateSince: number;
     let nextId: number;
     let entities: Entity[];
     let counters: Record<string, number>;
@@ -482,7 +482,7 @@ export function createSimulation(data: unknown) {
 
     function spawnForState() {
         for (const spawn of byState.get(state ?? '') ?? [])
-            if (since + spawn.tick === tick) place(spawn);
+            if (stateSince + spawn.tick === tick) place(spawn);
     }
 
     function place({ kind, at, velocity, health }: Spawn) {
@@ -492,17 +492,21 @@ export function createSimulation(data: unknown) {
 
     /** Living entities that match, and scheduled ones that are still to come. */
     function count(wanted: Selector): number {
-        const due = spec.spawns.filter(
-            (spawn) =>
-                kindTraits.get(spawn.kind)?.has(wanted) &&
-                (spawn.state === undefined
-                    ? spawn.tick > tick
-                    : spawn.state === state && since + spawn.tick > tick),
-        );
-        return (
-            entities.filter(({ traits }) => traits.has(wanted)).length +
-            due.length
-        );
+        let total = 0;
+        for (const { traits } of entities) if (traits.has(wanted)) total++;
+        for (const spawn of spec.spawns) {
+            const due =
+                spawn.state === undefined
+                    ? spawn.tick
+                    : stateSince + spawn.tick;
+            if (
+                due > tick &&
+                (spawn.state === undefined || spawn.state === state) &&
+                kindTraits.get(spawn.kind)?.has(wanted)
+            )
+                total++;
+        }
+        return total;
     }
 
     function describe({ id, kind, at, health, statuses }: Entity) {
@@ -540,7 +544,7 @@ export function createSimulation(data: unknown) {
         tick = 0;
         status = 'running';
         state = spec.states?.[0];
-        since = 0;
+        stateSince = 0;
         nextId = 1;
         entities = [];
         counters = { ...spec.counters };
@@ -1407,7 +1411,7 @@ export function createSimulation(data: unknown) {
     function runTimers() {
         for (const timer of spec.timers ?? []) {
             if (timer.state !== undefined && timer.state !== state) continue;
-            const start = timer.state === undefined ? 0 : since;
+            const start = timer.state === undefined ? 0 : stateSince;
             const elapsed = tick - start - timer.at;
             const due =
                 elapsed === 0 ||
@@ -1490,7 +1494,7 @@ export function createSimulation(data: unknown) {
         );
         if (transition) {
             state = transition.to;
-            since = tick;
+            stateSince = tick;
             spawnForState();
         }
 

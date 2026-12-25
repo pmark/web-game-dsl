@@ -1,5 +1,5 @@
 /** Paints each picture once, so a frame only copies finished ones. */
-type Paint = (g: CanvasRenderingContext2D) => void;
+export type Paint = (g: CanvasRenderingContext2D) => void;
 
 const INK = '#1d1522';
 
@@ -390,9 +390,10 @@ const SIZES: Record<string, number> = {
 export function paintSprites(
     radii: ReadonlyMap<string, number>,
     unit: number,
+    extras: Readonly<Record<string, Paint>> = {},
 ): Map<string, HTMLCanvasElement> {
     const sprites = new Map<string, HTMLCanvasElement>();
-    for (const [name, paint] of Object.entries(paints)) {
+    for (const [name, paint] of Object.entries({ ...paints, ...extras })) {
         const radius =
             SIZES[name] ??
             radii.get(name.endsWith('Bolt') ? 'bolt' : name) ??
@@ -419,7 +420,7 @@ export function paintFloor(
     width: number,
     height: number,
     unit: number,
-    pool: Readonly<{ x: number; y: number; radius: number }>,
+    pool?: Readonly<{ x: number; y: number; radius: number }>,
 ) {
     canvas.width = width;
     canvas.height = height;
@@ -444,6 +445,7 @@ export function paintFloor(
             g.fill();
         }
     }
+    if (!pool) return;
     g.translate(pool.x, pool.y);
     g.scale(pool.radius, pool.radius);
     disc(g, 1.14, '#7d7186');
