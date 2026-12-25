@@ -148,6 +148,15 @@ describe('friction and edge', () => {
         expect(places).toEqual([11, 11.75, 12.25, 12.5, 12.5]);
     });
 
+    test('rounding never keeps a stopped ball launched', () => {
+        const spec = table(
+            [['ball', 10, 10, { x: 0.3, y: 0 }]],
+            { outcomes: [{ result: 'won', when: still }] },
+            { friction: 0.03 },
+        );
+        expect(run(spec, 20).tick).toBe(10);
+    });
+
     test('a surface multiplies the friction of what rolls over it', () => {
         const onto = (friction?: number) => {
             const spec = table(
@@ -495,7 +504,7 @@ test.each<[string, GameSpec, string]>([
         }),
         'timers[0].effects[0].type',
     ],
-    ...[0, 101].map((friction): [string, GameSpec, string] => [
+    ...[0, 0.001, 101].map((friction): [string, GameSpec, string] => [
         `a status with a friction of ${friction}`,
         table([], { statuses: [{ id: 'ice', friction }] }),
         'statuses[0].friction',

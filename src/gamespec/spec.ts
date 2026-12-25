@@ -253,8 +253,8 @@ export type Status = Readonly<{
     /** Multiplies the speed of movement rules, from 0 to 10. Several statuses multiply together. Launch velocity and emitters are unaffected, so 0 stops steering but not shooting. */
     speed?: number;
     /**
-     * Multiplies the `friction` of a launched one, up to 100. Less than 1 is
-     * slippery. It must be more than 0, so that everything still comes to rest.
+     * Multiplies the `friction` of a launched one, from 0.01 to 100. Less than
+     * 1 is slippery. It can't be 0, so that everything still comes to rest.
      */
     friction?: number;
     /** Takes health again and again, from entities that have health. */
@@ -1222,8 +1222,8 @@ export function parseGameSpec(value: unknown): GameSpec {
                 fields.friction === undefined
                     ? undefined
                     : number(fields.friction, `${path}.friction`, true);
-            if (friction !== undefined && friction > 100)
-                invalid(`${path}.friction`, 'a multiplier up to 100');
+            if (friction !== undefined && (friction < 0.01 || friction > 100))
+                invalid(`${path}.friction`, 'a multiplier from 0.01 to 100');
             const damage =
                 fields.damage === undefined
                     ? undefined

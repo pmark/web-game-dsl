@@ -816,7 +816,7 @@ export function createSimulation(data: unknown) {
         const { width, height } = spec.arena;
         if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
         if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
-        if (left > 0) entity.flight = { x, y };
+        if (speed * left > ROUNDING) entity.flight = { x, y };
         else fly(entity, undefined);
         entity.arrived = arrived;
     }
