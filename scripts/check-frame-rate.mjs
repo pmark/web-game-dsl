@@ -101,7 +101,10 @@ async function measure(browser, url) {
         const watching = url.endsWith(AUTOPLAY);
         const start = page.locator('button:visible:enabled').first();
         if (!watching && (await start.count())) await start.click();
-        const box = await page.locator('canvas:visible').first().boundingBox();
+        const box = await page
+            .locator('canvas:visible:not([aria-hidden])')
+            .first()
+            .boundingBox();
         if (!box) throw new Error('No visible canvas after pressing start');
         // Keep the target ahead of the player so that something should always move.
         const steer = (angle) =>

@@ -269,7 +269,7 @@ function addScenery(
     const { width, height } = arena;
     const boxes: Box[] = [];
     // Far apart, so that two layers never share a spot.
-    let step = seed * 1000;
+    let step = seed * 100000;
     for (let i = 0; i < scenery.count; i++) {
         const size = between(scenery.size);
         const tall = size * (scenery.tall ?? 1);

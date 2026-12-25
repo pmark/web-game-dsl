@@ -74,6 +74,21 @@ describe('the automatic camera', () => {
         expect(end.moving).toBe(false);
     });
 
+    it('follows whoever a status lets the person steer', () => {
+        const camera = createCamera();
+        camera.load({
+            ...spec,
+            statuses: [
+                {
+                    id: 'possessed',
+                    movement: [{ type: 'pointer', speed: 1 }],
+                },
+            ],
+        });
+        const moth = entity(1, 'moth', 18, 20, { statuses: ['possessed'] });
+        expect(settle(camera, [moth]).x).toBeCloseTo(14, 1);
+    });
+
     it('moves the same distance at any frame rate', () => {
         const at = (rate: number) => {
             const camera = loaded();

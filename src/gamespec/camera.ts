@@ -61,7 +61,8 @@ export function createMatcher(spec: GameSpec) {
         );
 }
 
-const isPlayer = ({ movement }: GameSpec['kinds'][number]) =>
+/** Whether a kind, or a status that grants it, is steered by the person. */
+const isPlayer = ({ movement }: Pick<GameSpec['kinds'][number], 'movement'>) =>
     movement?.some(({ type }) => type === 'pointer') ?? false;
 
 /** The kind that stands out by its health, if one does. */
@@ -88,6 +89,7 @@ export function createCamera(options: CameraOptions = {}) {
     const follow = options.follow ?? 0.5;
     let spec: GameSpec | undefined;
     let players = new Set<string>();
+    let steering = new Set<string>();
     let matches: ReturnType<typeof createMatcher> = () => false;
     let boss: Selector | undefined;
     let status: GameSnapshot['status'] = 'running';
@@ -97,11 +99,18 @@ export function createCamera(options: CameraOptions = {}) {
     let seen: Point = place;
     let shake = 0;
 
+    const steered = ({ kind, statuses }: Entity) =>
+        players.has(kind) ||
+        (statuses ?? []).some((status) => steering.has(status));
+
     /** Goes to the start of a run: above the middle, and higher than usual. */
     function load(next: GameSpec) {
         spec = next;
         const { width, height } = next.arena;
         players = new Set(next.kinds.filter(isPlayer).map(({ id }) => id));
+        steering = new Set(
+            (next.statuses ?? []).filter(isPlayer).map(({ id }) => id),
+        );
         matches = createMatcher(next);
         boss =
             options.boss === false ? undefined : options.boss ?? findBoss(next);
@@ -116,7 +125,7 @@ export function createCamera(options: CameraOptions = {}) {
     function ticked(before: GameSnapshot, after: GameSnapshot) {
         status = after.status;
         for (const entity of after.entities) {
-            if (!players.has(entity.kind)) continue;
+            if (!steered(entity)) continue;
             const old = before.entities.find(({ id }) => id === entity.id);
             if ((entity.health ?? 0) < (old?.health ?? 0))
                 shake = SHAKE_SECONDS;
@@ -132,7 +141,7 @@ export function createCamera(options: CameraOptions = {}) {
         if (!spec || options.still) return { ...place, moving: false };
         const { width, height } = spec.arena;
         const middle = { x: width / 2, y: height / 2 };
-        const player = entities.find(({ kind }) => players.has(kind));
+        const player = entities.find(steered);
         if (player) seen = player.at;
         const goal = {
             x: middle.x + (seen.x - middle.x) * follow,
