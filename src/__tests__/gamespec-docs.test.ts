@@ -57,6 +57,7 @@ describe('the reference', () => {
             'ContactEffect: damage and heal',
             'ContactEffect: bounce',
             'ContactEffect: apply',
+            'ContactEffect: clear',
             'ContactEffect: spawn',
             'ContactEffect: become',
             'Push',
@@ -65,7 +66,6 @@ describe('the reference', () => {
         }
         expect(section('Emitter')).toContain('| `place` |');
         expect(section('GameSpec')).toContain('| `seed` | `number` | no |');
-        expect(section('CounterEffect')).not.toContain('| `chance` |');
     });
 
     /** The script's complaints about a source file holding `text`. */
@@ -282,12 +282,28 @@ function brokenLinks(file: string) {
     });
 }
 
+test('staging a wrong spec prints only what to fix', () => {
+    const game = join(scratch, 'wrong-game.ts');
+    writeFileSync(
+        game,
+        `import { game as good } from '${join(root, 'scaffold/game')}';
+export const game = { ...good, spec: { ...good.spec, timers: [{ at: 1, target: 'coinn', effects: [] }] } };
+`,
+    );
+    const output = join(scratch, 'refused');
+    expect(run('scaffold/build.mjs', output, game)).toEqual({
+        code: 1,
+        errors: 'TypeError: Invalid GameSpec at timers[0].target: expected a declared kind or tag (cursor, coin or sprite), but got "coinn"\n',
+    });
+});
+
 describe('links', () => {
     test.each([
         'README.md',
         'AGENTS.md',
         'docs/gamespec-authoring.md',
         'docs/gamespec-reference.md',
+        'docs/gamespec-triggers.md',
         'src/gamespec/README.md',
         '.agents/skills/gamespec-build/SKILL.md',
         '.agents/skills/gamespec-qa/SKILL.md',

@@ -323,7 +323,7 @@ function labelOf(literal, file) {
 function memberSection(name, member, comment, file) {
     const [found, ...rest] = literalsIn(member, file);
     if (!found || rest.length > 0 || found.suffix) {
-        // A named type, such as CounterEffect, has a section of its own.
+        // A named type, such as Push, has a section of its own.
         const target = clean(member.getText(file));
         if (!exported.has(target))
             problems.push(
@@ -622,8 +622,8 @@ function build() {
         "Every option and function the engine has. If something isn't here, the engine",
         "can't do it. The [authoring guide](gamespec-authoring.md) shows how to build a",
         "game and lists [what isn't supported](gamespec-authoring.md#what-gamespec-cant-do-yet).",
-        'The [engine README](../src/gamespec/README.md) explains the order things happen',
-        'in and shows worked examples.',
+        'The [trigger recipes](gamespec-triggers.md) show rules to copy, and the',
+        '[engine README](../src/gamespec/README.md) explains the order things happen in.',
         '',
         '## Find a feature by idea',
         '',

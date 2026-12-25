@@ -279,6 +279,7 @@ export function createSimulation(data: unknown) {
                 ],
             ),
             ...(spec.commands ?? []).flatMap(({ effects }) => effects),
+            ...(spec.timers ?? []).flatMap(({ effects }) => effects),
         ]
             .filter((part) => 'chance' in part || 'place' in part)
             .map((part, index) => [part, index]),
@@ -336,7 +337,7 @@ export function createSimulation(data: unknown) {
     /** For each proximity rule, which seconds are inside each first's range. */
     let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
-    let applied: { entity: Entity; status: string }[];
+    let applied: { type: 'apply' | 'clear'; entity: Entity; status: string }[];
     let born: { kind: string; from: Entity }[];
     /** What was removed in this tick. */
     let left: Entity[];
@@ -804,7 +805,12 @@ export function createSimulation(data: unknown) {
                     hurt(target, effect.amount);
                     break;
                 case 'apply':
-                    applied.push({ entity: target, status: effect.status });
+                case 'clear':
+                    applied.push({
+                        type: effect.type,
+                        entity: target,
+                        status: effect.status,
+                    });
                     break;
                 case 'push':
                     pushes.push(effect);
@@ -1364,12 +1370,17 @@ export function createSimulation(data: unknown) {
         dropSlots(entity, id);
     }
 
-    /** Starts or renews the statuses applied this tick, then ends those that ran out. */
+    /** Applies and clears statuses in the order it was asked to, then ends those that ran out. */
     function updateStatuses() {
         const changed = new Set<Entity>();
-        for (const { entity, status: id } of applied) {
+        for (const { type, entity, status: id } of applied) {
             const status = statuses.get(id);
             if (!status || entity.removed) continue;
+            if (type === 'clear') {
+                end(entity, id);
+                changed.add(entity);
+                continue;
+            }
             for (const cleared of status.clears ?? []) end(entity, cleared);
             // Keeping `since` lets damage tick on while a touch keeps renewing it.
             const had = entity.statuses.get(id);
@@ -1395,15 +1406,25 @@ export function createSimulation(data: unknown) {
 
     function runTimers() {
         for (const timer of spec.timers ?? []) {
-            const elapsed = tick - timer.at;
+            if (timer.state !== undefined && timer.state !== state) continue;
+            const start = timer.state === undefined ? 0 : since;
+            const elapsed = tick - start - timer.at;
             const due =
                 elapsed === 0 ||
                 (timer.every !== undefined &&
                     elapsed > 0 &&
                     elapsed % timer.every === 0);
             if (!due) continue;
-            for (const effect of timer.effects)
-                counters[effect.counter] += effect.amount;
+            const { target, effects } = timer;
+            if (target === undefined) {
+                for (const effect of effects)
+                    if (effect.type === 'add' && lucky(effect))
+                        counters[effect.counter] += effect.amount;
+                continue;
+            }
+            for (const entity of entities)
+                if (!entity.removed && entity.traits.has(target))
+                    applyEffects(effects, entity, entity);
         }
     }
 

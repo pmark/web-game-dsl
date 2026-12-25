@@ -375,7 +375,11 @@ export const kitchenSink = {
             first: 'sponge',
             second: 'swirl',
             state: 'rinse',
-            effects: [{ type: 'add', counter: 'rinsed', amount: 1 }],
+            effects: [
+                // Rinses off the suds that a tablet gave.
+                { type: 'clear', side: 'first', status: 'sudsy' },
+                { type: 'add', counter: 'rinsed', amount: 1 },
+            ],
         },
         {
             first: 'suds',
@@ -565,6 +569,13 @@ export const kitchenSink = {
             effects: [{ type: 'add', counter: 'seconds', amount: 1 }],
         },
         { at: 360, effects: [{ type: 'add', counter: 'rush', amount: 1 }] },
+        // Once the plug is out, the gurgling drain splashes the sponge clean.
+        {
+            at: 6,
+            state: 'clog',
+            target: 'sponge',
+            effects: [{ type: 'apply', side: 'first', status: 'fresh' }],
+        },
     ],
     transitions: [
         // No `from`: the sponge can wear out in any state.
