@@ -19,6 +19,7 @@
     "scaffold:stage": "node scaffold/build.mjs",
     "scaffold:validate": "node scaffold/validate.mjs",
     "check:fps": "node scripts/check-frame-rate.mjs",
+    "site:build": "node site/build.mjs",
     "docs:reference": "node scripts/gamespec-reference.mjs"
   },
   "keywords": [],
