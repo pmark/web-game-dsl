@@ -105,6 +105,28 @@ test('a wider flee radius in the spec makes the benchmark run lose', () => {
         tick: 1_080,
         counters: { lights: 2, approaches: 4 },
     });
+    // A player who keeps chasing the nearest lantern still wins, later.
+    const chase = (spec: LabSpec) => {
+        const game = createSimulation(toGameSpec(spec));
+        let state = game.snapshot();
+        while (state.status === 'running') {
+            const keeper = state.entities.find(({ kind }) => kind === 'keeper');
+            const [nearest] = state.entities
+                .filter(({ kind }) => kind === 'lantern')
+                .map(({ at }) => ({
+                    at,
+                    away: Math.hypot(
+                        at.x - (keeper?.at.x ?? 0),
+                        at.y - (keeper?.at.y ?? 0),
+                    ),
+                }))
+                .sort((a, b) => a.away - b.away);
+            state = game.step(nearest.at);
+        }
+        return result(state);
+    };
+    expect(chase(lantern)).toMatchObject({ status: 'won', tick: 212 });
+    expect(chase(wider)).toMatchObject({ status: 'won', tick: 263 });
 });
 
 test('a slower firing cooldown in the spec lets the gate go dark', () => {

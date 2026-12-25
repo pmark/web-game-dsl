@@ -15,7 +15,7 @@
 // line, the same input as src/__tests__/lab-parity/traces.json.
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 
@@ -42,9 +42,14 @@ if (!base) {
         const from = request.headers.referer
             ? new URL(request.headers.referer).pathname.split('/')[2]
             : name;
-        const file =
-            name && join(lab, 'experiments', name, rest || 'index.html');
-        if (!name || (name !== from && name !== '_lab') || !existsSync(file)) {
+        const folder = name && join(lab, 'experiments', name);
+        const file = name && join(folder, rest || 'index.html');
+        if (
+            !name ||
+            (name !== from && name !== '_lab') ||
+            !file.startsWith(`${folder}${sep}`) ||
+            !existsSync(file)
+        ) {
             console.log(`404 ${path}`);
             response.writeHead(404);
             return response.end();
@@ -159,12 +164,16 @@ async function play(name, steer) {
     };
 }
 
-const results = [
-    await play('lantern-run-fleeing', look),
-    await play('beacon-defense', async () => [180, 330]),
-];
-await browser.close();
-server?.close();
+let results;
+try {
+    results = [
+        await play('lantern-run-fleeing', look),
+        await play('beacon-defense', async () => [180, 330]),
+    ];
+} finally {
+    await browser.close();
+    server?.close();
+}
 
 const expected = {
     'lantern-run-fleeing': {
