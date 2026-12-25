@@ -83,6 +83,7 @@ handles drawing, input and frame rate.
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
+| A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -113,7 +114,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## Several levels
@@ -235,6 +236,66 @@ source checkout. Staging validates the spec before creating output.
 For the default definition, check the renderer and game types with
 `npx tsc -p scaffold/tsconfig.json`. This configuration resolves
 `#game-definition` to `scaffold/game.ts`, matching the default staging alias.
+
+## 3D background
+
+Any game can have a ThreeJS scene behind it, with a camera that directs
+itself. It is optional: a game that doesn't ask for it never loads ThreeJS.
+Describe the scene as data in a file of its own, and load that file with
+`import()`, so the game starts first:
+
+```ts
+// backdrop.ts
+import { type Look, createBackdrop } from '../../src/gamespec/backdrop.js';
+
+const look: Look = {
+    haze: '#0b1030',
+    light: '#cdd8ff',
+    glows: [{ from: 'hot', color: '#ff8430', reach: 8 }],
+    scenery: [
+        { shape: 'rock', count: 80, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' },
+    ],
+};
+export const open = (canvas: HTMLCanvasElement) => createBackdrop(canvas, { look });
+
+// main.ts
+play(spec, {
+    canvas,
+    ticksPerSecond: 12,
+    draw,
+    backdrop: import('./backdrop.js').then(({ open }) => open(backdropCanvas)),
+});
+```
+
+Put `<canvas id="backdrop" aria-hidden="true" hidden></canvas>` first in the
+body, then the game, then any HUD:
+
+```css
+#backdrop { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; pointer-events: none; }
+#backdrop[hidden] { display: none; }
+main { position: relative; }
+```
+
+- **Clear the game canvas** with `clearRect`, not a fill, or it covers the
+  scene. If the game paints its own floor, use `shown` to paint it only while
+  the backdrop is hidden.
+- **The camera needs no code.** It follows the kind with `pointer` movement,
+  leans towards a boss and drops lower, shakes when the player is hurt, rises
+  on a win and sinks on a loss. With no player it drifts slowly. The boss is
+  the kind with three times the health of any other, or name one with
+  `camera: { boss: 'king' }`. The whole scene holds still for people who ask
+  for reduced motion.
+- **The floor stays put.** The camera moves but never turns, so the arena is
+  always exactly under the game's own drawing. What is deeper shifts more. For a
+  sense of depth, leave out `ground` or give it `grates`.
+- **`glows` ties the scene to the rules.** Name a tag such as `hot`, and
+  everything that has it, or catches it from a status, lights the scene. Four
+  lights at most shine at once.
+- **`build`** adds your own ThreeJS objects when shapes aren't enough.
+- **Phones that can't keep up** get a less sharp scene, then none, and the game
+  goes on without it. Browsers without a graphics processor never show it, so
+  `npm run check:fps` measures the game without its backdrop on such a machine.
+  Try a real phone before you hand over a game that has one.
 
 ## Pictures and sound
 
