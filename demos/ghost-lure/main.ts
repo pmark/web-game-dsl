@@ -1,5 +1,6 @@
 /** Draws snapshots and passes player input to the run controller. Holds no rules. */
 import type { GameSnapshot } from '../../src/gamespec/simulation';
+import { touchLikeApp } from '../../src/gamespec/touch';
 import {
     ARENA,
     DECOY_RANGE,
@@ -17,6 +18,7 @@ const $ = <T extends HTMLElement>(id: string) => {
     return el as T;
 };
 const canvas = $<HTMLCanvasElement>('arena');
+touchLikeApp(canvas);
 const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('No 2D canvas context');
 const g: CanvasRenderingContext2D = ctx;

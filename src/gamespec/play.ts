@@ -5,6 +5,7 @@ import {
     createSimulation,
 } from './simulation.js';
 import type { GameSpec, Point } from './spec.js';
+import { touchLikeApp } from './touch.js';
 
 /**
  * Where a run is: `ready` before it starts, `playing`, `paused`, or `over`
@@ -262,6 +263,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         target = { x, y };
     }
 
+    touchLikeApp(canvas);
     canvas.addEventListener('pointerdown', (event) => {
         canvas.setPointerCapture(event.pointerId);
         box = canvas.getBoundingClientRect();
