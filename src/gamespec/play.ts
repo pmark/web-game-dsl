@@ -38,7 +38,10 @@ export type PlayOptions = Readonly<{
     ticksPerSecond: number;
     /** The kind that arrow keys steer. Omit it for pointer input only. */
     player?: string;
-    /** Chooses where to go in place of the person, for demos and tests. */
+    /**
+     * Chooses where to go in place of the person, for demos and tests. When it
+     * returns undefined, the person steers.
+     */
     bot?: (snapshot: GameSnapshot) => Point | undefined;
     /** Prepares pictures for a new size. Runs before the first draw. */
     resize?: (unit: number) => void;
@@ -101,7 +104,7 @@ export function play(first: GameSpec, options: PlayOptions) {
 
     function tick() {
         previous = current;
-        current = sim.step(bot ? bot(current) : target);
+        current = sim.step(bot?.(current) ?? target);
         target = undefined;
         options.ticked?.(previous, current);
         if (current.status !== 'running') enter('over');
