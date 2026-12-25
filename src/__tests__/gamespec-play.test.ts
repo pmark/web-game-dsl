@@ -261,6 +261,91 @@ test('loading another spec shows it without starting it', () => {
     expect(seen).toHaveLength(1);
 });
 
+describe('a backdrop', () => {
+    const layer = () => ({
+        load: jest.fn(),
+        ticked: jest.fn(),
+        draw: jest.fn(() => false),
+        hide: jest.fn(),
+    });
+
+    it('is loaded when it is ready, then ticks and draws with the game', async () => {
+        const backdrop = layer();
+        const { game, frame, canvas } = open({
+            backdrop: Promise.resolve(backdrop),
+        });
+        expect(backdrop.load).not.toHaveBeenCalled();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(backdrop.load).toHaveBeenCalledWith(
+            spec,
+            canvas,
+            expect.any(Function),
+        );
+        game.start();
+        frame(0);
+        frame(100);
+        expect(backdrop.ticked).toHaveBeenCalledTimes(1);
+        expect(backdrop.draw).toHaveBeenLastCalledWith(
+            expect.objectContaining({ seconds: 0.1 }),
+            true,
+        );
+        const next = { ...spec, arena: { width: 30, height: 40 } };
+        game.load(next);
+        expect(backdrop.load).toHaveBeenLastCalledWith(
+            next,
+            canvas,
+            expect.any(Function),
+        );
+    });
+
+    it('keeps drawing while its camera is still moving', async () => {
+        const backdrop = layer();
+        backdrop.draw.mockReturnValue(true);
+        const { frame } = open({ backdrop, draw: () => false });
+        await Promise.resolve();
+        await Promise.resolve();
+        frame(16);
+        expect(frame(16)).toBe(true);
+        backdrop.draw.mockReturnValue(false);
+        frame(16);
+        expect(frame(16)).toBe(false);
+    });
+
+    it('is not needed: the game plays when it fails to load', async () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const { game, frame, frames } = open({
+            backdrop: Promise.reject(new Error('offline')),
+        });
+        await new Promise((done) => setImmediate(done));
+        expect(warn).toHaveBeenCalled();
+        game.start();
+        frame(0);
+        frame(100);
+        expect(frames.length).toBeGreaterThan(1);
+        warn.mockRestore();
+    });
+
+    it('is dropped when it breaks later, and the game goes on', async () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        for (const part of ['load', 'ticked', 'draw'] as const) {
+            const backdrop = layer();
+            const { game, frame, ticks } = open({ backdrop });
+            await new Promise((done) => setImmediate(done));
+            game.start();
+            frame(0);
+            backdrop[part].mockImplementation(() => {
+                throw new Error('broken');
+            });
+            game.start({ ...spec });
+            for (let i = 0; i < 4; i++) frame(100);
+            expect(backdrop.hide).toHaveBeenCalledTimes(1);
+            expect(ticks.length).toBeGreaterThan(2);
+        }
+        warn.mockRestore();
+    });
+});
+
 test('a listener may subscribe again while it is being told', () => {
     const { game } = open();
     let calls = 0;

@@ -12,7 +12,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 
 | Idea | Feature |
 | --- | --- |
+| 3D backgrounds | [Look](#look) |
 | alarm for a new phase | [Cue: state](#cue-state) |
+| asteroids | [Scenery](#scenery) |
 | attack | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | aura | [CirclePicture](#circlepicture) |
 | aura around a character | [Carry](#carry) |
@@ -26,6 +28,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | blinking pickup | [Look](#look) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
+| boss entrances | [CameraOptions](#cameraoptions) |
 | boss that appears at a score | [Spawn](#spawn) |
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
@@ -34,6 +37,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | build, upgrade or sell | [Command](#command) |
 | bullet | [EntityKind](#entitykind) |
 | bullet hits enemy | [Contact](#contact) |
+| burning creatures | [Glow](#glow) |
 | burning, poison or bleeding | [Status](#status) |
 | button that uses an ability | [Command](#command) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
@@ -60,6 +64,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | crowds | [Push](#push) |
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | damage on a steady beat | [Status](#status) |
+| deep sea | [Look](#look) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
@@ -84,13 +89,16 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
+| floating islands | [Scenery](#scenery) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
 | game over | [Outcome](#outcome) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
+| glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
+| gratings to see through | [Ground](#ground) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -105,6 +113,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | knockback | [Push](#push) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
+| lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
 | levels | [MapSpec](#mapspec) |
 | lives lost | [CounterDrop](#counterdrop) |
@@ -113,6 +122,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lose | [Outcome](#outcome) |
 | lose a shield when hit | [ContactEffect: clear](#contacteffect-clear) |
 | lucky pickups | [Chance](#chance) |
+| magic items | [Glow](#glow) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
 | next wave horn | [Cue: state](#cue-state) |
@@ -122,6 +132,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | one rule for many enemies | [Selector](#selector) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| parallax | [CameraOptions](#cameraoptions) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
 | phases of a run | [Transition](#transition) |
@@ -129,10 +140,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pickup | [EntityKind](#entitykind) |
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
 | pickup sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| pillars | [Scenery](#scenery) |
 | pinball bumper | [ContactEffect: bounce](#contacteffect-bounce) |
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
+| platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | power-up sound | [Cue: status](#cue-status) |
@@ -145,19 +158,23 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
+| reduced motion | [CameraOptions](#cameraoptions) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [ContactEffect: bounce](#contacteffect-bounce) |
+| rising embers or bubbles | [Scenery](#scenery) |
 | rivers | [MapPath](#mappath) |
 | roads | [MapPath](#mappath) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | routes to draw | [MapPath](#mappath) |
+| ruins | [Scenery](#scenery) |
 | run out of lives | [Condition: counter](#condition-counter) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score or gold on screen | [mountOverlay](#mountoverlay) |
 | score that grows while you survive | [Timer](#timer) |
 | scoring sound | [Cue: counter](#cue-counter) |
+| screen shake | [CameraOptions](#cameraoptions) |
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
@@ -165,16 +182,19 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
 | shoving | [Push](#push) |
+| sky | [Look](#look) |
 | slow or stop movement | [Status](#status) |
 | solid enemies | [Push](#push) |
 | sound effect without a file | [Tone](#tone) |
 | sound pack | [SoundFile](#soundfile) |
 | sound when something catches fire | [Cue: status](#cue-status) |
+| space | [Look](#look) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | starting layout | [Spawn](#spawn) |
+| stone floors | [Ground](#ground) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
@@ -183,6 +203,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
 | too many enemies | [Condition: count](#condition-count) |
+| torchlight | [Glow](#glow) |
 | tower defense | [Command](#command) |
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
@@ -815,6 +836,195 @@ Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. 
 - `order: (next: Order) => void` Gives an order, which runs in the next step if it still can.
 - `can: (order: Order) => boolean` Whether an order would work now, for a button that shows it.
 
+## backdrop.ts
+
+Source: [`src/gamespec/backdrop.ts`](../src/gamespec/backdrop.ts)
+
+### Scenery
+
+Many copies of one shape, scattered the same way every time.
+
+```ts
+{ shape: 'rock', count: 60, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `shape` | `'box' \| 'pillar' \| 'rock' \| 'crystal'` | yes | `box` is square, `pillar` a tapered column, `rock` a rough ball and `crystal` a pointed gem. |
+| `count` | `number` | yes | How many copies. Hundreds are fine, because they draw as one. |
+| `color` | `string` | yes | A CSS color. Copies vary a little in brightness. |
+| `size` | `readonly [number, number]` | yes | Smallest and largest width, in arena units. |
+| `tall` | `number` | no | Its height for each unit of width. Defaults to 1. |
+| `depth` | `readonly [number, number]` | yes | How far below the arena the top is, from and to. Below 0 it stands higher than the arena, which only suits `around`. |
+| `where` | `'around' \| 'anywhere'` | yes | `around` the arena, or `anywhere`, which includes under it. |
+| `glows` | `boolean` | no | Shines by itself instead of being lit. |
+| `rise` | `number` | no | Rises this many units per second and starts again from the bottom. |
+
+### Ground
+
+The floor that the game is played on. Leave it out for an open sky or space.
+
+```ts
+{ color: '#5b4d66', grates: 0.2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `color` | `string` | yes | A CSS color. Tiles vary a little in brightness. |
+| `tile` | `number` | no | Width of one tile in arena units. Defaults to 2. |
+| `grates` | `number` | no | The share of the floor that is see-through grating, from 0 to 1. |
+
+### Glow
+
+Entities that light up the scene around them.
+
+```ts
+{ from: 'hot', color: '#ff8430', reach: 8 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `from` | `Selector` | yes | A kind or a tag, such as one that a burning status grants. |
+| `color` | `string` | yes | A CSS color for the light. |
+| `reach` | `number` | yes | How far the light goes, in arena units. |
+
+### Look
+
+A 3D world, as plain data.
+
+```ts
+{ haze: '#0b1030', light: '#cdd8ff', scenery: [{ shape: 'rock', count: 60, color: '#444a66', size: [1, 4], depth: [6, 20], where: 'anywhere' }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `haze` | `string` | yes | The color that everything fades to with distance. |
+| `light` | `string` | yes | The color of the light from above. |
+| `ground` | `Ground` | no | The floor. Omit it for an open sky or space. |
+| `bottom` | `object` | no | A glowing surface far below, such as lava or a sea, with its `color` and its `depth` below the arena. |
+| `bottom.color` | `string` | yes | Described above. |
+| `bottom.depth` | `number` | yes | Described above. |
+| `scenery` | `readonly Scenery[]` | no | What stands around and under the arena. |
+| `glows` | `readonly Glow[]` | no | Which entities light it up. |
+
+### BackdropOptions
+
+What a page tells `createBackdrop`.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `look` | `Look` | yes | The scene to show. |
+| `camera` | `CameraOptions` | no | Changes to the automatic camera, which needs none. |
+| `build` | `( scene: Scene, arena: GameSpec['arena'], // biome-ignore lint/suspicious/noConfusingVoidType: nothing to animate ) => ((frame: Frame, view: CameraView) => void) \| void` | no | Adds your own ThreeJS objects to the scene. The middle of the arena is 0, 0, 0, one unit is an arena unit, y points up the screen and z points at the viewer. Return a function to animate them in every frame. Move them by `frame.seconds`, which stays 0 for reduced motion. |
+| `shown` | `(visible: boolean) => void` | no | Runs when the backdrop appears, and when it gives up and hides. |
+| `force` | `boolean` | no | Draws even without a graphics processor, for screenshots and tests. |
+
+### World
+
+A look's scene, ready to draw.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `scene` | `Scene` | yes | The ThreeJS scene, for a renderer to draw. |
+| `frame` | `(frame: Frame, view: CameraView) => void` | yes | Moves lights and rising scenery on by one frame. |
+| `dispose` | `() => void` | yes | Frees the graphics memory. |
+
+### createWorld
+
+```ts
+createWorld(spec: GameSpec, { look, build, camera }: BackdropOptions): World
+```
+
+Builds a look's scene without drawing it. Returns the scene and a function that moves it on by one frame. `createBackdrop` does this for you.
+
+### Placement
+
+Where the arena is on the backdrop, in CSS pixels.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | yes | The backdrop's own width. |
+| `height` | `number` | yes | The backdrop's own height. |
+| `left` | `number` | yes | From the backdrop's left edge to the arena's. |
+| `top` | `number` | yes | From the backdrop's top edge to the arena's. |
+| `arenaWidth` | `number` | yes | How wide the arena is drawn. |
+
+### aimCamera
+
+```ts
+aimCamera(camera: PerspectiveCamera, arena: GameSpec['arena'], view: CameraView, placement: Placement)
+```
+
+Aims `camera` so that the arena stays exactly behind the game wherever the camera goes. Things above and below the arena shift instead, as if the page were a window. A camera that turned would slide the floor from under the entities.
+
+
+### createBackdrop
+
+```ts
+createBackdrop(canvas: HTMLCanvasElement, options: BackdropOptions): Backdrop | undefined
+```
+
+A ThreeJS scene behind a game, with a camera that directs itself. Pass it to `play` as `backdrop`. `canvas` starts with the `hidden` attribute, and its CSS sets where it is and how big. Returns undefined, and leaves the canvas hidden, on a device without a graphics processor. If the game can't keep up it lowers its own sharpness, then hides. Import this file with `import()`, so that the game starts before ThreeJS has loaded.
+
+## camera.ts
+
+Source: [`src/gamespec/camera.ts`](../src/gamespec/camera.ts)
+
+### CameraOptions
+
+Changes to the automatic camera. Every one can be left out.
+
+```ts
+{ follow: 0.7, boss: 'king' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `follow` | `number` | no | How far it leans after the player, from 0 to 1. Defaults to 0.5. |
+| `height` | `number` | no | Height above the arena, in arena units. Defaults to the arena's longer side. |
+| `boss` | `Selector \| false` | no | What makes it lean over and drop lower while present. Defaults to the kind with at least three times the health of every other. `false` turns this off. |
+| `still` | `boolean` | no | Holds still, as it does for people who ask for reduced motion. |
+
+### CameraView
+
+Where the camera is, in arena units. It always looks straight down.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Across the arena, as in the game. |
+| `y` | `number` | yes | Down the arena, as in the game. |
+| `height` | `number` | yes | Above the arena. |
+| `moving` | `boolean` | yes | Whether it is still on its way, so drawing should go on. |
+
+### createMatcher
+
+```ts
+createMatcher(spec: GameSpec): (entity: Entity, selector: Selector) => boolean
+```
+
+Tells whether a kind's name or a tag, its own or from a status, fits an entity.
+
+
+### findBoss
+
+```ts
+findBoss({ kinds }: GameSpec): string | undefined
+```
+
+The kind that stands out by its health, if one does.
+
+### createCamera
+
+```ts
+createCamera(options: CameraOptions = {})
+```
+
+A camera that directs itself from what happens in the game. It follows the player, leans towards a boss and drops lower, shakes when the player is hurt, rises on a win and sinks on a loss. It only reads snapshots, so it can't change the rules. `createBackdrop` makes one for you.
+
+- `load: (next: GameSpec) => void` Goes to the start of a run: above the middle, and higher than usual.
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notices hits, wins and losses. Call it after each tick.
+- `move: ({ entities, tick, seconds, }: Omit<Frame, 'unit'>) => CameraView` Moves on by one display frame.
+
 ## examples.ts
 
 Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
@@ -942,6 +1152,19 @@ useGameValue<T>(read: (game: Game) => T): T
 
 Reads what a component shows. `read` runs after each tick and change of phase, but the component renders again only when the answer differs, so return just the values on show and not a whole snapshot. It can also read the page's own variables, if `ticked` or `changed` is what changes them. Replace a list or object there instead of changing it in place, and return plain data, not a new Map or Set.
 
+## pace.ts
+
+Source: [`src/gamespec/pace.ts`](../src/gamespec/pace.ts)
+
+### createPace
+
+```ts
+createPace<Level>(levels: readonly [Level, ...Level[]], apply: (level: Level) => void): (seconds: number) => void
+```
+
+Lowers a decoration's quality until the game runs smoothly. `levels` are tried in order, best first, and the last should cost nothing, such as 0 for hidden. If even that doesn't help, the decoration wasn't the cause (a phone saving power draws 30 frames a second), so it gets its best level back, and loses it again only if frames become slower still.
+
+
 ## play.ts
 
 Source: [`src/gamespec/play.ts`](../src/gamespec/play.ts)
@@ -965,6 +1188,17 @@ What to draw in one display frame.
 | `unit` | `number` | yes | Pixels per arena unit on the canvas. |
 | `seconds` | `number` | yes | Real seconds since the frame before, for effects outside the rules. |
 
+### Backdrop
+
+Something drawn behind the game, such as what `createBackdrop` makes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `load` | `(spec: GameSpec, game: HTMLCanvasElement, wake: () => void) => void` | yes | Runs when a run loads, with the canvas that the game is drawn on. `wake` asks for a frame, for a change while nothing is playing. |
+| `ticked` | `(before: GameSnapshot, after: GameSnapshot) => void` | yes | Runs after each tick with the snapshots before and after it. |
+| `draw` | `(frame: Frame, playing: boolean) => boolean` | yes | Draws one frame. Returns true to be called again when nothing is playing. |
+| `hide` | `() => void` | yes | Hides it for good, after an error in it. |
+
 ### PlayOptions
 
 What a page tells `play` about its game.
@@ -974,9 +1208,10 @@ What a page tells `play` about its game.
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
-| `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. |
+| `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
 | `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
+| `backdrop` | `Backdrop \| Promise<Backdrop \| undefined>` | no | Drawn before the game in every frame. It can be a promise, so that the game starts without waiting for it, and nothing if the device can't. |
 | `ticked` | `(before: GameSnapshot, after: GameSnapshot) => void` | no | Runs after each tick with the snapshots before and after it. |
 | `changed` | `(phase: Phase) => void` | no | Runs when a run loads, starts, pauses, resumes or ends. |
 

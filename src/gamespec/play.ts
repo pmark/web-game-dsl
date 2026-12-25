@@ -28,6 +28,24 @@ export type Frame = Readonly<{
 }>;
 
 /**
+ * Something drawn behind the game, such as what `createBackdrop` makes.
+ * @plain
+ */
+export type Backdrop = Readonly<{
+    /**
+     * Runs when a run loads, with the canvas that the game is drawn on.
+     * `wake` asks for a frame, for a change while nothing is playing.
+     */
+    load: (spec: GameSpec, game: HTMLCanvasElement, wake: () => void) => void;
+    /** Runs after each tick with the snapshots before and after it. */
+    ticked: (before: GameSnapshot, after: GameSnapshot) => void;
+    /** Draws one frame. Returns true to be called again when nothing is playing. */
+    draw: (frame: Frame, playing: boolean) => boolean;
+    /** Hides it for good, after an error in it. */
+    hide: () => void;
+}>;
+
+/**
  * What a page tells `play` about its game.
  * @plain
  */
@@ -38,7 +56,10 @@ export type PlayOptions = Readonly<{
     ticksPerSecond: number;
     /** The kind that arrow keys steer. Omit it for pointer input only. */
     player?: string;
-    /** Chooses where to go in place of the person, for demos and tests. */
+    /**
+     * Chooses where to go in place of the person, for demos and tests. When it
+     * returns undefined, the person steers.
+     */
     bot?: (snapshot: GameSnapshot) => Point | undefined;
     /** Prepares pictures for a new size. Runs before the first draw. */
     resize?: (unit: number) => void;
@@ -47,6 +68,11 @@ export type PlayOptions = Readonly<{
      * running, such as while particles fade.
      */
     draw: (frame: Frame) => unknown;
+    /**
+     * Drawn before the game in every frame. It can be a promise, so that the
+     * game starts without waiting for it, and nothing if the device can't.
+     */
+    backdrop?: Backdrop | Promise<Backdrop | undefined>;
     /** Runs after each tick with the snapshots before and after it. */
     ticked?: (before: GameSnapshot, after: GameSnapshot) => void;
     /** Runs when a run loads, starts, pauses, resumes or ends. */
@@ -73,6 +99,7 @@ const ARROWS: Readonly<Record<string, Point>> = {
 export function play(first: GameSpec, options: PlayOptions) {
     const { canvas, player, bot } = options;
     const tickMs = 1000 / options.ticksPerSecond;
+    let loaded = first;
     let arena = first.arena;
     let sim = createSimulation(first);
     let current = sim.snapshot();
@@ -83,6 +110,7 @@ export function play(first: GameSpec, options: PlayOptions) {
     let lastFrame = 0;
     let request = 0;
     let unit = 0;
+    let backdrop: Backdrop | undefined;
     let box = canvas.getBoundingClientRect();
     const held = new Set<string>();
     const listeners = new Set<() => void>();
@@ -99,11 +127,30 @@ export function play(first: GameSpec, options: PlayOptions) {
         wake();
     }
 
+    /** The backdrop is decoration, so the game goes on without a broken one. */
+    function behind<Result>(use: (layer: Backdrop) => Result) {
+        if (!backdrop) return undefined;
+        const layer = backdrop;
+        try {
+            return use(layer);
+        } catch (error) {
+            console.warn('No backdrop:', error);
+            backdrop = undefined;
+            try {
+                layer.hide();
+            } catch {
+                // It is already out of use.
+            }
+            return undefined;
+        }
+    }
+
     function tick() {
         previous = current;
-        current = sim.step(bot ? bot(current) : target);
+        current = sim.step(bot?.(current) ?? target);
         target = undefined;
         options.ticked?.(previous, current);
+        behind((layer) => layer.ticked(previous, current));
         if (current.status !== 'running') enter('over');
         else announce();
     }
@@ -111,12 +158,16 @@ export function play(first: GameSpec, options: PlayOptions) {
     function draw(seconds: number) {
         const progress = phase === 'over' ? 1 : sinceTick / tickMs;
         const part = Math.min(1, progress);
-        return options.draw({
+        const shown: Frame = {
             entities: interpolate(previous, current, progress),
             tick: previous.tick + (current.tick - previous.tick) * part,
             unit,
             seconds,
-        });
+        };
+        const moving = behind((layer) =>
+            layer.draw(shown, phase === 'playing'),
+        );
+        return options.draw(shown) === true || moving === true;
     }
 
     function frame(now: number) {
@@ -128,7 +179,7 @@ export function play(first: GameSpec, options: PlayOptions) {
             sinceTick -= tickMs;
             tick();
         }
-        const busy = unit > 0 && draw(gap / 1000) === true;
+        const busy = unit > 0 && draw(gap / 1000);
         // Stop once nothing can move. `wake` starts the loop again.
         if ((phase === 'playing' || busy) && !request)
             request = requestAnimationFrame(frame);
@@ -146,6 +197,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (spec) {
             const { width, height } = arena;
             sim = createSimulation(spec);
+            loaded = spec;
             arena = spec.arena;
             if (arena.width !== width || arena.height !== height) unit = 0;
         }
@@ -153,6 +205,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         previous = current;
         target = undefined;
         sinceTick = 0;
+        behind((layer) => layer.load(loaded, canvas, wake));
         if (spec) fit(); // Draws, so the new run has to be in place.
         enter('ready');
     }
@@ -187,7 +240,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         canvas.width = width;
         canvas.height = Math.round(arena.height * unit);
         options.resize?.(unit);
-        draw(0);
+        if (draw(0)) wake();
     }
 
     function aim(event: PointerEvent) {
@@ -242,6 +295,14 @@ export function play(first: GameSpec, options: PlayOptions) {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden && phase === 'playing') togglePause();
     });
+    Promise.resolve(options.backdrop)
+        .then((ready) => {
+            if (!ready) return;
+            backdrop = ready;
+            behind((layer) => layer.load(loaded, canvas, wake));
+            wake();
+        })
+        .catch((error) => console.warn('No backdrop:', error));
     // Its first call comes once the page has finished setting up.
     new ResizeObserver(fit).observe(canvas);
 

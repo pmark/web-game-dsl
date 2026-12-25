@@ -2,9 +2,12 @@ export default {
   preset: "ts-jest/presets/default-esm",
   globals: {},
   moduleNameMapper: {
+    "^three$": "<rootDir>/node_modules/three/build/three.module.js",
     "^(\\.{1,2}/.*)\\.js$": "$1", // Resolve .js extensions to .ts files
   },
   transform: {
+    // ThreeJS ships only as ES modules, which Jest can't load unconverted.
+    "node_modules/three/.+\\.js$": "<rootDir>/scripts/jest-esm.cjs",
     "^.+\\.(ts|tsx)$": [
       "ts-jest",
       {
@@ -12,6 +15,7 @@ export default {
       },
     ],
   },
+  transformIgnorePatterns: ["/node_modules/(?!three/)"],
   extensionsToTreatAsEsm: [".ts", ".tsx"],
   testEnvironment: "node",
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
@@ -24,5 +28,6 @@ export default {
     "<rootDir>/demos/ring-out/*.test.ts",
     "<rootDir>/demos/map-sketch/*.test.ts",
     "<rootDir>/demos/huddle/*.test.ts",
+    "<rootDir>/demos/fathom/*.test.ts",
   ],
 };
