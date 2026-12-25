@@ -421,12 +421,37 @@ export function paintFloor(
     height: number,
     unit: number,
     pool?: Readonly<{ x: number; y: number; radius: number }>,
+    /** Leaves out the flagstones, for a game with a floor of its own. */
+    bare = false,
 ) {
     canvas.width = width;
     canvas.height = height;
     const g = canvas.getContext('2d');
     if (!g) return;
     g.scale(unit, unit);
+    if (!bare) paintStones(g, width, height);
+    if (!pool) return;
+    g.translate(pool.x, pool.y);
+    g.scale(pool.radius, pool.radius);
+    disc(g, 1.14, '#7d7186');
+    outline(g, 0.05, '#2c2533');
+    disc(g, 1, '#2f7fa6');
+    disc(g, 0.8, '#3f9ac4');
+    for (const [x, y, r] of [
+        [-0.25, -0.2, 0.3],
+        [0.3, 0.3, 0.2],
+    ]) {
+        g.beginPath();
+        g.arc(x, y, r, 1.1 * Math.PI, 1.8 * Math.PI);
+        outline(g, 0.06, '#bfe8f7');
+    }
+}
+
+function paintStones(
+    g: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+) {
     g.fillStyle = '#2c2533';
     g.fillRect(0, 0, width, height);
     const shades = ['#4a4052', '#51465a', '#463c4e', '#4d4356'];
@@ -444,20 +469,5 @@ export function paintFloor(
             g.fillStyle = shades[(row * 5 + column * 3) % shades.length];
             g.fill();
         }
-    }
-    if (!pool) return;
-    g.translate(pool.x, pool.y);
-    g.scale(pool.radius, pool.radius);
-    disc(g, 1.14, '#7d7186');
-    outline(g, 0.05, '#2c2533');
-    disc(g, 1, '#2f7fa6');
-    disc(g, 0.8, '#3f9ac4');
-    for (const [x, y, r] of [
-        [-0.25, -0.2, 0.3],
-        [0.3, 0.3, 0.2],
-    ]) {
-        g.beginPath();
-        g.arc(x, y, r, 1.1 * Math.PI, 1.8 * Math.PI);
-        outline(g, 0.06, '#bfe8f7');
     }
 }

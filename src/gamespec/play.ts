@@ -299,7 +299,11 @@ export function play(first: GameSpec, options: PlayOptions) {
         .then((ready) => {
             if (!ready) return;
             backdrop = ready;
-            behind((layer) => layer.load(loaded, canvas, wake));
+            behind((layer) => {
+                layer.load(loaded, canvas, wake);
+                // The run may have moved on, or ended, while this was loading.
+                layer.ticked(previous, current);
+            });
             wake();
         })
         .catch((error) => console.warn('No backdrop:', error));

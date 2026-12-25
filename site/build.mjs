@@ -82,7 +82,7 @@ async function takePicture(browser, origin, { id, picture = {} }) {
                 .locator(picture.press ?? 'button:visible:enabled')
                 .first()
                 .click();
-        const canvas = page.locator('canvas:visible').first();
+        const canvas = page.locator('canvas:visible:not([aria-hidden])').first();
         await canvas.scrollIntoViewIfNeeded();
         const box = await canvas.boundingBox();
         if (!box) throw new Error('No visible canvas after pressing start');
