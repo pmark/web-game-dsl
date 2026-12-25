@@ -31,8 +31,8 @@ Open `/tmp/sheepdog/index.html` and press Start, or add `?autoplay` to watch a b
 ```text
 idle         won 0, lost 40, stuck 0
 chaser       won 0, lost 40, stuck 0
-herder       won 11, lost 29, stuck 0
-guard        won 37, lost 3, stuck 0
+herder       won 6, lost 34, stuck 0
+guard        won 39, lost 1, stuck 0
 ```
 
 The chaser runs at the nearest sheep. The herder gets behind them but ignores

@@ -8,7 +8,7 @@ body{margin:0 auto;padding:1rem;max-width:32rem;font:18px system-ui;background:#
 canvas{display:block;width:100%;background:#263548;touch-action:none}
 button{font:inherit;padding:.6rem 1rem;margin-top:.8rem}
 #tools{display:flex;gap:.5rem}
-#tools:empty{display:none}
+#tools:empty,body:not(.playing) #tools{display:none}
 #tools button{flex:1;min-height:52px;padding:.4rem;border:3px solid transparent;border-radius:10px;font-weight:700}
 #tools [aria-pressed=true]{border-color:#ffd23f}
 /* A game with tools needs the room, so what is only read before it goes away. */

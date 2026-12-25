@@ -20,6 +20,8 @@ export type Tool = Readonly<{
      */
     tap?: Readonly<{
         reach?: number;
+        /** The tap doesn't move the player. */
+        holds?: true;
         /** Stays chosen after a tap. Otherwise the next tap only steers. */
         stays?: true;
     }>;

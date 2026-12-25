@@ -5,6 +5,7 @@ type Wall = Readonly<{ at: Point; radius: number }>;
 
 /** Where a thing of one size may stand, given what is solid to it. */
 type Ground = {
+    radius: number;
     /** The walls as they were then, because one can move or grow. */
     then: readonly Wall[];
     /** 1 where its middle can't go, for each point of the grid. */
@@ -15,7 +16,7 @@ type Ground = {
 
 /** Ways from everywhere to one point. It grows only as far as someone asks. */
 type Field = {
-    cost: Float64Array;
+    cost: Float32Array;
     /** The next point on the way, or -1 at the end. */
     next: Int32Array;
     done: Uint8Array;
@@ -24,13 +25,14 @@ type Field = {
 };
 
 /** Points in the grid at most. More would cost a phone too much. */
-const MOST_POINTS = 4096;
+const MOST_POINTS = 5000;
 /** How many points ahead to look for a straight line. */
 const LOOK_AHEAD = 14;
 /** How much of its size counts when it asks whether it fits. */
-const SNUG = 0.97;
-/** Forget the ways to old places after this many. */
-const MOST_FIELDS = 48;
+const SNUG = 0.999;
+/** Forget the oldest beyond this many, so that memory stays small. */
+const MOST_FIELDS = 128;
+const MOST_GROUNDS = 8;
 
 const NEIGHBORS = [
     [1, 0],
@@ -113,24 +115,30 @@ export function createRoutes({
     height,
 }: Readonly<{ width: number; height: number }>) {
     // Halves and doubles of 1, so the middles of a drawn map's cells are on it.
+    // Points that are a cell or more apart start half a cell in.
     let step = 1;
-    const pointsAt = (size: number) =>
-        (Math.floor(width / size) + 1) * (Math.floor(height / size) + 1);
+    const startAt = (size: number) => (size < 1 ? 0 : size / 2);
+    const along = (length: number, size: number) =>
+        Math.max(0, Math.floor((length - startAt(size)) / size)) + 1;
+    const pointsAt = (size: number) => along(width, size) * along(height, size);
     while (pointsAt(step) > MOST_POINTS) step *= 2;
     while (pointsAt(step / 2) <= MOST_POINTS) step /= 2;
-    const columns = Math.floor(width / step) + 1;
-    const rows = Math.floor(height / step) + 1;
-    const grounds = new Map<string, Ground>();
+    const start = startAt(step);
+    const columns = along(width, step);
+    const rows = along(height, step);
+    let grounds: Ground[] = [];
+    /** The ground for each list of walls that was asked about. */
+    const known = new WeakMap<readonly Wall[], Ground>();
 
     const placeOf = (point: number): Point => ({
-        x: (point % columns) * step,
-        y: Math.floor(point / columns) * step,
+        x: start + (point % columns) * step,
+        y: start + Math.floor(point / columns) * step,
     });
     const clamp = (value: number, most: number) =>
         Math.max(0, Math.min(most, value));
     const nearest = ({ x, y }: Point) =>
-        clamp(Math.round(y / step), rows - 1) * columns +
-        clamp(Math.round(x / step), columns - 1);
+        clamp(Math.round((y - start) / step), rows - 1) * columns +
+        clamp(Math.round((x - start) / step), columns - 1);
 
     function survey(walls: readonly Wall[], radius: number): Ground {
         const blocked = new Uint8Array(columns * rows);
@@ -147,9 +155,9 @@ export function createRoutes({
         for (const { at, radius: its } of walls) {
             const reach = (radius + its) * SNUG;
             const low = (value: number) =>
-                Math.max(0, Math.ceil((value - reach) / step));
+                Math.max(0, Math.ceil((value - reach - start) / step));
             const high = (value: number, most: number) =>
-                Math.min(most, Math.floor((value + reach) / step));
+                Math.min(most, Math.floor((value + reach - start) / step));
             for (let row = low(at.y); row <= high(at.y, rows - 1); row++)
                 for (
                     let column = low(at.x);
@@ -162,26 +170,28 @@ export function createRoutes({
                 }
         }
         const then = walls.map(({ at, radius }) => ({ at, radius }));
-        return { then, blocked, fields: new Map() };
+        return { radius, then, blocked, fields: new Map() };
     }
 
-    /** `sort` names everything of one size that the same walls stop. */
-    function groundFor(sort: string, radius: number, walls: readonly Wall[]) {
-        const old = grounds.get(sort);
-        if (
-            old &&
-            old.then.length === walls.length &&
+    /** Things of one size that the same walls stop share their ground. */
+    function groundFor(radius: number, walls: readonly Wall[]) {
+        const asked = known.get(walls);
+        if (asked) return asked;
+        const same = ({ radius: its, then }: Ground) =>
+            its === radius &&
+            then.length === walls.length &&
             walls.every(
                 (wall, i) =>
-                    wall.radius === old.then[i].radius &&
-                    wall.at.x === old.then[i].at.x &&
-                    wall.at.y === old.then[i].at.y,
-            )
-        )
-            return old;
-        const ground = survey(walls, radius);
-        if (grounds.size > MOST_FIELDS) grounds.clear();
-        grounds.set(sort, ground);
+                    wall.at.x === then[i].at.x &&
+                    wall.at.y === then[i].at.y &&
+                    wall.radius === then[i].radius,
+            );
+        let ground = grounds.find(same);
+        if (!ground) {
+            ground = survey(walls, radius);
+            grounds = [...grounds.slice(1 - MOST_GROUNDS), ground];
+        }
+        known.set(walls, ground);
         return ground;
     }
 
@@ -219,7 +229,7 @@ export function createRoutes({
         const old = ground.fields.get(goal);
         if (old) return old;
         const field: Field = {
-            cost: new Float64Array(columns * rows).fill(
+            cost: new Float32Array(columns * rows).fill(
                 Number.POSITIVE_INFINITY,
             ),
             next: new Int32Array(columns * rows).fill(-1),
@@ -230,7 +240,11 @@ export function createRoutes({
             field.cost[point] = 0;
             push(field.open, { point, cost: 0 });
         }
-        if (ground.fields.size >= MOST_FIELDS) ground.fields.clear();
+        if (ground.fields.size >= MOST_FIELDS)
+            for (const [oldest] of ground.fields) {
+                ground.fields.delete(oldest);
+                break;
+            }
         ground.fields.set(goal, field);
         return field;
     }
@@ -264,7 +278,9 @@ export function createRoutes({
                         blocked[toRow * columns + column])
                 )
                     continue;
-                const total = far + (x !== 0 && y !== 0 ? Math.SQRT2 : 1);
+                const total = Math.fround(
+                    far + (x !== 0 && y !== 0 ? Math.SQRT2 : 1),
+                );
                 if (total >= cost[to]) continue;
                 cost[to] = total;
                 next[to] = point;
@@ -276,24 +292,24 @@ export function createRoutes({
 
     /**
      * Where to head now to get from one place to another: the place itself
-     * when nothing is in the way or there is no way at all.
+     * when nothing is in the way or there is no way at all. Pass the same
+     * list of walls again only while none of them has changed.
      */
     function toward(
-        sort: string,
         from: Point,
         to: Point,
         radius: number,
         walls: readonly Wall[],
     ): Point {
         if (isOpen(from, to, radius, walls)) return to;
-        const ground = groundFor(sort, radius, walls);
+        const ground = groundFor(radius, walls);
         const { blocked } = ground;
         const field = fieldTo(ground, nearest(to));
         // The best of the free points around it, as it is rarely on one.
         let best = -1;
         let least = Number.POSITIVE_INFINITY;
-        const column = Math.floor(from.x / step);
-        const row = Math.floor(from.y / step);
+        const column = Math.floor((from.x - start) / step);
+        const row = Math.floor((from.y - start) / step);
         for (let y = row - 1; y <= row + 2; y++)
             for (let x = column - 1; x <= column + 2; x++) {
                 if (x < 0 || y < 0 || x >= columns || y >= rows) continue;
@@ -311,6 +327,10 @@ export function createRoutes({
         if (best < 0) return to;
         // As far along the way as it can go in a straight line.
         let way = placeOf(best);
+        // Two free points can have a bulge of wall between them. Leaning on it
+        // slides around it, but waiting on the first point would last forever.
+        if (distance(from, way) < step / 2 && field.next[best] >= 0)
+            way = placeOf(field.next[best]);
         for (let i = 0, point = best; i < LOOK_AHEAD; i++) {
             point = field.next[point];
             if (point < 0) break;

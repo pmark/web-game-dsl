@@ -147,7 +147,7 @@ export const game: GameDefinition = {
             command: 'coat',
             label: 'Coat',
             counter: 'sparks',
-            tap: { reach: 1.5 },
+            tap: { reach: 1.5, holds: true },
         },
     ],
     bot: captain,

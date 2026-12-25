@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { type Frame, type Phase, play } from '../gamespec/play';
+import { type Frame, type Phase, type Tap, play } from '../gamespec/play';
 import type { GameSnapshot } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
 
@@ -547,7 +547,7 @@ describe('a tap that gives an order', () => {
         ],
     };
     /** Taps in arena units, then runs a tick. */
-    function pondWith(tap: { command: string; reach?: number } | undefined) {
+    function pondWith(tap: Tap | undefined) {
         const orders: string[] = [];
         const view = open({
             tap: () => tap,
@@ -589,6 +589,49 @@ describe('a tap that gives an order', () => {
         expect(kinds()).toEqual(['hand', 'fish']);
         expect(game.snapshot().entities[1].at.x).toBe(5);
         expect(orders).toEqual(['net']);
+    });
+
+    test('gives two quick taps a tick each, both in their own place', () => {
+        const { send, frame, game } = pondWith({ command: 'feed' });
+        const plenty = { ...pond, counters: { food: 5 } };
+        game.start(plenty);
+        frame(0);
+        const tap = (x: number, y: number) =>
+            send('pointerdown', { clientX: 10 + x * 5, clientY: y * 5 });
+        tap(4, 10);
+        tap(16, 30);
+        frame(200);
+        const food = game
+            .snapshot()
+            .entities.filter(({ kind }) => kind === 'food');
+        expect(food.map(({ at }) => at.x)).toEqual([4, 16]);
+    });
+
+    test('can leave the player where another finger holds it', () => {
+        const { send, frame, x, orders } = pondWith({
+            command: 'net',
+            reach: 1,
+            holds: true,
+        });
+        const at = (id: number, px: number) => ({
+            pointerId: id,
+            pointerType: 'touch',
+            buttons: 1,
+            clientX: 10 + px * 5,
+            clientY: 100,
+        });
+        send('pointerdown', at(1, 10));
+        frame(100);
+        expect(x()).toBeCloseTo(10);
+        send('pointerdown', at(2, 15));
+        send('pointermove', at(2, 16));
+        frame(100);
+        expect(orders).toEqual(['net']);
+        expect(x()).toBeCloseTo(10);
+        send('pointerup', at(2, 16));
+        send('pointermove', at(1, 8));
+        frame(100);
+        expect(x()).toBeCloseTo(8);
     });
 
     test('only steers when no tool is chosen', () => {
