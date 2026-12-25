@@ -203,6 +203,96 @@ test('a launch ends, so it does not drift off once it is close', () => {
     expect(gap(find(now, 2).at, at(5))).toBeLessThanOrEqual(1);
 });
 
+test('several trail rules all follow the one ahead', () => {
+    const rule = { type: 'follow', speed: 2, trail: true } as const;
+    const movement = [
+        { ...rule, distance: 6 },
+        { ...rule, distance: 1 },
+    ];
+    const now = go(game({ kinds: [{ ...pal, movement }] }), 80, at(35));
+    [2, 3, 4].forEach((id, place) =>
+        expect(find(now, id).at.x).toBeCloseTo(34 - place),
+    );
+});
+
+test('one that is busy with an earlier rule is out of the line', () => {
+    const flee = {
+        type: 'flee',
+        target: 'fox',
+        range: 99,
+        speed: 0.1,
+    } as const;
+    const now = go(
+        game({
+            kinds: [
+                { ...pal, id: 'shy', movement: [flee, ...pal.movement] },
+                pal,
+                { id: 'fox', radius: 0.5 },
+            ],
+            contacts: [recruit, { ...recruit, second: 'shy' }],
+            spawns: [
+                { kind: 'shy', tick: 0, at: at(5.9) },
+                { kind: 'pal', tick: 0, at: at(5, 20.9) },
+                { kind: 'fox', tick: 0, at: at(10) },
+            ],
+        }),
+        40,
+        at(5, 35),
+    );
+    // The shy one keeps running from the fox, so the next heels at the hero.
+    expect(gap(find(now, 2).at, at(5, 35))).toBeGreaterThan(5);
+    expect(gap(find(now, 3).at, at(5, 35))).toBeCloseTo(1);
+});
+
+test('a launched leader with followers is not retired as a stray shot', () => {
+    const ship = { id: 'ship', radius: 0.5 };
+    const sim = game({
+        kinds: [pal, ship],
+        contacts: [{ ...recruit, first: 'ship' }],
+        spawns: [
+            { kind: 'ship', tick: 0, at: at(20), velocity: at(1, 0) },
+            { kind: 'pal', tick: 0, at: at(21) },
+        ],
+    });
+    expect(find(go(sim, 150), 2).at.x).toBe(170);
+});
+
+test('one that joins and grows at a wall is moved inside', () => {
+    const giant = { id: 'giant', duration: 50, size: 4 };
+    const sim = game({
+        statuses: [giant],
+        kinds: [{ id: 'still', radius: 0.5 }],
+        contacts: [
+            {
+                first: 'hero',
+                second: 'still',
+                effects: [
+                    { type: 'join', side: 'second' },
+                    { type: 'apply', side: 'second', status: 'giant' },
+                ],
+            },
+        ],
+        spawns: [{ kind: 'still', tick: 0, at: at(0.5) }],
+    });
+    expect(find(go(sim, 20, at(1)), 2).at.x).toBe(2);
+});
+
+test('nothing joins an owner that is removed in the same tick', () => {
+    const sim = game({
+        contacts: [
+            {
+                ...recruit,
+                effects: [
+                    { type: 'join', side: 'second' },
+                    { type: 'remove', side: 'first' },
+                ],
+            },
+        ],
+        spawns: [6, 9].map((x) => ({ kind: 'pal', tick: 0, at: at(x) })),
+    });
+    expect(ids(go(sim, 5, at(9)))).toEqual([2, 3]);
+});
+
 test('names and values are checked', () => {
     const spec = (over: object) => ({
         version: 1,
