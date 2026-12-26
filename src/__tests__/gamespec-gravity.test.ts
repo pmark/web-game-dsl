@@ -312,3 +312,135 @@ test('it never bounces higher off the edge of the arena, and counts as launched 
         expect(sim.snapshot().counters.soft).toBeGreaterThanOrEqual(1999);
     }
 });
+
+describe('walking under gravity', () => {
+    const ground = [
+        { type: 'push', side: 'first' },
+        { type: 'bounce', side: 'first', keep: 0 },
+    ] as const;
+    /** A walker over a row of posts that rises, then falls. */
+    const hill = (ball: Partial<EntityKind>, from = 5): GameSpec => {
+        const top = (x: number) => 20 + Math.abs(x - 20) * 0.6;
+        return world(
+            { gravity: { x: 0, y: 0.02 }, ...ball },
+            [{ first: 'ball', second: 'post', effects: ground }],
+            {
+                spawns: [
+                    {
+                        kind: 'ball',
+                        tick: 0,
+                        at: { x: from, y: top(from) - 2 },
+                    },
+                    { kind: 'goal', tick: 0, at: { x: 35, y: 3 } },
+                    ...Array.from({ length: 77 }, (_, i) => ({
+                        kind: 'post',
+                        tick: 0,
+                        at: { x: 1 + i / 2, y: top(1 + i / 2) },
+                    })),
+                ],
+                kinds: [
+                    { id: 'ball', radius: 1, gravity: DOWN, ...ball },
+                    { id: 'post', radius: 1 },
+                    { id: 'goal', radius: 1 },
+                ],
+            },
+        );
+    };
+    const walks = [
+        ['seek', { type: 'seek', target: 'goal', range: 60, speed: 0.1 }],
+        ['patrol', { type: 'patrol', speed: 0.1 }],
+    ] as const;
+
+    test.each(walks)(
+        'a %s climbs a hill and stays on it going down',
+        (_, rule) => {
+            const states = run(
+                hill({ movement: [{ ...rule, axis: 'x' }] }),
+                250,
+            );
+            for (const state of states.slice(20)) {
+                const { x, y } = ballIn(state);
+                const above = 20 + Math.abs(x - 20) * 0.6 - y;
+                expect(above).toBeGreaterThan(1.5);
+                expect(above).toBeLessThan(3.2);
+            }
+            expect(ballIn(states[249]).x).toBeGreaterThan(26);
+        },
+    );
+
+    test('a flight goes on along an axis when its walk stops', () => {
+        const spec = world(
+            {
+                gravity: { x: 0, y: 0.02 },
+                movement: [
+                    {
+                        type: 'seek',
+                        target: 'post',
+                        range: 12,
+                        speed: 0.3,
+                        axis: 'x',
+                    },
+                ],
+            },
+            [],
+            {
+                at: { x: 10, y: 14 },
+                spawns: [
+                    { kind: 'ball', tick: 0, at: { x: 10, y: 14 } },
+                    { kind: 'post', tick: 0, at: { x: 20, y: 20 } },
+                ],
+                timers: [
+                    {
+                        at: 11,
+                        target: 'post',
+                        effects: [{ type: 'remove', side: 'first' }],
+                    },
+                ],
+            },
+        );
+        const states = run(spec, 20);
+        const step = ballIn(states[19]).x - ballIn(states[18]).x;
+        expect(step).toBeCloseTo(0.3);
+    });
+
+    test('seek and flee along an axis keep their row without gravity', () => {
+        for (const [type, x] of [
+            ['seek', 14],
+            ['flee', 6],
+        ] as const) {
+            const states = run(
+                world(
+                    {
+                        movement: [
+                            {
+                                type,
+                                target: 'post',
+                                range: 40,
+                                speed: 1,
+                                axis: 'x',
+                            },
+                        ],
+                    },
+                    [],
+                    { at: { x: 10, y: 5 } },
+                ),
+                4,
+            );
+            expect(ballIn(states[3])).toEqual({ x, y: 5 });
+        }
+    });
+
+    test('an axis next to a route is refused', () => {
+        const movement = [
+            {
+                type: 'seek',
+                target: 'post',
+                range: 9,
+                speed: 1,
+                axis: 'x',
+                route: true,
+            },
+        ] as const;
+        expect(() => createSimulation(world({ movement }))).toThrow('axis');
+    });
+});

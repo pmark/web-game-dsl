@@ -43,5 +43,8 @@ export default {
     "<rootDir>/demos/ember-rain/*.test.ts",
     "<rootDir>/demos/undertow/*.test.ts",
     "<rootDir>/demos/featherdown/*.test.ts",
+    "<rootDir>/demos/far-orchard/*.test.ts",
+    "<rootDir>/demos/yeti-airlift/*.test.ts",
+    "<rootDir>/demos/lambs-away/*.test.ts",
   ],
 };

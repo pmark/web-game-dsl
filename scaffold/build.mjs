@@ -66,6 +66,34 @@ const metadata = await build({
                     throw new TypeError(\`Invalid tools: the game has no counter "\${counter}"\`);
                 if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
             }
+            const kinds = game.spec.kinds.map(({ id }) => id);
+            for (const part of ['layers', 'land', 'pilot', 'exhaust', 'radar'])
+                if (game[part] && !game.view) throw new TypeError(\`Invalid \${part}: it needs a view\`);
+            if (game.exhaust && !game.pilot) throw new TypeError('Invalid exhaust: it needs a pilot');
+            for (const [path, kind] of [
+                ['view.follows', game.view?.follows],
+                ['pilot.kind', game.pilot?.kind],
+                ...Object.keys(game.radar?.dots ?? {}).map((kind) => ['radar.dots', kind]),
+            ])
+                if (kind !== undefined && !kinds.includes(kind))
+                    throw new TypeError(\`Invalid \${path}: the game has no kind "\${kind}"\`);
+            if (game.view) {
+                const { width, height } = game.view;
+                if (!(width > 0 && width <= game.spec.arena.width && height > 0 && height <= game.spec.arena.height))
+                    throw new TypeError('Invalid view: expected a width and height above 0 and no larger than the arena');
+            }
+            if (game.pilot) {
+                const { command, thrust, gravity = 0, kind } = game.pilot;
+                const launch = game.spec.commands?.find(({ id }) => id === command)?.effects.find(({ type }) => type === 'launch');
+                if (!launch?.adds || launch.speed !== thrust)
+                    throw new TypeError(\`Invalid pilot: the command "\${command}" needs a launch that adds, with a speed of \${thrust}\`);
+                if ((game.spec.kinds.find(({ id }) => id === kind)?.gravity?.y ?? 0) !== gravity)
+                    throw new TypeError(\`Invalid pilot.gravity: expected the gravity of "\${kind}"\`);
+            }
+            if (game.exhaust && !Object.hasOwn(game.exhaust.styles, game.exhaust.spray.style))
+                throw new TypeError(\`Invalid exhaust: it has no style "\${game.exhaust.spray.style}"\`);
+            if (game.fades && !Object.hasOwn(game.spec.counters, game.fades.counter))
+                throw new TypeError(\`Invalid fades: the game has no counter "\${game.fades.counter}"\`);
             if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,

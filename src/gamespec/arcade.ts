@@ -51,6 +51,8 @@ export function createLevels(levels: Levels, seed: number) {
     return {
         /** The level to play now. */
         spec: (): GameSpec => spec,
+        /** What it was made from, for land or scenery that has to match. */
+        start: (): LevelStart => ({ level, seed: seed + level - 1, carried }),
         /** Its number, from 1. */
         level: () => level,
         /** Takes the last snapshot of a level. Returns whether there is a next one, which `spec` then gives. */

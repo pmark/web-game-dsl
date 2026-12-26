@@ -1,12 +1,17 @@
-import type { Levels } from '../src/gamespec/arcade';
+import type { LevelStart, Levels } from '../src/gamespec/arcade';
 import type { BurstTable } from '../src/gamespec/bursts';
 import type { PlayOptions, Tap } from '../src/gamespec/play';
+import type { PilotOptions } from '../src/gamespec/pilot';
+import type { RadarOptions } from '../src/gamespec/radar';
 import type { SoundTable } from '../src/gamespec/sound';
+import type { SparkStyle, Spray } from '../src/gamespec/sparks';
 import type { GameSpec } from '../src/gamespec/spec';
 import type { SpriteTable } from '../src/gamespec/sprites';
 import type { TallyItem } from '../src/gamespec/tally';
+import type { Terrain } from '../src/gamespec/terrain';
 import type { Trail } from '../src/gamespec/trails';
 import type { Player } from '../src/gamespec/trials';
+import type { Layer, ViewOptions } from '../src/gamespec/view';
 
 /** A button that gives one of the spec's commands. */
 export type Tool = Readonly<{
@@ -60,6 +65,30 @@ export type GameDefinition = Readonly<{
     tap?: Tap;
     /** Buttons under the game. The first with `tap.stays` starts chosen. */
     tools?: readonly Tool[];
+    /** How often the rules run. Defaults to 12. Flying needs about 30. */
+    ticksPerSecond?: number;
+    /** Shows a part of an arena that is larger than the screen, and follows a kind in it. */
+    view?: ViewOptions;
+    /** Scenery between the `scene` and the game, the farthest first. Needs a `view`. */
+    layers?: readonly Layer[];
+    /** The ground of a level, and its colors from the top down. The rules need the same one as circles. */
+    land?: Readonly<{
+        of: (start: LevelStart) => Terrain;
+        colors: readonly string[];
+        /** The color of its edge. */
+        line: string;
+    }>;
+    /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
+    pilot?: PilotOptions;
+    /** Sparks behind the pilot's engine. `spray` goes each second, against the way it pushes. */
+    exhaust?: Readonly<{
+        styles: Readonly<Record<string, SparkStyle>>;
+        spray: Omit<Spray, 'at' | 'way'>;
+    }>;
+    /** A small map of the whole arena. */
+    radar?: RadarOptions;
+    /** The `scene` fades into `floor` as this counter falls from `from` to 0, such as a day that ends. */
+    fades?: Readonly<{ counter: string; from: number }>;
     /** What to count above the game, in place of a line with every counter. */
     tally?: readonly TallyItem[];
     /** Makes the player that shows the game off when the page has `?autoplay`. */

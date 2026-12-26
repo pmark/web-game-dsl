@@ -75,6 +75,10 @@ export type Look = Readonly<{
     size?: number;
     /** The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. */
     faces?: 'left' | 'right';
+    /** Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. */
+    leans?: number;
+    /** Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. */
+    tilts?: number;
 }>;
 
 /**
@@ -187,7 +191,14 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
     const check = (path: string, value: Look | string | null) => {
         if (value === null) return;
         const look = lookOf(value);
-        onlyFields(look, path, ['pictures', 'every', 'size', 'faces']);
+        onlyFields(look, path, [
+            'pictures',
+            'every',
+            'size',
+            'faces',
+            'leans',
+            'tilts',
+        ]);
         const {
             pictures: names,
             every = EVERY,
@@ -287,6 +298,10 @@ export function createSprites(
     let unit = 1;
     let hurt = new Map<number, number>();
     let leftward = new Map<number, boolean>();
+    /** How far each one goes sideways in a tick, before and now, a little smoothed. */
+    let steps = new Map<number, readonly [number, number]>();
+    /** How far each one's path points down to the right, a tick ago and now. */
+    let slopes = new Map<number, readonly [number, number]>();
 
     for (const picture of Object.values(pictures)) {
         if (!('file' in picture) || files.has(picture.file)) continue;
@@ -369,7 +384,7 @@ export function createSprites(
 
     function stamp(
         g: CanvasRenderingContext2D,
-        { pictures: names, every = EVERY, size = 1, faces }: Look,
+        { pictures: names, every = EVERY, size = 1, faces, leans, tilts }: Look,
         { id, at, radius }: Frame['entities'][number],
         tick: number,
     ) {
@@ -388,10 +403,28 @@ export function createSprites(
         // Pixel art stays on whole pixels. Smooth art moves between them, or it
         // would creep in steps when slow.
         const picture = pictures[name];
+        g.imageSmoothingEnabled =
+            'smooth' in picture && picture.smooth === true;
         const place =
             'smooth' in picture && picture.smooth
                 ? (value: number) => value
                 : Math.round;
+        if (leans || tilts) {
+            const now = (
+                values: ReadonlyMap<number, readonly [number, number]>,
+            ) => {
+                const [from, to] = values.get(id) ?? [0, 0];
+                return from + (to - from) * (tick % 1);
+            };
+            const lean = now(steps) * (leans ?? 0) + now(slopes) * (tilts ?? 0);
+            g.save();
+            g.translate(at.x * unit, at.y * unit);
+            const most = tilts ? Math.PI / 2 : 0.7;
+            g.rotate(Math.max(-most, Math.min(most, lean)));
+            g.drawImage(image, -width / 2, -height / 2, width, height);
+            g.restore();
+            return;
+        }
         g.drawImage(
             image,
             place(at.x * unit - width / 2),
@@ -414,6 +447,10 @@ export function createSprites(
             const old = new Map(before.entities.map((e) => [e.id, e]));
             hurt = new Map();
             leftward = new Map();
+            const wasSteps = before.tick === 0 ? new Map() : steps;
+            steps = new Map();
+            const wasSlopes = before.tick === 0 ? new Map() : slopes;
+            slopes = new Map();
             // One that just left is still drawn until the next tick.
             for (const { id, health = 0, at } of [
                 ...after.entities,
@@ -424,6 +461,15 @@ export function createSprites(
                     health < (last?.health ?? 0) ? after.tick : wasHurt.get(id);
                 if (since !== undefined) hurt.set(id, since);
                 const step = at.x - (last?.at.x ?? at.x);
+                const [, slow] = wasSteps.get(id) ?? [0, 0];
+                steps.set(id, [slow, slow + (step - slow) * 0.25]);
+                const drop = at.y - (last?.at.y ?? at.y);
+                const slope =
+                    step === 0
+                        ? 0
+                        : Math.atan(drop / Math.abs(step)) * Math.sign(step);
+                const [, tilted] = wasSlopes.get(id) ?? [slope, slope];
+                slopes.set(id, [tilted, tilted + (slope - tilted) * 0.3]);
                 const left = step === 0 ? wasLeftward.get(id) : step < 0;
                 if (left !== undefined) leftward.set(id, left);
             }
@@ -434,6 +480,8 @@ export function createSprites(
                 // A new run uses the same numbers for its entities.
                 hurt.clear();
                 leftward.clear();
+                steps.clear();
+                slopes.clear();
             }
             g.imageSmoothingEnabled = false;
             for (const { kind, look } of layers)

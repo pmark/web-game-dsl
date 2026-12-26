@@ -109,6 +109,24 @@ export const games = [
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
     {
+        id: 'lambs-away',
+        about: 'Guard your flock from saucers on a little round world. Their beams lift lambs and bend your shots.',
+        inspiredBy: 'the 1981 arcade game Defender',
+        picture: { open: '?autoplay', seconds: 4 },
+    },
+    {
+        id: 'yeti-airlift',
+        about: "Fly stranded hikers home before the storm. The wind from your rotor drops the yetis' own snowballs on them.",
+        inspiredBy: 'the 1982 game Choplifter',
+        picture: { open: '?autoplay', seconds: 5 },
+    },
+    {
+        id: 'far-orchard',
+        about: 'Fly low over the hills, tow a line of fruit and be home before dark. Small moons bend everything that flies.',
+        inspiredBy: 'the 1982 arcade game Gravitar',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
         id: 'ember-rain',
         about: 'Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.',
         inspiredBy: 'the 1980 arcade game Missile Command',

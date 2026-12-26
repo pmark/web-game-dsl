@@ -54,7 +54,7 @@ export type Movement =
      * Moves toward the player's pointer at `speed` (above 0) and stops on it.
      * Applies while there is a pointer, and stays inside the arena.
      *
-     * @ideas player follows a finger or mouse; drag to steer; tap to walk there around walls; paddle or basket that only slides sideways
+     * @ideas player follows a finger or mouse; drag to steer; tap to walk there around walls; car that drives over hills; paddle or basket that only slides sideways
      * @example { type: 'pointer', speed: 0.5 }
      */
     | Readonly<{
@@ -90,7 +90,7 @@ export type Movement =
      * `seek` moves toward a match and `flee` moves away from it. Applies while
      * a match is in range, and stays inside the arena.
      *
-     * @ideas enemy that chases; enemy that walks around walls; homing missile; prey that runs away; pickup magnet; bait and decoys
+     * @ideas enemy that chases; enemy that walks around walls; people who walk over hills; homing missile; prey that runs away; pickup magnet; bait and decoys
      * @example { type: 'seek', target: 'hero', range: 8, speed: 0.2 }
      */
     | Readonly<{
@@ -105,6 +105,11 @@ export type Movement =
           select?: TargetPolicy;
           /** `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. */
           around?: 'owner';
+          /**
+           * Only moves along `x` or `y`. With `gravity` it still falls along the
+           * other one, so it walks over hills. Not with a `route`.
+           */
+          axis?: 'x' | 'y';
           /**
            * Only for `seek`. Finds a way around whatever stands still and stops
            * it with a `push`, such as walls, trees and ponds. Without it,
@@ -241,7 +246,7 @@ export type Chance = number;
  * Makes entities of another kind. A kind has at most one emitter, and each
  * status can add one.
  *
- * @ideas shooting; automatic weapon; turret; enemy nest; endless spawning; random spawns
+ * @ideas shooting; shots straight ahead; gun that fires only when an enemy is near; trap that opens when someone comes close; ship that fires the way it faces; bombs that drop; automatic weapon; turret; enemy nest; endless spawning; random spawns
  * @example { kind: 'bolt', cooldown: 10, aim: { target: 'enemy', range: 9, speed: 1 } }
  */
 export type Emitter = Readonly<{
@@ -256,7 +261,18 @@ export type Emitter = Readonly<{
      * `anywhere` inside it. The default is the emitter's center.
      */
     place?: 'edge' | 'anywhere';
-    /** Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim`, the new entity gets no launch velocity. */
+    /** Sends each one off straight ahead with this velocity, whatever is there. Not with `aim`. */
+    velocity?: Point;
+    /** Turns `velocity` to the left after the shooter itself last went left. Needs a `velocity`. */
+    turns?: true;
+    /** Holds a ready shot until a match is this near, and then fires as it always does. Not with `aim`, which waits by itself. */
+    near?: Readonly<{
+        /** What to wait for. */
+        target: Selector;
+        /** How near a match must be, center to center. Above 0. */
+        range: number;
+    }>;
+    /** Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim` or `velocity`, the new entity gets no launch velocity. */
     aim?: Readonly<{
         /** What to shoot at. */
         target: Selector;
@@ -305,7 +321,8 @@ export type EntityKind = Readonly<{
     /**
      * Speed it gains each tick, along each axis, so it falls and keeps falling
      * faster. It only pulls while no movement rule applies, and the speed from
-     * before comes back when the rule stops. Whatever it pulls counts as
+     * before comes back when the rule stops. A rule with an `axis` leaves the
+     * other one to gravity, so the thing can walk or drive over hills. Whatever it pulls counts as
      * `launched`. To rest on something, a thing needs a solid
      * `push` and a `bounce` with a low `keep`.
      */
@@ -841,6 +858,18 @@ export type GameSpec = Readonly<{
         width: number;
         /** From top to bottom, above 0. */
         height: number;
+        /**
+         * Joins the left and right edges, so the world goes round. It names the
+         * player's kind or tag. Everything else is kept within half a world of
+         * the player, so whatever is near the player touches, seeks and aims
+         * across the seam as anywhere. On the far side, half a world away,
+         * two neighbors can be a whole world apart. Places then run on past
+         * 0 and the width. Not with a `path` or a `route`, and give shots a
+         * `lifetime`, because they never leave.
+         *
+         * @ideas world that loops; planet you can fly around; endless scrolling; asteroids that come back
+         */
+        loops?: Selector;
     }>;
     /** Every counter's name and starting value. Use `{}` for none. */
     counters: Readonly<Record<string, number>>;
@@ -1049,6 +1078,13 @@ function readRoute(route: unknown, path: string): { route?: true } {
     return route ? { route } : {};
 }
 
+/** The axis that a rule keeps to, which a way around things would leave. */
+function readAxis(axis: unknown, route: unknown, path: string) {
+    if (axis === undefined) return {};
+    if (route) invalid(`${path}.axis`, 'nothing, next to route', axis);
+    return { axis: choice<'x' | 'y'>(axis, `${path}.axis`, ['x', 'y']) };
+}
+
 function readMovement(value: unknown, path: string): Movement {
     const { type } = record(value, path);
     switch (type) {
@@ -1059,15 +1095,11 @@ function readMovement(value: unknown, path: string): Movement {
                 'route',
                 'axis',
             ]);
-            if (route && axis !== undefined)
-                invalid(`${path}.axis`, 'nothing, next to route', axis);
             return {
                 type,
                 speed: number(speed, `${path}.speed`, true),
                 ...readRoute(route, path),
-                ...(axis !== undefined && {
-                    axis: choice<'x' | 'y'>(axis, `${path}.axis`, ['x', 'y']),
-                }),
+                ...readAxis(axis, route, path),
             };
         }
         case 'patrol': {
@@ -1092,19 +1124,17 @@ function readMovement(value: unknown, path: string): Movement {
         }
         case 'flee':
         case 'seek': {
-            const { target, range, speed, select, around, route } = record(
-                value,
-                path,
-                [
+            const { target, range, speed, select, around, route, axis } =
+                record(value, path, [
                     'type',
                     'target',
                     'range',
                     'speed',
                     'select',
                     'around',
+                    'axis',
                     ...(type === 'seek' ? ['route'] : []),
-                ],
-            );
+                ]);
             return {
                 type,
                 target: name(target, `${path}.target`),
@@ -1119,6 +1149,7 @@ function readMovement(value: unknown, path: string): Movement {
                           ] as const),
                       }),
                 ...readRoute(route, path),
+                ...readAxis(axis, route, path),
             };
         }
         case 'follow': {
@@ -1210,14 +1241,32 @@ function readCarry(value: unknown, path: string): Carry {
     };
 }
 
+function readTurns(turns: unknown, path: string): { turns?: true } {
+    if (turns === undefined) return {};
+    if (turns !== true) invalid(`${path}.turns`, 'true, or nothing', turns);
+    return { turns: true };
+}
+
+function readNear(value: unknown, path: string) {
+    const { target, range } = record(value, path, ['target', 'range']);
+    return {
+        target: name(target, `${path}.target`),
+        range: number(range, `${path}.range`, true),
+    };
+}
+
 function readEmitter(value: unknown, path: string): Emitter {
-    const { kind, cooldown, chance, place, aim } = record(value, path, [
-        'kind',
-        'cooldown',
-        'chance',
-        'place',
-        'aim',
-    ]);
+    const { kind, cooldown, chance, place, velocity, turns, near, aim } =
+        record(value, path, [
+            'kind',
+            'cooldown',
+            'chance',
+            'place',
+            'velocity',
+            'turns',
+            'near',
+            'aim',
+        ]);
     const emitter = {
         kind: name(kind, `${path}.kind`),
         cooldown: tick(cooldown, `${path}.cooldown`, 1),
@@ -1230,8 +1279,19 @@ function readEmitter(value: unknown, path: string): Emitter {
                       'anywhere',
                   ] as const),
               }),
+        ...(velocity !== undefined && {
+            velocity: point(velocity, `${path}.velocity`),
+        }),
+        ...readTurns(turns, path),
+        ...(near !== undefined && { near: readNear(near, `${path}.near`) }),
     };
+    if (turns && velocity === undefined)
+        invalid(`${path}.velocity`, 'a velocity, because turns needs one');
     if (aim === undefined) return emitter;
+    if (velocity !== undefined)
+        invalid(`${path}.velocity`, 'nothing, next to aim', velocity);
+    if (near !== undefined)
+        invalid(`${path}.near`, 'nothing, next to aim', near);
     const { target, range, speed, select } = record(aim, `${path}.aim`, [
         'target',
         'range',
@@ -1387,9 +1447,13 @@ export function parseGameSpec(value: unknown): GameSpec {
     if (spec.version !== 1) invalid('version', '1', spec.version);
     const seed =
         spec.seed === undefined ? {} : { seed: tick(spec.seed, 'seed', 0) };
-    const arena = record(spec.arena, 'arena', ['width', 'height']);
+    const arena = record(spec.arena, 'arena', ['width', 'height', 'loops']);
     const width = number(arena.width, 'arena.width', true);
     const height = number(arena.height, 'arena.height', true);
+    const loops =
+        arena.loops === undefined
+            ? undefined
+            : name(arena.loops, 'arena.loops');
     const counters = Object.fromEntries(
         Object.entries(record(spec.counters, 'counters')).map(
             ([key, value]) => [
@@ -1734,12 +1798,24 @@ export function parseGameSpec(value: unknown): GameSpec {
         loopFree.add(id);
     }
 
+    if (loops !== undefined) knownSelector(loops, 'arena.loops');
+
     /** Checks the names in abilities, whether a kind has them or a status grants them. */
     function checkTargets(
         { movement, emitter }: Pick<EntityKind, 'movement' | 'emitter'>,
         path: string,
     ) {
         movement?.forEach((rule, index) => {
+            if (loops !== undefined && 'route' in rule && rule.route)
+                invalid(
+                    `${path}.movement[${index}].route`,
+                    'no route in an arena that loops',
+                );
+            if (loops !== undefined && rule.type === 'path')
+                invalid(
+                    `${path}.movement[${index}].type`,
+                    'no path in an arena that loops',
+                );
             if (rule.type === 'path' && !routes.has(rule.path))
                 invalid(
                     `${path}.movement[${index}].path`,
@@ -1751,6 +1827,8 @@ export function parseGameSpec(value: unknown): GameSpec {
         });
         if (!emitter) return;
         knownKind(emitter.kind, `${path}.emitter.kind`);
+        if (emitter.near)
+            knownSelector(emitter.near.target, `${path}.emitter.near.target`);
         if (emitter.aim)
             knownSelector(emitter.aim.target, `${path}.emitter.aim.target`);
     }
@@ -1801,8 +1879,8 @@ export function parseGameSpec(value: unknown): GameSpec {
             invalid(`${path}.kind`, 'a declared kind');
         const { x, y } = point(fields.at, `${path}.at`);
         if (
-            x < radius ||
-            x > width - radius ||
+            x < (loops === undefined ? radius : 0) ||
+            x > (loops === undefined ? width - radius : width) ||
             y < radius ||
             y > height - radius
         ) {
@@ -2213,7 +2291,7 @@ export function parseGameSpec(value: unknown): GameSpec {
     return {
         version: 1,
         ...seed,
-        arena: { width, height },
+        arena: { width, height, ...(loops !== undefined && { loops }) },
         counters,
         ...(states ? { states } : {}),
         limits,

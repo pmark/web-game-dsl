@@ -52,6 +52,9 @@ function browser() {
             fillRect: (x: number, y: number) =>
                 log.push(`${g.fillStyle} ${x},${y}`),
             translate() {},
+            save() {},
+            restore() {},
+            rotate: (by: number) => log.push(`turn ${by.toFixed(2)}`),
             scale: (x: number) => log.push(`scale ${x}`),
             drawImage(image: Fake, ...where: number[]) {
                 log.push(
@@ -153,6 +156,34 @@ test('a creature turns the way it moves, and stays turned when it stops', () => 
         return flipped(i + 1, x);
     });
     expect(seen).toEqual([true, true, false]);
+});
+
+test('tilts points a picture along its path, a little more each tick', () => {
+    const { screen, g } = browser();
+    const sprites = createSprites(spec, {
+        ...table,
+        kinds: { ...table.kinds, slime: { pictures: ['slime'], tilts: 1 } },
+    });
+    sprites.resize(10);
+    /** The turn it is drawn with after moving by this much for some ticks. */
+    const turn = (dx: number, dy: number, ticks: number) => {
+        const at = (i: number) => ({
+            ...entity(1, 'slime'),
+            at: { x: 5 + dx * i, y: 5 + dy * i },
+        });
+        sprites.ticked(snapshot(0, at(0)), snapshot(1, at(0)));
+        for (let i = 0; i < ticks; i++)
+            sprites.ticked(snapshot(i + 1, at(i)), snapshot(i + 2, at(i + 1)));
+        screen.length = 0;
+        sprites.draw(g, frame(ticks + 1.999, [at(ticks)]));
+        const drawn = screen.find((line) => line.startsWith('turn'));
+        return Number(drawn?.slice(5) ?? 0);
+    };
+    expect(turn(0.1, 0, 5)).toBeCloseTo(0);
+    // Down to the right is 45 degrees, reached over some ticks.
+    expect(turn(0.1, 0.1, 1)).toBeCloseTo(0.24, 1);
+    expect(turn(0.1, 0.1, 30)).toBeCloseTo(Math.PI / 4, 1);
+    expect(turn(0.1, -0.1, 30)).toBeCloseTo(-Math.PI / 4, 1);
 });
 
 test('a creature keeps facing its way in the tick it dies', () => {
