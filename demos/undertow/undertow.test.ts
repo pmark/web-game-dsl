@@ -104,3 +104,12 @@ test('only so many stones fit, and the oldest goes first', () => {
     expect(sea.stones).toContain(held);
     expect(sea.stones).toHaveLength(MOST_STONES);
 });
+
+test('turning the phone keeps everything in its place', () => {
+    const sea = open(10);
+    sea.add('well', 195, 380);
+    sea.fingers.set(1, { x: 390, y: 190, pull: 1, core: 1 });
+    sea.resize(760, 390);
+    expect(sea.stones[0]).toMatchObject({ x: 380, y: 195 });
+    expect(sea.fingers.get(1)).toMatchObject({ x: 760, y: 97.5 });
+});

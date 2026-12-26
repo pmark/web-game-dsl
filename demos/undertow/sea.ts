@@ -125,7 +125,12 @@ export function createSea(most: number, seed = 1) {
     function resize(width: number, height: number) {
         const across = width / sea.width;
         const down = height / sea.height;
-        for (const thing of [...sea.stones, ...sea.gusts, ...sea.bursts]) {
+        for (const thing of [
+            ...sea.stones,
+            ...sea.gusts,
+            ...sea.bursts,
+            ...sea.fingers.values(),
+        ]) {
             thing.x *= across;
             thing.y *= down;
         }
@@ -160,6 +165,7 @@ export function createSea(most: number, seed = 1) {
             vy,
         };
         sea.stones.push(stone);
+        // The new stone isn't held, so there is always one to take away.
         if (sea.stones.length > MOST_STONES)
             sea.stones.splice(
                 sea.stones.findIndex(({ held }) => !held),
