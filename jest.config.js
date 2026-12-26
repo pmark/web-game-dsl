@@ -41,5 +41,6 @@ export default {
     "<rootDir>/demos/corner-coach/*.test.ts",
     "<rootDir>/demos/hen-weather/*.test.ts",
     "<rootDir>/demos/ember-rain/*.test.ts",
+    "<rootDir>/demos/featherdown/*.test.ts",
   ],
 };

@@ -302,6 +302,14 @@ export type EntityKind = Readonly<{
     friction?: number;
     /** With `bounce`, a launched one turns back at the arena's edge, where others fly out. */
     edge?: 'bounce';
+    /**
+     * Speed it gains each tick, along each axis, so it falls and keeps falling
+     * faster. It only pulls while no movement rule applies, and the speed from
+     * before comes back when the rule stops. Whatever it pulls counts as
+     * `launched`. To rest on something, a thing needs a solid
+     * `push` and a `bounce` with a low `keep`.
+     */
+    gravity?: Point;
 }>;
 
 /**
@@ -577,16 +585,20 @@ export type Bounce = Readonly<{
  * Sends a side off with a launch velocity of `speed`, in place of any it had.
  * In a command it goes where the order aims, as strongly as the aim is long.
  * Elsewhere it goes straight away from the other side. A timer can't launch.
+ * With `adds` it pushes on whatever speed the side has, so an order in every
+ * tick is an engine, and a wide unseen circle is a wind or a gravity well.
  *
- * @ideas flick; slingshot; golf putt; pool cue; pinball bumper; spring; trampoline
+ * @ideas flick; slingshot; golf putt; pool cue; pinball bumper; spring; trampoline; rocket engine; jetpack; thrust; fan or geyser; gravity well; planet that pulls; tractor beam
  * @example { type: 'launch', side: 'first', speed: 2 }
  */
 export type Launch = Readonly<{
     type: 'launch';
     /** Which entity is sent off. */
     side: Side;
-    /** Arena units per tick, above 0. */
+    /** Arena units per tick, above 0. With `adds` it can be negative, which pulls instead. */
     speed: number;
+    /** Adds to the launch velocity it has, in place of replacing it. */
+    adds?: true;
     /** Probability of launching. Defaults to 1. */
     chance?: Chance;
 }>;
@@ -626,7 +638,7 @@ export type Push = Readonly<{
  * rule that names two different tags runs twice for a pair in which both
  * entities have both tags, once each way.
  *
- * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick
+ * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick; soft landing or crash; fall damage; smash through at speed
  * @example { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
  */
 export type Contact = Readonly<{
@@ -636,6 +648,19 @@ export type Contact = Readonly<{
     second: Selector;
     /** Limits the rule to ticks that start in this state. */
     state?: string;
+    /**
+     * Limits the rule to how fast the two moved against each other in this
+     * tick, in arena units, whether steered or launched. A `push` doesn't
+     * count, because it moves things after the contacts. It is the speed before
+     * any effect of the tick, so the order of rules doesn't change it. Give at
+     * least one of the two. An orbit counts as standing still.
+     */
+    speed?: Readonly<{
+        /** Only faster than this, 0 or more. */
+        above?: number;
+        /** Only this fast or slower, 0 or more. */
+        atMost?: number;
+    }>;
     /** What happens, in order. */
     effects: readonly ContactEffect[];
 }>;
@@ -1283,6 +1308,57 @@ function readPush(
     return push;
 }
 
+function readGravity(value: unknown, path: string): Point {
+    const gravity = point(value, path);
+    if (gravity.x === 0 && gravity.y === 0)
+        invalid(path, 'a pull along at least one axis');
+    // Bounded, because the speed grows on every tick.
+    if (Math.max(Math.abs(gravity.x), Math.abs(gravity.y)) > 1000)
+        invalid(path, 'at most 1000 either way');
+    return gravity;
+}
+
+function readLaunch(
+    fields: Record<string, unknown>,
+    side: Side,
+    path: string,
+): Launch {
+    const { speed, adds } = fields;
+    if (adds === undefined)
+        return {
+            type: 'launch',
+            side,
+            speed: number(speed, `${path}.speed`, true),
+        };
+    if (adds !== true) invalid(`${path}.adds`, 'true, or nothing', adds);
+    return {
+        type: 'launch',
+        side,
+        speed: nonzero(speed, `${path}.speed`, 'a nonzero speed'),
+        adds,
+    };
+}
+
+function readContactSpeed(value: unknown, path: string): Contact['speed'] {
+    const fields = record(value, path, ['above', 'atMost']);
+    const read = (key: 'above' | 'atMost') => {
+        if (fields[key] === undefined) return undefined;
+        const limit = number(fields[key], `${path}.${key}`);
+        if (limit < 0) invalid(`${path}.${key}`, 'a speed of 0 or more', limit);
+        return limit;
+    };
+    const above = read('above');
+    const atMost = read('atMost');
+    if (above === undefined && atMost === undefined)
+        invalid(path, '`above`, `atMost` or both');
+    if (above !== undefined && atMost !== undefined && above >= atMost)
+        invalid(`${path}.atMost`, 'more than `above`', atMost);
+    return {
+        ...(above !== undefined && { above }),
+        ...(atMost !== undefined && { atMost }),
+    };
+}
+
 /**
  * Checks decoded data and returns a detached copy. Throws a `TypeError` that
  * names the field and what it expected, such as `Invalid GameSpec at
@@ -1464,6 +1540,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'carries',
             'friction',
             'edge',
+            'gravity',
         ]);
         const id = ownName(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
@@ -1509,6 +1586,11 @@ export function parseGameSpec(value: unknown): GameSpec {
             kind = {
                 ...kind,
                 edge: choice(fields.edge, `${path}.edge`, ['bounce'] as const),
+            };
+        if (fields.gravity !== undefined)
+            kind = {
+                ...kind,
+                gravity: readGravity(fields.gravity, `${path}.gravity`),
             };
         if (fields.emitter !== undefined)
             kind = {
@@ -1819,7 +1901,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis', 'share', 'keep');
-            if (type === 'launch') keys.push('speed');
+            if (type === 'launch') keys.push('speed', 'adds');
             if (type === 'apply' || type === 'clear') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'push') keys.push('share', 'distance');
@@ -1853,11 +1935,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 case 'bounce':
                     return readBounce(fields, side, path);
                 case 'launch':
-                    return {
-                        type,
-                        side,
-                        speed: number(fields.speed, `${path}.speed`, true),
-                    };
+                    return readLaunch(fields, side, path);
                 case 'apply':
                 case 'clear':
                     return {
@@ -1896,6 +1974,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'first',
             'second',
             'state',
+            'speed',
             'effects',
         ]);
         const first = knownSelector(fields.first, `${path}.first`);
@@ -1906,6 +1985,9 @@ export function parseGameSpec(value: unknown): GameSpec {
             ...(fields.state === undefined
                 ? {}
                 : { state: knownState(fields.state, `${path}.state`) }),
+            ...(fields.speed !== undefined && {
+                speed: readContactSpeed(fields.speed, `${path}.speed`),
+            }),
             effects: list(
                 fields.effects,
                 `${path}.effects`,

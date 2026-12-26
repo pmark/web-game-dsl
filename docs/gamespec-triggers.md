@@ -7,6 +7,7 @@ the first table, then copy the nearest recipe. Each option is described in the
 | When | Use | The effects go in |
 | --- | --- | --- |
 | Two things touch, on every tick they touch | `contacts` | `effects` |
+| Two things touch hard, or gently | `contacts` with a `speed` | `effects` |
 | Two things come near or first touch, once per approach | `proximity` | `enter` |
 | Two things part | `proximity` | `leave` |
 | A set time, or a steady beat | `timers` | `effects` |
@@ -88,6 +89,32 @@ This also works when the plate disappears.
 
 To cover a wider area, give the kind a wide `radius`, or `carries` an unseen
 kind that has one.
+
+### Land softly or break
+
+`speed` tells a soft touch from a hard one. Use the same number for `atMost` and
+`above`, and exactly one of the two rules runs. `gravity` makes the egg fall, and
+the egg on the left starts higher up.
+
+```json
+{
+    "counters": { "landed": 0, "broken": 0 },
+    "kinds": [
+        { "id": "egg", "radius": 0.5, "gravity": { "x": 0, "y": 0.02 } },
+        { "id": "nest", "radius": 1 }
+    ],
+    "spawns": [
+        { "tick": 0, "kind": "egg", "at": { "x": 10, "y": 5 } },
+        { "tick": 0, "kind": "egg", "at": { "x": 30, "y": 26 } },
+        { "tick": 0, "kind": "nest", "at": { "x": 10, "y": 30 } },
+        { "tick": 0, "kind": "nest", "at": { "x": 30, "y": 30 } }
+    ],
+    "contacts": [
+        { "first": "egg", "second": "nest", "speed": { "atMost": 0.5 }, "effects": [{ "type": "remove", "side": "first" }, { "type": "add", "counter": "landed", "amount": 1 }] },
+        { "first": "egg", "second": "nest", "speed": { "above": 0.5 }, "effects": [{ "type": "remove", "side": "first" }, { "type": "add", "counter": "broken", "amount": 1 }] }
+    ]
+}
+```
 
 ### Heal every few ticks while touching
 

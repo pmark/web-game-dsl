@@ -227,11 +227,12 @@ export const kitchenSink = {
                 { on: 'remove', kind: 'fizz', velocity: { x: 0.5, y: -0.4 } },
             ],
         },
-        // Flies straight until something is in range. The clog comes first.
+        // Flies up and falls back until something is in range. The clog comes first.
         {
             id: 'fizz',
             radius: 0.4,
             lifetime: 48,
+            gravity: { x: 0, y: 0.02 },
             movement: [
                 {
                     type: 'seek',
@@ -595,11 +596,25 @@ export const kitchenSink = {
             second: 'cork',
             effects: [{ type: 'launch', side: 'second', speed: 0.8 }],
         },
+        // A burst throws a cork, on top of the speed it already has.
+        {
+            first: 'splash',
+            second: 'cork',
+            effects: [
+                { type: 'launch', side: 'second', speed: 0.5, adds: true },
+            ],
+        },
+        // Grease that walks into a cork lying still isn't hurt.
+        {
+            first: 'cork',
+            second: 'grease',
+            speed: { above: 0.2 },
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
         {
             first: 'cork',
             second: 'grease',
             effects: [
-                { type: 'damage', side: 'second', amount: 1 },
                 { type: 'bounce', side: 'first', keep: 0.6 },
                 { type: 'apply', side: 'first', status: 'oily' },
             ],

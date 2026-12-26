@@ -179,6 +179,9 @@ function randomSpec(seed: number): GameSpec {
                 edge: 'bounce',
                 ...(chance(0.5) && { friction: between(0.01, 0.5) }),
             }),
+            ...(chance(0.3) && {
+                gravity: { x: between(-0.1, 0.1), y: between(-0.3, 0.3) },
+            }),
             ...(chance(0.4) && { emitter: emitter() }),
             drops: chance(0.5) ? some(2, () => drop(causes)) : [],
             ...(index < last && chance(0.4) && { carries: [carry(index + 1)] }),
@@ -264,7 +267,9 @@ function randomSpec(seed: number): GameSpec {
                           ...(chance(0.5) && { keep: between(0, 1) }),
                       };
             case 'launch':
-                return { type, side, speed: between(0.5, 4) };
+                return chance(0.5)
+                    ? { type, side, speed: between(0.5, 4) }
+                    : { type, side, speed: between(-1, 1) || 1, adds: true };
             case 'push':
                 return chance(0.5)
                     ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
@@ -360,6 +365,13 @@ function randomSpec(seed: number): GameSpec {
                 first,
                 second,
                 ...(chance(0.3) && { state: pick(['calm', 'busy']) }),
+                ...(chance(0.3) && {
+                    speed: pick([
+                        { above: 0.5 },
+                        { atMost: 1 },
+                        { above: 0.2, atMost: 2 },
+                    ]),
+                }),
                 effects: effects(),
             };
         }),
