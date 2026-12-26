@@ -255,7 +255,10 @@ start.addEventListener('click', () => {
         if (phase === 'over' && run.snapshot().status === 'lost')
             levels = newGame();
         enterLevel();
-    } else run.start();
+    } else {
+        trails?.clear();
+        run.start();
+    }
 });
 if (sounds) {
     const label = () => {

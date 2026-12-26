@@ -137,7 +137,7 @@ export const game: GameDefinition = {
             ember: steady('ember', 2.4),
             shard: steady('shard', 2.4),
             splitter: steady('splitter', 2),
-            mark: steady('cross', 2.2),
+            mark: null,
             cross: steady('cross', 22),
             launcher: steady('launcher', 1.4),
             rocket: steady('rocket', 16),

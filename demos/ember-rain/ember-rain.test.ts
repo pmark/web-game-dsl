@@ -1,5 +1,8 @@
 import { playLevels } from '../../src/gamespec/arcade';
-import { createSimulation } from '../../src/gamespec/simulation';
+import {
+    type GameSnapshot,
+    createSimulation,
+} from '../../src/gamespec/simulation';
 import type { GameSpec, Spawn } from '../../src/gamespec/spec';
 import { players } from './bot';
 import { HOUSES, levels, rules } from './spec';
@@ -13,6 +16,8 @@ function sky(extra: readonly Spawn[]): GameSpec {
         spawns: [...spec.spawns.filter(({ tick }) => tick === 0), ...extra],
     };
 }
+const count = ({ entities }: GameSnapshot, wanted: string) =>
+    entities.filter(({ kind }) => kind === wanted).length;
 const still = (kind: string, x: number, y = 10): Spawn => ({
     kind,
     tick: 1,
@@ -71,6 +76,27 @@ test('two quick taps send two rockets, each to its own place', () => {
     expect([...seen].sort()).toEqual(['14,8', '4,8']);
 });
 
+test('a tap beside the launcher, or on it, bursts too', () => {
+    for (const [x, y] of [
+        [9, 25.2],
+        [9, 24.9],
+        [9.4, 24.6],
+        [8, 24.2],
+        [10.3, 25.5],
+    ]) {
+        const sim = createSimulation(sky([still('ember', 1)]));
+        const finger = sim
+            .step()
+            .entities.find(({ kind }) => kind === 'finger');
+        sim.order({ command: 'fire', target: finger?.id ?? 0 });
+        const seen = new Set<string>();
+        for (let i = 0; i < 5; i++)
+            for (const { kind } of sim.step({ x, y }).entities) seen.add(kind);
+        expect(seen).toContain('burst');
+        expect(count(sim.snapshot(), 'cross')).toBe(0);
+    }
+});
+
 test('no cross waits for a rocket that burst at another one', () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
         const spec = rules({ ...start, seed, level: 4 });
@@ -78,9 +104,9 @@ test('no cross waits for a rocket that burst at another one', () => {
         const player = players.keeper();
         let now = sim.snapshot();
         while (now.status === 'running') {
-            const count = (wanted: string) =>
-                now.entities.filter(({ kind }) => kind === wanted).length;
-            expect(count('cross')).toBeLessThanOrEqual(count('rocket'));
+            expect(count(now, 'cross')).toBeLessThanOrEqual(
+                count(now, 'rocket') + count(now, 'mark'),
+            );
             now = sim.step(player(now, sim.order, sim.can));
         }
     }
