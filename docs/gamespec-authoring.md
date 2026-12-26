@@ -131,7 +131,7 @@ them and show how to write each one.
 ## Several levels
 
 For an arcade game, whose levels go on until one is lost, give the scaffold
-`levels` as well as `spec`. [Egg Shift](../demos/egg-shift/README.md) is a small
+`levels` as well as `spec`. [Hen Weather](../demos/hen-weather/README.md) is a small
 one to copy.
 
 ```ts
@@ -152,8 +152,8 @@ export const game: GameDefinition = {
 
 - **A win starts the next level** and a loss ends the game. The page shows the
   level, the final score and the best score, and has a Pause button.
-- **Every level needs the same kinds, statuses and counters**, because the page
-  sets up its pictures and sounds once. Staging checks the first 30 levels.
+- **Every level needs the same kinds, statuses, counters and arena size**, because
+  the page sets up its pictures and sounds once. Staging checks the first 30 levels.
 - **Things can outlive a level** as counters. In
   [Ember Rain](../demos/ember-rain/README.md) each house has one, which says
   whether the next level starts with it.

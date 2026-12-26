@@ -850,7 +850,9 @@ export function createSimulation(data: unknown) {
         for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
                 if (!pointer) continue;
-                const to = inside(pointer, radius);
+                const aim = inside(pointer, radius);
+                const { axis } = rule;
+                const to = axis ? { ...at, [axis]: aim[axis] } : aim;
                 return approach(
                     at,
                     rule.route ? wayTo(entity, to) : to,

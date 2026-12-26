@@ -110,7 +110,7 @@ export const games = [
         picture: { open: '?autoplay', seconds: 24 },
     },
     {
-        id: 'egg-shift',
+        id: 'hen-weather',
         about: 'Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.',
         inspiredBy: 'the 1981 game Kaboom!',
         picture: { open: '?autoplay', seconds: 24 },

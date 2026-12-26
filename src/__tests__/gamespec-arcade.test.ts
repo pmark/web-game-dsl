@@ -144,6 +144,7 @@ describe('bursts', () => {
         wrong(fine, { a: { colors: [] } }).toThrow('bursts.a.colors');
         wrong(fine, { a: { colors: ['red'], count: 900 } }).toThrow('0 to 200');
         wrong(fine, { a: { colors: ['red'], says: '{gold}' } }).toThrow('gold');
+        wrong(fine, { a: { colors: ['red'], says: 5 } }).toThrow('text');
         wrong(fine, { a: { colors: ['red'], glow: 1 } }).toThrow('a.glow');
     });
 

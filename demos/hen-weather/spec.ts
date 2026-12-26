@@ -1,5 +1,5 @@
 /**
- * Egg Shift: catch what the hens drop. Rules only; `game.ts` has the looks.
+ * Hen Weather: catch what the hens drop. Rules only; `game.ts` has the looks.
  *
  * Speeds are arena units per tick and durations are ticks, at 12 per second.
  */
@@ -78,7 +78,7 @@ export function rules(level: number): GameSpec {
             {
                 id: 'nest',
                 radius: 1.5,
-                movement: [{ type: 'pointer', speed: 1.4 }],
+                movement: [{ type: 'pointer', axis: 'x', speed: 1.4 }],
             },
             {
                 id: 'egg',

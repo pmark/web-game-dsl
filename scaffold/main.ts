@@ -64,6 +64,9 @@ let phase: Phase = 'ready';
 
 /** How long the last moment of a level stays up before the next one. */
 const BETWEEN_MS = 1500;
+/** Taps this soon after the button changed were meant for what it said before. */
+const TOO_SOON_MS = 350;
+let changedAt = Number.NEGATIVE_INFINITY;
 const best = createBest(game.title);
 const news = find('#news');
 const newGame = () =>
@@ -93,7 +96,10 @@ function finishLevel() {
     if (levels.finish(end)) {
         start.textContent = 'Next level';
         news.textContent = 'Level clear!';
-        next = setTimeout(enterLevel, BETWEEN_MS);
+        next = setTimeout(() => {
+            // With nobody watching, the button starts it once they are back.
+            if (!document.hidden) enterLevel();
+        }, BETWEEN_MS);
         return;
     }
     const score = end.counters[game.levels.score];
@@ -213,6 +219,7 @@ const run = play(game.spec, {
     changed(now) {
         // Leaving the page pauses, so the button has to bring the run back.
         phase = now;
+        changedAt = performance.now();
         document.body.classList.toggle(
             'playing',
             phase === 'playing' ||
@@ -232,6 +239,7 @@ const run = play(game.spec, {
     },
 });
 start.addEventListener('click', () => {
+    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
     if (phase === 'paused' || (levels && phase === 'playing'))
         run.togglePause();
     else if (game.levels) {

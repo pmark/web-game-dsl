@@ -11,7 +11,10 @@ import { type Player, playOut } from './trials.js';
 export type LevelStart = Readonly<{
     /** 1 for the first. */
     level: number;
-    /** A number that stays the same for the whole game, for `seed` and `randomFrom`. */
+    /**
+     * For `seed` and `randomFrom`. It goes up by one each level, so `seed - level`
+     * is the same for the whole game.
+     */
     seed: number;
     /** The counters named in `carries`, as the last level left them. Empty for the first level. */
     carried: Readonly<Record<string, number>>;

@@ -37,13 +37,14 @@ const metadata = await build({
                 for (const name of [...carries, score])
                     if (!Object.hasOwn(game.spec.counters, name))
                         throw new TypeError(\`Invalid levels: the game has no counter "\${name}"\`);
-                const named = ({ kinds, statuses = [] }) => [...kinds, ...statuses].map(({ id }) => id).join();
+                const named = ({ kinds, statuses = [], counters, arena }) =>
+                    [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
                 const levels = createLevels(game.levels, 1);
                 for (let level = 1; level <= 30; level++) {
                     const spec = levels.spec();
                     createSimulation(spec);
                     if (named(spec) !== named(game.spec))
-                        throw new TypeError(\`Invalid levels: level \${level} has other kinds or statuses than the first\`);
+                        throw new TypeError(\`Invalid levels: level \${level} needs the same kinds, statuses, counters and arena as the first\`);
                     levels.finish({ status: 'won', counters: spec.counters });
                 }
             }

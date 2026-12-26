@@ -60,6 +60,13 @@ test('a hot egg thaws an icy one as it passes', () => {
     expect(turned?.entities.some(({ kind }) => kind === 'hot')).toBe(true);
 });
 
+test('the nest stays in its row, wherever the finger is', () => {
+    const sim = createSimulation(rules(1));
+    for (let i = 0; i < 10; i++) sim.step({ x: 3, y: 5 });
+    const nest = sim.snapshot().entities.find(({ kind }) => kind === 'nest');
+    expect(nest?.at).toEqual({ x: 3, y: NEST_Y });
+});
+
 test('choosing what to catch gets further than catching everything', () => {
     const middle = (name: keyof typeof players) => {
         const games = playLevels(levels, players[name], 9);

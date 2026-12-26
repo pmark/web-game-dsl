@@ -83,6 +83,7 @@ function randomSpec(seed: number): GameSpec {
                     type: 'pointer',
                     speed,
                     ...(chance(0.4) && { route: true }),
+                    ...(chance(0.4) && { axis: pick(['x', 'y']) }),
                 };
             case 'patrol':
                 return {
@@ -195,7 +196,7 @@ function randomSpec(seed: number): GameSpec {
             }),
             clears: some(1, () => pick(statusIds)),
             drops: some(1, () => drop(['remove', 'defeat', 'expire'])),
-            ...(chance(0.4) && { movement: [movement(true)] }),
+            ...(chance(0.6) && { movement: [movement(true)] }),
             ...(chance(0.4) && { emitter: emitter() }),
             ...(chance(0.4) && { carries: [carry(0)] }),
         }),

@@ -169,6 +169,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | one rule for many enemies | [Selector](#selector) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
 | patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
@@ -356,6 +357,7 @@ Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies 
 | --- | --- | --- | --- |
 | `speed` | `number` | yes | Described above. |
 | `route` | `true` | no | Finds a way around whatever stands still and stops it, as in `seek`. |
+| `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`, and stays in its row or column wherever the pointer is. |
 
 #### Movement: patrol
 
@@ -1018,7 +1020,7 @@ What a level is made from.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `level` | `number` | yes | 1 for the first. |
-| `seed` | `number` | yes | A number that stays the same for the whole game, for `seed` and `randomFrom`. |
+| `seed` | `number` | yes | For `seed` and `randomFrom`. It goes up by one each level, so `seed - level` is the same for the whole game. |
 | `carried` | `Readonly<Record<string, number>>` | yes | The counters named in `carries`, as the last level left them. Empty for the first level. |
 
 ### Levels

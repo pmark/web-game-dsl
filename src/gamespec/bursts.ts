@@ -116,6 +116,7 @@ export function checkBursts(spec: GameSpec, { bursts, cues }: BurstTable) {
         for (const [key, value] of Object.entries(burst)) {
             if (key === 'colors') continue;
             if (key === 'says') {
+                if (typeof value !== 'string') invalid(`${path}.says`, 'text');
                 for (const [, counter] of String(value).matchAll(/{(\w+)}/g))
                     if (!Object.hasOwn(spec.counters, counter))
                         invalid(

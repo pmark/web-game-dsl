@@ -1,4 +1,4 @@
-# Egg Shift
+# Hen Weather
 
 A catching game with levels, inspired by the 1981 game Kaboom!. Slide the nest
 under the eggs. Each catch in a row is worth one more than the last, and a broken
@@ -12,10 +12,10 @@ four seconds. What thaws turns to gold, worth five times as much.
 and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
 
 ```sh
-npm run scaffold:stage -- /tmp/egg-shift demos/egg-shift/game.ts
+npm run scaffold:stage -- /tmp/hen-weather demos/hen-weather/game.ts
 ```
 
-Open `/tmp/egg-shift/index.html` and press Start. Add `?autoplay` to watch the bot.
+Open `/tmp/hen-weather/index.html` and press Start. Add `?autoplay` to watch the bot.
 
 ## What comes from what
 
