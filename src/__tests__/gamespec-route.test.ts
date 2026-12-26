@@ -143,6 +143,89 @@ describe('route', () => {
         expect(straight).toBeLessThan(0.8 * could);
     });
 
+    /** One walker and round walls of any size, with a goal at the far side. */
+    const field = (
+        size: Point,
+        radius: number,
+        [from, to]: readonly Point[],
+        walls: readonly Readonly<{ at: Point; radius: number }>[],
+        route = true,
+    ): GameSpec => {
+        const base = roomOf(['WG'], route);
+        const wide = walls[0]?.radius ?? 1;
+        return {
+            ...base,
+            arena: { width: size.x, height: size.y },
+            kinds: base.kinds.map((kind) => ({
+                ...kind,
+                ...(kind.id === 'wall' && { radius: wide }),
+                ...(kind.id === 'walker' && { radius }),
+            })),
+            spawns: [
+                { kind: 'walker', tick: 0, at: from },
+                { kind: 'goal', tick: 0, at: to },
+                ...walls.map(({ at }) => ({ kind: 'wall', tick: 0, at })),
+            ],
+        };
+    };
+
+    test('does not stop beside a round wall that it brushes', () => {
+        const ways = [
+            { x: 5, y: 12 },
+            { x: 16, y: 12 },
+        ];
+        const wall = [{ at: { x: 10.5, y: 10.5 }, radius: 1 }];
+        const wide = { x: 40, y: 40 };
+        expect(arrival(field(wide, 0.6, ways, wall))).toBeLessThan(60);
+        // Fields big enough that the points it plans on are a whole unit apart.
+        const stuck: number[] = [];
+        for (let seed = 1; seed <= 60; seed++) {
+            const random = randomFrom(seed, 'field');
+            const walls = Array.from({ length: 16 }, () => ({
+                at: {
+                    x: 3.5 + Math.floor(random.next() * 33),
+                    y: 6.5 + Math.floor(random.next() * 27),
+                },
+                radius: 1,
+            }));
+            const ends = [
+                { x: 4 + random.next() * 32, y: 2 },
+                { x: 4 + random.next() * 32, y: 38 },
+            ];
+            if (!arrival(field(wide, 0.6, ends, walls))) stuck.push(seed);
+        }
+        expect(stuck).toEqual([]);
+    });
+
+    test('goes around a gap that is only just too narrow', () => {
+        const ends = [
+            { x: 9, y: 4 },
+            { x: 9, y: 20 },
+        ];
+        const pair = [6.5, 11.5].map((x) => ({
+            at: { x, y: 11.5 },
+            radius: 2,
+        }));
+        for (const radius of [0.45, 0.52, 0.55, 0.6])
+            expect(
+                arrival(field({ x: 18, y: 24 }, radius, ends, pair)),
+            ).toBeLessThan(90);
+    });
+
+    test.each([31, 32, 33])(
+        'finds a gate of one cell in a map %i cells wide',
+        (size) => {
+            const rows = Array.from({ length: size }, (_, y) =>
+                y === 15
+                    ? `${'#'.repeat(10)}.${'#'.repeat(size - 11)}`
+                    : '.'.repeat(size),
+            );
+            rows[8] = `${'.'.repeat(16)}W${'.'.repeat(size - 17)}`;
+            rows[22] = `${'.'.repeat(16)}G${'.'.repeat(size - 17)}`;
+            expect(arrival(roomOf(rows, true))).toBeLessThan(90);
+        },
+    );
+
     test('takes the pointer around walls too', () => {
         const spec = roomOf(CUP, true);
         const steered = (route: boolean): GameSpec => ({

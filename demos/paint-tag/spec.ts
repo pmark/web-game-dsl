@@ -141,7 +141,7 @@ export const paintTag: GameSpec = {
             radius: 0.95,
             health: 24,
             tags: ['warm', 'pot'],
-            emitter: { kind: 'coral', cooldown: 64 },
+            emitter: { kind: 'coral', cooldown: 61 },
         },
         {
             id: 'you',

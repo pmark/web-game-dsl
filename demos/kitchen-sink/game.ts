@@ -83,7 +83,7 @@ export const kitchenSink = {
             id: 'sponge',
             radius: 0.9,
             health: 8,
-            movement: [{ type: 'pointer', speed: 0.55 }],
+            movement: [{ type: 'pointer', speed: 0.55, route: true }],
             emitter: {
                 kind: 'bubble',
                 cooldown: 7,
@@ -114,13 +114,7 @@ export const kitchenSink = {
             health: 2,
             tags: ['greasy'],
             movement: [
-                {
-                    type: 'seek',
-                    target: 'sponge',
-                    range: 40,
-                    speed: 0.12,
-                    route: true,
-                },
+                { type: 'seek', target: 'sponge', range: 40, speed: 0.12 },
             ],
             drops: [
                 { on: 'defeat', kind: 'droplet', offset: { x: -1, y: 0 } },

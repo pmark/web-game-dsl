@@ -26,6 +26,11 @@ export const games = [
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
+        id: 'corner-coach',
+        about: 'You don’t fight. Tell an agent how to, in your own words, and call one timeout when the plan falls apart.',
+        picture: { open: '?autoplay', seconds: 12 },
+    },
+    {
         id: 'pond',
         about: 'A fish tank that runs itself into the ground. Keep algae, minnows and pike alive together for three minutes.',
         picture: { open: '?autoplay', seconds: 20 },

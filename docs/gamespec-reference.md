@@ -368,7 +368,7 @@ Options: `path: string`, `speed: number`
 | `speed` | `number` | yes | Arena units per tick, above 0. |
 | `select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
 | `around` | `'owner'` | no | `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
-| `route` | `true` | no | Only for `seek`. Finds a way around whatever stands still and stops it with a `push`, such as walls, trees and ponds. Without it, `seek` walks straight and gets stuck. With no way through, it walks straight too. In an arena of up to about 30 by 30 it finds gaps that are half a unit wider than itself. |
+| `route` | `true` | no | Only for `seek`. Finds a way around whatever stands still and stops it with a `push`, such as walls, trees and ponds. Without it, `seek` walks straight and gets stuck. With no way through, it walks straight too. In an arena of up to about 34 by 34 it finds gaps that are half a unit wider than itself. |
 
 #### Movement: follow
 
@@ -1361,6 +1361,7 @@ What a tap on the game does.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `reach` | `number` | no | Arena units from the tap to the entity's edge, at most. |
+| `holds` | `true` | no | Leaves the pointer where it was, so a tap doesn't move the player. |
 
 ### PlayOptions
 
@@ -1374,7 +1375,7 @@ What a page tells `play` about its game.
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
 | `flick.reach` | `number` | yes | Arena units to pull back for full strength. |
-| `tap` | `() => Tap \| undefined` | no | What a tap does now, for a game with things to press or places to put something. A tap gives `command` to the nearest entity that can take it, no farther from the tap than `reach` if there is one. The pointer goes there in the same tick, so a kind with fast `pointer` movement can take an order that drops something at the tap. Return nothing to only steer. |
+| `tap` | `() => Tap \| undefined` | no | What a tap does now, for a game with things to press or places to put something. A tap gives `command` to the nearest entity that can take it, no farther from the tap than `reach` if there is one. Unless the tap `holds`, the pointer goes there in the same tick, so a kind with fast `pointer` movement can take an order that drops something at the tap. Return nothing to only steer. |
 | `tapped` | `(order: Order) => void` | no | Runs after a tap gave an order. |
 | `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
@@ -1438,7 +1439,7 @@ createRoutes({ width, height, }: Readonly<{ width: number; height: number }>)
 
 Finds ways around walls for movement rules with `route`. `createSimulation` uses it, so a game never has to. What it answers depends only on the walls and the two places, never on what was asked before, so runs still repeat.
 
-- `toward: (sort: string, from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all.
+- `toward: (from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all. Pass the same list of walls again only while none of them has changed.
 
 ## sound.ts
 

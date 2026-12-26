@@ -96,6 +96,7 @@ handles drawing, input and frame rate.
 | Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
 | Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
 | Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx) |
+| An agent that follows a plan, and replays that judge it | [Corner Coach](../demos/corner-coach/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -214,8 +215,8 @@ npm run trials -- sheepdog 40   # 40 runs with each bot
 ```text
 idle         won 0, lost 40, stuck 0
 chaser       won 0, lost 40, stuck 0
-herder       won 11, lost 29, stuck 0
-guard        won 37, lost 3, stuck 0
+herder       won 6, lost 34, stuck 0
+guard        won 39, lost 1, stuck 0
 ```
 
 What to look for:

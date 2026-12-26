@@ -37,9 +37,13 @@ const metadata = await build({
                 if (!(Number.isFinite(reach) && reach > 0)) throw new TypeError('Invalid flick.reach: expected arena units above 0');
             }
             if (game.tally) checkTally(game.spec, game.tally);
-            for (const { command } of game.tools ?? [])
+            for (const { command, counter, tap } of game.tools ?? []) {
                 if (!game.spec.commands?.some(({ id }) => id === command))
                     throw new TypeError(\`Invalid tools: the game has no command "\${command}"\`);
+                if (counter !== undefined && !Object.hasOwn(game.spec.counters, counter))
+                    throw new TypeError(\`Invalid tools: the game has no counter "\${counter}"\`);
+                if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
+            }
             if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,
