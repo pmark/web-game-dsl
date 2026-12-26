@@ -112,7 +112,7 @@ export const games = [
         id: 'freight-line',
         about: 'A toy train winds down through an autumn garden. Hit a wagon and the line breaks in two, and its cargo spills.',
         inspiredBy: 'the 1981 arcade game Centipede',
-        picture: { open: '?autoplay', seconds: 18 },
+        picture: { open: '?autoplay', seconds: 8 },
     },
     {
         id: 'brass-parade',
@@ -173,13 +173,13 @@ export const games = [
         id: 'ember-rain',
         about: 'Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.',
         inspiredBy: 'the 1980 arcade game Missile Command',
-        picture: { open: '?autoplay', seconds: 24 },
+        picture: { open: '?autoplay', seconds: 16 },
     },
     {
         id: 'hen-weather',
         about: 'Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.',
         inspiredBy: 'the 1981 game Kaboom!',
-        picture: { open: '?autoplay', seconds: 24 },
+        picture: { open: '?autoplay', seconds: 28 },
     },
     {
         id: 'featherdown',

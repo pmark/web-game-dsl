@@ -1,6 +1,6 @@
 /**
- * Builds the public site: every game under demos/, a page that lists them and
- * a page for the tributes to retro games.
+ * Builds the public site: every game under demos/, a page that lists them, a
+ * page for the tributes to retro games and one that announces them.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -230,11 +230,63 @@ async function writeRetro(browser, origin, tributes) {
     await page.close();
 }
 
+/**
+ * Writes the page that announces the retro games, by the year of each original.
+ * People share this one, so its picture is a file someone has looked at. To take
+ * it again, open the page at 1200 by 630 and save a screenshot as site/arcade.jpg.
+ */
+function writeArcade(tributes, others) {
+    const years = {};
+    for (const game of tributes) {
+        const [year] = game.inspiredBy.match(/\d{4}/) ?? [];
+        if (!year) throw new Error(`${game.id}: inspiredBy needs a year`);
+        years[year] = [...(years[year] ?? []), game];
+    }
+    const order = Object.keys(years);
+    const title = 'The arcade is open';
+    const about = `${tributes.length} new games in the spirit of the arcade classics. Free, right in your browser.`;
+    mkdirSync(join(destination, 'arcade'));
+    cpSync(
+        join(root, 'site/arcade.jpg'),
+        join(destination, 'arcade/picture.jpg'),
+    );
+    writePage('arcade.html', 'arcade', {
+        TITLE: title,
+        ABOUT: about,
+        PREVIEW: `${linkPreview({
+            title,
+            about,
+            path: 'arcade/',
+            picture: 'arcade/picture.jpg',
+        })}
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The arcade is open, in colored bricks under a row of game screens">`,
+        WALL: tributes
+            .map(({ id }) => `\n<img src="../${id}/picture.jpg" alt="">`)
+            .join(''),
+        COUNT: String(tributes.length),
+        FROM: order[0],
+        TO: order.at(-1),
+        YEARS: order
+            .map(
+                (year) => `<section class="year">
+<h2>${year}</h2>
+<ul>${years[year].map((game) => card(game, '../')).join('')}
+</ul>
+</section>`,
+            )
+            .join('\n'),
+        OTHERS: String(others),
+    });
+}
+
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
-if (demos.includes('retro'))
-    throw new Error('demos/retro would replace the page of retro games');
+for (const page of ['retro', 'arcade'])
+    if (demos.includes(page))
+        throw new Error(`demos/${page} would replace the page at ${page}/`);
 const games = [
     ...listed.filter(({ id }) => demos.includes(id)),
     ...demos
@@ -266,12 +318,11 @@ try {
         addLinkPreview(published.at(-1));
         console.log(`ok   ${game.id}: ${title}`);
     }
-    writeIndex(published.filter(({ inspiredBy }) => !inspiredBy));
-    await writeRetro(
-        browser,
-        origin,
-        published.filter(({ inspiredBy }) => inspiredBy),
-    );
+    const tributes = published.filter(({ inspiredBy }) => inspiredBy);
+    const others = published.filter(({ inspiredBy }) => !inspiredBy);
+    writeIndex(others);
+    await writeRetro(browser, origin, tributes);
+    if (tributes.length) writeArcade(tributes, others.length);
     // GitHub Pages would otherwise run the files through Jekyll.
     writeFileSync(join(destination, '.nojekyll'), '');
 } finally {
