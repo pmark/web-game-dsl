@@ -1,5 +1,5 @@
 import type { Player } from '../../src/gamespec/trials';
-import { FUSE, HEIGHT, WIDTH, levels } from './spec';
+import { HEIGHT, LAUNCHER, ROCKET, WIDTH, levels } from './spec';
 
 export const specFor = (seed: number) =>
     levels.spec({ level: 1, seed, carried: {} });
@@ -31,11 +31,17 @@ const gunner = (leads: boolean) => (): Player => {
             .map(({ id, at }) => {
                 const old = was.get(id) ?? at;
                 was.set(id, at);
-                const ahead = leads ? FUSE + 4 : 0;
-                return {
-                    x: at.x + (at.x - old.x) * ahead,
-                    y: at.y + (at.y - old.y) * ahead,
-                };
+                const goal = { ...at };
+                // Where it is when the rocket gets there. Twice is close enough.
+                for (let i = 0; leads && i < 2; i++) {
+                    const far = Math.sqrt(
+                        (goal.x - LAUNCHER.x) ** 2 + (goal.y - LAUNCHER.y) ** 2,
+                    );
+                    const ahead = far / ROCKET + 5;
+                    goal.x = at.x + (at.x - old.x) * ahead;
+                    goal.y = at.y + (at.y - old.y) * ahead;
+                }
+                return goal;
             })
             .sort((a, b) => b.y - a.y);
         if (now.tick < ready || !can({ command: 'fire', target }))
@@ -43,10 +49,11 @@ const gunner = (leads: boolean) => (): Player => {
         // Low enough to matter, and not yet somebody else's.
         const [next] = list.filter(
             ({ x, y }) =>
-                y > 8 &&
+                y > 5 &&
+                y < 24 &&
                 !now.entities.some(
                     ({ kind, at }) =>
-                        /fuse|burst|flame|frost|steam/.test(kind) &&
+                        /cross|burst|flame|frost|steam/.test(kind) &&
                         (at.x - x) ** 2 + (at.y - y) ** 2 < 2.5,
                 ),
         );

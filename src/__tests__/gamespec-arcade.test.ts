@@ -14,6 +14,7 @@ import {
 import { createSimulation } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
 import { svgPicture } from '../gamespec/sprites';
+import { createTrails } from '../gamespec/trails';
 
 /** Scores 1 on tick 2 and 2 more on tick 3, then wins. Lost from level 3 on. */
 const levels: Levels = {
@@ -167,6 +168,72 @@ describe('bursts', () => {
         bursts.set('pop', { x: 1, y: 1 });
         bursts.clear();
         expect(frame(0.1)).toBe(false);
+    });
+});
+
+describe('trails', () => {
+    /** Draws a trail and lists the lines it is made of. */
+    function drawn(ticks: number) {
+        const moving: GameSpec = {
+            ...spec,
+            timers: [],
+            spawns: [
+                {
+                    kind: 'hero',
+                    tick: 0,
+                    at: { x: 2, y: 2 },
+                    velocity: { x: 1, y: 0 },
+                },
+            ],
+            outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 99 } }],
+        };
+        const trails = createTrails(moving, { hero: { color: '#fff' } }, 5);
+        const sim = createSimulation(moving);
+        for (let i = 0; i < ticks; i++)
+            trails.ticked(sim.snapshot(), sim.step());
+        const lines: number[][] = [];
+        const nothing = () => undefined;
+        const calls: Record<string, unknown> = {
+            moveTo: (x: number) => lines.push([x]),
+            lineTo: (x: number) => lines.at(-1)?.push(x),
+        };
+        const g = new Proxy({} as CanvasRenderingContext2D, {
+            get: (_, name: string) => calls[name] ?? nothing,
+            set: () => true,
+        });
+        const { entities, tick } = sim.snapshot();
+        // Half a tick behind, as `play` draws between two ticks.
+        const shown = entities.map((e) => ({
+            ...e,
+            at: { ...e.at, x: e.at.x - 0.5 },
+        }));
+        trails.draw(g, {
+            entities: shown,
+            tick: tick - 0.5,
+            unit: 1,
+            seconds: 0,
+        });
+        return lines.sort((a, b) => a[0] - b[0]);
+    }
+
+    test('go from where a thing was to where it is drawn', () => {
+        expect(drawn(3)).toEqual([
+            [2, 3],
+            [3, 4],
+            [4, 4.5],
+        ]);
+    });
+
+    test('are gone at the far end after their time', () => {
+        // A second is five ticks here.
+        expect(drawn(7)[0][0]).toBeGreaterThan(3);
+        expect(drawn(7).at(-1)?.[1]).toBe(8.5);
+    });
+
+    test('refuse a kind that the game lacks', () => {
+        expect(() => createTrails(spec, { cat: { color: 'red' } }, 5)).toThrow(
+            '"cat"',
+        );
     });
 });
 

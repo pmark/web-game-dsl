@@ -62,6 +62,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | collision | [Contact](#contact) |
 | combo score | [CounterDrop](#counterdrop) |
 | combo score | [ContactEffect: add](#contacteffect-add) |
+| comet tail | [Trail](#trail) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
@@ -161,6 +162,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magic items | [Glow](#glow) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
@@ -171,6 +173,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
+| path of a thrown ball | [Trail](#trail) |
 | patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
@@ -286,6 +289,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
+| tracer | [Trail](#trail) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
@@ -297,6 +301,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
+| vapor trail | [Trail](#trail) |
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
 | voice line | [SoundFile](#soundfile) |
@@ -2057,6 +2062,36 @@ traceTicks(sim: Readonly<{ snapshot(): GameSnapshot; step(input?: Readonly<{ x: 
 ```
 
 Steps once for each of `inputs`, passing it to `step`, and returns a `tick: changes` line for every tick that changed something.
+
+## trails.ts
+
+Source: [`src/gamespec/trails.ts`](../src/gamespec/trails.ts)
+
+### Trail
+
+The line behind one kind of thing. It is only drawn, so it can't touch anything.
+
+```ts
+{ color: '#c79bff', width: 0.22, seconds: 1.2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `color` | `string` | yes | Its color. |
+| `width` | `number` | no | How wide it is, in arena units. Defaults to 0.2. |
+| `seconds` | `number` | no | How long each part of it stays, also after the thing is gone. Defaults to 1. |
+
+### createTrails
+
+```ts
+createTrails(spec: GameSpec, trails: Readonly<Record<string, Trail>>, ticksPerSecond: number)
+```
+
+Draws trails for a game's kinds. Pass `ticked` on from `play`, and call `draw` before the sprites, so that each trail comes out from under its own thing.
+
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes where everything went.
+- `draw: (g: CanvasRenderingContext2D, { entities, tick, unit }: Frame) => void` Draws them all.
+- `clear: () => void` Forgets them all, for a new game.
 
 ## trials.ts
 

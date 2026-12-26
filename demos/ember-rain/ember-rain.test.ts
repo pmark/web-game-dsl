@@ -32,8 +32,58 @@ test('a tap bursts there after a moment', () => {
         shots: shots - 1,
         score: 0,
     });
-    for (let i = 0; i < 12; i++) sim.step();
+    for (let i = 0; i < 24; i++) sim.step();
     expect(sim.snapshot().counters.score).toBeGreaterThan(0);
+});
+
+test('the farther the tap, the longer its rocket takes', () => {
+    const ticksTo = (y: number) => {
+        const sim = createSimulation(sky([still('ember', 1)]));
+        const finger = sim
+            .step()
+            .entities.find(({ kind }) => kind === 'finger');
+        sim.order({ command: 'fire', target: finger?.id ?? 0 });
+        let now = sim.step({ x: 14, y });
+        while (
+            !now.entities.some(({ kind }) => kind === 'burst') &&
+            now.tick < 60
+        )
+            now = sim.step();
+        const burst = now.entities.find(({ kind }) => kind === 'burst');
+        expect(burst?.at).toEqual({ x: 14, y });
+        return now.tick;
+    };
+    expect(ticksTo(18)).toBeLessThan(12);
+    expect(ticksTo(3) - ticksTo(18)).toBeGreaterThan(8);
+});
+
+test('two quick taps send two rockets, each to its own place', () => {
+    const sim = createSimulation(sky([still('ember', 1)]));
+    const finger = sim.step().entities.find(({ kind }) => kind === 'finger');
+    const seen = new Set<string>();
+    for (const x of [4, 14]) {
+        sim.order({ command: 'fire', target: finger?.id ?? 0 });
+        sim.step({ x, y: 8 });
+    }
+    for (let i = 0; i < 30; i++)
+        for (const { kind, at } of sim.step().entities)
+            if (kind === 'burst') seen.add(`${at.x},${at.y}`);
+    expect([...seen].sort()).toEqual(['14,8', '4,8']);
+});
+
+test('no cross waits for a rocket that burst at another one', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const spec = rules({ ...start, seed, level: 4 });
+        const sim = createSimulation(spec);
+        const player = players.keeper();
+        let now = sim.snapshot();
+        while (now.status === 'running') {
+            const count = (wanted: string) =>
+                now.entities.filter(({ kind }) => kind === wanted).length;
+            expect(count('cross')).toBeLessThanOrEqual(count('rocket'));
+            now = sim.step(player(now, sim.order, sim.can));
+        }
+    }
 });
 
 test('a popped ember pops the next one', () => {
@@ -59,7 +109,7 @@ test('a lost house stays lost, until a third level rebuilds it', () => {
         rules({ ...start, level, carried: { h1: 0 } }).spawns.filter(
             ({ kind }) => (HOUSES as readonly string[]).includes(kind),
         ).length;
-    expect([houses(2), houses(3)]).toEqual([4, 5]);
+    expect([houses(2), houses(3)]).toEqual([5, 6]);
 });
 
 test('aiming ahead gets much further than aiming at them', () => {

@@ -489,6 +489,8 @@ const game: GameDefinition = {
   moments as sounds. Each goes off at whatever the moment came to, or at every
   kind or tag that `at` names. They are only drawn, so they can't change the
   rules. `burstsFor` lists what one tick sets off, for a test.
+- **Trails** are lines behind a kind, such as `trails: { rocket: { color: '#d9b8ff', seconds: 1.6 } }`.
+  They fade from the far end, also after the thing is gone.
 
 A custom page calls [createSprites](gamespec-reference.md#createsprites) and
 [createSounds](gamespec-reference.md#createsounds), and passes `resize` and `ticked` on

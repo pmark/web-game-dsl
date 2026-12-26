@@ -5,6 +5,7 @@ import type { SoundTable } from '../src/gamespec/sound';
 import type { GameSpec } from '../src/gamespec/spec';
 import type { SpriteTable } from '../src/gamespec/sprites';
 import type { TallyItem } from '../src/gamespec/tally';
+import type { Trail } from '../src/gamespec/trails';
 import type { Player } from '../src/gamespec/trials';
 
 /** A button that gives one of the spec's commands. */
@@ -49,6 +50,8 @@ export type GameDefinition = Readonly<{
     scene?: (g: CanvasRenderingContext2D, unit: number) => void;
     /** Sounds, and when each one plays. */
     sound?: SoundTable;
+    /** Lines that kinds leave behind them. */
+    trails?: Readonly<Record<string, Trail>>;
     /** Sparks, rings, rising points and shakes, and when each goes off. */
     bursts?: BurstTable;
     /** Press, pull back and let go to give this command, with an aiming line. */

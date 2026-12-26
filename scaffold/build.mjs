@@ -32,6 +32,9 @@ const metadata = await build({
             if (game.sprites) checkSprites(game.spec, game.sprites);
             if (game.sound) checkSounds(game.spec, game.sound);
             if (game.bursts) checkBursts(game.spec, game.bursts);
+            for (const kind of Object.keys(game.trails ?? {}))
+                if (!game.spec.kinds.some(({ id }) => id === kind))
+                    throw new TypeError(\`Invalid trails: the game has no kind "\${kind}"\`);
             if (game.levels) {
                 const { carries, score } = game.levels;
                 for (const name of [...carries, score])

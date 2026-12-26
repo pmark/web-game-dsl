@@ -9,9 +9,11 @@ import {
     drawAim,
 } from '../src/gamespec/sprites';
 import { createTally } from '../src/gamespec/tally';
+import { createTrails } from '../src/gamespec/trails';
 import type { GameDefinition, Tool } from './definition';
 
 const game: GameDefinition = definition;
+const TICKS_PER_SECOND = 12;
 
 function required<T>(value: T | null): T {
     if (value === null)
@@ -60,6 +62,9 @@ const sounds = game.sound && createSounds(game.spec, game.sound);
 
 const bursts = game.bursts && createBursts(game.spec, game.bursts);
 
+const trails =
+    game.trails && createTrails(game.spec, game.trails, TICKS_PER_SECOND);
+
 let phase: Phase = 'ready';
 
 /** How long the last moment of a level stays up before the next one. */
@@ -81,6 +86,7 @@ function enterLevel() {
     if (!levels) return;
     clearTimeout(next);
     bursts?.clear();
+    trails?.clear();
     run.start(levels.spec());
     news.textContent = `Level ${levels.level()}`;
     next = setTimeout(() => {
@@ -174,7 +180,7 @@ function showStatus() {
 
 const run = play(game.spec, {
     canvas,
-    ticksPerSecond: 12,
+    ticksPerSecond: TICKS_PER_SECOND,
     player: game.spec.kinds.find(({ movement }) =>
         movement?.some(({ type }) => type === 'pointer'),
     )?.id,
@@ -198,6 +204,7 @@ const run = play(game.spec, {
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
         const inside = () => {
+            trails?.draw(context, frame);
             sprites.draw(context, frame);
             drawAim(context, frame);
             return bursts?.draw(context, frame);
@@ -214,6 +221,7 @@ const run = play(game.spec, {
         sprites.ticked(before, after);
         sounds?.ticked(before, after);
         bursts?.ticked(before, after);
+        trails?.ticked(before, after);
         showStatus();
     },
     changed(now) {

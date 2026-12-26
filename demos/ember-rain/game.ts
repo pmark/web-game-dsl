@@ -24,7 +24,14 @@ const house = (wall: string, roof: string, tall: number) =>
 <path d="M8 ${24 - tall}h5v6H8ZM17 ${24 - tall}h5v6h-5Z" fill="#ffd98a"/>
 <path d="M12.500 36v-6h5v6Z" fill="#3a2340"/>`,
     );
-const WALLS = ['#7a4b73', '#925668', '#6a4a80', '#a0625f', '#75507a'];
+const WALLS = [
+    '#7a4b73',
+    '#925668',
+    '#6a4a80',
+    '#a0625f',
+    '#75507a',
+    '#8a5a5e',
+];
 
 function scene(g: CanvasRenderingContext2D, u: number) {
     const sky = g.createLinearGradient(0, 0, 0, HEIGHT * u);
@@ -74,7 +81,7 @@ const steady = (picture: string, size = 1.25) => ({
 export const game: GameDefinition = {
     title: 'Ember Rain',
     instructions:
-        'Tap the sky to burst what falls on the town. A burst takes a moment, so tap ahead. A popped ember flares and can pop the next. A popped ice shard leaves a frost cloud. When fire meets frost, steam clears the sky around it.',
+        'Tap the sky to burst what falls on the town. Each tap sends up a rocket, which takes a moment, so tap ahead. A popped ember flares and can pop the next. A popped ice shard leaves a frost cloud. When fire meets frost, steam clears the sky around it.',
     page: '#0d1026',
     floor: '#2a2350',
     scene,
@@ -84,7 +91,17 @@ export const game: GameDefinition = {
             burst: BURST,
             ice: ICE,
             steam: STEAM,
-            fuse: svgPicture(
+            launcher: svgPicture(
+                30,
+                24,
+                '<path d="M1 24C2 13 8 9 15 9s13 4 14 15Z" fill="#4a3468"/><path d="M11 12V2h8v10Z" fill="#c79bff"/><path d="M5 20h20" stroke="#ffd98a" stroke-width="2" stroke-dasharray="3 3"/>',
+            ),
+            rocket: svgPicture(
+                20,
+                20,
+                '<circle cx="10" cy="10" r="9" fill="#c79bff" opacity=".4"/><circle cx="10" cy="10" r="5" fill="#fff"/>',
+            ),
+            cross: svgPicture(
                 20,
                 20,
                 '<path d="M10 1v6m0 6v6M1 10h6m6 0h6" stroke="#e8d8ff" stroke-width="2"/>',
@@ -108,7 +125,7 @@ export const game: GameDefinition = {
             ...Object.fromEntries(
                 HOUSES.map((id, i) => [
                     id,
-                    house(WALLS[i], '#3a2340', [0, 5, 2, 7, 1][i]),
+                    house(WALLS[i], '#3a2340', [0, 5, 2, 7, 1, 4][i]),
                 ]),
             ),
         },
@@ -120,7 +137,10 @@ export const game: GameDefinition = {
             ember: steady('ember', 2.4),
             shard: steady('shard', 2.4),
             splitter: steady('splitter', 2),
-            fuse: steady('fuse', 1.6),
+            mark: steady('cross', 2.2),
+            cross: steady('cross', 22),
+            launcher: steady('launcher', 1.4),
+            rocket: steady('rocket', 16),
             burst: steady('burst'),
             burst1: steady('burst'),
             burst2: steady('burst'),
@@ -134,6 +154,9 @@ export const game: GameDefinition = {
             steam2: steady('steam'),
             steam3: steady('steam'),
         },
+    },
+    trails: {
+        rocket: { color: '#d9b8ff', width: 0.24, seconds: 1.6 },
     },
     bursts: {
         bursts: {
@@ -219,7 +242,7 @@ export const game: GameDefinition = {
             lost: { wave: 'sine', notes: [294, 233, 175], seconds: 0.9 },
         },
         cues: [
-            { on: 'spawn', who: 'fuse', sound: 'tap' },
+            { on: 'spawn', who: 'rocket', sound: 'tap' },
             { on: 'spawn', who: 'flame', sound: 'pop' },
             { on: 'spawn', who: 'frost', sound: 'ice' },
             { on: 'spawn', who: 'steam', sound: 'hiss' },
