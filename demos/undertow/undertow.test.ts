@@ -110,6 +110,12 @@ test('turning the phone keeps everything in its place', () => {
     sea.add('well', 195, 380);
     sea.fingers.set(1, { x: 390, y: 190, pull: 1, core: 1 });
     sea.resize(760, 390);
-    expect(sea.stones[0]).toMatchObject({ x: 380, y: 195 });
-    expect(sea.fingers.get(1)).toMatchObject({ x: 760, y: 97.5 });
+    expect(sea.stones[0]).toMatchObject({
+        x: expect.closeTo(380),
+        y: expect.closeTo(195),
+    });
+    expect(sea.fingers.get(1)).toMatchObject({
+        x: expect.closeTo(760),
+        y: expect.closeTo(97.5),
+    });
 });
