@@ -330,7 +330,15 @@ export function createBursts(spec: GameSpec, table: BurstTable) {
                 const part = 1 - left / life;
                 g.globalAlpha = Math.min(1, 3 * (1 - part));
                 g.fillStyle = color;
-                g.fillText(text, x * unit, (y - 0.6 - 1.6 * part) * unit);
+                // All of it stays on the canvas, however the view is moved.
+                const { a, e } = g.getTransform();
+                const half = g.measureText(text).width / 2 + 0.3 * unit;
+                const [low, high] = [
+                    half - e / a,
+                    (g.canvas.width - e) / a - half,
+                ];
+                const middle = Math.max(low, Math.min(high, x * unit));
+                g.fillText(text, middle, (y - 0.6 - 1.6 * part) * unit);
             }
             g.restore();
             return (

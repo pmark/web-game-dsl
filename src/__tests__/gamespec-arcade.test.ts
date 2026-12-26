@@ -149,12 +149,24 @@ describe('bursts', () => {
         wrong(fine, { a: { colors: ['red'], glow: 1 } }).toThrow('a.glow');
     });
 
-    test('fade away when their time is over', () => {
-        const nothing = () => undefined;
+    /** Lists where words are drawn. `e` is how far the view is moved. */
+    function canvas(e = 0) {
+        const words: number[] = [];
+        const known: Record<string, unknown> = {
+            canvas: { width: 100 },
+            getTransform: () => ({ a: 1, e }),
+            measureText: () => ({ width: 40 }),
+            fillText: (_: string, x: number) => words.push(x),
+        };
         const g = new Proxy({} as CanvasRenderingContext2D, {
-            get: () => nothing,
+            get: (_, name: string) => known[name] ?? (() => undefined),
             set: () => true,
         });
+        return { g, words };
+    }
+
+    test('fade away when their time is over', () => {
+        const { g, words } = canvas();
         const bursts = createBursts(spec, table());
         const frame = (seconds: number) =>
             bursts.draw(g, { unit: 10, seconds } as Parameters<
@@ -168,6 +180,18 @@ describe('bursts', () => {
         bursts.set('pop', { x: 1, y: 1 });
         bursts.clear();
         expect(frame(0.1)).toBe(false);
+        // The word is 40 wide, on a canvas of 100, and keeps off its edges.
+        for (const x of [0, 5, 10]) bursts.set('points', { x, y: 1 }, '+5');
+        words.length = 0;
+        frame(0.1);
+        expect(words).toEqual([23, 50, 77]);
+        words.length = 0;
+        // With the view moved 20 to the right.
+        const moved = canvas(-20);
+        bursts.draw(moved.g, { unit: 10, seconds: 0.1 } as Parameters<
+            typeof bursts.draw
+        >[1]);
+        expect(moved.words).toEqual([43, 50, 97]);
     });
 });
 
