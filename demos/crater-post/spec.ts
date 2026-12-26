@@ -189,6 +189,15 @@ export function rules(start: LevelStart): GameSpec {
             { id: 'bolt', radius: 0.3, tags: ['shot'], lifetime: 16 },
             { id: 'flare', radius: 0.3, tags: ['shot'], lifetime: 30 },
             { id: 'pit', radius: 0.75 },
+            // Where a bomb hit. It puts the pit as deep in the ground as the others.
+            {
+                id: 'dent',
+                radius: 0.45,
+                lifetime: 1,
+                drops: [
+                    { on: 'expire', kind: 'pit', offset: { x: 0, y: 0.6 } },
+                ],
+            },
             {
                 id: 'boulder',
                 radius: 1,
@@ -296,7 +305,7 @@ export function rules(start: LevelStart): GameSpec {
                 second: 'bomb',
                 effects: [
                     { type: 'remove', side: 'second' },
-                    { type: 'spawn', side: 'first', kind: 'pit' },
+                    { type: 'spawn', side: 'second', kind: 'dent' },
                 ],
             },
             {

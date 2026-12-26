@@ -151,6 +151,7 @@ export const game: GameDefinition = {
         },
         kinds: {
             ground: null,
+            dent: null,
             knock: null,
             mast: null,
             well: null,

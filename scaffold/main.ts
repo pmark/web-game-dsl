@@ -257,21 +257,14 @@ function look(frame: Frame) {
         context.save();
         view.enter(context, unit);
         // Flat bands, because a gradient this large is slow on a phone.
-        // Each goes only a little under the next, as painting twice is slow too.
-        const height = land.at;
         colors.forEach((color, i) => {
-            const top = i * BAND;
+            context.save();
+            context.translate(0, i * BAND);
             context.beginPath();
-            for (let x = left - 1; x < right + 1.5; x += 0.5)
-                context.lineTo(x, height(x) + top);
-            if (i === colors.length - 1) {
-                context.lineTo(right + 1.5, arena.height + 1);
-                context.lineTo(left - 1, arena.height + 1);
-            } else
-                for (let x = right + 1.5; x > left - 1.5; x -= 0.5)
-                    context.lineTo(x, height(x) + top + BAND + 0.2);
+            land?.trace(context, left - 1, right + 1, arena.height + 1);
             context.fillStyle = color;
             context.fill();
+            context.restore();
         });
         context.beginPath();
         land.trace(context, left - 1, right + 1, arena.height + 1);

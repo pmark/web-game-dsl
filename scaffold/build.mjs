@@ -107,6 +107,15 @@ const metadata = await build({
                 throw new TypeError('Invalid exhaust.wake: it needs a pilot');
             if (game.scanner && !game.pilot)
                 throw new TypeError('Invalid scanner: it needs a pilot');
+            if (game.scanner) {
+                const { emitter } =
+                    game.spec.kinds.find(({ id }) => id === game.pilot.kind) ??
+                    {};
+                if (!(emitter?.aim ?? emitter?.near)?.within)
+                    throw new TypeError(
+                        'Invalid scanner: the emitter of its pilot needs an aim or near with a within',
+                    );
+            }
             if (game.fades && !Object.hasOwn(game.spec.counters, game.fades.counter))
                 throw new TypeError(\`Invalid fades: the game has no counter "\${game.fades.counter}"\`);
             if (game.fades && !(game.fades.from > 0))

@@ -71,8 +71,15 @@ test('a crash costs one hull, and a jump clears the pit', () => {
 });
 
 test('a bomb that lands leaves a pit', () => {
-    const states = run(field([put('bomb', 60, 6)]), 60);
-    expect(states[59].entities.some(({ kind }) => kind === 'pit')).toBe(true);
+    const drop = (x: number) => run(field([put('bomb', x, 6)]), 200);
+    for (const x of [30, 41, 60, 90, 130]) {
+        const pit = drop(x)[60].entities.find(({ kind }) => kind === 'pit');
+        const deep = pit ? pit.at.y - land(start).at(pit.at.x) : Number.NaN;
+        // The others are 0.3 deep.
+        expect(Math.abs(deep - 0.3)).toBeLessThan(0.5);
+    }
+    // Driving over it hurts.
+    expect(drop(30)[199].counters.hull).toBe(HULL - 1);
 });
 
 test('a moonlet holds the buggy up for longer', () => {

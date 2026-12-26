@@ -26,7 +26,7 @@ Open `/tmp/crater-post/index.html` and press Start. Add `?autoplay` to watch the
 | Driving over hills | `seek` the post office with `axis: 'x'`, while `gravity` holds the buggy down |
 | Jumping | A tap applies the status `eager` for 6 ticks. The ground launches whatever is `eager`, so a tap just before landing counts too |
 | Two guns | The buggy's `emitter` fires ahead, and an unseen `mast` that it carries fires up. Both have a fixed `velocity`, and `near` keeps them quiet until there is something to hit |
-| New craters | A bomb that touches the ground is removed and `spawn`s a `pit` |
+| New craters | A bomb that touches the ground is removed and `spawn`s a `dent`, which drops a `pit` a little deeper |
 | Longer jumps | A moonlet carries a wide unseen `well`, which pulls with a negative `launch` |
 | Smooth hills | `smooth` around `hills` |
 | Faster downhill, slower uphill | `rolls` in that `seek` |
