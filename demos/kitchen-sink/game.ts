@@ -73,6 +73,7 @@ export const kitchenSink = {
         {
             id: 'scared',
             duration: 18,
+            reverses: true,
             movement: [
                 { type: 'flee', target: 'sponge', range: 40, speed: 0.2 },
             ],
@@ -133,6 +134,16 @@ export const kitchenSink = {
             movement: [
                 { type: 'flee', target: 'sponge', range: 3.5, speed: 0.3 },
                 { type: 'path', path: 'trickle', speed: 0.07 },
+                // Far from the sponge, it runs round the cups to cut it off.
+                {
+                    type: 'prowl',
+                    speed: 0.1,
+                    cell: 1,
+                    walls: 'cup',
+                    target: 'sponge',
+                    ahead: 2,
+                    beyond: 9,
+                },
                 { type: 'patrol', axis: 'y', speed: 0.1 },
             ],
             drops: [{ on: 'expire', kind: 'grease' }],
@@ -144,6 +155,15 @@ export const kitchenSink = {
             lifetime: 96,
             movement: [
                 { type: 'seek', target: 'sponge', range: 4, speed: 0.5 },
+                // The others drift through the sink in step, faster when few.
+                {
+                    type: 'march',
+                    speed: 0.03,
+                    drops: 1,
+                    together: 'sparkle',
+                    turns: 'marble',
+                    hurry: 2,
+                },
             ],
         },
 
@@ -194,7 +214,7 @@ export const kitchenSink = {
                 cooldown: 96,
                 velocity: { x: -0.05, y: 0 },
                 turns: true,
-                near: { target: 'sponge', range: 60 },
+                near: { target: 'sponge', range: 60, within: 170 },
             },
             carries: [{ kind: 'duckling' }],
         },
@@ -227,6 +247,7 @@ export const kitchenSink = {
         {
             id: 'tablet',
             radius: 0.6,
+            box: { width: 1.4, height: 1.2 },
             lifetime: 120,
             drops: [
                 { on: 'remove', kind: 'fizz', velocity: { x: -0.5, y: -0.4 } },
@@ -603,12 +624,19 @@ export const kitchenSink = {
             second: 'cork',
             effects: [{ type: 'launch', side: 'second', speed: 0.8 }],
         },
-        // A burst throws a cork, on top of the speed it already has.
+        // A burst throws a cork, on top of the speed it already has, and spins it off to a side.
         {
             first: 'splash',
             second: 'cork',
             effects: [
                 { type: 'launch', side: 'second', speed: 0.5, adds: true },
+                {
+                    type: 'launch',
+                    side: 'second',
+                    speed: 0.1,
+                    adds: true,
+                    around: true,
+                },
             ],
         },
         // Grease that walks into a cork lying still isn't hurt.

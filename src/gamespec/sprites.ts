@@ -1,6 +1,7 @@
 import type { Frame } from './play.js';
 import type { GameSnapshot } from './simulation.js';
-import type { GameSpec } from './spec.js';
+import type { GameSpec, Point } from './spec.js';
+import type { Terrain } from './terrain.js';
 
 /**
  * A small picture written as text, one character for each pixel, so it needs
@@ -41,7 +42,7 @@ export type ImagePicture = Readonly<{
 }>;
 
 /**
- * A plain disc, for blasts and auras.
+ * A plain disc, for blasts and auras. A kind with a `box` gets its plain box.
  *
  * @ideas placeholder art; explosion; aura
  * @example { circle: '#ff9f43aa' }
@@ -51,6 +52,26 @@ export type CirclePicture = Readonly<{
     circle: string;
 }>;
 
+/**
+ * Thin circles, broken into arcs that can turn. They cost little to draw at any
+ * size, where a large see-through picture is slow on a phone.
+ *
+ * @ideas whirlpool; gravity well; shield; range of a tower; force field; sonar; portal
+ * @example { ring: '#8fd6d680', width: 0.12, rings: 3, arcs: 3, turns: 2 }
+ */
+export type RingPicture = Readonly<{
+    /** Any CSS color. */
+    ring: string;
+    /** How thick the lines are, in arena units. Defaults to 0.1. */
+    width?: number;
+    /** How many circles, one inside the other. Defaults to 1. */
+    rings?: number;
+    /** Breaks each circle into this many arcs. Defaults to 1, a whole circle. */
+    arcs?: number;
+    /** Degrees that the outer one turns in each tick, clockwise. Inner ones turn faster. */
+    turns?: number;
+}>;
+
 /** Where a picture comes from. */
 export type Picture =
     /** Written as text. */
@@ -58,7 +79,9 @@ export type Picture =
     /** From a file. */
     | ImagePicture
     /** A plain disc. */
-    | CirclePicture;
+    | CirclePicture
+    /** Thin circles or arcs. */
+    | RingPicture;
 
 /**
  * How a kind or status looks. A picture's name alone does for most.
@@ -71,14 +94,18 @@ export type Look = Readonly<{
     pictures: readonly string[];
     /** Ticks each picture of an animation stays. Defaults to 3. */
     every?: number;
-    /** Its longer side, compared with the entity's width. Defaults to 1. */
+    /** Its longer side, compared with the entity's width, or with the longer side of a `box`. Defaults to 1. */
     size?: number;
     /** The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. */
     faces?: 'left' | 'right';
     /** Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. */
     leans?: number;
+    /** Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. */
+    heads?: true;
     /** Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. */
     tilts?: number;
+    /** Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. */
+    lies?: true;
 }>;
 
 /**
@@ -145,6 +172,13 @@ function checkPicture(picture: Picture, path: string) {
         onlyFields(tile, `${path}.tile`, ['x', 'y', 'width', 'height']);
         if (!(tile.x >= 0 && tile.y >= 0 && tile.width > 0 && tile.height > 0))
             invalid(`${path}.tile`, 'x, y, and a width and height above 0');
+    } else if ('ring' in picture) {
+        const { ring, ...numbers } = picture;
+        onlyFields(numbers, path, ['width', 'rings', 'arcs', 'turns']);
+        if (typeof ring !== 'string') invalid(`${path}.ring`, 'a color');
+        for (const [key, value] of Object.entries(numbers))
+            if (!Number.isFinite(value) || (key !== 'turns' && value <= 0))
+                invalid(`${path}.${key}`, 'a number above 0');
     } else if ('circle' in picture) {
         onlyFields(picture, path, ['circle']);
         if (typeof picture.circle !== 'string')
@@ -197,7 +231,9 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
             'size',
             'faces',
             'leans',
+            'heads',
             'tilts',
+            'lies',
         ]);
         const {
             pictures: names,
@@ -273,6 +309,22 @@ export function drawAim(
     g.restore();
 }
 
+/** Turns part of the way to where a step goes, the short way round. */
+function headed(
+    old: readonly [number, number] | undefined,
+    x: number,
+    y: number,
+): readonly [number, number] {
+    const [, was] = old ?? [0, 0];
+    // Standing still, or put on the other side of a world that goes round.
+    const far = Math.hypot(x, y);
+    if (far < 0.004 || far > 9) return [was, was];
+    const wanted = Math.atan2(y, x);
+    if (!old) return [wanted, wanted];
+    const turn = Math.atan2(Math.sin(wanted - was), Math.cos(wanted - was));
+    return [was, was + turn * 0.35];
+}
+
 /**
  * Draws a game's entities from its table of pictures. Pass `resize` and
  * `ticked` on from `play`, and call `draw` from its `draw`. An entity that is
@@ -286,6 +338,10 @@ export function createSprites(
 ) {
     checkSprites(spec, table);
     const { pictures } = table;
+    const { width, height, loops, loopsY } = spec.arena;
+    /** How far something went, without the jump to the other end of a world that goes round. */
+    const went = (by: number, round: number | false) =>
+        round ? by - round * Math.round(by / round) : by;
     const layers = Object.entries(table.kinds).flatMap(([kind, look]) =>
         look === null ? [] : [{ kind, look: lookOf(look) }],
     );
@@ -296,12 +352,17 @@ export function createSprites(
     const ready = new Map<string, HTMLCanvasElement>();
     const files = new Map<string, HTMLImageElement>();
     let unit = 1;
+    let ground: Pick<Terrain, 'slope'> | undefined;
     let hurt = new Map<number, number>();
     let leftward = new Map<number, boolean>();
+    /** Those that went somewhere in the last tick. */
+    let moving = new Set<number>();
     /** How far each one goes sideways in a tick, before and now, a little smoothed. */
     let steps = new Map<number, readonly [number, number]>();
     /** How far each one's path points down to the right, a tick ago and now. */
     let slopes = new Map<number, readonly [number, number]>();
+    /** Which way each one is going, as an angle, a tick ago and now. */
+    let ways = new Map<number, readonly [number, number]>();
 
     for (const picture of Object.values(pictures)) {
         if (!('file' in picture) || files.has(picture.file)) continue;
@@ -348,6 +409,7 @@ export function createSprites(
         const kept = ready.get(key);
         if (kept) return kept;
         const picture = pictures[name];
+        if ('ring' in picture) return undefined;
         if ('circle' in picture) {
             const { canvas, g } = blank(length, length);
             g.fillStyle = picture.circle;
@@ -382,17 +444,76 @@ export function createSprites(
         return canvas;
     }
 
+    function circles(
+        g: CanvasRenderingContext2D,
+        { ring, width = 0.1, rings = 1, arcs = 1, turns = 0 }: RingPicture,
+        at: Point,
+        radius: number,
+        tick: number,
+    ) {
+        const whole = Math.PI * 2;
+        g.save();
+        g.strokeStyle = ring;
+        g.lineWidth = Math.max(1, width * unit);
+        g.lineCap = 'round';
+        for (let i = 0; i < rings; i++) {
+            const part = (rings - i) / rings;
+            const wide = radius * part * unit;
+            // Water runs faster near the middle.
+            const from = i * 1.3 + ((tick * turns) / 360 / part) * whole;
+            for (let j = 0; j < arcs; j++) {
+                const start = from + (j / arcs) * whole;
+                const long = arcs === 1 ? whole : (whole / arcs) * 0.72;
+                // One at a time. A path that covers a lot of canvas is slow.
+                g.beginPath();
+                g.arc(at.x * unit, at.y * unit, wide, start, start + long);
+                g.stroke();
+            }
+        }
+        g.restore();
+    }
+
     function stamp(
         g: CanvasRenderingContext2D,
-        { pictures: names, every = EVERY, size = 1, faces, leans, tilts }: Look,
-        { id, at, radius }: Frame['entities'][number],
+        {
+            pictures: names,
+            every = EVERY,
+            size = 1,
+            faces,
+            leans,
+            heads,
+            tilts,
+            lies,
+        }: Look,
+        { id, at, radius, box }: Frame['entities'][number],
         tick: number,
     ) {
         const name = names[Math.floor(tick / every) % names.length];
         const flip =
             faces !== undefined &&
             (leftward.get(id) ?? faces === 'left') !== (faces === 'left');
-        const length = Math.max(1, Math.round(radius * 2 * size * unit));
+        const shape = pictures[name];
+        if ('ring' in shape) {
+            circles(g, shape, at, radius * size, tick);
+            return;
+        }
+        if (box && 'circle' in shape) {
+            const wide = box.width * size * unit;
+            const tall = box.height * size * unit;
+            g.fillStyle = shape.circle;
+            g.beginPath();
+            g.roundRect(
+                at.x * unit - wide / 2,
+                at.y * unit - tall / 2,
+                wide,
+                tall,
+                radius * size * unit,
+            );
+            g.fill();
+            return;
+        }
+        const wide = box ? Math.max(box.width, box.height) : radius * 2;
+        const length = Math.max(1, Math.round(wide * size * unit));
         const image = finished(name, length, flip);
         if (!image) return;
         // Wide and low for a moment after a hit.
@@ -403,23 +524,26 @@ export function createSprites(
         // Pixel art stays on whole pixels. Smooth art moves between them, or it
         // would creep in steps when slow.
         const picture = pictures[name];
-        g.imageSmoothingEnabled =
-            'smooth' in picture && picture.smooth === true;
-        const place =
-            'smooth' in picture && picture.smooth
-                ? (value: number) => value
-                : Math.round;
-        if (leans || tilts) {
+        const smooth = 'smooth' in picture && picture.smooth === true;
+        // What rests is on whole pixels too, where a copy is exact and fast.
+        const rests = !moving.has(id);
+        g.imageSmoothingEnabled = smooth && (!rests || flinch || lies === true);
+        const place = smooth && !rests ? (value: number) => value : Math.round;
+        if (leans || tilts || heads || lies) {
             const now = (
                 values: ReadonlyMap<number, readonly [number, number]>,
             ) => {
                 const [from, to] = values.get(id) ?? [0, 0];
                 return from + (to - from) * (tick % 1);
             };
-            const lean = now(steps) * (leans ?? 0) + now(slopes) * (tilts ?? 0);
+            const lean =
+                now(steps) * (leans ?? 0) +
+                now(slopes) * (tilts ?? 0) +
+                (heads ? now(ways) : 0) +
+                (lies && ground ? Math.atan(ground.slope(at.x)) : 0);
             g.save();
             g.translate(at.x * unit, at.y * unit);
-            const most = tilts ? Math.PI / 2 : 0.7;
+            const most = heads ? 999 : tilts || lies ? Math.PI / 2 : 0.7;
             g.rotate(Math.max(-most, Math.min(most, lean)));
             g.drawImage(image, -width / 2, -height / 2, width, height);
             g.restore();
@@ -440,6 +564,10 @@ export function createSprites(
             unit = pixelsPerUnit;
             ready.clear();
         },
+        /** Takes the land that what `lies` leans with. Give it again when the level changes. */
+        land(terrain: Pick<Terrain, 'slope'> | undefined) {
+            ground = terrain;
+        },
         /** Notes who was hurt and which way each entity moves. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
             const wasHurt = before.tick === 0 ? new Map() : hurt;
@@ -447,8 +575,11 @@ export function createSprites(
             const old = new Map(before.entities.map((e) => [e.id, e]));
             hurt = new Map();
             leftward = new Map();
+            moving = new Set();
             const wasSteps = before.tick === 0 ? new Map() : steps;
             steps = new Map();
+            const wasWays = before.tick === 0 ? new Map() : ways;
+            ways = new Map();
             const wasSlopes = before.tick === 0 ? new Map() : slopes;
             slopes = new Map();
             // One that just left is still drawn until the next tick.
@@ -460,10 +591,19 @@ export function createSprites(
                 const since =
                     health < (last?.health ?? 0) ? after.tick : wasHurt.get(id);
                 if (since !== undefined) hurt.set(id, since);
-                const step = at.x - (last?.at.x ?? at.x);
+                const step = went(
+                    at.x - (last?.at.x ?? at.x),
+                    loops !== undefined && width,
+                );
+                if (last && (last.at.x !== at.x || last.at.y !== at.y))
+                    moving.add(id);
                 const [, slow] = wasSteps.get(id) ?? [0, 0];
                 steps.set(id, [slow, slow + (step - slow) * 0.25]);
-                const drop = at.y - (last?.at.y ?? at.y);
+                const drop = went(
+                    at.y - (last?.at.y ?? at.y),
+                    loopsY === true && height,
+                );
+                ways.set(id, headed(wasWays.get(id), step, drop));
                 const slope =
                     step === 0
                         ? 0
@@ -474,14 +614,21 @@ export function createSprites(
                 if (left !== undefined) leftward.set(id, left);
             }
         },
+        /** Which way something looks at a `tick` with a fraction, in radians, turning smoothly. 0 is right. */
+        heading(id: number, tick: number): number {
+            const [from, to] = ways.get(id) ?? [0, 0];
+            return from + (to - from) * (tick % 1);
+        },
         /** Draws every entity. Clear the canvas first. */
         draw(g: CanvasRenderingContext2D, { entities, tick }: Frame) {
             if (tick === 0) {
                 // A new run uses the same numbers for its entities.
                 hurt.clear();
                 leftward.clear();
+                moving.clear();
                 steps.clear();
                 slopes.clear();
+                ways.clear();
             }
             g.imageSmoothingEnabled = false;
             for (const { kind, look } of layers)

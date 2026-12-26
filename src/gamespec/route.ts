@@ -1,7 +1,8 @@
+import { type Core, castTo, gapTo } from './shape.js';
 import type { Point } from './spec.js';
 
 /** Something solid that stands still. */
-type Wall = Readonly<{ at: Point; radius: number }>;
+type Wall = Readonly<{ at: Point; radius: number; core?: Core }>;
 
 /** Where a thing of one size may stand, given what is solid to it. */
 type Ground = {
@@ -60,9 +61,19 @@ function isOpen(
     const y = to.y - from.y;
     const long = x * x + y * y;
     if (long === 0) return true;
-    for (const { at, radius: its } of walls) {
+    for (const { at, radius: its, core } of walls) {
         // What it is heading for may be solid too.
         if (at.x === to.x && at.y === to.y) continue;
+        if (core) {
+            const wall = { x: at.x - from.x, y: at.y - from.y };
+            const facing = gapTo(wall, core);
+            if (facing.x * x + facing.y * y <= 0) continue;
+            const far = Math.sqrt(long);
+            const way = { x: x / far, y: y / far };
+            const reach = (radius + its) * SNUG;
+            if ((castTo(wall, way, core, reach) ?? far) < far) return false;
+            continue;
+        }
         const ahead = (at.x - from.x) * x + (at.y - from.y) * y;
         // One that it is leaving can't be in its way.
         if (ahead <= 0) continue;
@@ -152,24 +163,32 @@ export function createRoutes({
             )
                 blocked[point] = 1;
         }
-        for (const { at, radius: its } of walls) {
+        for (const { at, radius: its, core } of walls) {
             const reach = (radius + its) * SNUG;
-            const low = (value: number) =>
-                Math.max(0, Math.ceil((value - reach - start) / step));
-            const high = (value: number, most: number) =>
-                Math.min(most, Math.floor((value + reach - start) / step));
-            for (let row = low(at.y); row <= high(at.y, rows - 1); row++)
+            const low = (value: number, by = 0) =>
+                Math.max(0, Math.ceil((value - by - reach - start) / step));
+            const high = (value: number, most: number, by = 0) =>
+                Math.min(most, Math.floor((value + by + reach - start) / step));
+            const last = high(at.y, rows - 1, core?.y);
+            for (let row = low(at.y, core?.y); row <= last; row++)
                 for (
-                    let column = low(at.x);
-                    column <= high(at.x, columns - 1);
+                    let column = low(at.x, core?.x);
+                    column <= high(at.x, columns - 1, core?.x);
                     column++
                 ) {
                     const point = row * columns + column;
-                    if (distance(placeOf(point), at) < reach)
-                        blocked[point] = 1;
+                    const { x, y } = placeOf(point);
+                    const gap = core
+                        ? gapTo({ x: at.x - x, y: at.y - y }, core).gap
+                        : distance({ x, y }, at);
+                    if (gap < reach) blocked[point] = 1;
                 }
         }
-        const then = walls.map(({ at, radius }) => ({ at, radius }));
+        const then = walls.map(({ at, radius, core }) => ({
+            at,
+            radius,
+            core,
+        }));
         return { radius, then, blocked, fields: new Map() };
     }
 
@@ -184,7 +203,9 @@ export function createRoutes({
                 (wall, i) =>
                     wall.at.x === then[i].at.x &&
                     wall.at.y === then[i].at.y &&
-                    wall.radius === then[i].radius,
+                    wall.radius === then[i].radius &&
+                    wall.core?.x === then[i].core?.x &&
+                    wall.core?.y === then[i].core?.y,
             );
         let ground = grounds.find(same);
         if (!ground) {

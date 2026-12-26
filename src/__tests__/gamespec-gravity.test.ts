@@ -175,6 +175,39 @@ describe('a launch that adds', () => {
         expect(after.y - before.y).toBeCloseTo(0.6);
     });
 
+    test('around sends a side clockwise around the other, whichever it is', () => {
+        const step = (side: 'first' | 'second', speed: number) => {
+            const pair =
+                side === 'first' ? ['ball', 'field'] : ['field', 'ball'];
+            const spec = world(
+                {},
+                [
+                    {
+                        first: pair[0],
+                        second: pair[1],
+                        effects: [{ ...push(speed), side, around: true }],
+                    },
+                ],
+                {
+                    kinds: [
+                        { id: 'ball', radius: 1 },
+                        { id: 'field', radius: 15 },
+                    ],
+                    spawns: [
+                        { kind: 'ball', tick: 0, at: { x: 25, y: 20 } },
+                        { kind: 'field', tick: 0, at: { x: 20, y: 20 } },
+                    ],
+                },
+            );
+            const { x, y } = ballIn(run(spec, 3)[2]);
+            return [Math.abs(Math.round((x - 25) * 10)), Math.sign(y - 20)];
+        };
+        // To the right of it, clockwise is down.
+        expect(step('first', 0.02)).toEqual([0, 1]);
+        expect(step('second', 0.02)).toEqual([0, 1]);
+        expect(step('second', -0.02)).toEqual([0, -1]);
+    });
+
     test.each([
         ['pushes away', 0.01, -1],
         ['pulls when it is negative', -0.01, 1],

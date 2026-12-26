@@ -1,5 +1,5 @@
 /** A window onto an arena larger than the screen, which follows and zooms smoothly. */
-import type { GameSpec, Point } from './spec.js';
+import type { Box, GameSpec, Point } from './spec.js';
 
 /**
  * How much of the arena the window shows, and when it moves closer.
@@ -16,7 +16,12 @@ export type ViewOptions = Readonly<{
     follows: string;
     /** How many times larger things look when it is closest. Defaults to 1, which never zooms. */
     closest?: number;
-    /** It starts to move closer this far above the ground. Defaults to 12. */
+    /**
+     * It starts to move closer this far above the ground. In an arena with
+     * `loopsY` there is no ground, so this is a speed instead, in arena units
+     * per second: it is closest when the target stands still, and farthest at
+     * this speed. Defaults to 12.
+     */
     within?: number;
     /** Looks this many seconds ahead of where things go. Defaults to 0.5. */
     ahead?: number;
@@ -32,7 +37,8 @@ export type Layer = Readonly<{
     /** How much it moves with the game, from 0 for the sky to 1 for the ground. */
     depth: number;
     /**
-     * Draws the part from `left` to `right`, in arena units, down to `bottom`.
+     * Draws the part from `left` to `right`, in arena units, down to `bottom`
+     * from `top`.
      * It runs in every frame, so keep to a few plain shapes: a full screen of
      * gradients or pictures is slow on a phone.
      */
@@ -41,6 +47,7 @@ export type Layer = Readonly<{
         left: number,
         right: number,
         bottom: number,
+        top?: number,
     ) => void;
 }>;
 
@@ -73,7 +80,7 @@ export function createView(
                 arena.loops === undefined
                     ? clamp(at.x, x, arena.width - x)
                     : at.x,
-            y: clamp(at.y, y, arena.height - y),
+            y: arena.loopsY ? at.y : clamp(at.y, y, arena.height - y),
         };
     };
     return {
@@ -91,12 +98,15 @@ export function createView(
         /** Follows `target`. `ground` is the height of the ground under it, as a `y`. */
         move(seconds: number, target?: Point, ground = arena.height) {
             if (!target) return;
-            const above = clamp((ground - target.y) / within, 0, 1);
+            const high = arena.loopsY
+                ? Math.hypot(speed.x, speed.y)
+                : ground - target.y;
+            const above = clamp(high / within, 0, 1);
             // Slow at both ends, so that it never starts or stops with a jerk.
             const far = above * above * (3 - 2 * above);
             const wanted = closest + (1 - closest) * far;
             // More sky than ground.
-            const rise = (height / zoom) * 0.12;
+            const rise = arena.loopsY ? 0 : (height / zoom) * 0.12;
             if (!last) {
                 zoom = wanted;
                 at = { x: target.x, y: target.y - rise };
@@ -115,7 +125,11 @@ export function createView(
                     x: at.x + (target.x + speed.x * ahead - at.x) * soon,
                     y:
                         at.y +
-                        (target.y - rise + speed.y * ahead * 0.5 - at.y) * soon,
+                        (target.y -
+                            rise +
+                            speed.y * ahead * (arena.loopsY ? 1 : 0.5) -
+                            at.y) *
+                            soon,
                 };
             }
             last = { ...target };
@@ -138,11 +152,31 @@ export function createView(
             x: (width / 2) * unit - at.x * unit * zoom,
             y: (height / 2) * unit - at.y * unit * zoom,
         }),
-        /** The left and right edge of what it shows. */
+        /** The edges of what it shows. */
         sides: () => ({
             left: at.x - width / zoom / 2,
             right: at.x + width / zoom / 2,
+            top: at.y - height / zoom / 2,
+            bottom: at.y + height / zoom / 2,
         }),
+        /** Keeps what the window shows, so that a large world costs no more to draw than a small one. `size` is the largest one in any look. */
+        shows<T extends Readonly<{ at: Point; radius: number; box?: Box }>>(
+            entities: readonly T[],
+            size = 1,
+        ): T[] {
+            const x = width / zoom / 2;
+            const y = height / zoom / 2;
+            return entities.filter((entity) => {
+                // A little more, for a picture that is turned or squashed.
+                const { radius, box } = entity;
+                const far = box ? Math.max(box.width, box.height) / 2 : radius;
+                const more = far * size * 1.5 + 1;
+                return (
+                    Math.abs(entity.at.x - at.x) < x + more &&
+                    Math.abs(entity.at.y - at.y) < y + more
+                );
+            });
+        },
         /** Where in the arena a place on the window is, both from 0 to 1. */
         place: (across: number, down: number): Point => ({
             x: at.x + ((across - 0.5) * width) / zoom,
@@ -158,7 +192,9 @@ export function createView(
             const scale = unit * close;
             const x = at.x * depth;
             // How far the view is above its lowest place moves far things less.
-            const y = height / 2 - (arena.height - height / 2 - at.y) * depth;
+            const y = arena.loopsY
+                ? at.y * depth
+                : height / 2 - (arena.height - height / 2 - at.y) * depth;
             g.save();
             g.transform(
                 scale,
@@ -169,7 +205,8 @@ export function createView(
                 (height / 2) * unit - y * scale,
             );
             const half = width / close / 2;
-            draw(g, x - half, x + half, y + height / close / 2);
+            const tall = height / close / 2;
+            draw(g, x - half, x + half, y + tall, y - tall);
             g.restore();
         },
     };

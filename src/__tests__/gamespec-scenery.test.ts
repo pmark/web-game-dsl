@@ -1,4 +1,4 @@
-import { glowPicture, ridge, weather } from '../gamespec/scenery';
+import { glowPicture, ridge, ripples, weather } from '../gamespec/scenery';
 
 type Call = readonly [string, ...number[]];
 function draw(
@@ -49,6 +49,29 @@ test.each([undefined, true] as const)(
     },
 );
 
+test('a deep ridge stops where nearer ones cover it', () => {
+    const bottoms = (deep?: number) => {
+        const ys: number[] = [];
+        const g = {
+            beginPath() {},
+            fill() {},
+            moveTo: (_x: number, y: number) => ys.push(y),
+            lineTo: (_x: number, y: number) => ys.push(y),
+        } as unknown as CanvasRenderingContext2D;
+        ridge({
+            depth: 0.1,
+            color: '#fff',
+            top: 20,
+            high: 2,
+            wide: 9,
+            deep,
+        }).draw(g, 0, 20, 42);
+        return Math.max(...ys);
+    };
+    expect(bottoms()).toBe(42);
+    expect(bottoms(6)).toBe(26);
+});
+
 test('weather keeps every fleck in the view, wherever that is', () => {
     const snow = weather({
         depth: 0.5,
@@ -70,4 +93,25 @@ test('weather keeps every fleck in the view, wherever that is', () => {
 
 test('a glow is a picture that needs no file', () => {
     expect(glowPicture('#ff0000', 0.5).file).toContain('data:image/svg+xml');
+});
+
+test('ripples fill what the view shows', () => {
+    const layer = ripples({ depth: 1, color: '#fff', width: 0.1, every: 4 });
+    const seen: number[][] = [];
+    const g = new Proxy({} as CanvasRenderingContext2D, {
+        get: (_, name) => (x: number, y: number) => {
+            if (name === 'moveTo') seen.push([x, y]);
+        },
+        set: () => true,
+    });
+    layer.draw(g, -20, 20, 40, 0);
+    expect(seen.length).toBeGreaterThan(50);
+    for (const [axis, low, high] of [
+        [0, -20, 20],
+        [1, 0, 40],
+    ]) {
+        const places = seen.map((place) => place[axis]);
+        expect(Math.min(...places)).toBeLessThan(low + 4);
+        expect(Math.max(...places)).toBeGreaterThan(high - 4);
+    }
 });

@@ -118,6 +118,7 @@ describe('the game uses every GameSpec option', () => {
         expectAll<keyof EntityKind>(fields(spec.kinds), {
             id: true,
             radius: true,
+            box: true,
             tags: true,
             movement: true,
             lifetime: true,
@@ -145,6 +146,8 @@ describe('the game uses every GameSpec option', () => {
             {
                 pointer: true,
                 patrol: true,
+                march: true,
+                prowl: true,
                 path: true,
                 flee: true,
                 seek: true,
@@ -208,6 +211,7 @@ describe('the game uses every GameSpec option', () => {
             clears: true,
             drops: true,
             movement: true,
+            reverses: true,
             emitter: true,
             carries: true,
         });
@@ -289,7 +293,7 @@ describe('the game uses every GameSpec option', () => {
         );
         expectAll<Exclude<keyof Launch, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'launch')),
-            { type: true, side: true, speed: true, adds: true },
+            { type: true, side: true, speed: true, adds: true, around: true },
         );
     });
 

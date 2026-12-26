@@ -67,7 +67,7 @@ const metadata = await build({
                 if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
             }
             const kinds = game.spec.kinds.map(({ id }) => id);
-            for (const part of ['layers', 'land', 'pilot', 'exhaust', 'radar'])
+            for (const part of ['layers', 'land', 'exhaust', 'radar'])
                 if (game[part] && !game.view) throw new TypeError(\`Invalid \${part}: it needs a view\`);
             if (game.exhaust && !game.pilot) throw new TypeError('Invalid exhaust: it needs a pilot');
             for (const [path, kind] of [
@@ -83,17 +83,43 @@ const metadata = await build({
                     throw new TypeError('Invalid view: expected a width and height above 0 and no larger than the arena');
             }
             if (game.pilot) {
-                const { command, thrust, gravity = 0, kind } = game.pilot;
+                const { command, thrust, gravity = 0, kind, top, turns, lanes } = game.pilot;
                 const launch = game.spec.commands?.find(({ id }) => id === command)?.effects.find(({ type }) => type === 'launch');
-                if (!launch?.adds || launch.speed !== thrust)
-                    throw new TypeError(\`Invalid pilot: the command "\${command}" needs a launch that adds, with a speed of \${thrust}\`);
+                const steady = turns !== undefined || lanes !== undefined;
+                if (!launch || !launch.adds !== steady || launch.speed !== thrust)
+                    throw new TypeError(\`Invalid pilot: the command "\${command}" needs a launch that \${steady ? "doesn't add" : 'adds'}, with a speed of \${thrust}\`);
+                if (steady && top !== thrust)
+                    throw new TypeError('Invalid pilot: with turns or lanes, top and thrust must be the same');
+                if (turns !== undefined && !(turns > 0 && !lanes))
+                    throw new TypeError('Invalid pilot.turns: expected a number above 0, and no lanes');
+                if (lanes) {
+                    if (!(lanes.cell > top)) throw new TypeError('Invalid pilot.lanes.cell: expected more than top');
+                    if (!kinds.includes(lanes.walls)) throw new TypeError(\`Invalid pilot.lanes.walls: the game has no kind "\${lanes.walls}"\`);
+                    if (!(game.spec.kinds.find(({ id }) => id === kind)?.friction >= top))
+                        throw new TypeError(\`Invalid pilot.lanes: "\${kind}" needs a friction of at least \${top}\`);
+                }
                 if ((game.spec.kinds.find(({ id }) => id === kind)?.gravity?.y ?? 0) !== gravity)
                     throw new TypeError(\`Invalid pilot.gravity: expected the gravity of "\${kind}"\`);
             }
             if (game.exhaust && !Object.hasOwn(game.exhaust.styles, game.exhaust.spray.style))
                 throw new TypeError(\`Invalid exhaust: it has no style "\${game.exhaust.spray.style}"\`);
+            if (game.exhaust?.wake && !game.pilot)
+                throw new TypeError('Invalid exhaust.wake: it needs a pilot');
+            if (game.scanner && !game.pilot)
+                throw new TypeError('Invalid scanner: it needs a pilot');
+            if (game.scanner) {
+                const { emitter } =
+                    game.spec.kinds.find(({ id }) => id === game.pilot.kind) ??
+                    {};
+                if (!(emitter?.aim ?? emitter?.near)?.within)
+                    throw new TypeError(
+                        'Invalid scanner: the emitter of its pilot needs an aim or near with a within',
+                    );
+            }
             if (game.fades && !Object.hasOwn(game.spec.counters, game.fades.counter))
                 throw new TypeError(\`Invalid fades: the game has no counter "\${game.fades.counter}"\`);
+            if (game.fades && !(game.fades.from > 0))
+                throw new TypeError(\`Invalid fades: from has to be above 0, but got \${game.fades.from}\`);
             if (!game.title || !game.instructions || !(game.colors || game.sprites)) throw new Error('Invalid game definition');
             export { game };`,
         resolveDir: root,

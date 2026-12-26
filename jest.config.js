@@ -46,5 +46,12 @@ export default {
     "<rootDir>/demos/far-orchard/*.test.ts",
     "<rootDir>/demos/yeti-airlift/*.test.ts",
     "<rootDir>/demos/lambs-away/*.test.ts",
+    "<rootDir>/demos/crater-post/*.test.ts",
+    "<rootDir>/demos/freight-line/*.test.ts",
+    "<rootDir>/demos/brass-parade/*.test.ts",
+    "<rootDir>/demos/rose-window/*.test.ts",
+    "<rootDir>/demos/moth-hour/*.test.ts",
+    "<rootDir>/demos/lantern-dragon/*.test.ts",
+    "<rootDir>/demos/polar-eddy/*.test.ts",
   ],
 };

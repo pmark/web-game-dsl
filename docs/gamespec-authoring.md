@@ -91,6 +91,13 @@ handles drawing, input and frame rate.
 | Flying over hills, a view that zooms, a thumb stick and a small map | [Far Orchard](../demos/far-orchard/README.md) |
 | Walking over hills, passengers with limited seats, and wind that turns shots around | [Yeti Airlift](../demos/yeti-airlift/README.md) |
 | A world that goes round, shooting the way you face, and catching what falls | [Lambs Away](../demos/lambs-away/README.md) |
+| A line that winds down and breaks in two, and cargo that spills | [Freight Line](../demos/freight-line/README.md) |
+| Ranks that march in step, and shooting only at what is above you | [Brass Parade](../demos/brass-parade/README.md) |
+| Bricks, a ball and a paddle that aims, and fire that spreads | [Rose Window](../demos/rose-window/README.md) |
+| A maze to run through, with four hunters that each think in their own way | [Moth Hour](../demos/moth-hour/README.md) |
+| A snake that grows, where every piece of its body does something | [Lantern Dragon](../demos/lantern-dragon/README.md) |
+| A world that goes on in every direction, whirlpools, and things that split | [Polar Eddy](../demos/polar-eddy/README.md) |
+| Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](../demos/crater-post/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -124,7 +131,7 @@ them and show how to write each one.
 | A swirling field, or a pull that weakens with distance | Movement rules go at a steady speed, and [`gravity`](../src/gamespec/README.md#18-gravity-thrust-and-speed) pulls a kind the same everywhere. For a well, let a wide unseen circle `launch` what is in it with `adds` and a negative `speed`. That pull is even, so put a smaller circle inside for a stronger middle. |
 | Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
-| Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
+| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), boxes that turn, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](../demos/far-orchard/spec.ts). |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
@@ -202,25 +209,50 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   Leave out `closest` for a view that only follows.
 - **`layers`** are scenery between the sky and the game. A low `depth` moves
   slowly, so it looks far away. [ridge](gamespec-reference.md#ridge) makes hills and
-  mountains, and [weather](gamespec-reference.md#weather) makes snow, rain or dust.
+  mountains (give a far one a `deep`, so a phone doesn't paint what nearer ones cover),
+  [weather](gamespec-reference.md#weather) makes snow, rain or dust, and
+  [ripples](gamespec-reference.md#ripples) makes waves.
   `paintSky` and `glowPicture` in the same file help with the rest.
 - **`land`** draws the ground. `at` gives its height, to put trees and houses on.
 - **People and cars** stay on the hills with `gravity`, a solid ground, and a `seek`,
-  `patrol` or `pointer` whose `axis` is `x`.
+  `patrol` or `pointer` whose `axis` is `x`. A `seek` that `rolls` goes faster downhill
+  and slower uphill.
+- **Smooth hills** come from [smooth](gamespec-reference.md#smooth) around `hills`. What
+  has `lies: true` in its look tilts with the land, such as a crater or a rock.
+  [Crater Post](../demos/crater-post/spec.ts) has all three.
 - **A world that goes round** needs `loops` in the spec's
   [arena](gamespec-reference.md#gamespec), with the player's kind, and `loops: true` for
   `hills` and `createTerrain`. The view, the small map and the drawing follow by
   themselves. [Lambs Away](../demos/lambs-away/spec.ts) shows it.
+  With `loopsY` too, it goes on in every direction, as the sea in
+  [Polar Eddy](../demos/polar-eddy/spec.ts) does.
+- **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
+  with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind
   needs a [command](gamespec-reference.md#command) with a `launch` that `adds`. Its bot can fly
   the same way with [createPilot](gamespec-reference.md#createpilot).
-- **`exhaust`** sprays sparks behind the pilot. They feel the wells in the rules.
+- **Something that never stops**, such as a snake, a dragon or a car, is a `pilot` with
+  `turns`, the most it turns in a tick. Its command needs a `launch` without `adds`. It
+  works without a `view` too. [Lantern Dragon](../demos/lantern-dragon/spec.ts) shows it.
+- **Running through a maze** is a `pilot` with `lanes`. A swipe waits for the next opening
+  that way. Its `cell` is the one in your [map](#draw-a-map), and its kind needs a `friction`
+  of at least its speed, to stand still at a wall. [Moth Hour](../demos/moth-hour/spec.ts)
+  shows it, and its `scene` draws the walls from the level's `spawns`, which is much faster
+  than a picture for each. Hunters that keep to the same lanes `prowl`.
+- **`exhaust`** sprays sparks behind the pilot. They feel the wells in the rules. With
+  `wake` it is the wake of a boat, which comes from the back however the engine pushes.
+- **A gun that only shoots ahead** has a `within` in its emitter's `aim` or `near`, the
+  degrees to either side of the way it moves. `scanner` pulses radar arcs there
+  while something is in range but outside the cone, and they fade when the gun can shoot.
+  [Polar Eddy](../demos/polar-eddy/spec.ts) has both.
 - **`radar`** is a small map of the whole arena. **`fades`** darkens the sky as a
   counter runs out.
 
 Run the rules about 30 times a second for flying, with `ticksPerSecond`. Large
-gradients and pictures are the slowest things to draw on a phone, so use flat
-colors for anything that moves across the screen.
+gradients and pictures are the slowest things to draw on a phone, and one path
+that covers the screen is slow too. For a wide field, use a
+[ring](gamespec-reference.md#ringpicture) picture, and flat
+colors for anything else that moves across the screen.
 
 ## Draw a map
 
