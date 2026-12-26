@@ -63,6 +63,10 @@ describe('the recipes', () => {
                 expect(hero(state).statuses).toEqual(['shielded']);
             expect(hero(last(go(7, at(5, 20)))).statuses ?? []).toEqual([]);
         },
+        'Land softly or break'(go) {
+            expect(last(go(20)).counters).toEqual({ landed: 1, broken: 0 });
+            expect(last(go(40)).counters).toEqual({ landed: 1, broken: 1 });
+        },
         'Heal every few ticks while touching'(go) {
             expect(hero(last(go(15, at(5, 10)))).health).toBe(4);
             const start = hero(last(go(17, at(20, 20)))).health ?? 0;

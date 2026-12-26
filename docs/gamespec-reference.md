@@ -75,6 +75,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | crowds | [Push](#push) |
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | damage on a steady beat | [Status](#status) |
+| debris | [SparkStyle](#sparkstyle) |
 | deep sea | [Look](#look) |
 | delivery cart | [Movement: path](#movement-path) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
@@ -83,8 +84,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | drop what you carry | [ContactEffect: set](#contacteffect-set) |
 | dungeons | [MapSpec](#mapspec) |
+| dust | [SparkStyle](#sparkstyle) |
 | egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
+| embers | [SparkStyle](#sparkstyle) |
 | empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
 | endless spawning | [Emitter](#emitter) |
@@ -94,6 +97,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy that splits | [EntityDrop](#entitydrop) |
 | enemy that walks around walls | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy waves | [Spawn](#spawn) |
+| engine exhaust | [SparkStyle](#sparkstyle) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
 | every enemy defeated | [Condition: count](#condition-count) |
@@ -101,8 +105,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | evolve or transform | [ContactEffect: become](#contacteffect-become) |
 | explosion | [EntityDrop](#entitydrop) |
 | explosion | [Tone](#tone) |
+| explosion | [SparkStyle](#sparkstyle) |
 | explosion | [CirclePicture](#circlepicture) |
+| explosion on a defeat | [Spray](#spray) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| fall damage | [Contact](#contact) |
+| fan or geyser | [Launch](#launch) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
 | find runs that never end | [runTrials](#runtrials) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
@@ -115,12 +123,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | game over | [Outcome](#outcome) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
+| geyser | [Spray](#spray) |
 | giant or tiny hero | [Status](#status) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
 | golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
+| gravity well | [Launch](#launch) |
 | grow or shrink | [Status](#status) |
 | guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
@@ -134,6 +144,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
 | income from each building | [Timer](#timer) |
+| jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
 | knockback | [Push](#push) |
 | laser | [Tone](#tone) |
@@ -152,6 +163,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
+| muzzle flash | [Spray](#spray) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -175,6 +187,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | placing things | [Tap](#tap) |
+| planet that pulls | [Launch](#launch) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
@@ -187,6 +200,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
+| puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
 | race track | [Path](#path) |
 | random spawns | [Emitter](#emitter) |
@@ -202,6 +216,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
+| rocket engine | [Launch](#launch) |
+| rocket flame | [Spray](#spray) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | routes to draw | [MapPath](#mappath) |
@@ -226,9 +242,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
+| smash through at speed | [Contact](#contact) |
+| smoke | [SparkStyle](#sparkstyle) |
 | snake or conga line | [Movement: follow](#movement-follow) |
 | snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
+| snow | [SparkStyle](#sparkstyle) |
+| soft landing or crash | [Contact](#contact) |
 | solid enemies | [Push](#push) |
 | sound effect without a file | [Tone](#tone) |
 | sound pack | [SoundFile](#soundfile) |
@@ -236,6 +256,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | space | [Look](#look) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | speed boost | [Status](#status) |
+| splash | [SparkStyle](#sparkstyle) |
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
@@ -253,6 +274,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
 | test every seed of a generated level | [runTrials](#runtrials) |
+| thrust | [Launch](#launch) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
@@ -263,6 +285,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
+| tractor beam | [Launch](#launch) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
@@ -517,6 +540,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
 | `friction` | `number` | no | Speed that a launched one loses each tick until it lies still. Needs an `edge`, so that nothing comes to rest outside the arena. |
 | `edge` | `'bounce'` | no | With `bounce`, a launched one turns back at the arena's edge, where others fly out. |
+| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and the speed from before comes back when the rule stops. Whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
 
 ### Status
 
@@ -721,7 +745,7 @@ Turns a launch velocity around where two things meet. Only things that come clos
 
 ### Launch
 
-Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch.
+Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch. With `adds` it pushes on whatever speed the side has, so an order in every tick is an engine, and a wide unseen circle is a wind or a gravity well.
 
 ```ts
 { type: 'launch', side: 'first', speed: 2 }
@@ -730,7 +754,8 @@ Sends a side off with a launch velocity of `speed`, in place of any it had. In a
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Which entity is sent off. |
-| `speed` | `number` | yes | Arena units per tick, above 0. |
+| `speed` | `number` | yes | Arena units per tick, above 0. With `adds` it can be negative, which pulls instead. |
+| `adds` | `true` | no | Adds to the launch velocity it has, in place of replacing it. |
 | `chance` | `Chance` | no | Probability of launching. Defaults to 1. |
 
 ### Push
@@ -761,6 +786,9 @@ Acts on every pair of overlapping circles, on every tick they overlap. They over
 | `first` | `Selector` | yes | What the first side matches. |
 | `second` | `Selector` | yes | What the second side matches. |
 | `state` | `string` | no | Limits the rule to ticks that start in this state. |
+| `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, whether steered or launched. A `push` doesn't count, because it moves things after the contacts. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
+| `speed.above` | `number` | no | Only faster than this, 0 or more. |
+| `speed.atMost` | `number` | no | Only this fast or slower, 0 or more. |
 | `effects` | `readonly ContactEffect[]` | yes | What happens, in order. |
 
 ### Proximity
@@ -1331,6 +1359,7 @@ What to draw in one display frame.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `entities` | `GameSnapshot['entities']` | yes | Entities part-way between the last two ticks, removed ones first. |
+| `state` | `GameSnapshot['state']` | no | The run's state, when the spec declares `states`. |
 | `tick` | `number` | yes | The time in ticks, with a fraction, for animations. |
 | `unit` | `number` | yes | Pixels per arena unit on the canvas. |
 | `seconds` | `number` | yes | Real seconds since the frame before, for effects outside the rules. |
@@ -1601,6 +1630,85 @@ Plays a game's sounds. Pass `ticked` on from `play`. Phones allow sound only aft
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Plays what one tick sets off.
 - `muted: () => boolean` Whether the person turned sound off.
 - `mute: (value: boolean) => void` Turns sound off or on, and remembers it for the next visit.
+
+## sparks.ts
+
+Source: [`src/gamespec/sparks.ts`](../src/gamespec/sparks.ts)
+
+### SparkStyle
+
+How one sort of spark looks and moves, such as exhaust, dust or debris.
+
+```ts
+{ colors: ['#fff4dc', '#f79f6c', '#8a5194'], size: 0.2, weight: 0.6, becomes: 'dust' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `colors` | `readonly string[]` | yes | From a new spark to an old one. A few that belong together look better than a rainbow. |
+| `size` | `number` | yes | How wide a new one is, in arena units. It shrinks as it ages. |
+| `weight` | `number` | no | How much of the `gravity` it feels. Smoke is near 0, or below it to rise. Defaults to 0. |
+| `drag` | `number` | no | The part of its speed that it loses in a second, from 0 to 1. Defaults to 0.5. |
+| `becomes` | `string` | no | The style it turns into when it hits the floor hard, so exhaust can kick up dust. |
+
+### Spray
+
+Some sparks to throw at once. For a steady jet, throw some in every frame, with a `count` of how many it makes in a second, times the frame's seconds.
+
+```ts
+{ style: 'fire', at: { x: 8, y: 5 }, way: 1.57, spread: 0.2, speed: 10, count: 6, seconds: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `style` | `string` | yes | A name from the styles. |
+| `at` | `Point` | yes | Where they start, in arena units. |
+| `way` | `number` | yes | Which way they go, in radians. 0 is right and a quarter turn, 1.57, is down. |
+| `spread` | `number` | yes | How far to either side of `way`, in radians. 3.15 is every way. |
+| `speed` | `number` | yes | The fastest they go, in arena units per second. Some are slower. |
+| `count` | `number` | yes | How many. A part of one is a chance of one more, so 0.2 throws one in five times. |
+| `seconds` | `number` | yes | The longest they last, in seconds. Some go sooner. |
+| `size` | `number` | no | Multiplies the size. Defaults to 1. |
+
+### Push
+
+A push that adds up as each force adds its own, in arena units per second, gained each second.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Across. |
+| `y` | `number` | yes | Down. |
+
+### Forces
+
+What moves sparks after they are thrown. [`forcesOn`](#forceson) makes one from a game's own rules.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `gravity` | `Point` | no | Arena units per second, gained each second, and multiplied by each style's `weight`. |
+| `add` | `(x: number, y: number, push: Push) => void` | no | Adds to `push` whatever else acts at a place, in the same units. |
+
+### createSparks
+
+```ts
+createSparks(styles: Readonly<Record<string, SparkStyle>>, most = 1000)
+```
+
+Exhaust, dust and debris for a page. They change nothing in the rules. Each is a square on whole pixels, because hundreds of lines or pictures are too slow on a slow phone. When there are more than `most`, the oldest go first. Call `spray` to throw some, `move` once in each frame, then `draw`. `bodies` holds the places and speeds as plain lists, for forces of your own.
+
+- `bodies: { count: number; x: Float32Array; y: Float32Array; vx: Float32Array; vy: Float32Array; }` Every place in the lists is a spark, though it may have gone out.
+- `spray: (from: Spray) => void` Throws some.
+- `move: (seconds: number, forces?: Forces, floor?: (x: number) => number) => boolean` Moves them by a real length of time, and returns whether any still glow. `floor` gives the height of the ground at `x`, which they splash off.
+- `draw: (g: CanvasRenderingContext2D, from: Point, scale: number) => void` Draws them, the first style lowest and the newest sparks on top. `from` is the canvas pixel where the arena begins, and `scale` how many pixels an arena unit takes. It resets the canvas's transform.
+- `clear: () => void` Puts them all out, for a new level.
+
+### forcesOn
+
+```ts
+forcesOn(spec: GameSpec, kind: string, ticksPerSecond: number, boost = 1): (now: Pick<GameSnapshot, 'entities' | 'state'>) => Forces
+```
+
+Reads from the rules what moves a kind, so sparks feel what it feels: its `gravity`, and every contact that gives it a `launch` with `adds`, such as a well, a fan or a wind. A new one in the spec then moves the sparks too, with nothing more to write. Call what it returns in each frame with [`play`](#play)'s frame or a snapshot, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and winds stronger for sparks than in the rules, so that short lives still show them. A `chance` makes a push that much weaker. A spark is a point, so it feels a well only inside the well's own circle, though a wide `kind` touches it a little sooner. This leaves out orders, `friction`, a contact's limit on `speed`, contacts that `kind` has only through a status, and wells that are named by the tag `launched`.
 
 ## sprites.ts
 
