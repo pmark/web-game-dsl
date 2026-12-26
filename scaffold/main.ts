@@ -1,19 +1,23 @@
 import { game as definition } from '#game-definition';
 import { createBest, createLevels } from '../src/gamespec/arcade';
 import { createBursts } from '../src/gamespec/bursts';
-import { type Phase, play } from '../src/gamespec/play';
+import { createPilot, createStick } from '../src/gamespec/pilot';
+import { type Frame, type Phase, play } from '../src/gamespec/play';
+import { drawRadar } from '../src/gamespec/radar';
+import type { Order } from '../src/gamespec/simulation';
 import { createSounds } from '../src/gamespec/sound';
+import { createSparks, forcesOn } from '../src/gamespec/sparks';
 import {
     type SpriteTable,
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites';
 import { createTally } from '../src/gamespec/tally';
+import { createView } from '../src/gamespec/view';
 import { createTrails } from '../src/gamespec/trails';
 import type { GameDefinition, Tool } from './definition';
 
 const game: GameDefinition = definition;
-const TICKS_PER_SECOND = 12;
 
 function required<T>(value: T | null): T {
     if (value === null)
@@ -34,7 +38,9 @@ document.title = game.title;
 if (game.page)
     for (const part of [document.documentElement, document.body])
         part.style.background = game.page;
-const { width, height } = game.spec.arena;
+const { arena } = game.spec;
+const { width, height } = game.view ?? arena;
+const ticksPerSecond = game.ticksPerSecond ?? 12;
 canvas.style.aspectRatio = `${width} / ${height}`;
 const stage = find<HTMLElement>('#stage');
 if (game.floor) stage.style.background = game.floor;
@@ -60,10 +66,28 @@ const sprites = createSprites(
 );
 const sounds = game.sound && createSounds(game.spec, game.sound);
 
+const view = game.view && createView(game.view, arena);
+/** How much larger pictures are made than the farthest view shows them, to stay sharp up close. */
+const closest = game.view?.closest ?? 1;
+let land = game.land?.of({ level: 1, seed: 1, carried: {} });
+
+const stick = game.pilot && createStick(canvas);
+const pilot = game.pilot && createPilot(game.pilot);
+const sparks = game.exhaust && createSparks(game.exhaust.styles);
+const feel =
+    game.pilot && forcesOn(game.spec, game.pilot.kind, ticksPerSecond, 2);
+/** How the pilot's kind is pushed now, by a person or a bot. */
+let pushed = { x: 0, y: 0 };
+function order(given: Order) {
+    if (given.command === game.pilot?.command)
+        pushed = given.aim ?? { x: 0, y: 0 };
+    run.order(given);
+}
+
 const bursts = game.bursts && createBursts(game.spec, game.bursts);
 
 const trails =
-    game.trails && createTrails(game.spec, game.trails, TICKS_PER_SECOND);
+    game.trails && createTrails(game.spec, game.trails, ticksPerSecond);
 
 let phase: Phase = 'ready';
 
@@ -86,6 +110,10 @@ function enterLevel() {
     if (!levels) return;
     clearTimeout(next);
     bursts?.clear();
+    sparks?.clear();
+    pilot?.reset();
+    view?.reset();
+    land = game.land?.of(levels.start());
     trails?.clear();
     run.start(levels.spec());
     news.textContent = `Level ${levels.level()}`;
@@ -178,9 +206,64 @@ function showStatus() {
         .join(' · ');
 }
 
+/** Arena units from one color of the ground to the next. */
+const BAND = 2.2;
+
+/** Moves the view and draws what is behind the game. Returns whether sparks still glow. */
+function look(frame: Frame) {
+    if (!view || !game.view) return false;
+    const { follows } = game.view;
+    const { unit, seconds, entities } = frame;
+    const target = entities.find(({ kind }) => kind === follows)?.at;
+    view.move(seconds, target, target && land?.at(target.x));
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    for (const layer of game.layers ?? []) view.layer(context, layer, unit);
+    if (land && game.land) {
+        const { left, right } = view.sides();
+        const { colors, line } = game.land;
+        context.save();
+        view.enter(context, unit);
+        // Flat bands, because a gradient this large is slow on a phone.
+        colors.forEach((color, i) => {
+            context.save();
+            context.translate(0, i * BAND);
+            context.beginPath();
+            land?.trace(context, left - 1, right + 1, arena.height + 1);
+            context.fillStyle = color;
+            context.fill();
+            context.restore();
+        });
+        context.beginPath();
+        land.trace(context, left - 1, right + 1, arena.height + 1);
+        context.strokeStyle = line;
+        context.lineWidth = 0.22;
+        context.stroke();
+        context.restore();
+    }
+    if (!sparks || !game.exhaust) return false;
+    const hard = Math.sqrt(pushed.x ** 2 + pushed.y ** 2);
+    if (target && hard > 0.05 && phase === 'playing') {
+        const { spray } = game.exhaust;
+        sparks.spray({
+            ...spray,
+            at: target,
+            way: Math.atan2(-pushed.y, -pushed.x),
+            count: spray.count * hard * seconds,
+        });
+    }
+    const glows = sparks.move(
+        phase === 'paused' ? 0 : seconds,
+        feel?.(frame),
+        land?.at,
+    );
+    sparks.draw(context, view.corner(unit), unit * view.now().zoom);
+    return glows;
+}
+
 const run = play(game.spec, {
     canvas,
-    ticksPerSecond: TICKS_PER_SECOND,
+    ticksPerSecond,
+    view,
     player: game.spec.kinds.find(({ movement }) =>
         movement?.some(({ type }) => type === 'pointer'),
     )?.id,
@@ -191,9 +274,15 @@ const run = play(game.spec, {
         if (!chosen?.tap?.stays) chosen = undefined;
         showTools();
     },
-    bot: (now) => bot?.(now, run.order, run.can),
+    bot(now) {
+        pushed = { x: 0, y: 0 };
+        if (bot) return bot(now, order, run.can);
+        // The orders go into the same tick. Nothing follows the finger itself.
+        pilot?.steer(now, stick?.read(), order);
+        return undefined;
+    },
     resize(unit) {
-        sprites.resize(unit);
+        sprites.resize(unit * closest);
         if (!game.scene) return;
         // On its own canvas, so that no frame has to draw it again.
         const scene = find<HTMLCanvasElement>('#scene');
@@ -203,11 +292,30 @@ const run = play(game.spec, {
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
+        const glows = view && look(frame);
+        // Under the game, so that a high flyer is never hidden.
+        if (view && game.radar)
+            drawRadar(
+                context,
+                game.radar,
+                arena,
+                frame,
+                frame.unit,
+                view.sides(),
+                land,
+            );
         const inside = () => {
-            trails?.draw(context, frame);
-            sprites.draw(context, frame);
-            drawAim(context, frame);
-            return bursts?.draw(context, frame);
+            // Up close, pictures are drawn at the size that keeps them sharp.
+            const near = { ...frame, unit: frame.unit * closest };
+            context.save();
+            view?.enter(context, frame.unit);
+            if (view) context.scale(1 / near.unit, 1 / near.unit);
+            trails?.draw(context, near);
+            sprites.draw(context, near);
+            drawAim(context, near);
+            const moving = bursts?.draw(context, near);
+            context.restore();
+            return moving;
         };
         let busy: boolean | undefined;
         if (!bursts) inside();
@@ -215,12 +323,18 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        return busy;
+        stick?.draw(context, canvas.width / canvas.clientWidth);
+        return busy || glows;
     },
     ticked(before, after) {
         sprites.ticked(before, after);
         sounds?.ticked(before, after);
         bursts?.ticked(before, after);
+        if (game.fades) {
+            const { counter, from } = game.fades;
+            const left = Math.min(1, after.counters[counter] / from);
+            find<HTMLElement>('#scene').style.opacity = String(left);
+        }
         trails?.ticked(before, after);
         showStatus();
     },
@@ -238,6 +352,7 @@ const run = play(game.spec, {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
         }
+        if (phase !== 'playing') stick?.release();
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing')
             start.textContent = levels ? 'Pause' : 'Restart';
@@ -256,6 +371,10 @@ start.addEventListener('click', () => {
             levels = newGame();
         enterLevel();
     } else {
+        bursts?.clear();
+        sparks?.clear();
+        pilot?.reset();
+        view?.reset();
         trails?.clear();
         run.start();
     }

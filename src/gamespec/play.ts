@@ -66,7 +66,10 @@ export type Tap = Readonly<{
     command: string;
     /** Arena units from the tap to the entity's edge, at most. */
     reach?: number;
-    /** Leaves the pointer where it was, so a tap doesn't move the player. */
+    /**
+     * Leaves the pointer where it was, so a tap doesn't move the player. The
+     * space bar then taps too, in the middle of the screen.
+     */
     holds?: true;
 }>;
 
@@ -108,6 +111,17 @@ export type PlayOptions = Readonly<{
      * returns undefined, the person steers.
      */
     bot?: (snapshot: GameSnapshot) => Point | undefined;
+    /**
+     * The part of the arena that the canvas shows, for one larger than the
+     * screen, such as what `createView` returns with its `width` and `height`.
+     * `unit` is then for the window's width.
+     */
+    view?: Readonly<{
+        width: number;
+        height: number;
+        /** Where in the arena a place on the window is, both from 0 to 1. */
+        place: (across: number, down: number) => Point;
+    }>;
     /** Prepares pictures for a new size. Runs before the first draw. */
     resize?: (unit: number) => void;
     /**
@@ -222,7 +236,12 @@ export function play(first: GameSpec, options: PlayOptions) {
         const progress = phase === 'over' ? 1 : sinceTick / tickMs;
         const part = Math.min(1, progress);
         const shown: Frame = {
-            entities: interpolate(previous, current, progress),
+            entities: interpolate(
+                previous,
+                current,
+                progress,
+                arena.loops === undefined ? undefined : arena.width,
+            ),
             ...(current.state !== undefined && { state: current.state }),
             tick: previous.tick + (current.tick - previous.tick) * part,
             unit,
@@ -303,19 +322,24 @@ export function play(first: GameSpec, options: PlayOptions) {
         const ratio = Math.min(devicePixelRatio || 1, 2);
         const width = Math.round(canvas.clientWidth * ratio);
         if (!width || (unit > 0 && width === canvas.width)) return;
-        unit = width / arena.width;
+        const shown = options.view ?? arena;
+        unit = width / shown.width;
         canvas.width = width;
-        canvas.height = Math.round(arena.height * unit);
+        canvas.height = Math.round(shown.height * unit);
         options.resize?.(unit);
         if (draw(0)) wake();
     }
 
     /** Where in the arena a pointer is. */
     function place(event: PointerEvent): Point {
-        return {
-            x: ((event.clientX - box.left) / box.width) * arena.width,
-            y: ((event.clientY - box.top) / box.height) * arena.height,
-        };
+        const across = (event.clientX - box.left) / box.width;
+        const down = (event.clientY - box.top) / box.height;
+        return (
+            options.view?.place(across, down) ?? {
+                x: across * arena.width,
+                y: down * arena.height,
+            }
+        );
     }
 
     /** What a pull that starts at `from` would send off, if anything. */
@@ -435,9 +459,26 @@ export function play(first: GameSpec, options: PlayOptions) {
             held.add(event.key);
             steer();
         }
+        if (
+            event.key === ' ' &&
+            phase === 'playing' &&
+            options.tap?.()?.holds
+        ) {
+            // Or the button that was pressed last would be pressed again.
+            event.preventDefault();
+            if (!event.repeat)
+                press(
+                    options.view?.place(0.5, 0.5) ?? {
+                        x: arena.width / 2,
+                        y: arena.height / 2,
+                    },
+                );
+        }
         if (!event.repeat && event.key.toLowerCase() === 'p') togglePause();
     });
     addEventListener('keyup', (event) => {
+        if (event.key === ' ' && phase === 'playing' && options.tap?.()?.holds)
+            event.preventDefault();
         if (held.delete(event.key)) steer();
     });
     addEventListener('blur', () => {

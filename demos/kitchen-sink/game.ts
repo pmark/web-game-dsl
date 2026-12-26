@@ -188,7 +188,14 @@ export const kitchenSink = {
             id: 'duck',
             radius: 0.9,
             movement: [{ type: 'patrol', axis: 'x', speed: 0.12 }],
-            emitter: { kind: 'tablet', cooldown: 96 },
+            // It lets them go behind it.
+            emitter: {
+                kind: 'tablet',
+                cooldown: 96,
+                velocity: { x: -0.05, y: 0 },
+                turns: true,
+                near: { target: 'sponge', range: 60 },
+            },
             carries: [{ kind: 'duckling' }],
         },
         // Paddles after the duck, but breaks off for a droplet or sparkle near it.

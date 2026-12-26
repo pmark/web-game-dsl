@@ -607,6 +607,20 @@ describe('a tap that gives an order', () => {
         expect(food.map(({ at }) => at.x)).toEqual([4, 16]);
     });
 
+    test('the space bar taps once when the tap leaves the player alone', () => {
+        const space = (tap: Tap) => {
+            const { send, frame, orders } = pondWith(tap);
+            const key = { key: ' ', preventDefault() {} };
+            send('keydown', { ...key, repeat: false });
+            send('keydown', { ...key, repeat: true });
+            send('keyup', key);
+            frame(100);
+            return orders;
+        };
+        expect(space({ command: 'feed', holds: true })).toEqual(['feed']);
+        expect(space({ command: 'feed' })).toEqual([]);
+    });
+
     test('can leave the player where another finger holds it', () => {
         const { send, frame, x, orders } = pondWith({
             command: 'net',

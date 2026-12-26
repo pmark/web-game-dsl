@@ -184,6 +184,9 @@ describe('the game uses every GameSpec option', () => {
             chance: true,
             place: true,
             aim: true,
+            velocity: true,
+            turns: true,
+            near: true,
         });
         expect(aims.length).toBeGreaterThan(0);
         expect(emitters.length).toBeGreaterThan(aims.length);

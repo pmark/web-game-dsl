@@ -62,6 +62,8 @@ type Entity = {
     circling: boolean;
     /** Whether a movement rule moved it in this tick, so gravity didn't. */
     steered: boolean;
+    /** 1 after it last moved to the right, and -1 after the left. */
+    facing: 1 | -1;
     slots: Slot[];
     /** How many corners of each path it has reached. */
     corners: Map<string, number>;
@@ -224,6 +226,10 @@ function approach(from: Point, to: Point, speed: number): Point {
         y: from.y + ((to.y - from.y) / gap) * speed,
     };
 }
+
+/** As `approach`, for one axis alone. */
+const nearer = (from: Point, to: Point, axis: 'x' | 'y', speed: number) =>
+    from[axis] + Math.max(-speed, Math.min(speed, to[axis] - from[axis]));
 
 /**
  * How far into this tick's move, from 0 to 1, two circles first touched. There
@@ -388,6 +394,8 @@ export function createSimulation(data: unknown) {
     /** The tick on which the state began. */
     let stateSince: number;
     let nextId: number;
+    /** Where the player of a world that goes round is, or last was. */
+    let middle = 0;
     let entities: Entity[];
     let counters: Record<string, number>;
     let pointer: Point | undefined;
@@ -446,14 +454,17 @@ export function createSimulation(data: unknown) {
         let size = 1;
         for (const { status } of entity.statuses.values())
             size *= status.size ?? 1;
-        const { width, height } = spec.arena;
+        const { width, height, loops } = spec.arena;
         // Nearly fills the arena at most, so that it always has room to move.
         const most = Math.max(kind.radius, 0.49 * Math.min(width, height));
         const radius = Math.min(most, kind.radius * size);
         const grew = radius > entity.radius;
         entity.radius = radius;
         // A shot that already left stays out, as it would at its old size.
-        const isIn = at.x >= 0 && at.y >= 0 && at.x <= width && at.y <= height;
+        const isIn =
+            (loops !== undefined || (at.x >= 0 && at.x <= width)) &&
+            at.y >= 0 &&
+            at.y <= height;
         // An orbit may pass outside.
         if (grew && isIn && !circling) bringInside(entity);
     }
@@ -510,6 +521,7 @@ export function createSimulation(data: unknown) {
                 link !== undefined &&
                 (kind.movement ?? []).some(({ type }) => type === 'orbit'),
             steered: false,
+            facing: 1,
             slots: [],
             corners: new Map(),
             headings: new Map(),
@@ -680,6 +692,7 @@ export function createSimulation(data: unknown) {
         state = spec.states?.[0];
         stateSince = 0;
         nextId = 1;
+        middle = spec.arena.width / 2;
         entities = [];
         counters = { ...spec.counters };
         pointer = undefined;
@@ -692,12 +705,33 @@ export function createSimulation(data: unknown) {
         orders = [];
         shoves = [];
         spawnScheduled();
+        gather();
         return snapshot();
     }
 
+    /**
+     * In a world that goes round, moves everything to where it is nearest the
+     * player. The seam is then always half a world away, so no rule has to know.
+     */
+    function gather() {
+        const { width, loops } = spec.arena;
+        if (loops === undefined) return;
+        const player = entities.find(({ traits }) => traits.has(loops));
+        if (player) middle = player.at.x;
+        for (const entity of entities) {
+            const by = Math.round((middle - entity.at.x) / width) * width;
+            if (by === 0) continue;
+            const shift = ({ x, y }: Point) => ({ x: x + by, y });
+            entity.at = shift(entity.at);
+            entity.was = shift(entity.was);
+            entity.to = shift(entity.to);
+        }
+    }
+
     function inside(at: Point, radius: number): Point {
+        const { width, loops } = spec.arena;
         return {
-            x: clamp(at.x, radius, spec.arena.width - radius),
+            x: loops === undefined ? clamp(at.x, radius, width - radius) : at.x,
             y: clamp(at.y, radius, spec.arena.height - radius),
         };
     }
@@ -795,6 +829,8 @@ export function createSimulation(data: unknown) {
         // With no room, it stays ready instead of losing its turn.
         if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
+        const { near } = emitter;
+        if (near && !select(entity, near.target, near.range)) return;
         const from = placeOf(entity, emitter);
         let flight: Point | undefined;
         if (emitter.aim) {
@@ -802,6 +838,9 @@ export function createSimulation(data: unknown) {
             const target = select(entity, aim.target, aim.range, aim.select);
             if (!target) return;
             flight = launchVelocity(from, target.at, aim.speed);
+        } else if (emitter.velocity) {
+            const { x, y } = emitter.velocity;
+            flight = { x: emitter.turns ? x * entity.facing : x, y };
         }
         shooter.due = tick + emitter.cooldown;
         if (!lucky(emitter, entity.id)) return;
@@ -839,6 +878,22 @@ export function createSimulation(data: unknown) {
         return [...granted, ...own];
     }
 
+    /**
+     * Moves something along one axis to where a rule sends it. With gravity it
+     * still falls along the other one, so it walks over hills.
+     */
+    function slide(entity: Entity, axis: 'x' | 'y', to: number): Point {
+        const { at, flight, kind, radius } = entity;
+        if (!kind.gravity) return { ...inside(at, radius), [axis]: to };
+        entity.steered = false;
+        if (!flight) return { ...at, [axis]: to };
+        // It keeps this speed when the rule stops, such as in a jump.
+        const goes = { ...flight, [axis]: to - at[axis] };
+        entity.flight = goes;
+        const next = { x: at.x + goes.x, y: at.y + goes.y, [axis]: to };
+        return kind.edge ? inside(next, radius) : next;
+    }
+
     /** `moved` holds the new positions of entities earlier in the list. */
     function nextPosition(
         entity: Entity,
@@ -858,15 +913,22 @@ export function createSimulation(data: unknown) {
                 if (!pointer) continue;
                 const aim = inside(pointer, radius);
                 const { axis } = rule;
-                const to = axis
-                    ? { ...inside(at, radius), [axis]: aim[axis] }
-                    : aim;
+                const speed = rule.speed * pace;
+                if (axis)
+                    return slide(entity, axis, nearer(at, aim, axis, speed));
                 return approach(
                     at,
-                    rule.route ? wayTo(entity, to) : to,
-                    rule.speed * pace,
+                    rule.route ? wayTo(entity, aim) : aim,
+                    speed,
                 );
             }
+            if (
+                rule.type === 'patrol' &&
+                rule.axis === 'x' &&
+                spec.arena.loops !== undefined
+            )
+                // With no edge to turn at, it goes round and round.
+                return slide(entity, 'x', at.x + rule.speed * pace);
             if (rule.type === 'patrol') {
                 const extent =
                     rule.axis === 'x' ? spec.arena.width : spec.arena.height;
@@ -882,10 +944,11 @@ export function createSimulation(data: unknown) {
                 const next =
                     (phase + ((Math.abs(rule.speed) * pace) % period)) % period;
                 entity.headings.set(rule, next < span ? 1 : -1);
-                return {
-                    ...from,
-                    [rule.axis]: radius + Math.min(next, period - next),
-                };
+                return slide(
+                    entity,
+                    rule.axis,
+                    radius + Math.min(next, period - next),
+                );
             }
 
             if (rule.type === 'path') {
@@ -933,6 +996,20 @@ export function createSimulation(data: unknown) {
                 rule.around && owner?.at,
             );
             if (!target) continue;
+            const { axis } = rule;
+            if (axis) {
+                const speed = rule.speed * pace;
+                const here = inside(at, radius)[axis];
+                const to =
+                    rule.type === 'seek'
+                        ? nearer(at, inside(target.at, radius), axis, speed)
+                        : here + (here < target.at[axis] ? -speed : speed);
+                return slide(
+                    entity,
+                    axis,
+                    inside({ x: to, y: to }, radius)[axis],
+                );
+            }
             const gap = distance(at, target.at);
             if (rule.type === 'seek')
                 return inside(
@@ -979,10 +1056,13 @@ export function createSimulation(data: unknown) {
         };
         let { x, y } = arrived;
         if (kind.edge) {
-            const { width, height } = spec.arena;
+            const { width, height, loops } = spec.arena;
             // Only the speed it came with turns back. Turning this tick's pull
             // too would send it higher on every bounce.
-            if (fx < 0 ? at.x <= radius : at.x >= width - radius)
+            if (
+                loops === undefined &&
+                (fx < 0 ? at.x <= radius : at.x >= width - radius)
+            )
                 x -= 2 * fx * left;
             if (fy < 0 ? at.y <= radius : at.y >= height - radius)
                 y -= 2 * fy * left;
@@ -1006,12 +1086,14 @@ export function createSimulation(data: unknown) {
         if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
         if (shooter || slots.length > 0 || statuses.size > 0) return false;
-        const { width, height } = spec.arena;
+        const { width, height, loops } = spec.arena;
+        // A world that goes round has no left or right to leave by.
+        const sides = loops === undefined;
         // What gravity pulls the other way comes back.
         const pull = kind.gravity ?? { x: 0, y: 0 };
         const leaving =
-            (flight.x < 0 && pull.x <= 0 && was.x < -width) ||
-            (flight.x > 0 && pull.x >= 0 && was.x > 2 * width) ||
+            (sides && flight.x < 0 && pull.x <= 0 && was.x < -width) ||
+            (sides && flight.x > 0 && pull.x >= 0 && was.x > 2 * width) ||
             (flight.y < 0 && pull.y <= 0 && was.y < -height) ||
             (flight.y > 0 && pull.y >= 0 && was.y > 2 * height);
         return (
@@ -1440,13 +1522,16 @@ export function createSimulation(data: unknown) {
 
     /** Keeps a push inside the arena, or no farther out than it already was. */
     function kept({ at, radius }: Entity, to: Point): Point {
-        const { width, height } = spec.arena;
+        const { width, height, loops } = spec.arena;
         return {
-            x: clamp(
-                to.x,
-                Math.min(radius, at.x),
-                Math.max(width - radius, at.x),
-            ),
+            x:
+                loops === undefined
+                    ? clamp(
+                          to.x,
+                          Math.min(radius, at.x),
+                          Math.max(width - radius, at.x),
+                      )
+                    : to.x,
             y: clamp(
                 to.y,
                 Math.min(radius, at.y),
@@ -2043,10 +2128,14 @@ export function createSimulation(data: unknown) {
             entity.at = at;
             entity.went = distance(entity.was, at);
             entity.to = at;
+            const across = at.x - entity.was.x;
+            if (Math.abs(across) > ROUNDING)
+                entity.facing = across > 0 ? 1 : -1;
         }
         for (const entity of entities) {
             coast(entity);
         }
+        gather();
         for (const entity of entities) {
             if (entity.expiresAt === tick || isGone(entity))
                 entity.removed = 'expire';

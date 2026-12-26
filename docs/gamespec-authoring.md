@@ -88,6 +88,9 @@ handles drawing, input and frame rate.
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
 | Gravity, thrust, wells, wind, and soft or hard landings | [Featherdown](../demos/featherdown/README.md) |
+| Flying over hills, a view that zooms, a thumb stick and a small map | [Far Orchard](../demos/far-orchard/README.md) |
+| Walking over hills, passengers with limited seats, and wind that turns shots around | [Yeti Airlift](../demos/yeti-airlift/README.md) |
+| A world that goes round, shooting the way you face, and catching what falls | [Lambs Away](../demos/lambs-away/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -122,7 +125,7 @@ them and show how to write each one.
 | Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
-| A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |
+| A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](../demos/far-orchard/spec.ts). |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
 | Movement, emitters or proximity that depend on the state | Only contacts, spawns, timers and commands take a `state`. |
@@ -177,6 +180,47 @@ no input or clock. Each encounter still owns its own GameSpec simulation.
 
 [Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
 complete campaign built from one defense encounter shape.
+
+## A world larger than the screen
+
+The rules don't change: make the arena as wide as you like. Give the scaffold a
+`view`, and the page shows a part of it that follows one kind.
+[Far Orchard](../demos/far-orchard/game.ts) uses everything here.
+
+```ts
+const land = ({ seed }: { seed: number }) =>
+    createTerrain(hills({ seed, width: 110, high: 24, low: 37, flats: [{ x: 12, half: 4 }] }));
+// In the rules, the ground is a row of still circles just under that line:
+const ground = land({ seed }).crust(0.9, 0.8).map((at) => ({ kind: 'ground', tick: 0, at }));
+// In the definition:
+view: { width: 28, height: 42, follows: 'ship', closest: 1.75, within: 13 },
+land: { of: land, colors: ['#3f7a6b', '#2b5560', '#1d2f4a'], line: '#a8e0b0' },
+pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 },
+```
+
+- **`view`** zooms in as its kind comes near the ground, and out as it climbs.
+  Leave out `closest` for a view that only follows.
+- **`layers`** are scenery between the sky and the game. A low `depth` moves
+  slowly, so it looks far away. [ridge](gamespec-reference.md#ridge) makes hills and
+  mountains, and [weather](gamespec-reference.md#weather) makes snow, rain or dust.
+  `paintSky` and `glowPicture` in the same file help with the rest.
+- **`land`** draws the ground. `at` gives its height, to put trees and houses on.
+- **People and cars** stay on the hills with `gravity`, a solid ground, and a `seek`,
+  `patrol` or `pointer` whose `axis` is `x`.
+- **A world that goes round** needs `loops` in the spec's
+  [arena](gamespec-reference.md#gamespec), with the player's kind, and `loops: true` for
+  `hills` and `createTerrain`. The view, the small map and the drawing follow by
+  themselves. [Lambs Away](../demos/lambs-away/spec.ts) shows it.
+- **`pilot`** flies a kind with a stick that appears under the thumb. The kind
+  needs a [command](gamespec-reference.md#command) with a `launch` that `adds`. Its bot can fly
+  the same way with [createPilot](gamespec-reference.md#createpilot).
+- **`exhaust`** sprays sparks behind the pilot. They feel the wells in the rules.
+- **`radar`** is a small map of the whole arena. **`fades`** darkens the sky as a
+  counter runs out.
+
+Run the rules about 30 times a second for flying, with `ticksPerSecond`. Large
+gradients and pictures are the slowest things to draw on a phone, so use flat
+colors for anything that moves across the screen.
 
 ## Draw a map
 
@@ -450,7 +494,9 @@ const sound: SoundTable = {
   `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
   `defeat` and not also `hurt`.
 - **Make assets in code first.** Pixel pictures and tones need no download and
-  no license. Shots repeat most, so keep them short and near 0.15 in volume.
+  no license. Shots repeat most, so keep them short, low and near 0.15 in volume, and
+  give a gun that fires by itself a `near`, so it is quiet when nothing is
+  there.
 - **Files work too.** Put one beside the game, `import slime from './slime.png'`
   and use `{ file: slime }`. For a sheet, add a `tile`. Staging packs the file
   into the page. Before you add one, check its license, and record its source and

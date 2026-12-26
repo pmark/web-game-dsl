@@ -28,6 +28,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
+| bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
 | boss entrances | [CameraOptions](#cameraoptions) |
@@ -47,7 +48,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
 | cap on enemies | [Limits](#limits) |
+| car that drives over hills | [Movement: pointer](#movement-pointer) |
 | carry wounds into the next room | [Spawn](#spawn) |
+| cave floor | [createTerrain](#createterrain) |
 | chain reaction | [EntityDrop](#entitydrop) |
 | chance to score | [ContactEffect: add](#contacteffect-add) |
 | check that a game can be won | [runTrials](#runtrials) |
@@ -55,6 +58,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
 | clock | [Timer](#timer) |
+| clouds | [Layer](#layer) |
 | coin chime | [Tone](#tone) |
 | coin chime | [Cue: counter](#cue-counter) |
 | coins | [ContactEffect: add](#contacteffect-add) |
@@ -81,14 +85,19 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | debris | [SparkStyle](#sparkstyle) |
 | deep sea | [Look](#look) |
 | delivery cart | [Movement: path](#movement-path) |
+| depth | [Layer](#layer) |
 | difficulty curve | [Levels](#levels) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
+| driving on bumpy ground | [createTerrain](#createterrain) |
+| drone | [PilotOptions](#pilotoptions) |
 | drop what you carry | [ContactEffect: set](#contacteffect-set) |
+| dunes | [RidgeOptions](#ridgeoptions) |
 | dungeons | [MapSpec](#mapspec) |
 | dust | [Burst](#burst) |
+| dust | [WeatherOptions](#weatheroptions) |
 | dust | [SparkStyle](#sparkstyle) |
 | egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
@@ -117,14 +126,20 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion on a defeat | [Spray](#spray) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fall damage | [Contact](#contact) |
+| falling leaves | [WeatherOptions](#weatheroptions) |
 | fan or geyser | [Launch](#launch) |
+| far city | [Layer](#layer) |
+| far mountains | [RidgeOptions](#ridgeoptions) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
 | find runs that never end | [runTrials](#runtrials) |
+| find the way home | [RadarOptions](#radaroptions) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
 | flames on a burning enemy | [Look](#look) |
 | flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
+| floating joystick | [createStick](#createstick) |
+| flying over hills | [createTerrain](#createterrain) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
 | game over | [Outcome](#outcome) |
@@ -132,6 +147,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
 | giant or tiny hero | [Status](#status) |
+| glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
 | gold for a kill | [CounterDrop](#counterdrop) |
@@ -139,17 +155,23 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | gratings to see through | [Ground](#ground) |
 | gravity | [Field](#field) |
 | gravity well | [Launch](#launch) |
+| gravity well | [glowPicture](#glowpicture) |
 | grow or shrink | [Status](#status) |
 | guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
+| gun that fires only when an enemy is near | [Emitter](#emitter) |
+| gust of wind | [glowPicture](#glowpicture) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
+| helicopter | [PilotOptions](#pilotoptions) |
 | high score | [Levels](#levels) |
 | high score | [createBest](#createbest) |
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| home base | [Flat](#flat) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
+| hovercraft | [PilotOptions](#pilotoptions) |
 | how many are left on each side | [TallyItem](#tallyitem) |
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
@@ -158,6 +180,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | jingle | [Tone](#tone) |
 | juice | [Burst](#burst) |
 | knockback | [Push](#push) |
+| lamp | [glowPicture](#glowpicture) |
+| landing | [createTerrain](#createterrain) |
+| landing pad | [Flat](#flat) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
@@ -172,27 +197,33 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lose a shield when hit | [ContactEffect: clear](#contacteffect-clear) |
 | lose a streak | [ContactEffect: set](#contacteffect-set) |
 | lucky pickups | [Chance](#chance) |
+| magic aura | [glowPicture](#glowpicture) |
 | magic items | [Glow](#glow) |
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
+| mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
+| one-thumb flying | [createStick](#createstick) |
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
+| parallax mountains | [Layer](#layer) |
 | particles that react | [Field](#field) |
 | path of a thrown ball | [Trail](#trail) |
 | patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
+| people who walk over hills | [Movement: flee and seek](#movement-flee-and-seek) |
 | permanent upgrade during a run | [Status](#status) |
 | personal best | [createBest](#createbest) |
 | phases of a run | [Transition](#transition) |
@@ -226,6 +257,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
 | race track | [Path](#path) |
+| radar | [RadarOptions](#radaroptions) |
+| rain | [WeatherOptions](#weatheroptions) |
+| random hills for each level | [HillOptions](#hilloptions) |
 | random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored art | [svgPicture](#svgpicture) |
@@ -237,12 +271,15 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
+| rising embers | [WeatherOptions](#weatheroptions) |
 | rising embers or bubbles | [Scenery](#scenery) |
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| rolling fields | [HillOptions](#hilloptions) |
+| rolling hills | [RidgeOptions](#ridgeoptions) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | round creatures | [svgPicture](#svgpicture) |
@@ -260,14 +297,18 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | screen shake | [Burst](#burst) |
 | screen shake | [CameraOptions](#cameraoptions) |
 | second weapon on one character | [Carry](#carry) |
+| see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
 | shockwave ring | [Burst](#burst) |
 | shooting | [Emitter](#emitter) |
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
+| shots straight ahead | [Emitter](#emitter) |
 | shoving | [Push](#push) |
+| side-scrolling camera | [ViewOptions](#viewoptions) |
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
@@ -277,6 +318,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | snake or conga line | [Movement: follow](#movement-follow) |
 | snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
+| snow | [WeatherOptions](#weatheroptions) |
 | snow | [SparkStyle](#sparkstyle) |
 | soft landing or crash | [Contact](#contact) |
 | solid enemies | [Push](#push) |
@@ -284,6 +326,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sound pack | [SoundFile](#soundfile) |
 | sound when something catches fire | [Cue: status](#cue-status) |
 | space | [Look](#look) |
+| spaceship with inertia | [PilotOptions](#pilotoptions) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
@@ -293,6 +336,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
+| stars that pass by | [WeatherOptions](#weatheroptions) |
 | starting layout | [Spawn](#spawn) |
 | stone floors | [Ground](#ground) |
 | stop pull to refresh | [touchLikeApp](#touchlikeapp) |
@@ -320,19 +364,24 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
+| town on a hill | [Flat](#flat) |
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
+| trap that opens when someone comes close | [Emitter](#emitter) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
+| treetops | [RidgeOptions](#ridgeoptions) |
 | tune how fast levels get harder | [playLevels](#playlevels) |
 | tune the difficulty | [runTrials](#runtrials) |
 | turret | [Emitter](#emitter) |
+| twin of arrow keys | [createStick](#createstick) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
+| valley | [HillOptions](#hilloptions) |
 | vapor trail | [Trail](#trail) |
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
@@ -345,8 +394,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | warning when something runs low | [TallyItem](#tallyitem) |
 | wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
+| waves | [RidgeOptions](#ridgeoptions) |
 | whirlpool | [Field](#field) |
 | win | [Outcome](#outcome) |
+| world larger than the screen | [ViewOptions](#viewoptions) |
+| zoom in near the ground | [ViewOptions](#viewoptions) |
+| zoom out up high | [ViewOptions](#viewoptions) |
 
 ## spec.ts
 
@@ -432,6 +485,7 @@ Options: `path: string`, `speed: number`
 | `speed` | `number` | yes | Arena units per tick, above 0. |
 | `select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
 | `around` | `'owner'` | no | `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
+| `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`. With `gravity` it still falls along the other one, so it walks over hills. Not with a `route`. |
 | `route` | `true` | no | Only for `seek`. Finds a way around whatever stands still and stops it with a `push`, such as walls, trees and ponds. Without it, `seek` walks straight and gets stuck. With no way through, it walks straight too. In an arena of up to about 34 by 34 it finds gaps that are half a unit wider than itself. |
 
 #### Movement: follow
@@ -554,7 +608,12 @@ Makes entities of another kind. A kind has at most one emitter, and each status 
 | `cooldown` | `number` | yes | Ticks between shots, and before the first one. At least 1. |
 | `chance` | `Chance` | no | Rolled once the emitter is ready, has room and has a target if it needs one. A miss waits for another `cooldown`. |
 | `place` | `'edge' \| 'anywhere'` | no | Starts the new entity at a random spot along the arena's `edge` or `anywhere` inside it. The default is the emitter's center. |
-| `aim` | `object` | no | Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim`, the new entity gets no launch velocity. |
+| `velocity` | `Point` | no | Sends each one off straight ahead with this velocity, whatever is there. Not with `aim`. |
+| `turns` | `true` | no | Turns `velocity` to the left after the shooter itself last went left. Needs a `velocity`. |
+| `near` | `object` | no | Holds a ready shot until a match is this near, and then fires as it always does. Not with `aim`, which waits by itself. |
+| `near.target` | `Selector` | yes | What to wait for. |
+| `near.range` | `number` | yes | How near a match must be, center to center. Above 0. |
+| `aim` | `object` | no | Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim` or `velocity`, the new entity gets no launch velocity. |
 | `aim.target` | `Selector` | yes | What to shoot at. |
 | `aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
 | `aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
@@ -581,7 +640,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
 | `friction` | `number` | no | Speed that a launched one loses each tick until it lies still. Needs an `edge`, so that nothing comes to rest outside the arena. |
 | `edge` | `'bounce'` | no | With `bounce`, a launched one turns back at the arena's edge, where others fly out. |
-| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and the speed from before comes back when the rule stops. Whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
+| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and the speed from before comes back when the rule stops. A rule with an `axis` leaves the other one to gravity, so the thing can walk or drive over hills. Whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
 
 ### Status
 
@@ -968,6 +1027,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `arena` | `object` | yes | The size of the play area, in arena units. |
 | `arena.width` | `number` | yes | From left to right, above 0. |
 | `arena.height` | `number` | yes | From top to bottom, above 0. |
+| `arena.loops` | `Selector` | no | Joins the left and right edges, so the world goes round. It names the player's kind or tag. Everything else is kept within half a world of the player, so whatever is near the player touches, seeks and aims across the seam as anywhere. On the far side, half a world away, two neighbors can be a whole world apart. Places then run on past 0 and the width. Not with a `path` or a `route`, and give shots a `lifetime`, because they never leave. |
 | `counters` | `Readonly<Record<string, number>>` | yes | Every counter's name and starting value. Use `{}` for none. |
 | `states` | `readonly string[]` | no | The run's states: at least one, each with its own name. It starts in the first. |
 | `limits` | `Limits` | no | Caps on how much the rules can create. |
@@ -1089,6 +1149,7 @@ createLevels(levels: Levels, seed: number)
 Keeps track of one game through its levels. It draws nothing and reads no clock, so a page, a bot and a test can all use it.
 
 - `spec: () => GameSpec` The level to play now.
+- `start: () => LevelStart` What it was made from, for land or scenery that has to match.
 - `level: () => number` Its number, from 1.
 - `finish: ({ status, counters }: GameSnapshot) => boolean` Takes the last snapshot of a level. Returns whether there is a next one, which `spec` then gives.
 
@@ -1462,10 +1523,10 @@ Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
 ### interpolate
 
 ```ts
-interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number): GameSnapshot['entities']
+interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number, around = Number.POSITIVE_INFINITY): GameSnapshot['entities']
 ```
 
-Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it.
+Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it. In an arena that `loops`, pass its width as `around`, and nothing is drawn crossing the world on its way to the other side.
 
 ## map.ts
 
@@ -1631,6 +1692,50 @@ createPace<Level>(levels: readonly [Level, ...Level[]], apply: (level: Level) =>
 Lowers a decoration's quality until the game runs smoothly. `levels` are tried in order, best first, and the last should cost nothing, such as 0 for hidden. If even that doesn't help, the decoration wasn't the cause (a phone saving power draws 30 frames a second), so it gets its best level back, and loses it again only if frames become slower still.
 
 
+## pilot.ts
+
+Source: [`src/gamespec/pilot.ts`](../src/gamespec/pilot.ts)
+
+### PilotOptions
+
+How something flies. The rules need a command with a `launch` that `adds`.
+
+```ts
+{ kind: 'ship', command: 'fly', top: 0.4, thrust: 0.02, gravity: 0.006 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `kind` | `string` | yes | The kind to fly. |
+| `command` | `string` | yes | The command that pushes it. |
+| `top` | `number` | yes | The fastest it goes, in arena units per tick. |
+| `thrust` | `number` | yes | The `speed` of the command's `launch`. A small one feels heavy. |
+| `gravity` | `number` | no | How much its `gravity` pulls down, so that it can hover. |
+
+### createPilot
+
+```ts
+createPilot({ kind, command, top, thrust, gravity = 0, }: PilotOptions)
+```
+
+Turns a stick into orders. The stick says how fast to go, and the pilot pushes as hard as it can to get there, so the thing still drifts and swings. A stick held in the middle hovers. With no stick the engine is off, and it falls.
+
+- `steer: ({ entities }: Pick<GameSnapshot, 'entities'>, stick: Point | undefined, order: (order: Order) => void) => void` Call once before every tick.
+- `push: () => Readonly<{ x: number; y: number; }>` Which way it pushes now and how hard, at most 1 long.
+- `reset: () => void` Forgets the last run.
+
+### createStick
+
+```ts
+createStick(area: HTMLElement)
+```
+
+A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
+
+- `read: () => Point | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
+- `release: () => void` Lets go, such as when the game pauses.
+- `draw: (g: CanvasRenderingContext2D, ratio: number) => void` Draws it under the finger. `ratio` is canvas pixels for a CSS pixel.
+
 ## play.ts
 
 Source: [`src/gamespec/play.ts`](../src/gamespec/play.ts)
@@ -1681,7 +1786,7 @@ What a tap on the game does.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `reach` | `number` | no | Arena units from the tap to the entity's edge, at most. |
-| `holds` | `true` | no | Leaves the pointer where it was, so a tap doesn't move the player. |
+| `holds` | `true` | no | Leaves the pointer where it was, so a tap doesn't move the player. The space bar then taps too, in the middle of the screen. |
 
 ### PlayOptions
 
@@ -1698,6 +1803,10 @@ What a page tells `play` about its game.
 | `tap` | `() => Tap \| undefined` | no | What a tap does now, for a game with things to press or places to put something. A tap gives `command` to the nearest entity that can take it, no farther from the tap than `reach` if there is one. Unless the tap `holds`, the pointer goes there in the same tick, so a kind with fast `pointer` movement can take an order that drops something at the tap. Return nothing to only steer. |
 | `tapped` | `(order: Order) => void` | no | Runs after a tap gave an order. |
 | `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
+| `view` | `object` | no | The part of the arena that the canvas shows, for one larger than the screen, such as what `createView` returns with its `width` and `height`. `unit` is then for the window's width. |
+| `view.width` | `number` | yes | Described above. |
+| `view.height` | `number` | yes | Described above. |
+| `view.place` | `(across: number, down: number) => Point` | yes | Where in the arena a place on the window is, both from 0 to 1. |
 | `resize` | `(unit: number) => void` | no | Prepares pictures for a new size. Runs before the first draw. |
 | `draw` | `(frame: Frame) => unknown` | yes | Draws one frame. Return true to be called again when no rule is running, such as while particles fade. |
 | `backdrop` | `Backdrop \| Promise<Backdrop \| undefined>` | no | Drawn before the game in every frame. It can be a promise, so that the game starts without waiting for it, and nothing if the device can't. |
@@ -1731,6 +1840,33 @@ The running game that `play` returns.
 type Game = ReturnType<typeof play>
 ```
 
+## radar.ts
+
+Source: [`src/gamespec/radar.ts`](../src/gamespec/radar.ts)
+
+### RadarOptions
+
+What the map shows. Kinds that aren't listed are left out.
+
+```ts
+{ height: 3, line: '#ffffff80', dots: { ship: '#fff', fruit: '#ffb45e' } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `height` | `number` | yes | Its height in arena units, at the top of the window. |
+| `line` | `string` | yes | The color of the ground and the frame. |
+| `dots` | `Readonly<Record<string, string>>` | yes | A color for each kind. Later ones are drawn on top. |
+
+### drawRadar
+
+```ts
+drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number }>, terrain?: Terrain)
+```
+
+Draws the map across the top of the canvas. `unit` is canvas pixels for an arena unit, and `sides` marks the part that the window shows. In an arena that `loops`, the window stays in the middle and the world slides past it.
+
+
 ## random.ts
 
 Source: [`src/gamespec/random.ts`](../src/gamespec/random.ts)
@@ -1760,6 +1896,78 @@ createRoutes({ width, height, }: Readonly<{ width: number; height: number }>)
 Finds ways around walls for movement rules with `route`. `createSimulation` uses it, so a game never has to. What it answers depends only on the walls and the two places, never on what was asked before, so runs still repeat.
 
 - `toward: (from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all. Pass the same list of walls again only while none of them has changed.
+
+## scenery.ts
+
+Source: [`src/gamespec/scenery.ts`](../src/gamespec/scenery.ts)
+
+### RidgeOptions
+
+A line of hills or mountains that goes on forever.
+
+```ts
+{ depth: 0.3, color: '#6f4672', top: 26, high: 2.4, wide: 26 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `depth` | `number` | yes | How much it moves with the game, from 0 for the sky to 1 for the ground. |
+| `color` | `string` | yes | One flat color, which draws fast. |
+| `top` | `number` | yes | The middle of its line, as a `y` in the farthest view. |
+| `high` | `number` | yes | About how far it rises and falls from there. |
+| `wide` | `number` | yes | Arena units from one large hill to the next. |
+| `sharp` | `true` | no | Straight slopes and sharp tops, for mountains. |
+
+### ridge
+
+```ts
+ridge({ depth, color, top, high, wide, sharp, }: RidgeOptions): Layer
+```
+
+Makes a `layer` of hills. Three with a `depth` of about 0.12, 0.3 and 0.55 look deep. Let their colors go from the sky's to the ground's.
+
+### WeatherOptions
+
+Small flecks that drift through the view, such as snow.
+
+```ts
+{ depth: 0.6, color: '#ffffffb0', count: 40, size: 0.16, speed: { x: -1.5, y: 4 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `depth` | `number` | yes | How much it moves with the game. Above 1 is in front of it. |
+| `color` | `string` | yes | One flat color. See-through ones look farther away. |
+| `count` | `number` | yes | How many are in the view at once. Some 40 is plenty. |
+| `size` | `number` | yes | How wide each is, in arena units. |
+| `speed` | `object` | yes | Which way it drifts. |
+| `speed.x` | `number` | yes | Arena units per second to the right. |
+| `speed.y` | `number` | yes | Arena units per second down. Below 0 it rises. |
+
+### weather
+
+```ts
+weather({ depth, color, count, size, speed, }: WeatherOptions): Layer
+```
+
+Makes a `layer` of weather. Two with different depths look deep.
+
+### paintSky
+
+```ts
+paintSky(g: CanvasRenderingContext2D, colors: readonly string[])
+```
+
+Fills a canvas with a sky, from the top color to the bottom one. For `scene`, which is drawn once.
+
+
+### glowPicture
+
+```ts
+glowPicture(color: string, strength = 1): ImagePicture
+```
+
+A soft round light as a picture for `sprites`. `strength` is how solid its middle is, from 0 to 1.
 
 ## software.ts
 
@@ -2084,6 +2292,8 @@ How a kind or status looks. A picture's name alone does for most.
 | `every` | `number` | no | Ticks each picture of an animation stays. Defaults to 3. |
 | `size` | `number` | no | Its longer side, compared with the entity's width. Defaults to 1. |
 | `faces` | `'left' \| 'right'` | no | The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. |
+| `leans` | `number` | no | Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. |
+| `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
 
 ### SpriteTable
 
@@ -2204,6 +2414,71 @@ Puts the count in `host`. Call `show` after each tick, and `clear` when a new ru
 - `show: (now: GameSnapshot) => void` Shows the numbers of this tick.
 - `clear: () => void` Forgets the last run, so that its numbers don't make arrows.
 
+## terrain.ts
+
+Source: [`src/gamespec/terrain.ts`](../src/gamespec/terrain.ts)
+
+### Flat
+
+A part of the ground that is level, for a pad, a house or a town.
+
+```ts
+{ x: 20, half: 3 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Its middle. |
+| `half` | `number` | yes | Half its width. |
+
+### HillOptions
+
+What `hills` makes a line from. Heights are places in the arena, so a low number is a high hill.
+
+```ts
+{ seed: 7, width: 100, high: 24, low: 36, flats: [{ x: 10, half: 4 }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `seed` | `number` | yes | The same seed always makes the same hills. |
+| `width` | `number` | yes | How wide the arena is. |
+| `high` | `number` | yes | The top of the highest hill, as a `y`. |
+| `low` | `number` | yes | The bottom of the lowest valley, as a `y`. |
+| `step` | `number` | no | How far it is from one bend to the next. Defaults to 5. |
+| `flats` | `readonly Flat[]` | no | Parts that have to be level. |
+| `loops` | `true` | no | Ends at the height it starts from, for an arena that `loops`. |
+
+### hills
+
+```ts
+hills({ seed, width, high, low, step = 5, flats = [], loops, }: HillOptions): Point[]
+```
+
+Bends of a line of random hills, for `createTerrain`.
+
+### createTerrain
+
+```ts
+createTerrain(points: readonly Point[], { loops = false }: Readonly<{ loops?: boolean }> = {})
+```
+
+Ground from a line of points, from left to right. The rules need it as circles, which `crust` lays just under the line so that they feel like one. The page draws it with `trace`. With `loops`, it repeats for an arena that goes round, so its first and last points need the same height.
+
+- `points: readonly Readonly<{ x: number; y: number; }>[]` The points it was made from.
+- `at: (x: number) => number` The height of the ground at `x`, as a `y`. Past an end, it stays level.
+- `slope: (x: number) => number` How steep it is at `x`. Above 0 goes down to the right.
+- `crust: (radius: number, gap: number) => Point[]` Places for circles of `radius` just under the line, `gap` apart. A gap below the radius of whatever lands feels smooth.
+- `trace: (g: CanvasRenderingContext2D, left: number, right: number, bottom: number) => void` Adds the ground from `left` to `right` to a canvas path, closed at `bottom`.
+
+### Terrain
+
+What `createTerrain` returns.
+
+```ts
+type Terrain = ReturnType<typeof createTerrain>
+```
+
 ## touch.ts
 
 Source: [`src/gamespec/touch.ts`](../src/gamespec/touch.ts)
@@ -2316,6 +2591,67 @@ runTrials({ spec, player, seeds, most, }: Readonly<{ /** The game for a seed. */
 ```
 
 Plays one run for each seed and adds them up. `spec` and `player` are made afresh for each seed, so a player may remember things during its run. Compare a good player with one that does nothing: a game is worth playing when the first wins far more often.
+
+## view.ts
+
+Source: [`src/gamespec/view.ts`](../src/gamespec/view.ts)
+
+### ViewOptions
+
+How much of the arena the window shows, and when it moves closer.
+
+```ts
+{ width: 30, height: 44, follows: 'ship', closest: 1.8, within: 14 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | yes | Arena units across when it is farthest away. |
+| `height` | `number` | yes | Arena units from top to bottom when it is farthest away. |
+| `follows` | `string` | yes | The kind to follow. When there is none left, it stays where it was. |
+| `closest` | `number` | no | How many times larger things look when it is closest. Defaults to 1, which never zooms. |
+| `within` | `number` | no | It starts to move closer this far above the ground. Defaults to 12. |
+| `ahead` | `number` | no | Looks this many seconds ahead of where things go. Defaults to 0.5. |
+
+### Layer
+
+Scenery behind the game that moves more slowly the farther away it is.
+
+```ts
+{ depth: 0.3, draw: (g, left, right, bottom) => g.fillRect(left, 30, right - left, bottom - 30) }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `depth` | `number` | yes | How much it moves with the game, from 0 for the sky to 1 for the ground. |
+| `draw` | `( g: CanvasRenderingContext2D, left: number, right: number, bottom: number, ) => void` | yes | Draws the part from `left` to `right`, in arena units, down to `bottom`. It runs in every frame, so keep to a few plain shapes: a full screen of gradients or pictures is slow on a phone. |
+
+### createView
+
+```ts
+createView({ width, height, closest = 1, within = 12, ahead = 0.5 }: ViewOptions, arena: GameSpec['arena'])
+```
+
+Follows one thing over an arena that doesn't fit on the screen. Call `move` once in each frame, then `enter` before drawing in arena units. It only looks, so it can't change the rules.
+
+- `width: number` Arena units across when it is farthest away, for `play`.
+- `height: number` Arena units from top to bottom when it is farthest away, for `play`.
+- `now: () => { zoom: number; x: number; y: number; }` What the window shows now: its middle, and how close it is.
+- `reset: () => void` Goes to a new place at once, for a new level.
+- `move: (seconds: number, target?: Point, ground?: number) => void` Follows `target`. `ground` is the height of the ground under it, as a `y`.
+- `enter: (g: CanvasRenderingContext2D, unit: number) => void` Lets `g` draw in arena units, on top of the transform it has. `unit` is canvas pixels for one of them when farthest away.
+- `corner: (unit: number) => Point` The canvas pixel where the arena begins, for sparks.
+- `sides: () => { left: number; right: number; }` The left and right edge of what it shows.
+- `place: (across: number, down: number) => Point` Where in the arena a place on the window is, both from 0 to 1.
+- `layer: (g: CanvasRenderingContext2D, { depth, draw }: Layer, unit: number) => void` Draws a layer. A `y` in it is where it shows when the view is farthest away and at the bottom.
+
+### View
+
+What `createView` returns.
+
+```ts
+type View = ReturnType<typeof createView>
+```
 
 ## worldMap.ts
 

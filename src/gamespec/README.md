@@ -11,7 +11,7 @@ The caller owns the clock. Each call to `step()` advances one logical tick, usin
 
 - Tick zero places initial entities in declaration order. Reset returns to tick zero with fresh IDs, scheduled spawns, cooldowns, counters, health, state, proximity pairs, movement state, and pointer state.
 - Each step places scheduled entities, then chooses each entity's first applicable movement rule from the same set of pre-move positions. Pointer movement uses the destination clamped to the arena. Flee and seek choose a matching entity within range (see target selection). Coincident flee moves along positive x. Patrol reflects along one axis and always applies when reached.
-- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. An emitter with an optional `aim` stays ready until a matching target is in range. A fired entity, or a scheduled spawn with a `velocity`, follows that velocity whenever no movement rule applies. Emitted entities can overlap on their birth tick and first move on the next tick. A kind's optional `lifetime` expires the entity before emission and contact processing on its deadline tick.
+- Emitters first fire one cooldown after birth and repeat at that interval, spawning after movement. An emitter with an optional `aim` stays ready until a matching target is in range, and one with `near` does too, without aiming at it. A fired entity, or a scheduled spawn with a `velocity`, follows that velocity whenever no movement rule applies. Emitted entities can overlap on their birth tick and first move on the next tick. A kind's optional `lifetime` expires the entity before emission and contact processing on its deadline tick.
 - Circle contact includes tangency. A pair that moves farther in one tick than its combined radii also touches if it crossed on the way, so fast shots don't skip small targets. Whatever that removes, bounces or pushes out stays where the two met. Rules still run in spec order, so list the rule for walls before the one for what stands behind them. Orbiting entities only touch where they end the tick. Rules run in spec order and visit pairs in spawn order. Same-kind pairs appear once. All effects for a contact apply in order. A removed entity is immediately ineligible for subsequent contacts. Continuing overlaps can apply again on later ticks if both entities remain.
 - The first matching outcome ends the run. Calls to `step()` then return the final state until reset.
 
@@ -22,7 +22,7 @@ All new fields are optional. A spec without them behaves as in v1, except that f
 Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
 
 1. Advance `tick`, then place the spawns scheduled for it. A spawn with a `state` counts its tick from when that state began. Scheduled births move on their birth tick.
-2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots, or `edge` to keep something in (family 15). `friction` then slows what was launched, and `gravity` pulls whatever no rule steered (family 18).
+2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots, or `edge` to keep something in (family 15). `friction` then slows what was launched, and `gravity` pulls whatever no rule steered, or along the axis that a rule left alone (family 18).
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
@@ -488,7 +488,7 @@ Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
 
 These make landers, jetpacks, thrown things, wells and wind. Each works alone, and with family 15.
 
-- A kind's `gravity` is the speed it gains on every tick, along each axis. It only pulls while no movement rule applies. It moves first and gains speed after, so with `{ "x": 0, "y": 0.1 }` something dropped at y 5 stays there on tick 1, and is at 5.1 on tick 2 and 5.3 on tick 3.
+- A kind's `gravity` is the speed it gains on every tick, along each axis. It only pulls while no movement rule applies. A `pointer`, `patrol`, `seek` or `flee` with an `axis` is the exception: it steers along that axis, and gravity still pulls along the other, so something can walk or drive over hills. Its walking speed becomes its launch velocity, so it keeps going after the rule stops, until `friction` or a bounce slows it. Gravity moves first and gains speed after, so with `{ "x": 0, "y": 0.1 }` something dropped at y 5 stays there on tick 1, and is at 5.1 on tick 2 and 5.3 on tick 3.
 - `launch` with `adds: true` changes the speed something has, in place of setting it. An order that does so on every tick is an engine. A `cost` on the command is its fuel.
 - In a contact, `adds` pushes away from the other side on every tick they touch, and a negative `speed` pulls. A wide circle that nobody draws is then a gravity well. A thin stream of small ones is wind.
 - A contact's `speed` limits it to hard or gentle touches: `atMost` for one and `above` for the other, with the same number, so that exactly one of them runs. It compares how far the two moved in this tick, so an earlier rule that bounces them doesn't change the answer.
@@ -515,10 +515,20 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - A contact with a `speed` isn't a wall for `route` or for knockback, even if it has a `push`, because it only stops some things. Use a second rule without one, as above.
 - An orbit counts as standing still, and so does something that a `push` with a `distance` knocks into a wall. To smash things into walls, `launch` them.
 - A movement rule that takes over only covers the fall. The speed it had comes back when the rule stops applying.
-- A kind with gravity also bounces while its movement rules don't apply, unlike others with movement rules.
+- A kind with gravity also bounces while its movement rules don't apply or keep to one `axis`, unlike others with movement rules.
 - With `edge: "bounce"`, gravity never makes it bounce higher than before, but nothing stops the bouncing either. To come to rest, land on solid things whose `bounce` has a low `keep`.
 
 [`gamespec-gravity.test.ts`](../__tests__/gamespec-gravity.test.ts) covers this family. [Featherdown](../../demos/featherdown/README.md) is a game built on it.
+
+### 19. Worlds that go round
+
+- `arena.loops` names the player's kind or tag. After every move, each thing is put where it is nearest the first one that matches, so the seam is always half a world away. Contacts, `seek`, `proximity` and aim need no special case.
+- Places run on past 0 and the arena's width. After three laps, the player's `x` is three widths larger. Use `x` modulo the width to compare places between runs.
+- With nobody left to match, the world stays laid out around the last place.
+- There is no left or right edge: nothing is kept in or turned back there, and `patrol` along `x` goes round and round. Shots never leave, so give them a `lifetime`. A `route` or a `path` is refused.
+- Keep every `range` and radius well below half the width.
+
+[`gamespec-loops.test.ts`](../__tests__/gamespec-loops.test.ts) covers this family, and [Lambs Away](../../demos/lambs-away/README.md) is a game built on it.
 
 ## What left the world
 
