@@ -94,6 +94,7 @@ handles drawing, input and frame rate.
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
 | Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |
 | Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
+| Particles moved by gravity, whirls, magnets and wind | [Undertow](../demos/undertow/README.md) |
 | Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
 | Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx) |
 | An agent that follows a plan, and replays that judge it | [Corner Coach](../demos/corner-coach/README.md) |
@@ -525,8 +526,9 @@ so give such a game a bot.
 
 The check plays each game in Chrome at phone size with the CPU slowed four
 times. It counts frames in which the drawn shapes changed, so a page that
-redraws the same picture between slow ticks still fails. It supports 2D canvas
-only. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
+redraws the same picture between slow ticks still fails. In WebGL it
+counts only frames that send new shapes to the graphics processor, as
+[Undertow](../demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
 doesn't replace trying a real phone.
 
 The scaffold already follows these rules. Keep to them in a custom page:

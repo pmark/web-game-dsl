@@ -58,6 +58,18 @@ function instrument() {
             return original.apply(this, values);
         };
     }
+    // WebGL shapes are in the lists sent to the graphics processor. A backdrop
+    // is hidden from screen readers, and must not count for a slow game above it.
+    const webgl = WebGL2RenderingContext.prototype;
+    for (const name of ['bufferData', 'bufferSubData']) {
+        const original = webgl[name];
+        webgl[name] = function (...values) {
+            const list = values.find(ArrayBuffer.isView);
+            if (list && !this.canvas.closest?.('[aria-hidden]'))
+                drawn += `${name}${list.slice?.(0, 16)};`;
+            return original.apply(this, values);
+        };
+    }
     requestAnimationFrame(function frame(now) {
         frames.push(now);
         if (drawn && drawn !== shown) {
@@ -130,7 +142,7 @@ async function measure(browser, url) {
             return await measure(browser, url + AUTOPLAY);
         if (changes.length < MINIMUM_CHANGES)
             throw new Error(
-                `Saw only ${changes.length} moving frames at ${url}, too few to judge. Check that the first button or ?autoplay starts play. WebGL games need their own check`,
+                `Saw only ${changes.length} moving frames at ${url}, too few to judge. Check that the first button or ?autoplay starts play. In WebGL, only games that send new shapes each frame can be measured`,
             );
         return {
             // Up to the last change, because a round may end during the sample.

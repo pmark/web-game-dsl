@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>Undertow</title>
+        <meta name="claude:search" content="Undertow is a touch toy made of tens of thousands of drifting grains. You drop wells, springs, whirls and magnets, or draw wind with a finger, and the grains pour, orbit and swirl around them in rich two-tone palettes. Also known as a particle sandbox, gravity toy or physics field playground." />
+        <style>
+            :root { --ink: #f6ead0; --ground: #07151c; font: 500 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; background: var(--ground); color: var(--ink); }
+            * { box-sizing: border-box; }
+            html, body { margin: 0; height: 100%; overflow: hidden; }
+            body { transition: color 0.6s; }
+            #stage { position: fixed; inset: 0; }
+            canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+            #stones { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+            #stones svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; overflow: visible; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 75%); }
+            svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+            svg .solid { fill: currentColor; stroke: none; }
+            .turn { transform-origin: 26px 26px; animation: turn 3s linear infinite; }
+            @keyframes turn { to { transform: rotate(360deg); } }
+            nav { position: fixed; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+            nav button { pointer-events: auto; }
+            button { font: inherit; color: inherit; background: none; border: 0; min-width: 44px; min-height: 44px; padding: 0; cursor: pointer; touch-action: manipulation; }
+            button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 14px; }
+            #tools { bottom: 0; padding: 0 8px calc(10px + env(safe-area-inset-bottom)); gap: 2px; }
+            #tools button { flex: 1; max-width: 84px; height: 66px; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 18px; opacity: 0.66; transition: opacity 0.2s, background 0.2s; }
+            #tools button[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 15%, transparent); }
+            #tools svg { width: 34px; height: 34px; stroke-width: 2.4; }
+            #top { top: 0; padding: calc(8px + env(safe-area-inset-top)) 12px 0; gap: 4px; justify-content: space-between; }
+            #top div { display: flex; gap: 4px; }
+            #scene { font-size: 17px; font-weight: 600; padding: 0 8px; display: flex; align-items: center; gap: 8px; }
+            #top svg { width: 24px; height: 24px; stroke-width: 1.8; }
+            #top div button { display: grid; place-items: center; border-radius: 14px; }
+            #loose[aria-pressed="true"] { background: color-mix(in srgb, currentColor 15%, transparent); }
+            #hint { position: fixed; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 32ch; text-align: center; font-size: 15px; line-height: 1.35; pointer-events: none; transition: opacity 0.6s; text-wrap: balance; text-shadow: 0 0 10px var(--ground), 0 0 4px var(--ground); }
+            #hint.gone { opacity: 0; }
+            @media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+        </style>
+    </head>
+    <body>
+        <div id="stage">
+            <canvas id="sea" aria-label="A sea of drifting grains"></canvas>
+            <div id="stones" aria-hidden="true"></div>
+        </div>
+        <p id="hint" role="status"></p>
+        <nav id="tools" aria-label="What your finger does"></nav>
+        <nav id="top" aria-label="Scene">
+            <button id="scene"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+            <div>
+                <button id="loose" aria-pressed="false" aria-label="Let the stones move each other"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)" /><circle class="solid" cx="12" cy="12" r="2.4" /><circle class="solid" cx="20.2" cy="6.6" r="2" /></svg></button>
+                <button id="palette" aria-label="Change the colors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" /><path class="solid" d="M12 20a6 6 0 0 0 6-6c0-3-2-6-6-11z" /></svg></button>
+                <button id="clear" aria-label="Take everything away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </div>
+        </nav>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>
