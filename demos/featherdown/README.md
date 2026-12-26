@@ -37,8 +37,9 @@ soften a fall that is too fast. Both work.
   place to the next.
 - [`pilot.ts`](pilot.ts) turns a finger, the keys or a [bot](bot.ts) into orders.
   All three fly the same way.
-- [`sparks.ts`](sparks.ts) moves exhaust, dust and motes. They change nothing in the
-  rules but feel the same forces, so they show where a moonlet or a vent works.
+- [`art.ts`](art.ts) draws it. The exhaust and dust are the engine's
+  [sparks](../../src/gamespec/sparks.ts), which read the moonlets and vents from the
+  rules, so they show where each one works. [`motes.ts`](motes.ts) drift in the same forces.
 - [`looks.ts`](looks.ts) has the three palettes.
 
 `npm run check:fps` measures it. Lines and pictures for a few hundred sparks were

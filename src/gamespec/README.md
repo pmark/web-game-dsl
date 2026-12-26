@@ -525,7 +525,7 @@ A snapshot lists in `left` everything that left in its tick, as it was then, wit
 
 ## Pictures and sound
 
-[`sprites.ts`](./sprites.ts) and [`sound.ts`](./sound.ts) turn two tables of data into drawing and sound for a page. They read snapshots and never change the simulation. See [Pictures and sound](../../docs/gamespec-authoring.md#pictures-and-sound).
+[`sprites.ts`](./sprites.ts) and [`sound.ts`](./sound.ts) turn two tables of data into drawing and sound for a page. They read snapshots and never change the simulation. See [Pictures and sound](../../docs/gamespec-authoring.md#pictures-and-sound). [`sparks.ts`](./sparks.ts) flies [exhaust, explosions and dust](../../docs/gamespec-authoring.md#exhaust-explosions-and-dust), which feel the gravity, wells and winds in the rules.
 
 ## Examples
 

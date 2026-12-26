@@ -16,7 +16,7 @@
             * { box-sizing: border-box; }
             body { margin: 0; padding: 6px; }
             main { width: min(100%, 500px, calc((100dvh - 104px) * 6 / 11)); min-width: 250px; margin: 0 auto; }
-            .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+            .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
             #score { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2.6em; }
             .gauge { flex: 1; font-size: 12px; opacity: 0.95; }
             .gauge i { display: block; position: relative; height: 8px; margin-top: 4px; border-radius: 4px; background: #ffffff26; overflow: hidden; }
@@ -46,6 +46,8 @@
                 font: inherit; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 22px;
                 background: #ffffff1f; color: inherit; cursor: pointer;
             }
+            .bar { white-space: nowrap; }
+            .bar button { padding: 8px 12px; font-size: 15px; }
             #start { background: var(--pad); color: #14122b; font-size: 20px; font-weight: 800; padding: 11px 38px; }
             :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         </style>

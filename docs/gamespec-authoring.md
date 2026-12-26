@@ -74,6 +74,7 @@ handles drawing, input and frame rate.
 | Spawning and expiry | defenseExample |
 | Drops: loot, splitting and chain reactions | chainReactionExample |
 | Pictures and sound | [Chain Reaction](../demos/chain-reaction/art.ts) |
+| Exhaust, dust and explosions that feel the rules' forces | [Featherdown](../demos/featherdown/art.ts) |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
@@ -435,6 +436,30 @@ that turns sound off. Tinderbox draws its own art and uses only `createSounds`.
 
 Phones allow sound only after a tap, which the Start button provides. An iPhone's
 silent switch can also mute it. There is no music or looping yet.
+
+## Exhaust, explosions and dust
+
+[createSparks](gamespec-reference.md#createsparks) flies hundreds of small
+squares for a custom page. They change nothing in the rules, but
+[forcesOn](gamespec-reference.md#forceson) reads the rules and lets them feel
+what a kind feels. If you add a well or a wind to the spec, the sparks bend in it
+too, with nothing more to write.
+
+```ts
+const sparks = createSparks({
+    dust: { colors: ['#e8b48f99'], size: 0.18, weight: 0.5 },
+    fire: { colors: ['#fff4dc', '#f79f6c', '#8a5194'], size: 0.2, weight: 0.6, becomes: 'dust' },
+});
+const feel = forcesOn(spec, 'lander', ticksPerSecond);
+// When something breaks:
+sparks.spray({ style: 'fire', at, way: 0, spread: Math.PI, speed: 11, count: 200, seconds: 1.6 });
+// In every frame:
+sparks.move(seconds, feel(snapshot), (x) => groundHeight(x));
+sparks.draw(g, from, scale);
+```
+
+Pick three to six colors that belong together, from hot to cool. Leave out the
+floor in space. [Featherdown](../demos/featherdown/art.ts) uses all of it.
 
 ## Add a HUD or menus with React
 

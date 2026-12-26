@@ -1,10 +1,19 @@
 import { randomFrom } from '../../src/gamespec/random.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
+import { createSparks, forcesOn } from '../../src/gamespec/sparks.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { FEATHER, LANDER, SAFE, VENT, WELL } from './game.js';
+import {
+    FEATHER,
+    LANDER,
+    SAFE,
+    TICKS_PER_SECOND,
+    VENT,
+    WELL,
+    game,
+} from './game.js';
 import { HEIGHT, STEP, type Site, WIDTH, groundAt } from './land.js';
 import { CALM, type Look, lookOf } from './looks.js';
-import { createSparks } from './sparks.js';
+import { createMotes } from './motes.js';
 
 const TURN = Math.PI * 2;
 /** How far the view moves in when the lander is near the ground. */
@@ -64,9 +73,30 @@ function lightOf(color: string): HTMLCanvasElement {
     return canvas;
 }
 
+/** Everything in the air above one site. */
+function airOf(site: Site, { fire, dust }: Look) {
+    return {
+        sparks: createSparks(
+            {
+                dust: { colors: [`${dust}99`], size: 0.18, weight: 0.5 },
+                fire: {
+                    colors: fire,
+                    size: 0.21,
+                    weight: 0.6,
+                    becomes: 'dust',
+                },
+            },
+            1100,
+        ),
+        motes: createMotes(site),
+        // Two and a half times what the lander feels, so the exhaust shows it.
+        feel: forcesOn(game(site, 0), 'lander', TICKS_PER_SECOND, 2.5),
+    };
+}
+
 export function createArt(sky: HTMLCanvasElement) {
-    const sparks = createSparks();
     let site: Site;
+    let air: ReturnType<typeof airOf>;
     let look: Look = lookOf(1);
     let unit = 0;
     let zoom = 1;
@@ -241,7 +271,7 @@ export function createArt(sky: HTMLCanvasElement) {
     function load(next: Site) {
         site = next;
         look = lookOf(site.depth);
-        sparks.load(site);
+        air = airOf(site, look);
         last = undefined;
         shake = 0;
         zoom = 1;
@@ -357,20 +387,18 @@ export function createArt(sky: HTMLCanvasElement) {
         const open = vents.filter(({ statuses }) =>
             statuses?.includes('blowing'),
         );
-        sparks.blow(open.map(({ at }) => at));
         steam += seconds * 130;
         const count = Math.floor(steam);
         steam -= count;
         for (const { at } of open)
-            sparks.spray({
+            air.sparks.spray({
+                style: 'dust',
                 at,
                 way: -Math.PI / 2,
                 spread: 0.35,
                 speed: 6,
                 count,
-                life: 1.1,
-                sort: 1,
-                weight: 0.2,
+                seconds: 1.1,
             });
         for (const { at, statuses } of vents) {
             const blows = statuses?.includes('blowing');
@@ -502,31 +530,30 @@ export function createArt(sky: HTMLCanvasElement) {
             if (landed) {
                 const from = { x: at.x, y: at.y + LANDER - 0.1 };
                 for (const way of [Math.PI + 0.15, -0.15])
-                    sparks.spray({
+                    air.sparks.spray({
+                        style: 'dust',
                         at: from,
                         way,
                         spread: 0.25,
                         speed: 5,
                         count: 45,
-                        life: 1.6,
-                        sort: 1,
-                        weight: 0.3,
+                        seconds: 1.6,
                     });
                 return;
             }
             shake = 1;
-            for (const [speed, count, life] of [
+            for (const [speed, count, seconds] of [
                 [11, 220, 1.6],
                 [5, 160, 2.6],
             ])
-                sparks.spray({
+                air.sparks.spray({
+                    style: 'fire',
                     at,
                     way: -Math.PI / 2,
                     spread: 2.4,
                     speed,
                     count,
-                    life,
-                    weight: 1,
+                    seconds,
                     size: 1.5,
                 });
         },
@@ -558,7 +585,8 @@ export function createArt(sky: HTMLCanvasElement) {
                 const count = Math.floor(burnt);
                 burnt -= count;
                 const down = Math.PI / 2 + tilt;
-                sparks.spray({
+                air.sparks.spray({
+                    style: 'fire',
                     at: {
                         x: at.x + Math.cos(down) * 0.66,
                         y: at.y + Math.sin(down) * 0.66,
@@ -567,15 +595,20 @@ export function createArt(sky: HTMLCanvasElement) {
                     spread: 0.17,
                     speed: 10,
                     count,
-                    life: 2,
+                    seconds: 2,
                 });
             }
             last = at;
-            const alive = sparks.move(seconds);
+            const forces = air.feel({ entities });
+            const alive = air.sparks.move(seconds, forces, (x) =>
+                groundAt(site.ground, x),
+            );
+            air.motes.move(seconds, forces);
 
             for (const { kind, at } of entities)
                 if (kind === 'moonlet') drawPull(g, at, tick);
-            sparks.draw(g, look, from, scale);
+            air.motes.draw(g, look.rim, from, scale);
+            air.sparks.draw(g, from, scale);
             g.setTransform(scale, 0, 0, scale, from.x, from.y);
 
             // Again up close, where the finished picture gets soft.
