@@ -25,7 +25,7 @@ const QUALITY = [
     { grains: 14000, sharpness: 0.75 },
     { grains: 8000, sharpness: 0.5 },
     // For browsers that draw without a graphics processor.
-    { grains: 4000, sharpness: 0.3 },
+    { grains: 1000, sharpness: 0.3 },
 ];
 const TAP_SECONDS = 0.25;
 const TAP_REACH = 9;
@@ -195,7 +195,7 @@ canvas.addEventListener('pointerdown', (event) => {
         vx: 0,
         vy: 0,
         tool,
-        pole,
+        pole: tool === 'magnet' ? pole : 1,
         stone,
         dragged: false,
     });
@@ -312,7 +312,7 @@ function drawStones() {
             );
             picture.setAttribute('viewBox', '0 0 52 52');
             picture.innerHTML =
-                stone.pole < 0
+                stone.tool === 'magnet' && stone.pole < 0
                     ? SOUTH
                     : TOOLS.find(({ id }) => id === stone.tool)?.art ?? '';
             stoneLayer.append(picture);

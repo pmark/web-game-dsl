@@ -13,7 +13,7 @@
             #stage { position: fixed; inset: 0; }
             canvas { display: block; width: 100%; height: 100%; touch-action: none; }
             #stones { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-            #stones svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; overflow: visible; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 75%); }
+            #stones svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; overflow: visible; will-change: transform; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 75%); }
             svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
             svg .solid { fill: currentColor; stroke: none; }
             .turn { transform-origin: 26px 26px; animation: turn 3s linear infinite; }

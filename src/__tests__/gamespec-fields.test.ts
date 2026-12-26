@@ -43,6 +43,9 @@ test('reach ends a field, and the middle never flings', () => {
     const middle = body(0, 0);
     applyFields([field], middle, 1);
     expect(middle.vx[0]).toBeCloseTo(0);
+    const pointed = body(0, 0);
+    applyFields([{ ...field, core: 0 }], pointed, 1);
+    expect(pointed.vx[0]).toBe(0);
 });
 
 test('charge turns only charged fields around', () => {

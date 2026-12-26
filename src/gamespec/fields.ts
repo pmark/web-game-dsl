@@ -78,6 +78,8 @@ export function applyFields(
             const square = dx * dx + dy * dy;
             const left = 1 - square * fade;
             if (left <= 0) continue;
+            // Something exactly in the middle of a field with no core.
+            if (square + core === 0) continue;
             let force = (left * left) / (square + core);
             if (charges) force *= charges[i];
             vx[i] += (dx * pull + dy * swirl) * force;

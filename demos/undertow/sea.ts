@@ -125,7 +125,7 @@ export function createSea(most: number, seed = 1) {
     function resize(width: number, height: number) {
         const across = width / sea.width;
         const down = height / sea.height;
-        for (const thing of [...sea.stones, ...sea.gusts]) {
+        for (const thing of [...sea.stones, ...sea.gusts, ...sea.bursts]) {
             thing.x *= across;
             thing.y *= down;
         }
@@ -160,7 +160,11 @@ export function createSea(most: number, seed = 1) {
             vy,
         };
         sea.stones.push(stone);
-        if (sea.stones.length > MOST_STONES) sea.stones.shift();
+        if (sea.stones.length > MOST_STONES)
+            sea.stones.splice(
+                sea.stones.findIndex(({ held }) => !held),
+                1,
+            );
         return stone;
     }
 
@@ -275,7 +279,11 @@ export function createSea(most: number, seed = 1) {
         const right = sea.width - margin.side;
         const bottom = sea.height - margin.bottom;
         for (const stone of all) {
-            if (stone.held) continue;
+            if (stone.held) {
+                stone.vx = 0;
+                stone.vy = 0;
+                continue;
+            }
             stone.vx *= slow;
             stone.vy *= slow;
             const speed = Math.sqrt(stone.vx ** 2 + stone.vy ** 2);

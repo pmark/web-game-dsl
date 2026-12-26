@@ -65,8 +65,12 @@ function instrument() {
         const original = webgl[name];
         webgl[name] = function (...values) {
             const list = values.find(ArrayBuffer.isView);
-            if (list && !this.canvas.closest?.('[aria-hidden]'))
-                drawn += `${name}${list.slice?.(0, 16)};`;
+            if (list?.length && !this.canvas.closest?.('[aria-hidden]')) {
+                drawn += name;
+                // A few numbers from all along it, as reading all would be slow.
+                for (let i = 0; i < 32; i++)
+                    drawn += `,${list[Math.floor((i * list.length) / 32)]}`;
+            }
             return original.apply(this, values);
         };
     }

@@ -98,4 +98,9 @@ test('only so many stones fit, and the oldest goes first', () => {
     for (let i = 0; i < MOST_STONES; i++) sea.add('whirl', 200, 200);
     expect(sea.stones).toHaveLength(MOST_STONES);
     expect(sea.stones).not.toContain(first);
+    const held = sea.stones[0];
+    held.held = true;
+    sea.add('well', 100, 100);
+    expect(sea.stones).toContain(held);
+    expect(sea.stones).toHaveLength(MOST_STONES);
 });
