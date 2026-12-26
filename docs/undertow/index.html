@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>Undertow</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Undertow">
+<meta property="og:description" content="A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/undertow/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/undertow/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+        <meta name="claude:search" content="Undertow is a touch toy made of tens of thousands of drifting grains. You drop wells, springs, whirls and magnets, or draw wind with a finger, and the grains pour, orbit and swirl around them in rich two-tone palettes. Also known as a particle sandbox, gravity toy or physics field playground." />
+        <style>
+            :root { --ink: #f6ead0; --ground: #07151c; font: 500 13px/1.2 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; background: var(--ground); color: var(--ink); }
+            * { box-sizing: border-box; }
+            html, body { margin: 0; height: 100%; overflow: hidden; }
+            body { transition: color 0.6s; }
+            #stage { position: fixed; inset: 0; }
+            canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+            #stones { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+            #stones svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; overflow: visible; will-change: transform; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--ground) 70%, transparent) 45%, transparent 75%); }
+            svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+            svg .solid { fill: currentColor; stroke: none; }
+            .turn { transform-origin: 26px 26px; animation: turn 3s linear infinite; }
+            @keyframes turn { to { transform: rotate(360deg); } }
+            nav { position: fixed; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+            nav button { pointer-events: auto; }
+            button { font: inherit; color: inherit; background: none; border: 0; min-width: 44px; min-height: 44px; padding: 0; cursor: pointer; touch-action: manipulation; }
+            button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 14px; }
+            #tools { bottom: 0; padding: 0 8px calc(10px + env(safe-area-inset-bottom)); gap: 2px; }
+            #tools button { flex: 1; max-width: 84px; height: 66px; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 18px; opacity: 0.66; transition: opacity 0.2s, background 0.2s; }
+            #tools button[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 15%, transparent); }
+            #tools svg { width: 34px; height: 34px; stroke-width: 2.4; }
+            #top { top: 0; padding: calc(8px + env(safe-area-inset-top)) 12px 0; gap: 4px; justify-content: space-between; }
+            #top div { display: flex; gap: 4px; }
+            #scene { font-size: 17px; font-weight: 600; padding: 0 8px; display: flex; align-items: center; gap: 8px; }
+            #top svg { width: 24px; height: 24px; stroke-width: 1.8; }
+            #top div button { display: grid; place-items: center; border-radius: 14px; }
+            #loose[aria-pressed="true"] { background: color-mix(in srgb, currentColor 15%, transparent); }
+            #hint { position: fixed; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 32ch; text-align: center; font-size: 15px; line-height: 1.35; pointer-events: none; transition: opacity 0.6s; text-wrap: balance; text-shadow: 0 0 10px var(--ground), 0 0 4px var(--ground); }
+            #hint.gone { opacity: 0; }
+            @media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+        </style>
+    </head>
+    <body>
+        <div id="stage">
+            <canvas id="sea" aria-label="A sea of drifting grains"></canvas>
+            <div id="stones" aria-hidden="true"></div>
+        </div>
+        <p id="hint" role="status"></p>
+        <nav id="tools" aria-label="What your finger does"></nav>
+        <nav id="top" aria-label="Scene">
+            <button id="scene"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+            <div>
+                <button id="loose" aria-pressed="false" aria-label="Let the stones move each other"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)" /><circle class="solid" cx="12" cy="12" r="2.4" /><circle class="solid" cx="20.2" cy="6.6" r="2" /></svg></button>
+                <button id="palette" aria-label="Change the colors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" /><path class="solid" d="M12 20a6 6 0 0 0 6-6c0-3-2-6-6-11z" /></svg></button>
+                <button id="clear" aria-label="Take everything away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </div>
+        </nav>
+        <script>"use strict";(()=>{var $e=`
+html {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+}
+img, a { -webkit-user-drag: none; }
+input, textarea, [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+@media (pointer: fine) {
+    pre { -webkit-user-select: text; user-select: text; }
+}`;function Le(n){let t=document.createElement("style");t.textContent=$e,document.head.prepend(t),n.style.touchAction="none";let e=r=>r.preventDefault();n.addEventListener("touchstart",e,{passive:!1}),n.addEventListener("contextmenu",e),document.addEventListener("gesturestart",e,{passive:!1})}function ke(n){let t=n.getExtension("WEBGL_debug_renderer_info"),e=t?n.getParameter(t.UNMASKED_RENDERER_WEBGL):n.getParameter(n.RENDERER);return/swiftshader|llvmpipe|basic render/i.test(String(e))}var $=[{name:"Tide pool",ground:["#07151c","#0f2a2f"],plus:["#1c5560","#3f9c96","#e3d3a6","#fff6e0"],minus:["#5b2b42","#b84f4c","#f29b6c","#ffe7c9"],ink:"#f6ead0"},{name:"Plum",ground:["#160c1d","#331629"],plus:["#5f2a5a","#b9517a","#f4a596","#ffe9d6"],minus:["#34386b","#6f7fb6","#c3cbe4","#fbf5f2"],ink:"#fbe3d8"},{name:"Ink on paper",ground:["#f1e8d6","#e6d6b9"],plus:["#a9bdb4","#3f7985","#1c4462","#0e2340"],minus:["#e6bd9d","#d46a3e","#a93226","#5b1420"],ink:"#1b2f45"},{name:"Lichen",ground:["#10170f","#232a1b"],plus:["#3b5b3c","#86a35a","#e0d587","#fffce4"],minus:["#5c3b2c","#b06f48","#e3b189","#fbecd9"],ink:"#f0ecc9"},{name:"Shell",ground:["#f6e3da","#efc6b8"],plus:["#de968a","#b84a5b","#74244a","#3b0f31"],minus:["#a3bdb8","#4b8b8c","#1c5662","#0b2c3b"],ink:"#4a1535"}];var xe=`#version 300 es
+out vec2 at;
+void main() {
+    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+    at = corner;
+    gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`,je=`#version 300 es
+layout(location = 0) in float x;
+layout(location = 1) in float y;
+layout(location = 2) in float vx;
+layout(location = 3) in float vy;
+layout(location = 4) in float charge;
+uniform vec2 size;
+uniform float seconds, thickness, strength;
+out float across;
+out vec3 ink;
+void main() {
+    // Four corners a grain, whether drawn as copies or as one long list.
+    int at = gl_VertexID & 3;
+    vec2 corner = vec2(at & 1, at >> 1) * 2.0 - 1.0;
+    vec2 velocity = vec2(vx, vy);
+    float speed = length(velocity);
+    vec2 along = speed > 0.01 ? velocity / speed : vec2(1.0, 0.0);
+    float reach = speed * seconds * 0.5 + thickness;
+    vec2 place = vec2(x, y) - velocity * seconds * 0.5
+        + along * corner.x * reach
+        + vec2(-along.y, along.x) * corner.y * thickness;
+    across = corner.y;
+    float amount = strength * sqrt(thickness / reach);
+    ink = amount * vec3(1.0, min(1.0, speed / 330.0), charge * 0.5 + 0.5);
+    gl_Position = vec4(place / size * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
+}`,Ke=`#version 300 es
+precision highp float;
+in float across;
+in vec3 ink;
+out vec4 color;
+void main() { color = vec4(ink * (1.0 - across * across), 1.0); }`,Ze=`#version 300 es
+precision highp float;
+uniform float keep;
+out vec4 color;
+void main() { color = vec4(0.0, 0.0, 0.0, keep); }`,Qe=`#version 300 es
+precision highp float;
+in vec2 at;
+uniform sampler2D source;
+uniform vec2 stride;
+out vec4 color;
+void main() {
+    color = texture(source, at) * 0.227
+        + (texture(source, at + stride * 1.385) + texture(source, at - stride * 1.385)) * 0.316
+        + (texture(source, at + stride * 3.231) + texture(source, at - stride * 3.231)) * 0.0705;
+}`,Je=`#version 300 es
+precision highp float;
+in vec2 at;
+uniform sampler2D trails, haze;
+uniform vec3 ground[2], plus[4], minus[4];
+out vec4 color;
+vec3 run(vec3 stops[4], float t) {
+    t = clamp(t, 0.0, 1.0) * 3.0;
+    return t < 1.0 ? mix(stops[0], stops[1], t)
+        : t < 2.0 ? mix(stops[1], stops[2], t - 1.0)
+        : mix(stops[2], stops[3], t - 2.0);
+}
+vec3 dye(vec4 ink, float t) {
+    float side = smoothstep(0.3, 0.7, ink.b / max(ink.r, 1e-4));
+    return mix(run(minus, t), run(plus, t), side);
+}
+void main() {
+    vec4 ink = texture(trails, at);
+    vec4 soft = texture(haze, at);
+    float amount = 1.0 - exp(-ink.r);
+    float cloud = 1.0 - exp(-soft.r * 0.55);
+    float heat = ink.g / max(ink.r, 1e-4);
+    float softHeat = soft.g / max(soft.r, 1e-4);
+    vec3 back = mix(ground[1], ground[0], at.y);
+    vec2 off = at - 0.5;
+    back *= 1.0 - dot(off, off) * 0.22;
+    back = mix(back, dye(soft, softHeat * 0.75 + cloud * 0.1), cloud * 0.42);
+    vec3 paint = dye(ink, heat * 0.72 + 0.5 * (1.0 - exp(-ink.r * 0.3)));
+    vec3 result = sqrt(mix(back, paint, amount));
+    float grit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    color = vec4(result + (grit - 0.5) / 190.0, 1.0);
+}`,et=n=>[1,3,5].map(t=>(Number.parseInt(n.slice(t,t+2),16)/255)**2),Ie=({ground:n,plus:t,minus:e})=>Float32Array.from([...n,...t,...e].flatMap(et)),tt=.42,nt=6;function ye(n){let t=n.getContext("webgl2",{alpha:!1,antialias:!1,depth:!1,powerPreference:"high-performance"});if(!t||!(t.getExtension("EXT_color_buffer_float")??t.getExtension("EXT_color_buffer_half_float")))return;let e=t;function r(o,i){let p=e.createProgram();for(let[b,M]of[[e.VERTEX_SHADER,o],[e.FRAGMENT_SHADER,i]]){let d=e.createShader(b);e.shaderSource(d,M),e.compileShader(d),e.attachShader(p,d)}if(e.linkProgram(p),!e.getProgramParameter(p,e.LINK_STATUS)&&!e.isContextLost())throw new Error(e.getProgramInfoLog(p)??"A shader is broken");return{use:()=>e.useProgram(p),at:b=>e.getUniformLocation(p,b)}}let a=r(je,Ke),f={size:a.at("size"),seconds:a.at("seconds"),thickness:a.at("thickness"),strength:a.at("strength")},l=r(xe,Ze),h=l.at("keep"),m=r(xe,Qe),E=m.at("stride"),w=r(xe,Je),u=["ground","plus","minus"].map(w.at);w.use(),e.uniform1i(w.at("haze"),1);let L=ke(e),V=e.createVertexArray(),z=e.createVertexArray();e.bindVertexArray(z);let K=[0,1,2,3,4].map(o=>{let i=e.createBuffer();return e.bindBuffer(e.ARRAY_BUFFER,i),e.enableVertexAttribArray(o),e.vertexAttribPointer(o,1,e.FLOAT,!1,0,0),e.vertexAttribDivisor(o,L?0:1),i}),Z=L?e.createBuffer():null;e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,Z);let S=!1,D=[];function Y(o,i){if(!D.length||D[0].length<i*4){D=o.map(()=>new Float32Array(i*4));let p=new Uint32Array(i*6);for(let b=0;b<i;b++)p.set([0,1,2,2,1,3].map(M=>b*4+M),b*6);e.bufferData(e.ELEMENT_ARRAY_BUFFER,p,e.STATIC_DRAW)}for(let[p,b]of o.entries()){let M=D[p];for(let d=0;d<i;d++)M.fill(b[d],d*4,d*4+4);e.bindBuffer(e.ARRAY_BUFFER,K[p]),e.bufferData(e.ARRAY_BUFFER,M.subarray(0,i*4),e.STREAM_DRAW)}}function B(o,i){let p=e.createTexture();e.bindTexture(e.TEXTURE_2D,p),e.texStorage2D(e.TEXTURE_2D,1,e.RGBA16F,o,i);for(let[M,d]of[[e.TEXTURE_MIN_FILTER,e.LINEAR],[e.TEXTURE_MAG_FILTER,e.LINEAR],[e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE],[e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE]])e.texParameteri(e.TEXTURE_2D,M,d);let b=e.createFramebuffer();return e.bindFramebuffer(e.FRAMEBUFFER,b),e.framebufferTexture2D(e.FRAMEBUFFER,e.COLOR_ATTACHMENT0,e.TEXTURE_2D,p,0),e.clearColor(0,0,0,0),e.clear(e.COLOR_BUFFER_BIT),{texture:p,frame:b,width:o,height:i}}let k,I=[];function c(o,i){n.width=o,n.height=i;for(let b of[k,...I])e.deleteTexture(b?.texture??null),e.deleteFramebuffer(b?.frame??null);let p=[o,i].map(b=>Math.ceil(b/nt));k=B(o,i),I=[B(p[0],p[1]),B(p[0],p[1])]}function s(o){e.bindFramebuffer(e.FRAMEBUFFER,o?.frame??null),e.viewport(0,0,o?.width??n.width,o?.height??n.height)}let g=()=>e.drawArrays(e.TRIANGLE_STRIP,0,4),x,y=new Map($.map(o=>[o,Ie(o)]));function T(o,i,p,b,M){if(!k)return;let d=y.get(b)??Ie(b);x??(x=d.slice());let q=1-Math.exp(-p*5);for(let R=0;R<x.length;R++)x[R]+=(d[R]-x[R])*q;s(k),e.enable(e.BLEND),e.bindVertexArray(V),e.blendFunc(e.ZERO,e.SRC_ALPHA),l.use(),e.uniform1f(h,Math.exp(-p/tt)),g(),e.bindVertexArray(z);let{x:W,y:G,vx:O,vy:N,charge:H}=o.grains;if(L)Y([W,G,O,N,H],i);else for(let[R,P]of[W,G,O,N,H].entries())P===H&&S||(e.bindBuffer(e.ARRAY_BUFFER,K[R]),e.bufferData(e.ARRAY_BUFFER,P===H?P:P.subarray(0,i),e.STREAM_DRAW));S=!0,e.blendFunc(e.ONE,e.ONE),a.use();let X=o.width/n.width,U=Math.max(.62,X*.75),ee=i*U*U/(o.width*o.height);if(e.uniform2f(f.size,o.width,o.height),e.uniform1f(f.seconds,p),e.uniform1f(f.thickness,U),e.uniform1f(f.strength,p*.36/ee),L?e.drawElements(e.TRIANGLES,i*6,e.UNSIGNED_INT,0):e.drawArraysInstanced(e.TRIANGLE_STRIP,0,4,i),e.disable(e.BLEND),e.bindVertexArray(V),e.activeTexture(e.TEXTURE0),M){m.use();for(let[R,P,te,me]of[[k,I[0],1,0],[I[0],I[1],0,1]])s(P),e.bindTexture(e.TEXTURE_2D,R.texture),e.uniform2f(E,te/P.width,me/P.height),g()}s(),w.use(),e.bindTexture(e.TEXTURE_2D,k.texture),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,I[1].texture),e.uniform3fv(u[0],x.subarray(0,6)),e.uniform3fv(u[1],x.subarray(6,18)),e.uniform3fv(u[2],x.subarray(18,30)),g(),e.activeTexture(e.TEXTURE0)}return{resize:c,draw:T,software:L}}function re(n,t,e,r="none"){let{count:a,x:f,y:l,vx:h,vy:m,charge:E}=t;n.forEach((w,u)=>{let L=(w.pull??0)*e,V=(w.swirl??0)*e,z=w.core*w.core,K=w.reach?1/(w.reach*w.reach):0,Z=w.charged?E:void 0;for(let S=0;S<a;S++){if(r==="own"&&S===u)continue;let D=w.x-f[S],Y=w.y-l[S],B=D*D+Y*Y,k=1-B*K;if(k<=0||B+z===0)continue;let I=k*k/(B+z);Z&&(I*=Z[S]),h[S]+=(D*L+Y*V)*I,m[S]+=(Y*L-D*V)*I}})}function Pe(n,...t){let e=2166136261;for(let l of[n,...t].join("/"))e=Math.imul(e^l.charCodeAt(0),16777619);function r(){e=e+1831565813|0;let l=Math.imul(e^e>>>15,e|1);return l^=l+Math.imul(l^l>>>7,l|61),((l^l>>>14)>>>0)/4294967296}let a=l=>l[Math.floor(r()*l.length)];function f(l,h){let m=[...l],E=[];for(;E.length<h&&m.length>0;)E.push(...m.splice(Math.floor(r()*m.length),1));return E}return{next:r,pick:a,some:f}}var he=390,ot=12,rt=90,A=26,Q=48,st=16,at=5.5,De=1.1,be=900,it=.3,Ne=46,ve={well:{pull:26e3,core:16},spring:{pull:-52e3,core:26,reach:250},whirl:{pull:23e3,swirl:5200,core:22},magnet:{pull:3e4,core:15,charged:!0}};function Ue(n,t=1){let{next:e}=Pe(t,"undertow"),r={count:n,x:new Float32Array(n),y:new Float32Array(n),vx:new Float32Array(n),vy:new Float32Array(n),charge:Float32Array.from({length:n},(c,s)=>s%2?-1:1)},a=0,f=0,l=new Float32Array(0),h=new Float32Array(0),m=new Float32Array(0),E=0,w=0,u={width:he,height:he,margin:{top:70,bottom:120,side:26},grains:r,stones:[],gusts:[],bursts:[],fingers:new Map,loose:!1,resize:z,add:K,blow:Z,clear:S,step:I,nextPole:()=>u.stones.reduce((c,s)=>c+(s.tool==="magnet"?s.pole:0),0)>0?-1:1};function L(c){r.x[c]=e()*u.width,r.y[c]=e()*u.height,r.vx[c]=0,r.vy[c]=0}function V(c){return u.stones.some(({x:s,y:g,core:x})=>{let y=r.x[c]-s,T=r.y[c]-g;return y*y+T*T<x*x*2})}function z(c,s){let g=c/u.width,x=s/u.height;for(let y of[...u.stones,...u.gusts,...u.bursts,...u.fingers.values()])y.x*=g,y.y*=x;for(let y=0;y<n;y++)r.x[y]*=g,r.y[y]*=x;u.width=c,u.height=s,a=Math.ceil(c/A)+2,f=Math.ceil(s/A)+2,l=new Float32Array(a*f),h=new Float32Array(a*f),m=new Float32Array(a*f)}function K(c,s,g,{vx:x=0,vy:y=0,pole:T=1}={}){let o=ve[c],i={...o,pull:(o.pull??0)*(c==="magnet"?T:1),tool:c,pole:T,x:s,y:g,vx:x,vy:y};return u.stones.push(i),u.stones.length>ot&&u.stones.splice(u.stones.findIndex(({held:p})=>!p),1),i}function Z(c,s,g,x,y){u.gusts.push({x:c,y:s,dx:g,dy:x,left:y??st}),u.gusts.length>rt&&u.gusts.shift()}function S(){u.stones.length=0,u.gusts.length=0,u.bursts.length=0}function D(){let c=w;for(let s=0,g=0;s<f;s++)for(let x=0;x<a;x++,g++){let y=x*A,T=s*A,o=Math.cos(T*.017+y*.006+c*.21),i=Math.cos(T*.031-y*.019-c*.33);l[g]=15*o+11*i,h[g]=7*i-5*o+13*Math.sin(y*.023+c*.17),m[g]=0}for(let{x:s,y:g,dx:x,dy:y,left:T}of u.gusts){let o=Math.min(1,T/4),i=Math.max(0,Math.ceil((s-Q)/A)),p=Math.min(a-1,Math.floor((s+Q)/A)),b=Math.min(f-1,Math.floor((g+Q)/A));for(let M=Math.max(0,Math.ceil((g-Q)/A));M<=b;M++)for(let d=i;d<=p;d++){let q=d*A-s,W=M*A-g,G=1-(q*q+W*W)/(Q*Q);if(G<=0)continue;let O=G*G*o*2,N=M*a+d;l[N]+=x*O,h[N]+=y*O,m[N]+=O}}for(let s=0;s<m.length;s++)l[s]/=1+m[s],h[s]/=1+m[s],m[s]=.75+4*Math.min(1,m[s])}function Y(c,s){let g=s.x-c.x||.01,x=s.y-c.y,y=Math.sqrt(g*g+x*x);if(y>=Ne)return;let T=g/y,o=x/y,i=(c.vx-s.vx)*T+(c.vy-s.vy)*o,p=Math.max(0,i)*.9,b=(Ne-y)*.2;for(let[M,d]of[[c,-1],[s,1]])M.held||(M.x+=T*b*d,M.y+=o*b*d,M.vx+=T*p*d,M.vy+=o*p*d)}function B(c){let{stones:s,margin:g}=u;if(u.loose){let o={count:s.length,x:s.map(i=>i.x),y:s.map(i=>i.y),vx:s.map(i=>i.vx),vy:s.map(i=>i.vy),charge:s.map(i=>i.tool==="magnet"?-i.pole:0)};re(s,o,c*it,"own"),s.forEach((i,p)=>{i.vx=o.vx[p],i.vy=o.vy[p]})}for(let[o,i]of s.entries())for(let p of s.slice(o+1))Y(i,p);let x=Math.exp(-c*(u.loose?.02:2)),y=u.width-g.side,T=u.height-g.bottom;for(let o of s){if(o.held){o.vx=0,o.vy=0;continue}o.vx*=x,o.vy*=x;let i=Math.sqrt(o.vx**2+o.vy**2);i>420&&(o.vx*=420/i,o.vy*=420/i),o.x+=o.vx*c,o.y+=o.vy*c,o.x<g.side&&(o.vx=Math.abs(o.vx)*.8),o.x>y&&(o.vx=-Math.abs(o.vx)*.8),o.y<g.top&&(o.vy=Math.abs(o.vy)*.8),o.y>T&&(o.vy=-Math.abs(o.vy)*.8),o.x=Math.min(y,Math.max(g.side,o.x)),o.y=Math.min(T,Math.max(g.top,o.y))}}function k(c){let{count:s,x:g,y:x,vx:y,vy:T,charge:o}=r;re(u.stones,r,c),re([...u.fingers.values()],r,c),re(u.bursts,r,c);let i=u.width+12,p=u.height+12,b=(a-1.001)*A,M=(f-1.001)*A;for(let d=0;d<s;d++){let q=Math.min(b,Math.max(0,g[d]))/A,W=Math.min(M,Math.max(0,x[d]))/A,G=q|0,O=W|0,N=q-G,H=W-O,X=O*a+G,U=X+a,ee=(1-N)*(1-H),R=N*(1-H),P=(1-N)*H,te=N*H,me=(m[X]*ee+m[X+1]*R+m[U]*P+m[U+1]*te)*(o[d]>0?1.5:.45)*c,Re=me/(1+me),ne=y[d]+(l[X]*ee+l[X+1]*R+l[U]*P+l[U+1]*te-y[d])*Re,oe=T[d]+(h[X]*ee+h[X+1]*R+h[U]*P+h[U+1]*te-T[d])*Re,Fe=ne*ne+oe*oe;if(Fe>be*be){let _e=be/Math.sqrt(Fe);ne*=_e,oe*=_e}y[d]=ne,T[d]=oe,g[d]+=ne*c,x[d]+=oe*c,(g[d]<-12||x[d]<-12||g[d]>i||x[d]>p)&&L(d)}if(!u.fingers.size)for(E+=s*c/De;E>=1;E--){let d=Math.floor(e()*s);(e()<De/at||V(d))&&L(d)}}function I(c){w+=c;for(let s of u.gusts)s.left-=c;for(let s of u.bursts)s.left-=c;u.gusts=u.gusts.filter(({left:s})=>s>0),D(),B(c),k(c),u.bursts=u.bursts.filter(({left:s})=>s>0)}z(u.width,u.height);for(let c=0;c<n;c++)L(c);return u}function se({width:n,height:t,margin:e}){let r=t-e.top-e.bottom;return{x:n/2,y:e.top+r/2,room:Math.min(n,r)/2,wide:n/2,tall:r/2}}var Ee=[{name:"Two suns",palette:0,loose:!0,set(n){let{x:t,y:e,room:r}=se(n),a=r*.46,f=58;n.add("well",t-a,e,{vy:f}),n.add("well",t+a,e,{vy:-f})}},{name:"Poles",palette:2,loose:!1,set(n){let{x:t,y:e,wide:r,tall:a}=se(n),f=r*.45,l=a*.5;n.add("magnet",t-f,e-l,{pole:1}),n.add("magnet",t+f,e-l*.4,{pole:-1}),n.add("magnet",t-f,e+l*.4,{pole:-1}),n.add("magnet",t+f,e+l,{pole:1})}},{name:"Rosette",palette:1,loose:!1,set(n){let{x:t,y:e,room:r}=se(n);n.add("well",t,e);for(let a=0;a<5;a++){let f=a/5*Math.PI*2-Math.PI/2;n.add(a%2?"spring":"whirl",t+Math.cos(f)*r*.72,e+Math.sin(f)*r*.72)}}},{name:"River",palette:3,loose:!1,set(n){let{x:t,y:e,wide:r,tall:a}=se(n),f=44,l=h=>({x:t+Math.sin(h/f*Math.PI*2)*r*.55,y:e-a*1.2+h/f*a*2.6});for(let h=0;h<f;h++){let m=l(h),E=l(h+1),u=230/Math.hypot(E.x-m.x,E.y-m.y);n.blow(m.x,m.y,(E.x-m.x)*u,(E.y-m.y)*u,Number.POSITIVE_INFINITY)}n.add("spring",t+r*.5,e-a*.42),n.add("whirl",t-r*.5,e+a*.45)}},{name:"Carousel",palette:4,loose:!0,set(n){let{x:t,y:e,room:r}=se(n);n.add("well",t,e);for(let a=0;a<4;a++){let f=a/4*Math.PI*2;n.add("magnet",t+Math.cos(f)*r*.66,e+Math.sin(f)*r*.66,{pole:a%2?-1:1,vx:-Math.sin(f)*88,vy:Math.cos(f)*88})}}}];var _=n=>document.querySelector(n),C=_("#sea"),ct=_("#stones"),we=_("#hint"),Ge=matchMedia("(prefers-reduced-motion: reduce)").matches,fe=[{grains:52e3,sharpness:2},{grains:36e3,sharpness:1.5},{grains:24e3,sharpness:1},{grains:14e3,sharpness:.75},{grains:8e3,sharpness:.5},{grains:600,sharpness:.25}],lt=.25,ut=9,Oe=[{id:"well",name:"Well",hint:"Tap to drop a well. Hold to gather, then let go.",art:'<circle class="solid" cx="26" cy="26" r="5"/><circle cx="26" cy="26" r="12"/>'},{id:"spring",name:"Spring",hint:"A spring pushes everything away.",art:'<circle cx="26" cy="26" r="6"/><path d="M26 14v-4M26 42v-4M14 26h-4M42 26h-4M17.5 17.5l-2.8-2.8M37.300 37.300l-2.800-2.800M17.500 34.500l-2.800 2.800M37.300 14.700l-2.800 2.800"/>'},{id:"whirl",name:"Whirl",hint:"A whirl spins what it catches.",art:'<g class="turn"><path d="M26 26c0-5 8-5 8 1s-9 10-14 5-3-17 7-17 15 8 14 14"/></g>'},{id:"magnet",name:"Magnet",hint:"Magnets sort the grains by color. Every second one is the other pole.",art:'<circle cx="26" cy="26" r="12"/><path d="M26 20.500v11M20.500 26h11"/>'},{id:"wind",name:"Wind",hint:"Draw a line and the grains will follow it.",art:'<path d="M10 21h22c6 0 6-9 0-9-3 0-4 2-4 4M10 28h29M10 35h16c6 0 6 8 1 8"/>'}],ft='<circle cx="26" cy="26" r="12"/><path d="M20.500 26h11"/>',v=Ue(fe[0].grains,Date.now()),j=ye(C),He=location.search==="?best",ie=j?.software&&!He?fe.length-1:0,J="well",Me=0,ce=0,F=1;function de(n){we.textContent=n,we.classList.remove("gone"),clearTimeout(Ce),Ce=window.setTimeout(()=>we.classList.add("gone"),6e3)}var Ce=0;function le(){let{innerWidth:n,innerHeight:t}=window;if(!n||!t)return;F=Math.min(n,t)/he,v.margin.top=_("#top").offsetHeight/F+20,v.margin.bottom=_("#tools").offsetHeight/F+24;let e=n/F/v.width,r=t/F/v.height;for(let h of ue.values())h.x*=e,h.startX*=e,h.y*=r,h.startY*=r;v.resize(n/F,t/F);let{sharpness:a,grains:f}=fe[ie],l=Math.min(devicePixelRatio,2)*(a/2);j?.resize(Math.round(n*l),Math.round(t*l)),v.grains.count=f}function Xe(n){ce=n%$.length;let{ink:t,ground:e}=$[ce];document.documentElement.style.setProperty("--ink",t),document.documentElement.style.setProperty("--ground",e[0])}function ze(n){v.loose=n,_("#loose").setAttribute("aria-pressed",String(n))}function Ye(n){Me=n%Ee.length;let t=Ee[Me];v.clear(),t.set(v),ze(t.loose&&!Ge),Xe(t.palette),_("#scene span").textContent=t.name}function We(n){J=n;for(let t of _("#tools").querySelectorAll("button"))t.setAttribute("aria-pressed",String(t.dataset.tool===n))}for(let{id:n,name:t,hint:e,art:r}of Oe){let a=document.createElement("button");a.dataset.tool=n,a.innerHTML=`<svg viewBox="6 6 40 40" aria-hidden="true">${r.replace('class="turn"',"")}</svg>${t}`,a.addEventListener("click",()=>{We(n),de(e)}),_("#tools").append(a)}_("#scene").addEventListener("click",()=>Ye(Me+1));_("#palette").addEventListener("click",()=>{Xe(ce+1),de($[ce].name)});_("#loose").addEventListener("click",()=>{ze(!v.loose),de(v.loose?"The stones move each other now. Flick one.":"The stones stay where you put them.")});_("#clear").addEventListener("click",()=>{v.clear(),de("Still water. Tap anywhere to start.")});var ue=new Map,Se=()=>performance.now()/1e3;C.addEventListener("pointerdown",n=>{C.setPointerCapture(n.pointerId);let t=n.clientX/F,e=n.clientY/F,r=Se(),a=v.stones.filter(m=>!m.held&&Math.hypot(m.x-t,m.y-e)<30).sort((m,E)=>Math.hypot(m.x-t,m.y-e)-Math.hypot(E.x-t,E.y-e))[0];a&&(a.held=!0);let f=v.nextPole();if(ue.set(n.pointerId,{x:t,y:e,startX:t,startY:e,since:r,lastMove:r,vx:0,vy:0,tool:J,pole:J==="magnet"?f:1,stone:a,dragged:!1}),a||J==="wind")return;let l=ve[J],h=J==="magnet"?f:1;v.fingers.set(n.pointerId,{...l,x:t,y:e,pull:(l.pull??0)*1.7*h,swirl:(l.swirl??0)*1.7,core:l.core*1.6})});C.addEventListener("pointermove",n=>{let t=ue.get(n.pointerId);if(!t)return;let e=n.clientX/F,r=n.clientY/F,a=Se(),f=Math.max(.004,a-t.lastMove);t.vx+=((e-t.x)/f-t.vx)*.4,t.vy+=((r-t.y)/f-t.vy)*.4,t.lastMove=a,Math.hypot(e-t.startX,r-t.startY)>ut&&(t.dragged=!0);let{stone:l}=t;if(l)t.dragged&&(l.x+=e-t.x,l.y+=r-t.y,l.vx=0,l.vy=0);else if(t.tool==="wind"){let h=Math.hypot(e-t.x,r-t.y);if(h<12)return;let m=Math.min(12,Math.ceil(h/18)),E=260/h;for(let w=1;w<=m;w++)v.blow(t.x+(e-t.x)*w/m,t.y+(r-t.y)*w/m,(e-t.x)*E,(r-t.y)*E)}else{let h=v.fingers.get(n.pointerId);h&&(h.x=e,h.y=r)}t.x=e,t.y=r});function Ve(n){let t=ue.get(n.pointerId);if(!t)return;ue.delete(n.pointerId),v.fingers.delete(n.pointerId);let e=Se(),r=e-t.since,a=n.type==="pointerup"&&!t.dragged&&r<lt,{stone:f,x:l,y:h}=t;if(f){f.held=!1,a?v.stones=v.stones.filter(E=>E!==f):t.dragged&&e-t.lastMove<.08&&(f.vx=t.vx,f.vy=t.vy);return}if(t.tool==="wind")return;if(a){v.add(t.tool,l,h,{pole:t.pole});return}if(n.type!=="pointerup")return;let m=Math.min(1,r/1.4);v.bursts.push({x:l,y:h,pull:(t.tool==="spring"?9e4:-21e4)*m,core:34,reach:330,left:.16})}C.addEventListener("pointerup",Ve);C.addEventListener("pointercancel",Ve);var pe=new Map;function dt(){for(let[n,t]of pe)v.stones.includes(n)||(t.remove(),pe.delete(n));for(let n of v.stones){let t=pe.get(n);t||(t=document.createElementNS("http://www.w3.org/2000/svg","svg"),t.setAttribute("viewBox","0 0 52 52"),t.innerHTML=n.tool==="magnet"&&n.pole<0?ft:Oe.find(({id:e})=>e===n.tool)?.art??"",ct.append(t),pe.set(n,t)),t.style.transform=`translate(${n.x*F}px, ${n.y*F}px) scale(${n.held?1.25:1})`}}var mt=40,ht=.8,ae=[],Te=0,ge=0,Be=He;function pt(n){if(Be||n>.2||(ae.push(n),Te+=n,ae.length<mt&&Te<ht))return;let t=ae.sort((e,r)=>e-r)[ae.length>>1];ae=[],Te=0,ge&&t>ge*.93?(ie--,Be=!0,le()):t>.0185&&ie<fe.length-1?(ge=t,ie++,le()):ge=0}var Ae=0;function qe(n){requestAnimationFrame(qe);let t=(n-Ae)/1e3;if(Ae=n,!j)return;pt(t);let e=Math.min(1/30,t)*(Ge?.35:1);e<=0||(v.step(e),j.draw(v,v.grains.count,e,$[ce],ie<fe.length-1),dt())}Le(C);C.addEventListener("webglcontextlost",n=>{n.preventDefault(),j=void 0});C.addEventListener("webglcontextrestored",()=>{j=ye(C),le()});window.addEventListener("resize",le);We("well");le();Ye(0);de(j?"Tap to drop a well. Hold to gather, then let go.":"This toy needs a newer browser to draw its grains.");requestAnimationFrame(n=>{Ae=n,requestAnimationFrame(qe)});})();
+</script>
+    </body>
+</html>
