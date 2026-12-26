@@ -13,13 +13,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
 <style>
-:root { --sun: #ffc83d; --ink: #211a35; color-scheme: light; }
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
     margin: 0 auto;
     padding: clamp(18px, 4vw, 44px);
     max-width: 1180px;
-    background: var(--sun);
+    background: var(--page);
     color: var(--ink);
     font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
 }
@@ -29,18 +31,25 @@ h1, h2 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap:
 img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
 .first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
 .first img { aspect-ratio: 1; }
 .first h1 { font-size: clamp(54px, 11vw, 124px); }
 .first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
-.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--sun); font-size: 21px; font-weight: 800; }
-.first:hover .play { background: #fff; color: var(--ink); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
 li a { display: block; text-decoration: none; }
 li img { aspect-ratio: 4 / 5; transition: translate .15s; }
 li a:hover img { translate: 0 -5px; }
 li h2 { margin: 12px 0 5px; font-size: 22px; }
 li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
 @media (min-width: 760px) {
     .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
@@ -50,7 +59,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
 </style>
 </head>
 <body>
-<header><span>Web Game DSL</span><a href="https://github.com/pmark/web-game-dsl">Source</a></header>
+<header><span>Web Game DSL</span><nav><a href="retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
 <main>
 <a class="first" href="fathom/">
 <img src="fathom/picture.jpg" alt="">

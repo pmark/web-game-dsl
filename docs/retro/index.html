@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" class="retro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro games: Web Game DSL</title>
+<meta name="description" content="Tributes to simple arcade games, each rebuilt from a short list of rules.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Retro games">
+<meta property="og:description" content="Tributes to simple arcade games, each rebuilt from a short list of rules.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/retro/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/retro/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li h2 { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+@media (min-width: 760px) {
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } }
+</style>
+</head>
+<body>
+<header><a href="../">All games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></header>
+<main>
+<h1>
+<!-- The words are bricks: colored lines, then stripes of the page's color that cut them up. -->
+<svg class="bricks" viewBox="0 0 290 200" role="img" aria-label="Retro games" fill="none" stroke-width="9">
+<path stroke="#ff5d5d" d="M0 5h39M60 5h49M120 5h49M180 5h39M250 5h29M0 15h9M40 15h9M60 15h9M140 15h9M180 15h9M220 15h9M240 15h9M280 15h9"/>
+<path stroke="#ff8a3d" d="M0 25h9M40 25h9M60 25h9M140 25h9M180 25h9M220 25h9M240 25h9M280 25h9M0 35h39M60 35h39M140 35h9M180 35h39M240 35h9M280 35h9"/>
+<path stroke="#ffc83d" d="M0 45h9M20 45h9M60 45h9M140 45h9M180 45h9M200 45h9M240 45h9M280 45h9M0 55h9M30 55h9M60 55h9M140 55h9M180 55h9M210 55h9M240 55h9M280 55h9"/>
+<path stroke="#7ddc6f" d="M0 65h9M40 65h9M60 65h49M140 65h9M180 65h9M220 65h9M250 65h29M10 85h29M70 85h29M120 85h9M160 85h9M180 85h49M250 85h39"/>
+<path stroke="#4cd0c0" d="M0 95h9M40 95h9M60 95h9M100 95h9M120 95h19M150 95h19M180 95h9M240 95h9M0 105h9M60 105h9M100 105h9M120 105h9M140 105h9M160 105h9M180 105h9M240 105h9"/>
+<path stroke="#5aa9ff" d="M0 115h9M20 115h29M60 115h49M120 115h9M140 115h9M160 115h9M180 115h39M250 115h29M0 125h9M40 125h9M60 125h9M100 125h9M120 125h9M160 125h9M180 125h9M280 125h9"/>
+<path stroke="#b58cff" d="M0 135h9M40 135h9M60 135h9M100 135h9M120 135h9M160 135h9M180 135h9M280 135h9M10 145h29M60 145h9M100 145h9M120 145h9M160 145h9M180 145h49M240 145h39"/>
+<path stroke="var(--page)" stroke-width="150" stroke-dasharray="1 9" d="M9 75H290"/>
+<path stroke="#fff" d="M172 173h8M130 194h50"/>
+</svg>
+</h1>
+<p class="about">Tributes to simple arcade games, each rebuilt from a short list of rules.</p>
+<div class="empty">
+<p>The first tribute isn’t ready yet. There are other games to play until then.</p>
+<a class="play" href="../">See all games</a>
+</div>
+</main>
+<footer>These are fan tributes. They have no connection with the makers of the original games.</footer>
+</body>
+</html>
