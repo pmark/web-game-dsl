@@ -127,8 +127,9 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 radius: 0.1,
                 movement: [{ type: 'pointer', speed: 60 }],
             },
-            // The launcher sees a mark for one tick, so each gets one rocket.
-            { id: 'mark', radius: 0.3, lifetime: 2 },
+            // The launcher sees a mark for one tick, so each gets one rocket. As
+            // small as the cross, or the arena's edge would push the two apart.
+            { id: 'mark', radius: 0.03, lifetime: 2 },
             // It bursts here. Tiny, like the rocket, so that a rocket doesn't burst
             // at another one's cross just beside its way.
             { id: 'cross', radius: 0.03 },

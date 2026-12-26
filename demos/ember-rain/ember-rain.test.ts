@@ -76,13 +76,17 @@ test('two quick taps send two rockets, each to its own place', () => {
     expect([...seen].sort()).toEqual(['14,8', '4,8']);
 });
 
-test('a tap beside the launcher, or on it, bursts too', () => {
+test('a tap beside the launcher, or at an edge, bursts too', () => {
     for (const [x, y] of [
         [9, 25.2],
         [9, 24.9],
         [9.4, 24.6],
         [8, 24.2],
         [10.3, 25.5],
+        [0.1, 10],
+        [17.95, 14],
+        [4, 0],
+        [3, 28],
     ]) {
         const sim = createSimulation(sky([still('ember', 1)]));
         const finger = sim
@@ -90,7 +94,7 @@ test('a tap beside the launcher, or on it, bursts too', () => {
             .entities.find(({ kind }) => kind === 'finger');
         sim.order({ command: 'fire', target: finger?.id ?? 0 });
         const seen = new Set<string>();
-        for (let i = 0; i < 5; i++)
+        for (let i = 0; i < 30; i++)
             for (const { kind } of sim.step({ x, y }).entities) seen.add(kind);
         expect(seen).toContain('burst');
         expect(count(sim.snapshot(), 'cross')).toBe(0);
