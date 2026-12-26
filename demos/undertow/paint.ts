@@ -1,5 +1,5 @@
 import { isSoftware } from '../../src/gamespec/software.js';
-import type { Palette } from './palettes.js';
+import { type Palette, palettes } from './palettes.js';
 import type { Sea } from './sea.js';
 
 const SCREEN = `#version 300 es
@@ -232,11 +232,18 @@ export function createPainter(canvas: HTMLCanvasElement) {
     const fill = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     let shown: Float32Array | undefined;
+    const mixed = new Map(palettes.map((each) => [each, numbers(each)]));
 
-    function draw(sea: Sea, count: number, seconds: number, palette: Palette) {
+    function draw(
+        sea: Sea,
+        count: number,
+        seconds: number,
+        palette: Palette,
+        hazy: boolean,
+    ) {
         if (!trails) return;
-        const wanted = numbers(palette);
-        shown ??= wanted;
+        const wanted = mixed.get(palette) ?? numbers(palette);
+        shown ??= wanted.slice();
         const change = 1 - Math.exp(-seconds * 5);
         for (let i = 0; i < shown.length; i++)
             shown[i] += (wanted[i] - shown[i]) * change;
@@ -277,15 +284,18 @@ export function createPainter(canvas: HTMLCanvasElement) {
         gl.disable(gl.BLEND);
         gl.bindVertexArray(nothing);
         gl.activeTexture(gl.TEXTURE0);
-        blur.use();
-        for (const [from, to, across, down] of [
-            [trails, haze[0], 1, 0],
-            [haze[0], haze[1], 0, 1],
-        ] as const) {
-            into(to);
-            gl.bindTexture(gl.TEXTURE_2D, from.texture);
-            gl.uniform2f(strideAt, across / to.width, down / to.height);
-            fill();
+        // Without these passes the haze stays empty, as `resize` left it.
+        if (hazy) {
+            blur.use();
+            for (const [from, to, across, down] of [
+                [trails, haze[0], 1, 0],
+                [haze[0], haze[1], 0, 1],
+            ] as const) {
+                into(to);
+                gl.bindTexture(gl.TEXTURE_2D, from.texture);
+                gl.uniform2f(strideAt, across / to.width, down / to.height);
+                fill();
+            }
         }
 
         into();

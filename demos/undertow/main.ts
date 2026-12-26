@@ -24,8 +24,8 @@ const QUALITY = [
     { grains: 24000, sharpness: 1 },
     { grains: 14000, sharpness: 0.75 },
     { grains: 8000, sharpness: 0.5 },
-    // For browsers that draw without a graphics processor.
-    { grains: 1000, sharpness: 0.3 },
+    // For browsers that draw without a graphics processor. It has no haze.
+    { grains: 600, sharpness: 0.25 },
 ];
 const TAP_SECONDS = 0.25;
 const TAP_REACH = 9;
@@ -363,7 +363,13 @@ function frame(now: number) {
     const passed = Math.min(1 / 30, gap) * (calm ? 0.35 : 1);
     if (passed <= 0) return;
     sea.step(passed);
-    painter.draw(sea, sea.grains.count, passed, palettes[palette]);
+    painter.draw(
+        sea,
+        sea.grains.count,
+        passed,
+        palettes[palette],
+        quality < QUALITY.length - 1,
+    );
     drawStones();
 }
 

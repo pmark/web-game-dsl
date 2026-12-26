@@ -187,13 +187,11 @@ export function createSea(most: number, seed = 1) {
                 const x = column * CELL;
                 const y = row * CELL;
                 // The turn of one smooth height map, so grains never pile up.
-                flowX[i] =
-                    15 * Math.cos(y * 0.017 + x * 0.006 + t * 0.21) +
-                    11 * Math.cos(y * 0.031 - x * 0.019 - t * 0.33);
+                const long = Math.cos(y * 0.017 + x * 0.006 + t * 0.21);
+                const short = Math.cos(y * 0.031 - x * 0.019 - t * 0.33);
+                flowX[i] = 15 * long + 11 * short;
                 flowY[i] =
-                    -5 * Math.cos(y * 0.017 + x * 0.006 + t * 0.21) +
-                    7 * Math.cos(y * 0.031 - x * 0.019 - t * 0.33) +
-                    13 * Math.sin(x * 0.023 + t * 0.17);
+                    7 * short - 5 * long + 13 * Math.sin(x * 0.023 + t * 0.17);
                 grip[i] = 0;
             }
         for (const { x, y, dx, dy, left } of sea.gusts) {

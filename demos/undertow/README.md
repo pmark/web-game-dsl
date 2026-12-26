@@ -36,7 +36,7 @@ colors part around a well.
 - The page starts with the best picture and gives up grains and sharpness until
   the frames keep up. If less to draw doesn't help, the phone is saving power, and
   the page goes back.
-- A browser without a graphics processor gets 1,000 grains. That is the version
+- A browser without a graphics processor gets 600 grains and no haze. That is the version
   `npm run check:fps` measures on such a machine, so also try a real phone.
 - `?best` keeps the best picture however slow it is, for taking pictures.
 
