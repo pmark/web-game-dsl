@@ -127,6 +127,7 @@ describe('the game uses every GameSpec option', () => {
             carries: true,
             friction: true,
             edge: true,
+            gravity: true,
         });
         expectAll<keyof Spawn>(fields(spec.spawns), {
             tick: true,
@@ -240,6 +241,7 @@ describe('the game uses every GameSpec option', () => {
             first: true,
             second: true,
             state: true,
+            speed: true,
             effects: true,
         });
         expectAll<keyof Proximity>(fields(list(spec.proximity)), {
@@ -284,7 +286,7 @@ describe('the game uses every GameSpec option', () => {
         );
         expectAll<Exclude<keyof Launch, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'launch')),
-            { type: true, side: true, speed: true },
+            { type: true, side: true, speed: true, adds: true },
         );
     });
 
