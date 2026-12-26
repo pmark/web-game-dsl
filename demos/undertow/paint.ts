@@ -22,7 +22,9 @@ uniform float seconds, thickness, strength;
 out float across;
 out vec3 ink;
 void main() {
-    vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
+    // Four corners a grain, whether drawn as copies or as one long list.
+    int at = gl_VertexID & 3;
+    vec2 corner = vec2(at & 1, at >> 1) * 2.0 - 1.0;
     vec2 velocity = vec2(vx, vy);
     float speed = length(velocity);
     vec2 along = speed > 0.01 ? velocity / speed : vec2(1.0, 0.0);
@@ -162,6 +164,12 @@ export function createPainter(canvas: HTMLCanvasElement) {
     develop.use();
     gl.uniform1i(develop.at('haze'), 1);
 
+    /**
+     * Software drawing takes each copy of a shape as a draw of its own, so a
+     * thousand grains held GitHub's runner under 40 frames per second. There,
+     * every grain sends its four corners and they are drawn all at once.
+     */
+    const software = isSoftware(gl);
     const nothing = gl.createVertexArray();
     const grains = gl.createVertexArray();
     gl.bindVertexArray(grains);
@@ -170,10 +178,39 @@ export function createPainter(canvas: HTMLCanvasElement) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         gl.enableVertexAttribArray(place);
         gl.vertexAttribPointer(place, 1, gl.FLOAT, false, 0, 0);
-        gl.vertexAttribDivisor(place, 1);
+        gl.vertexAttribDivisor(place, software ? 0 : 1);
         return buffer;
     });
+    const corners = software ? gl.createBuffer() : null;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, corners);
     let sentCharges = false;
+    /** In software, each list with every number four times, one for each corner. */
+    let spread: Float32Array[] = [];
+
+    /** Sends each grain once for each corner. The grains vertex array must be bound. */
+    function sendCorners(numbers: readonly Float32Array[], count: number) {
+        if (!spread.length || spread[0].length < count * 4) {
+            spread = numbers.map(() => new Float32Array(count * 4));
+            // Two triangles a grain, in the same order as the strip of four.
+            const order = new Uint32Array(count * 6);
+            for (let i = 0; i < count; i++)
+                order.set(
+                    [0, 1, 2, 2, 1, 3].map((corner) => i * 4 + corner),
+                    i * 6,
+                );
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
+        }
+        for (const [n, list] of numbers.entries()) {
+            const out = spread[n];
+            for (let i = 0; i < count; i++) out.fill(list[i], i * 4, i * 4 + 4);
+            gl.bindBuffer(gl.ARRAY_BUFFER, lists[n]);
+            gl.bufferData(
+                gl.ARRAY_BUFFER,
+                out.subarray(0, count * 4),
+                gl.STREAM_DRAW,
+            );
+        }
+    }
 
     type Layer = {
         texture: WebGLTexture | null;
@@ -258,15 +295,17 @@ export function createPainter(canvas: HTMLCanvasElement) {
 
         gl.bindVertexArray(grains);
         const { x, y, vx, vy, charge } = sea.grains;
-        for (const [i, list] of [x, y, vx, vy, charge].entries()) {
-            if (list === charge && sentCharges) continue;
-            gl.bindBuffer(gl.ARRAY_BUFFER, lists[i]);
-            gl.bufferData(
-                gl.ARRAY_BUFFER,
-                list === charge ? list : list.subarray(0, count),
-                gl.STREAM_DRAW,
-            );
-        }
+        if (software) sendCorners([x, y, vx, vy, charge], count);
+        else
+            for (const [i, list] of [x, y, vx, vy, charge].entries()) {
+                if (list === charge && sentCharges) continue;
+                gl.bindBuffer(gl.ARRAY_BUFFER, lists[i]);
+                gl.bufferData(
+                    gl.ARRAY_BUFFER,
+                    list === charge ? list : list.subarray(0, count),
+                    gl.STREAM_DRAW,
+                );
+            }
         sentCharges = true;
         gl.blendFunc(gl.ONE, gl.ONE);
         grain.use();
@@ -279,7 +318,9 @@ export function createPainter(canvas: HTMLCanvasElement) {
         gl.uniform1f(grainAt.seconds, seconds);
         gl.uniform1f(grainAt.thickness, thickness);
         gl.uniform1f(grainAt.strength, (seconds * 0.36) / crowd);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+        if (software)
+            gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_INT, 0);
+        else gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 
         gl.disable(gl.BLEND);
         gl.bindVertexArray(nothing);
@@ -310,5 +351,5 @@ export function createPainter(canvas: HTMLCanvasElement) {
         gl.activeTexture(gl.TEXTURE0);
     }
 
-    return { resize, draw, software: isSoftware(gl) };
+    return { resize, draw, software };
 }
