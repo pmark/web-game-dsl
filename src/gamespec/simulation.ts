@@ -976,10 +976,15 @@ export function createSimulation(data: unknown) {
         let { x, y } = arrived;
         if (kind.edge) {
             const { width, height } = spec.arena;
-            if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
-            if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
+            // Only the speed it came with turns back. Turning this tick's pull
+            // too would send it higher on every bounce.
+            if (fx < 0 ? at.x <= radius : at.x >= width - radius)
+                x -= 2 * fx * left;
+            if (fy < 0 ? at.y <= radius : at.y >= height - radius)
+                y -= 2 * fy * left;
         }
-        const moves = pull ? Math.max(Math.abs(x), Math.abs(y)) : speed * left;
+        // What gravity pulls stays launched, even while it stands still.
+        const moves = pull ? 1 : speed * left;
         // `fly` also changes its traits, which only a start or a stop does.
         if (flight && moves > ROUNDING) entity.flight = { x, y };
         else fly(entity, moves > ROUNDING ? { x, y } : undefined);

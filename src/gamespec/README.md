@@ -516,6 +516,7 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - An orbit counts as standing still, and so does something that a `push` with a `distance` knocks into a wall. To smash things into walls, `launch` them.
 - A movement rule that takes over only covers the fall. The speed it had comes back when the rule stops applying.
 - A kind with gravity also bounces while its movement rules don't apply, unlike others with movement rules.
+- With `edge: "bounce"`, gravity never makes it bounce higher than before, but nothing stops the bouncing either. To come to rest, land on solid things whose `bounce` has a low `keep`.
 
 [`gamespec-gravity.test.ts`](../__tests__/gamespec-gravity.test.ts) covers this family. [Featherdown](../../demos/featherdown/README.md) is a game built on it.
 

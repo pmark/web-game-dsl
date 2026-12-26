@@ -286,3 +286,29 @@ test.each<[string, GameSpec, string]>([
 ])('rejects %s', (_, spec, path) => {
     expect(() => createSimulation(spec)).toThrow(path);
 });
+
+test('it never bounces higher off the edge of the arena, and counts as launched at rest', () => {
+    for (const y of [5, 11.3, 20, 37.7, 38.9]) {
+        const sim = createSimulation(
+            world({ gravity: { x: 0, y: 0.02 }, edge: 'bounce' }, [], {
+                at: { x: 5, y },
+                timers: [
+                    {
+                        at: 1,
+                        every: 1,
+                        target: 'launched',
+                        effects: [{ type: 'add', counter: 'soft', amount: 1 }],
+                    },
+                ],
+            }),
+        );
+        let highest = 40;
+        for (let i = 0; i < 2000; i++) {
+            sim.step();
+            const ball = sim.snapshot().entities.find((e) => e.id === 1);
+            highest = Math.min(highest, ball?.at.y ?? 0);
+        }
+        expect(highest).toBeGreaterThanOrEqual(y - 1e-9);
+        expect(sim.snapshot().counters.soft).toBeGreaterThanOrEqual(1999);
+    }
+});
