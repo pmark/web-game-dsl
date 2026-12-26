@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" class="retro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The arcade is open</title>
+<meta name="description" content="13 new games in the spirit of the arcade classics. Free, right in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The arcade is open">
+<meta property="og:description" content="13 new games in the spirit of the arcade classics. Free, right in your browser.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/arcade/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/arcade/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The arcade is open, in colored bricks under a row of game screens">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+.arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
+.arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
+.wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
+.wall img { height: 100%; min-height: 0; border: 0; border-radius: 0 0 14px 14px; }
+.opening { display: grid; gap: 24px; margin: 34px 0 56px; }
+.opening .bricks { width: 100%; margin: 0; }
+.opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
+.year { margin-top: 64px; }
+.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
+.more { margin-top: 84px; }
+.more h2 { font-size: clamp(32px, 5vw, 52px); }
+.more p { margin: 14px 0 22px; max-width: 58ch; }
+@media (min-width: 760px) {
+    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
+    .opening p { font-size: 25px; }
+    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
+    .year ul { grid-template-columns: repeat(3, 1fr); }
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } }
+</style>
+</head>
+<body class="arcade">
+<div class="wall" aria-hidden="true">
+<img src="../freight-line/picture.jpg" alt="">
+<img src="../brass-parade/picture.jpg" alt="">
+<img src="../rose-window/picture.jpg" alt="">
+<img src="../moth-hour/picture.jpg" alt="">
+<img src="../lantern-dragon/picture.jpg" alt="">
+<img src="../polar-eddy/picture.jpg" alt="">
+<img src="../crater-post/picture.jpg" alt="">
+<img src="../lambs-away/picture.jpg" alt="">
+<img src="../yeti-airlift/picture.jpg" alt="">
+<img src="../far-orchard/picture.jpg" alt="">
+<img src="../ember-rain/picture.jpg" alt="">
+<img src="../hen-weather/picture.jpg" alt="">
+<img src="../featherdown/picture.jpg" alt="">
+</div>
+<main>
+<div class="opening">
+<h1>
+<!-- The words are bricks, made the same way as on the retro games page. -->
+<svg class="bricks" viewBox="0 0 559 149" role="img" aria-label="The arcade is open" fill="none" stroke-width="9">
+<path stroke="#ffe3a1" d="M0 5h49M60 5h9M100 5h9M120 5h49M220 5h29M270 5h39M340 5h39M400 5h29M450 5h39M510 5h49M20 15h9M60 15h9M100 15h9M120 15h9M210 15h9M250 15h9M270 15h9M310 15h9M330 15h9M390 15h9M430 15h9M450 15h9M490 15h9M510 15h9"/>
+<path stroke="#ffd166" d="M20 25h9M60 25h9M100 25h9M120 25h9M210 25h9M250 25h9M270 25h9M310 25h9M330 25h9M390 25h9M430 25h9M450 25h9M490 25h9M510 25h9"/>
+<path stroke="#ffb84d" d="M20 35h9M60 35h49M120 35h39M210 35h49M270 35h39M330 35h9M390 35h49M450 35h9M490 35h9M510 35h39M20 45h9M60 45h9M100 45h9M120 45h9M210 45h9M250 45h9M270 45h9M290 45h9M330 45h9M390 45h9M430 45h9M450 45h9M490 45h9M510 45h9"/>
+<path stroke="#ff9950" d="M20 55h9M60 55h9M100 55h9M120 55h9M210 55h9M250 55h9M270 55h9M300 55h9M330 55h9M390 55h9M430 55h9M450 55h9M490 55h9M510 55h9"/>
+<path stroke="#ff7c56" d="M20 65h9M60 65h9M100 65h9M120 65h49M210 65h9M250 65h9M270 65h9M310 65h9M340 65h39M390 65h9M430 65h9M450 65h39M510 65h49"/>
+<path stroke="#f4645f" d="M0 85h29M50 85h39M140 85h29M190 85h39M250 85h49M310 85h9M350 85h9"/>
+<path stroke="#e2536c" d="M10 95h9M40 95h9M130 95h9M170 95h9M190 95h9M230 95h9M250 95h9M310 95h19M350 95h9M10 105h9M40 105h9M130 105h9M170 105h9M190 105h9M230 105h9M250 105h9M310 105h9M330 105h9M350 105h9"/>
+<path stroke="#c94a79" d="M10 115h9M50 115h29M130 115h9M170 115h9M190 115h39M250 115h39M310 115h9M340 115h19"/>
+<path stroke="#b34d8c" d="M10 125h9M80 125h9M130 125h9M170 125h9M190 125h9M250 125h9M310 125h9M350 125h9M10 135h9M80 135h9M130 135h9M170 135h9M190 135h9M250 135h9M310 135h9M350 135h9"/>
+<path stroke="#a75fb0" d="M0 145h29M40 145h39M140 145h29M190 145h9M250 145h49M310 145h9M350 145h9"/>
+<path stroke="var(--page)" stroke-width="149" stroke-dasharray="1 9" d="M9 74.5H559"/>
+</svg>
+</h1>
+<div>
+<p>13 new games in the spirit of the arcade classics. Free, right in your browser.</p>
+<a class="play" href="../retro/">Play</a>
+</div>
+</div>
+<p class="note">Each one starts from a game first played between 1976 and 1982, then goes somewhere else with it. The art, the sounds and the levels are all new. They work on a phone or a computer, with no ads and nothing to install.</p>
+<section class="year">
+<h2>1976</h2>
+<ul>
+<li><a href="../rose-window/">
+<img src="../rose-window/picture.jpg" alt="" loading="lazy">
+<h3>Rose Window</h3>
+<p>Clear the old glass out of a round window with a ball of light. Red glass burns, frost shatters, and the rose bends every path.</p>
+<p class="credit">Inspired by the 1976 arcade game Breakout</p>
+</a></li>
+<li><a href="../lantern-dragon/">
+<img src="../lantern-dragon/picture.jpg" alt="" loading="lazy">
+<h3>Lantern Dragon</h3>
+<p>Grow a paper dragon out of lanterns that fight for it, don’t bite yourself, and lead the line through the moon gate.</p>
+<p class="credit">Inspired by the 1976 arcade game Blockade and the snake games after it</p>
+</a></li>
+</ul>
+</section>
+<section class="year">
+<h2>1978</h2>
+<ul>
+<li><a href="../brass-parade/">
+<img src="../brass-parade/picture.jpg" alt="" loading="lazy">
+<h3>Brass Parade</h3>
+<p>A wind-up tin band marches down the toy shop shelves. Knock one loose and it can take others with it.</p>
+<p class="credit">Inspired by the 1978 arcade game Space Invaders</p>
+</a></li>
+</ul>
+</section>
+<section class="year">
+<h2>1979</h2>
+<ul>
+<li><a href="../polar-eddy/">
+<img src="../polar-eddy/picture.jpg" alt="" loading="lazy">
+<h3>Polar Eddy</h3>
+<p>Sail an endless polar sea. Break the ice, rescue the seals, and let whirlpools do some of the work.</p>
+<p class="credit">Inspired by the 1979 arcade game Asteroids</p>
+</a></li>
+<li><a href="../featherdown/">
+<img src="../featherdown/picture.jpg" alt="" loading="lazy">
+<h3>Featherdown</h3>
+<p>Bring a small lander down softly, on fuel that runs out. Little moons pull at you and vents push back.</p>
+<p class="credit">Inspired by the 1979 arcade game Lunar Lander</p>
+</a></li>
+</ul>
+</section>
+<section class="year">
+<h2>1980</h2>
+<ul>
+<li><a href="../moth-hour/">
+<img src="../moth-hour/picture.jpg" alt="" loading="lazy">
+<h3>Moth Hour</h3>
+<p>Gather pollen in a moonlit hedge maze. Four spiders each hunt in their own way, but lamplight makes them helpless.</p>
+<p class="credit">Inspired by the arcade games Pac-Man (1980) and Ms. Pac-Man (1982)</p>
+</a></li>
+<li><a href="../ember-rain/">
+<img src="../ember-rain/picture.jpg" alt="" loading="lazy">
+<h3>Ember Rain</h3>
+<p>Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.</p>
+<p class="credit">Inspired by the 1980 arcade game Missile Command</p>
+</a></li>
+</ul>
+</section>
+<section class="year">
+<h2>1981</h2>
+<ul>
+<li><a href="../freight-line/">
+<img src="../freight-line/picture.jpg" alt="" loading="lazy">
+<h3>Freight Line</h3>
+<p>A toy train winds down through an autumn garden. Hit a wagon and the line breaks in two, and its cargo spills.</p>
+<p class="credit">Inspired by the 1981 arcade game Centipede</p>
+</a></li>
+<li><a href="../lambs-away/">
+<img src="../lambs-away/picture.jpg" alt="" loading="lazy">
+<h3>Lambs Away</h3>
+<p>Guard your flock from saucers on a little round world. Their beams lift lambs and bend your shots.</p>
+<p class="credit">Inspired by the 1981 arcade game Defender</p>
+</a></li>
+<li><a href="../hen-weather/">
+<img src="../hen-weather/picture.jpg" alt="" loading="lazy">
+<h3>Hen Weather</h3>
+<p>Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.</p>
+<p class="credit">Inspired by the 1981 game Kaboom!</p>
+</a></li>
+</ul>
+</section>
+<section class="year">
+<h2>1982</h2>
+<ul>
+<li><a href="../crater-post/">
+<img src="../crater-post/picture.jpg" alt="" loading="lazy">
+<h3>Crater Post</h3>
+<p>Tap to jump a mail buggy over craters and boulders. Every bomb the drones drop leaves another crater.</p>
+<p class="credit">Inspired by the 1982 arcade game Moon Patrol</p>
+</a></li>
+<li><a href="../yeti-airlift/">
+<img src="../yeti-airlift/picture.jpg" alt="" loading="lazy">
+<h3>Yeti Airlift</h3>
+<p>Fly stranded hikers home before the storm. The wind from your rotor drops the yetis' own snowballs on them.</p>
+<p class="credit">Inspired by the 1982 game Choplifter</p>
+</a></li>
+<li><a href="../far-orchard/">
+<img src="../far-orchard/picture.jpg" alt="" loading="lazy">
+<h3>Far Orchard</h3>
+<p>Fly low over the hills, tow a line of fruit and be home before dark. Small moons bend everything that flies.</p>
+<p class="credit">Inspired by the 1982 arcade game Gravitar</p>
+</a></li>
+</ul>
+</section>
+<section class="more">
+<h2>There’s more past the arcade</h2>
+<p>21 other games are open too, from a pearl dive to a toy made of drifting sand. Every game here is mostly a short list of rules, and <a href="https://github.com/pmark/web-game-dsl">the source is public</a>.</p>
+<a class="play" href="../">See all games</a>
+</section>
+</main>
+<footer>These are fan tributes. They have no connection with the makers of the original games.</footer>
+</body>
+</html>
