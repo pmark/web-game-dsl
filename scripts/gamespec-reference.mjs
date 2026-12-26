@@ -86,6 +86,7 @@ const PLAIN_TYPES = [
     ts.SyntaxKind.UndefinedKeyword,
     ts.SyntaxKind.UnknownKeyword,
     ts.SyntaxKind.VoidKeyword,
+    ts.SyntaxKind.NeverKeyword,
 ];
 
 /**

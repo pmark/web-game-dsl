@@ -23,12 +23,34 @@ const metadata = await build({
     stdin: {
         contents: `import { game } from '#game-definition';
             import { createSimulation } from './src/gamespec/simulation';
+            import { createLevels } from './src/gamespec/arcade';
+            import { checkBursts } from './src/gamespec/bursts';
             import { checkSounds } from './src/gamespec/sound';
             import { checkSprites } from './src/gamespec/sprites';
             import { checkTally } from './src/gamespec/tally';
             createSimulation(game.spec);
             if (game.sprites) checkSprites(game.spec, game.sprites);
             if (game.sound) checkSounds(game.spec, game.sound);
+            if (game.bursts) checkBursts(game.spec, game.bursts);
+            for (const kind of Object.keys(game.trails ?? {}))
+                if (!game.spec.kinds.some(({ id }) => id === kind))
+                    throw new TypeError(\`Invalid trails: the game has no kind "\${kind}"\`);
+            if (game.levels) {
+                const { carries, score } = game.levels;
+                for (const name of [...carries, score])
+                    if (!Object.hasOwn(game.spec.counters, name))
+                        throw new TypeError(\`Invalid levels: the game has no counter "\${name}"\`);
+                const named = ({ kinds, statuses = [], counters, arena }) =>
+                    [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
+                const levels = createLevels(game.levels, 1);
+                for (let level = 1; level <= 30; level++) {
+                    const spec = levels.spec();
+                    createSimulation(spec);
+                    if (named(spec) !== named(game.spec))
+                        throw new TypeError(\`Invalid levels: level \${level} needs the same kinds, statuses, counters and arena as the first\`);
+                    levels.finish({ status: 'won', counters: spec.counters });
+                }
+            }
             if (game.flick) {
                 const { command, reach } = game.flick;
                 const flicked = game.spec.commands?.find(({ id }) => id === command);
@@ -37,7 +59,7 @@ const metadata = await build({
                 if (!(Number.isFinite(reach) && reach > 0)) throw new TypeError('Invalid flick.reach: expected arena units above 0');
             }
             if (game.tally) checkTally(game.spec, game.tally);
-            for (const { command, counter, tap } of game.tools ?? []) {
+            for (const { command, counter, tap } of [...(game.tools ?? []), ...(game.tap ? [{ ...game.tap, tap: game.tap }] : [])]) {
                 if (!game.spec.commands?.some(({ id }) => id === command))
                     throw new TypeError(\`Invalid tools: the game has no command "\${command}"\`);
                 if (counter !== undefined && !Object.hasOwn(game.spec.counters, counter))

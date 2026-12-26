@@ -1,7 +1,6 @@
+import { checkMoments, readMoments } from './moments.js';
 import type { GameSnapshot } from './simulation.js';
 import type { GameSpec, RemovalCause, Selector } from './spec.js';
-
-type Entity = GameSnapshot['entities'][number];
 
 /**
  * A sound made in code, so it needs no file and no license. Several notes
@@ -136,21 +135,6 @@ const layers = (sound: Tone | Tones): Tones =>
     'wave' in sound ? [sound] : sound;
 
 const WAVES = ['sine', 'triangle', 'square', 'sawtooth', 'noise'];
-/** The field each kind of cue needs besides `on` and `sound`. */
-const CUE_FIELDS = {
-    spawn: 'who',
-    hurt: 'who',
-    heal: 'who',
-    defeat: 'who',
-    expire: 'who',
-    remove: 'who',
-    status: 'status',
-    counter: 'counter',
-    state: 'state',
-    won: undefined,
-    lost: undefined,
-} as const satisfies Record<Cue['on'], string | undefined>;
-
 function invalid(path: string, expected: string): never {
     throw new TypeError(`Invalid sounds at ${path}: expected ${expected}`);
 }
@@ -202,54 +186,12 @@ export function checkSounds(spec: GameSpec, table: SoundTable) {
             inRange(sound.volume ?? DEFAULT_VOLUME, `${path}.volume`, 0, 1);
         } else checkTone(sound as Tone, path);
     }
-    const names = {
-        who: new Set(
-            [...spec.kinds, ...(spec.statuses ?? [])].flatMap(
-                ({ tags }) => tags ?? [],
-            ),
-        ),
-        status: new Set(spec.statuses?.map(({ id }) => id)),
-        counter: new Set(Object.keys(spec.counters)),
-        state: new Set(spec.states),
-    };
-    for (const { id } of spec.kinds) names.who.add(id);
+    const check = checkMoments(spec, invalid);
     cues.forEach((cue: Cue, index: number) => {
         const path = `cues[${index}]`;
-        if (!cue) invalid(path, 'a cue');
-        if (!Object.hasOwn(CUE_FIELDS, cue.on))
-            invalid(`${path}.on`, Object.keys(CUE_FIELDS).join(' or '));
-        const field = CUE_FIELDS[cue.on];
-        onlyFields(cue, path, [
-            'on',
-            'sound',
-            ...(field ? [field] : []),
-            ...(cue.on === 'status' ? ['who'] : []),
-        ]);
+        check(cue, path, ['sound']);
         if (!Object.hasOwn(sounds, cue.sound))
             invalid(`${path}.sound`, `a name in sounds, not "${cue.sound}"`);
-        const values: Readonly<Record<string, string | undefined>> = cue;
-        for (const key of ['who', 'status', 'counter', 'state'] as const) {
-            const value = values[key];
-            if (value === undefined && key !== field) continue;
-            if (value === undefined || !names[key].has(value))
-                invalid(
-                    `${path}.${key}`,
-                    `a ${
-                        key === 'who' ? 'kind or tag' : key
-                    } in the spec, not "${value}"`,
-                );
-        }
-        if (cue.on !== 'hurt' && cue.on !== 'heal' && cue.on !== 'defeat')
-            return;
-        const { who } = cue;
-        // A status can give its tag to any kind.
-        const granted = spec.statuses?.some(({ tags }) => tags?.includes(who));
-        const living = spec.kinds.some(
-            ({ id, tags, health }) =>
-                health !== undefined && (id === who || tags?.includes(who)),
-        );
-        if (!granted && !living)
-            invalid(`${path}.who`, `something with health, not "${cue.who}"`);
     });
 }
 
@@ -263,61 +205,7 @@ export function soundsFor(
     before: GameSnapshot,
     after: GameSnapshot,
 ): string[] {
-    const tags = new Map(
-        [...spec.kinds, ...(spec.statuses ?? [])].map(({ id, tags }) => [
-            id,
-            tags ?? [],
-        ]),
-    );
-    const matches = (entity: Entity, who?: Selector) =>
-        who === undefined ||
-        entity.kind === who ||
-        [entity.kind, ...(entity.statuses ?? [])].some((id) =>
-            tags.get(id)?.includes(who),
-        );
-    const old = new Map(before.entities.map((entity) => [entity.id, entity]));
-    const left = after.left ?? [];
-    const born = [...after.entities, ...left].filter(({ id }) => !old.has(id));
-
-    function happened(cue: Cue): boolean {
-        switch (cue.on) {
-            case 'spawn':
-                return born.some((entity) => matches(entity, cue.who));
-            case 'hurt':
-            case 'heal':
-                return after.entities.some((entity) => {
-                    const health = old.get(entity.id)?.health;
-                    if (health === undefined || entity.health === undefined)
-                        return false;
-                    const change = entity.health - health;
-                    return (
-                        (cue.on === 'hurt' ? change < 0 : change > 0) &&
-                        matches(entity, cue.who)
-                    );
-                });
-            case 'status':
-                return after.entities.some(
-                    (entity) =>
-                        entity.statuses?.includes(cue.status) &&
-                        !old.get(entity.id)?.statuses?.includes(cue.status) &&
-                        matches(entity, cue.who),
-                );
-            case 'counter':
-                return (
-                    after.counters[cue.counter] > before.counters[cue.counter]
-                );
-            case 'state':
-                return after.state === cue.state && before.state !== cue.state;
-            case 'won':
-            case 'lost':
-                return after.status === cue.on && before.status !== cue.on;
-            default:
-                return left.some(
-                    (entity) =>
-                        entity.cause === cue.on && matches(entity, cue.who),
-                );
-        }
-    }
+    const { happened } = readMoments(spec, before, after);
     return [...new Set(cues.filter(happened).map(({ sound }) => sound))];
 }
 

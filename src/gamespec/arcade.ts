@@ -1,0 +1,142 @@
+/** Endless levels that keep the score, as arcade games have. */
+import type { GameSnapshot } from './simulation.js';
+import type { GameSpec } from './spec.js';
+import { type Player, playOut } from './trials.js';
+
+/**
+ * What a level is made from.
+ *
+ * @plain
+ */
+export type LevelStart = Readonly<{
+    /** 1 for the first. */
+    level: number;
+    /**
+     * For `seed` and `randomFrom`. It goes up by one each level, so `seed - level`
+     * is the same for the whole game.
+     */
+    seed: number;
+    /** The counters named in `carries`, as the last level left them. Empty for the first level. */
+    carried: Readonly<Record<string, number>>;
+}>;
+
+/**
+ * A game of levels that go on until one is lost. `spec` makes each level, so a
+ * level can be faster, fuller or drawn anew. Winning a level starts the next one.
+ *
+ * Spread `carried` last into the level's `counters`, so that the score and the
+ * lives go on from where they were.
+ *
+ * @ideas levels that get faster; endless arcade game; lives and score across levels; high score; difficulty curve
+ * @example { carries: ['score', 'lives'], score: 'score', spec: ({ level, seed, carried }) => ({ version: 1, seed, arena: { width: 18, height: 26 }, counters: { score: 0, lives: 3, ...carried }, kinds: [{ id: 'hero', radius: 1 }], spawns: [], contacts: [], outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 100 * level } }] }) }
+ */
+export type Levels = Readonly<{
+    /** Makes a level. Every level needs the same kinds, statuses, counters and arena size. */
+    spec: (start: LevelStart) => GameSpec;
+    /** Counters that go on into the next level. */
+    carries: readonly string[];
+    /** The counter to keep a best of. */
+    score: string;
+}>;
+
+/**
+ * Keeps track of one game through its levels. It draws nothing and reads no
+ * clock, so a page, a bot and a test can all use it.
+ */
+export function createLevels(levels: Levels, seed: number) {
+    let level = 1;
+    let carried: Record<string, number> = {};
+    const make = () => levels.spec({ level, seed: seed + level - 1, carried });
+    let spec = make();
+    return {
+        /** The level to play now. */
+        spec: (): GameSpec => spec,
+        /** Its number, from 1. */
+        level: () => level,
+        /** Takes the last snapshot of a level. Returns whether there is a next one, which `spec` then gives. */
+        finish({ status, counters }: GameSnapshot): boolean {
+            if (status !== 'won') return false;
+            carried = Object.fromEntries(
+                levels.carries.map((name) => [name, counters[name]]),
+            );
+            level++;
+            spec = make();
+            return true;
+        },
+    };
+}
+
+/**
+ * How far one game got.
+ *
+ * @plain
+ */
+export type Played = Readonly<{
+    /** The level it was lost in. */
+    level: number;
+    /** The score then. */
+    score: number;
+    /** Whether that level never ended, which is a mistake in the game. */
+    stuck: boolean;
+}>;
+
+/**
+ * Plays whole games without a screen, one for each seed, and says how far each
+ * one got. Compare a good player with one that does nothing to see whether the
+ * levels get harder at the right pace.
+ *
+ * @ideas tune how fast levels get harder; test that every level can be won
+ */
+export function playLevels(
+    levels: Levels,
+    /** Makes a new player for each level. */
+    player: () => Player,
+    /** Games to play. */
+    seeds: number,
+    /** Where to stop a player that never loses. */
+    most = 30,
+): Played[] {
+    return Array.from({ length: seeds }, (_, i) => {
+        // Far apart, because each level adds one to it.
+        const game = createLevels(levels, (i + 1) * 1000);
+        for (;;) {
+            const { result, end } = playOut(game.spec(), player());
+            const score = end.counters[levels.score];
+            const level = game.level();
+            if (result !== 'won' || level >= most)
+                return { level, score, stuck: result === 'stuck' };
+            game.finish(end);
+        }
+    });
+}
+
+/**
+ * Keeps the best score on this device, under a name that no other game uses.
+ * Where a page may not store anything, it lasts until the page closes.
+ *
+ * @ideas high score; personal best
+ */
+export function createBest(name: string) {
+    const key = `gamespec-best-${name}`;
+    let best = 0;
+    try {
+        best = Number(localStorage.getItem(key)) || 0;
+    } catch {
+        // Some embedded pages may not store anything.
+    }
+    return {
+        /** The best so far, or 0. */
+        read: () => best,
+        /** Keeps `score` if it beats the best, and returns whether it did. */
+        offer(score: number): boolean {
+            if (!(score > best)) return false;
+            best = score;
+            try {
+                localStorage.setItem(key, String(score));
+            } catch {
+                // The page still has it.
+            }
+            return true;
+        },
+    };
+}

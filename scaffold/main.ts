@@ -1,4 +1,6 @@
 import { game as definition } from '#game-definition';
+import { createBest, createLevels } from '../src/gamespec/arcade';
+import { createBursts } from '../src/gamespec/bursts';
 import { type Phase, play } from '../src/gamespec/play';
 import { createSounds } from '../src/gamespec/sound';
 import {
@@ -7,9 +9,11 @@ import {
     drawAim,
 } from '../src/gamespec/sprites';
 import { createTally } from '../src/gamespec/tally';
+import { createTrails } from '../src/gamespec/trails';
 import type { GameDefinition, Tool } from './definition';
 
 const game: GameDefinition = definition;
+const TICKS_PER_SECOND = 12;
 
 function required<T>(value: T | null): T {
     if (value === null)
@@ -19,7 +23,7 @@ function required<T>(value: T | null): T {
 const find = <T extends Element>(selector: string) =>
     required(document.querySelector<T>(selector));
 
-const canvas = find<HTMLCanvasElement>('canvas');
+const canvas = find<HTMLCanvasElement>('#arena');
 const context = required(canvas.getContext('2d'));
 const status = find<HTMLOutputElement>('output');
 const start = find<HTMLButtonElement>('#start');
@@ -27,9 +31,13 @@ const mute = find<HTMLButtonElement>('#mute');
 find('h1').textContent = game.title;
 find('#instructions').textContent = game.instructions;
 document.title = game.title;
+if (game.page)
+    for (const part of [document.documentElement, document.body])
+        part.style.background = game.page;
 const { width, height } = game.spec.arena;
 canvas.style.aspectRatio = `${width} / ${height}`;
-if (game.floor) canvas.style.background = game.floor;
+const stage = find<HTMLElement>('#stage');
+if (game.floor) stage.style.background = game.floor;
 document.body.style.setProperty('--shape', String(width / height));
 const autoplay = new URLSearchParams(location.search).has('autoplay');
 const newBot = () => (autoplay ? game.bot?.() : undefined);
@@ -52,7 +60,60 @@ const sprites = createSprites(
 );
 const sounds = game.sound && createSounds(game.spec, game.sound);
 
+const bursts = game.bursts && createBursts(game.spec, game.bursts);
+
+const trails =
+    game.trails && createTrails(game.spec, game.trails, TICKS_PER_SECOND);
+
 let phase: Phase = 'ready';
+
+/** How long the last moment of a level stays up before the next one. */
+const BETWEEN_MS = 1500;
+/** Taps this soon after the button changed were meant for what it said before. */
+const TOO_SOON_MS = 350;
+let changedAt = Number.NEGATIVE_INFINITY;
+const best = createBest(game.title);
+const news = find('#news');
+const newGame = () =>
+    game.levels &&
+    createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000);
+let levels = newGame();
+document.body.classList.toggle('arcade', levels !== undefined);
+let next: ReturnType<typeof setTimeout> | undefined;
+
+/** Starts the level that `levels` has reached. */
+function enterLevel() {
+    if (!levels) return;
+    clearTimeout(next);
+    bursts?.clear();
+    trails?.clear();
+    run.start(levels.spec());
+    news.textContent = `Level ${levels.level()}`;
+    next = setTimeout(() => {
+        news.textContent = '';
+    }, BETWEEN_MS);
+}
+
+/** Goes on to the next level, or ends the game and shows how it went. */
+function finishLevel() {
+    if (!levels || !game.levels) return;
+    const end = run.snapshot();
+    clearTimeout(next);
+    if (levels.finish(end)) {
+        start.textContent = 'Next level';
+        news.textContent = 'Level clear!';
+        next = setTimeout(() => {
+            // With nobody watching, the button starts it once they are back.
+            if (!document.hidden) enterLevel();
+        }, BETWEEN_MS);
+        return;
+    }
+    const score = end.counters[game.levels.score];
+    const record = !autoplay && best.offer(score);
+    news.textContent = `${score}\n${
+        record ? 'Your best yet!' : `Your best is ${best.read()}`
+    }`;
+}
 
 const tally = game.tally && createTally(find('#tally'), game.spec, game.tally);
 
@@ -100,7 +161,11 @@ function showStatus() {
     showTools();
     if (tally) {
         tally.show(run.snapshot());
-        const words = { won: 'You won!', lost: 'You lost.', running: '' };
+        const words = {
+            won: levels ? '' : 'You won!',
+            lost: levels ? 'Game over' : 'You lost.',
+            running: '',
+        };
         status.textContent = phase === 'paused' ? 'Paused' : words[result];
         return;
     }
@@ -115,48 +180,85 @@ function showStatus() {
 
 const run = play(game.spec, {
     canvas,
-    ticksPerSecond: 12,
+    ticksPerSecond: TICKS_PER_SECOND,
     player: game.spec.kinds.find(({ movement }) =>
         movement?.some(({ type }) => type === 'pointer'),
     )?.id,
     flick: game.flick,
-    tap: () => chosen?.tap && { ...chosen.tap, command: chosen.command },
+    tap: () =>
+        chosen?.tap ? { ...chosen.tap, command: chosen.command } : game.tap,
     tapped() {
         if (!chosen?.tap?.stays) chosen = undefined;
         showTools();
     },
     bot: (now) => bot?.(now, run.order, run.can),
-    resize: sprites.resize,
+    resize(unit) {
+        sprites.resize(unit);
+        if (!game.scene) return;
+        // On its own canvas, so that no frame has to draw it again.
+        const scene = find<HTMLCanvasElement>('#scene');
+        scene.width = canvas.width;
+        scene.height = Math.round(height * unit);
+        game.scene(required(scene.getContext('2d')), unit);
+    },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
-        sprites.draw(context, frame);
-        drawAim(context, frame);
+        const inside = () => {
+            trails?.draw(context, frame);
+            sprites.draw(context, frame);
+            drawAim(context, frame);
+            return bursts?.draw(context, frame);
+        };
+        let busy: boolean | undefined;
+        if (!bursts) inside();
+        else
+            bursts.shake(context, frame, () => {
+                busy = inside();
+            });
+        return busy;
     },
     ticked(before, after) {
         sprites.ticked(before, after);
         sounds?.ticked(before, after);
+        bursts?.ticked(before, after);
+        trails?.ticked(before, after);
         showStatus();
     },
-    changed(next) {
+    changed(now) {
         // Leaving the page pauses, so the button has to bring the run back.
-        phase = next;
+        phase = now;
+        changedAt = performance.now();
         document.body.classList.toggle(
             'playing',
-            phase === 'playing' || phase === 'paused',
+            phase === 'playing' ||
+                phase === 'paused' ||
+                (levels !== undefined && phase === 'over'),
         );
         if (phase === 'ready') {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
         }
         if (phase === 'paused') start.textContent = 'Resume';
-        else if (phase === 'playing') start.textContent = 'Restart';
+        else if (phase === 'playing')
+            start.textContent = levels ? 'Pause' : 'Restart';
         else if (phase === 'over') start.textContent = 'Play again';
+        if (phase === 'over') finishLevel();
         if (phase !== 'ready') showStatus();
     },
 });
 start.addEventListener('click', () => {
-    if (phase === 'paused') run.togglePause();
-    else run.start();
+    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
+    if (phase === 'paused' || (levels && phase === 'playing'))
+        run.togglePause();
+    else if (game.levels) {
+        // Between two levels it only skips the wait.
+        if (phase === 'over' && run.snapshot().status === 'lost')
+            levels = newGame();
+        enterLevel();
+    } else {
+        trails?.clear();
+        run.start();
+    }
 });
 if (sounds) {
     const label = () => {
@@ -170,4 +272,4 @@ if (sounds) {
     label();
 }
 showStatus();
-if (bot) run.start();
+if (bot) start.click();

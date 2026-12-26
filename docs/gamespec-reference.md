@@ -63,9 +63,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | collision | [Contact](#contact) |
 | combo score | [CounterDrop](#counterdrop) |
 | combo score | [ContactEffect: add](#contacteffect-add) |
+| comet tail | [Trail](#trail) |
 | companion or pet | [Carry](#carry) |
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
+| confetti | [Burst](#burst) |
 | conveyor | [Path](#path) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
@@ -79,18 +81,21 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | debris | [SparkStyle](#sparkstyle) |
 | deep sea | [Look](#look) |
 | delivery cart | [Movement: path](#movement-path) |
+| difficulty curve | [Levels](#levels) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | drop what you carry | [ContactEffect: set](#contacteffect-set) |
 | dungeons | [MapSpec](#mapspec) |
+| dust | [Burst](#burst) |
 | dust | [SparkStyle](#sparkstyle) |
 | egg that hatches | [EntityDrop](#entitydrop) |
 | elements such as fire and ice | [Selector](#selector) |
 | embers | [SparkStyle](#sparkstyle) |
 | empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
+| endless arcade game | [Levels](#levels) |
 | endless spawning | [Emitter](#emitter) |
 | enemy | [EntityKind](#entitykind) |
 | enemy nest | [Emitter](#emitter) |
@@ -108,6 +113,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [Tone](#tone) |
 | explosion | [SparkStyle](#sparkstyle) |
 | explosion | [CirclePicture](#circlepicture) |
+| explosion of sparks | [Burst](#burst) |
 | explosion on a defeat | [Spray](#spray) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fall damage | [Contact](#contact) |
@@ -140,6 +146,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
+| high score | [Levels](#levels) |
+| high score | [createBest](#createbest) |
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
 | how many are left on each side | [TallyItem](#tallyitem) |
@@ -148,12 +156,15 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | income from each building | [Timer](#timer) |
 | jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
+| juice | [Burst](#burst) |
 | knockback | [Push](#push) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
 | levels | [MapSpec](#mapspec) |
+| levels that get faster | [Levels](#levels) |
+| lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
@@ -165,6 +176,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
+| missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | muzzle flash | [Spray](#spray) |
 | next wave horn | [Cue: state](#cue-state) |
@@ -175,11 +187,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
 | particles that react | [Field](#field) |
+| path of a thrown ball | [Trail](#trail) |
 | patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
+| personal best | [createBest](#createbest) |
 | phases of a run | [Transition](#transition) |
 | pick up a companion | [ContactEffect: join](#contacteffect-join) |
 | pick up, then deliver | [Transition](#transition) |
@@ -198,6 +213,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| points float up from the hero | [BurstCue](#burstcue) |
+| points that float up | [Burst](#burst) |
 | pool balls | [Bounce](#bounce) |
 | pool cue | [Launch](#launch) |
 | population of a species | [TallyItem](#tallyitem) |
@@ -211,6 +228,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | race track | [Path](#path) |
 | random spawns | [Emitter](#emitter) |
 | reach a score | [Condition: counter](#condition-counter) |
+| recolored art | [svgPicture](#svgpicture) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
@@ -227,6 +245,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | rocket flame | [Spray](#spray) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
+| round creatures | [svgPicture](#svgpicture) |
 | routes to draw | [MapPath](#mappath) |
 | ruins | [Scenery](#scenery) |
 | run out of lives | [Condition: counter](#condition-counter) |
@@ -238,11 +257,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | score that grows while you survive | [Timer](#timer) |
 | score with a goal | [TallyItem](#tallyitem) |
 | scoring sound | [Cue: counter](#cue-counter) |
+| screen shake | [Burst](#burst) |
 | screen shake | [CameraOptions](#cameraoptions) |
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
 | shockwave | [Field](#field) |
+| shockwave ring | [Burst](#burst) |
 | shooting | [Emitter](#emitter) |
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
@@ -252,6 +273,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | slow or stop movement | [Status](#status) |
 | smash through at speed | [Contact](#contact) |
 | smoke | [SparkStyle](#sparkstyle) |
+| smooth art without a file | [svgPicture](#svgpicture) |
 | snake or conga line | [Movement: follow](#movement-follow) |
 | snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
@@ -263,8 +285,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sound when something catches fire | [Cue: status](#cue-status) |
 | space | [Look](#look) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
+| sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
+| splash | [Burst](#burst) |
 | splash | [SparkStyle](#sparkstyle) |
+| splash where a shot lands | [BurstCue](#burstcue) |
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
@@ -282,6 +307,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
 | test every seed of a generated level | [runTrials](#runtrials) |
+| test that every level can be won | [playLevels](#playlevels) |
 | thrust | [Launch](#launch) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
@@ -294,17 +320,21 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
+| tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
+| tune how fast levels get harder | [playLevels](#playlevels) |
 | tune the difficulty | [runTrials](#runtrials) |
 | turret | [Emitter](#emitter) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
+| vapor trail | [Trail](#trail) |
+| vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
@@ -365,6 +395,7 @@ Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies 
 | --- | --- | --- | --- |
 | `speed` | `number` | yes | Described above. |
 | `route` | `true` | no | Finds a way around whatever stands still and stops it, as in `seek`. |
+| `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`, and keeps its row or column wherever the pointer is. A push can move it to another. It can't have a `route` too, which would lead it away. |
 
 #### Movement: patrol
 
@@ -1021,6 +1052,75 @@ Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. 
 - `order: (next: Order) => void` Gives an order, which runs in the next step if it still can.
 - `can: (order: Order) => boolean` Whether an order would work now, for a button that shows it.
 
+## arcade.ts
+
+Source: [`src/gamespec/arcade.ts`](../src/gamespec/arcade.ts)
+
+### LevelStart
+
+What a level is made from.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `level` | `number` | yes | 1 for the first. |
+| `seed` | `number` | yes | For `seed` and `randomFrom`. It goes up by one each level, so `seed - level` is the same for the whole game. |
+| `carried` | `Readonly<Record<string, number>>` | yes | The counters named in `carries`, as the last level left them. Empty for the first level. |
+
+### Levels
+
+A game of levels that go on until one is lost. `spec` makes each level, so a level can be faster, fuller or drawn anew. Winning a level starts the next one. Spread `carried` last into the level's `counters`, so that the score and the lives go on from where they were.
+
+```ts
+{ carries: ['score', 'lives'], score: 'score', spec: ({ level, seed, carried }) => ({ version: 1, seed, arena: { width: 18, height: 26 }, counters: { score: 0, lives: 3, ...carried }, kinds: [{ id: 'hero', radius: 1 }], spawns: [], contacts: [], outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 100 * level } }] }) }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `spec` | `(start: LevelStart) => GameSpec` | yes | Makes a level. Every level needs the same kinds, statuses, counters and arena size. |
+| `carries` | `readonly string[]` | yes | Counters that go on into the next level. |
+| `score` | `string` | yes | The counter to keep a best of. |
+
+### createLevels
+
+```ts
+createLevels(levels: Levels, seed: number)
+```
+
+Keeps track of one game through its levels. It draws nothing and reads no clock, so a page, a bot and a test can all use it.
+
+- `spec: () => GameSpec` The level to play now.
+- `level: () => number` Its number, from 1.
+- `finish: ({ status, counters }: GameSnapshot) => boolean` Takes the last snapshot of a level. Returns whether there is a next one, which `spec` then gives.
+
+### Played
+
+How far one game got.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `level` | `number` | yes | The level it was lost in. |
+| `score` | `number` | yes | The score then. |
+| `stuck` | `boolean` | yes | Whether that level never ended, which is a mistake in the game. |
+
+### playLevels
+
+```ts
+playLevels(levels: Levels, player: () => Player, seeds: number, most = 30): Played[]
+```
+
+Plays whole games without a screen, one for each seed, and says how far each one got. Compare a good player with one that does nothing to see whether the levels get harder at the right pace.
+
+### createBest
+
+```ts
+createBest(name: string)
+```
+
+Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes.
+
+- `read: () => number` The best so far, or 0.
+- `offer: (score: number) => boolean` Keeps `score` if it beats the best, and returns whether it did.
+
 ## backdrop.ts
 
 Source: [`src/gamespec/backdrop.ts`](../src/gamespec/backdrop.ts)
@@ -1150,6 +1250,98 @@ createBackdrop(canvas: HTMLCanvasElement, options: BackdropOptions): Backdrop | 
 ```
 
 A ThreeJS scene behind a game, with a camera that directs itself. Pass it to `play` as `backdrop`. `canvas` starts with the `hidden` attribute, and its CSS sets where it is and how big. Returns undefined, and leaves the canvas hidden, on a device without a graphics processor. If the game can't keep up it lowers its own sharpness, then hides. Import this file with `import()`, so that the game starts before ThreeJS has loaded.
+
+## bursts.ts
+
+Source: [`src/gamespec/bursts.ts`](../src/gamespec/bursts.ts)
+
+### Burst
+
+A short effect that is only drawn, so it can't change the rules or a replay. It can have any mix of flying `count` pieces, a `ring`, a word it `says` and a `shake`. Sizes are in arena units and times in seconds.
+
+```ts
+{ "colors": ["#ffd9a0", "#ff8a5c"], "count": 16, "speed": 9, "falls": 14, "says": "+{score}" }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `colors` | `readonly string[]` | yes | Pieces take these in turn. The ring and the word use the first. |
+| `count` | `number` | no | How many pieces fly out, up to 200. Defaults to 12, or to none with only a `ring`, `says` or `shake`. |
+| `speed` | `number` | no | How fast the fastest fly at first. Defaults to 8. |
+| `seconds` | `number` | no | How long it lasts, up to 5. Defaults to 0.6. |
+| `size` | `number` | no | How wide a piece is at first. It shrinks to nothing. Defaults to 0.3. |
+| `falls` | `number` | no | How much faster pieces fall each second. Negative makes them rise, as smoke does. |
+| `ring` | `number` | no | How wide a ring grows, as its radius. |
+| `says` | `string` | no | A word that floats up. `{score}` becomes how much the counter `score` changed in that tick. |
+| `shake` | `number` | no | How far the picture shakes at first. Nothing shakes for someone who asked for less motion. |
+
+### BurstCue
+
+When a burst goes off, and where: at every entity the moment comes to, unless `at` names others. A moment that comes to nobody, such as `won`, needs `at`.
+
+```ts
+{ "on": "defeat", "who": "enemy", "burst": "pop" }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `Moment['on']` | yes | What sets it off, as in a sound's `Cue`. |
+| `who` | `Selector` | no | To whom, as a kind or tag. Needed for what happens to an entity. |
+| `status` | `string` | no | Which status begins, when `on` is `status`. |
+| `counter` | `string` | no | Which counter goes up, when `on` is `counter`. |
+| `state` | `string` | no | Which state is entered, when `on` is `state`. |
+| `burst` | `string` | yes | Its name in `bursts`. |
+| `at` | `Selector` | no | Goes off at everything alive that matches this kind or tag instead. |
+
+### SetOff
+
+A burst that a tick set off.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `burst` | `string` | yes | Its name in `bursts`. |
+| `at` | `Point` | yes | Where. |
+| `says` | `string` | no | The word it says, with its numbers filled in. |
+
+### BurstTable
+
+Every burst a game has and what sets each one off.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `bursts` | `Readonly<Record<string, Burst>>` | yes | Bursts by name. |
+| `cues` | `readonly BurstCue[]` | yes | What sets them off. |
+
+### checkBursts
+
+```ts
+checkBursts(spec: GameSpec, { bursts, cues }: BurstTable)
+```
+
+Throws if a burst is malformed, or a cue names something the spec or the bursts don't have.
+
+
+### burstsFor
+
+```ts
+burstsFor(spec: GameSpec, { bursts, cues }: BurstTable, before: GameSnapshot, after: GameSnapshot): SetOff[]
+```
+
+Lists what one tick sets off and where, without drawing. A test can check with it what a game would show.
+
+### createBursts
+
+```ts
+createBursts(spec: GameSpec, table: BurstTable)
+```
+
+Draws a game's bursts. Pass `ticked` on from `play`. In its `draw`, call `shake` first and draw everything else inside it, then call `draw` and return what it returns, so that the last sparks fade after a game ends.
+
+- `set: (name: string, { x, y }: Point, text?: string) => void` Sets one off by its name, such as for something the rules don't know.
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Sets off what this tick calls for.
+- `clear: () => void` Ends them all, for a new game.
+- `shake: (g: CanvasRenderingContext2D, { unit, seconds }: Frame, inside: () => void) => void` Runs `inside` with the whole picture shifted, if something shakes it now.
+- `draw: (g: CanvasRenderingContext2D, { unit, seconds }: Frame) => boolean` Moves them on and draws them. Returns whether any are left.
 
 ## camera.ts
 
@@ -1351,6 +1543,51 @@ describeMap(map: MapSpec, { from, blocks }: Readonly<{ from: string; blocks: rea
 ```
 
 Describes a map in words, for whoever can't see it: how many of each letter there are, and what can't be walked to from `from` when `blocks` are solid.
+
+## moments.ts
+
+Source: [`src/gamespec/moments.ts`](../src/gamespec/moments.ts)
+
+### Moment
+
+Something that can happen in a tick. Sounds and bursts both wait for these, and `Cue` says what each value of `on` means.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `\| 'spawn' \| 'hurt' \| 'heal' \| RemovalCause \| 'status' \| 'counter' \| 'state' \| 'won' \| 'lost'` | yes | What happens. `spawn`, `hurt`, `heal`, `defeat`, `expire`, `remove` and `status` come to an entity. `counter`, `state`, `won` and `lost` come to the whole run. |
+| `who` | `Selector` | no | To whom, as a kind or tag. Needed for what happens to an entity. |
+| `status` | `string` | no | Which status begins, when `on` is `status`. |
+| `counter` | `string` | no | Which counter goes up, when `on` is `counter`. |
+| `state` | `string` | no | Which state is entered, when `on` is `state`. |
+
+### Report
+
+Reports what is wrong and where, by throwing.
+
+```ts
+type Report = (path: string, expected: string) => never
+```
+
+### checkMoments
+
+```ts
+checkMoments(spec: GameSpec, invalid: Report): (moment: Moment, path: string, extra: readonly string[]) => void
+```
+
+Makes a check that calls `invalid` for a moment that is malformed, or names something the spec doesn't have. `extra` lists the other fields it may hold.
+
+
+### readMoments
+
+```ts
+readMoments(spec: GameSpec, before: GameSnapshot, after: GameSnapshot)
+```
+
+Looks up what happened between two snapshots. `happened` says whether a moment came, `whose` lists the entities it came to, and `matching` lists the living that match a kind or tag.
+
+- `happened: (moment: Moment) => boolean` Whether a moment came.
+- `whose: ({ on, who, status }: Moment) => readonly Entity[]` The entities that a moment came to. Empty for one that comes to the whole run.
+- `matching: (who: Selector) => readonly Entity[]` Everything alive that matches a kind or tag.
 
 ## overlay.ts
 
@@ -1858,6 +2095,14 @@ Every picture a game has and what uses each one.
 | `kinds` | `Readonly<Record<string, Look \| string \| null>>` | yes | A look or a picture's name for every kind, later ones on top. `null` hides a kind. |
 | `statuses` | `Readonly<Record<string, Look \| string>>` | no | Drawn over an entity while it has the status. |
 
+### svgPicture
+
+```ts
+svgPicture(width: number, height: number, body: string): ImagePicture
+```
+
+A smooth picture written as SVG shapes, so it needs no file and no license. `body` is what goes inside the `svg` element, on a page of `width` by `height`. Give it no text, because it can't use the page's fonts.
+
 ### checkSprites
 
 ```ts
@@ -1991,6 +2236,36 @@ traceTicks(sim: Readonly<{ snapshot(): GameSnapshot; step(input?: Readonly<{ x: 
 ```
 
 Steps once for each of `inputs`, passing it to `step`, and returns a `tick: changes` line for every tick that changed something.
+
+## trails.ts
+
+Source: [`src/gamespec/trails.ts`](../src/gamespec/trails.ts)
+
+### Trail
+
+The line behind one kind of thing. It is only drawn, so it can't touch anything.
+
+```ts
+{ color: '#c79bff', width: 0.22, seconds: 1.2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `color` | `string` | yes | Its color. |
+| `width` | `number` | no | How wide it is, in arena units. Defaults to 0.2. |
+| `seconds` | `number` | no | How long each part of it stays, also after the thing is gone. Defaults to 1. |
+
+### createTrails
+
+```ts
+createTrails(spec: GameSpec, trails: Readonly<Record<string, Trail>>, ticksPerSecond: number)
+```
+
+Draws trails for a game's kinds. Pass `ticked` on from `play`, and call `draw` before the sprites, so that each trail comes out from under its own thing.
+
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes where everything went.
+- `draw: (g: CanvasRenderingContext2D, { entities, tick, unit }: Frame) => void` Draws them all.
+- `clear: () => void` Forgets them all, for a new game.
 
 ## trials.ts
 

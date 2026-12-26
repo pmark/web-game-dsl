@@ -54,7 +54,7 @@ export type Movement =
      * Moves toward the player's pointer at `speed` (above 0) and stops on it.
      * Applies while there is a pointer, and stays inside the arena.
      *
-     * @ideas player follows a finger or mouse; drag to steer; tap to walk there around walls
+     * @ideas player follows a finger or mouse; drag to steer; tap to walk there around walls; paddle or basket that only slides sideways
      * @example { type: 'pointer', speed: 0.5 }
      */
     | Readonly<{
@@ -62,6 +62,11 @@ export type Movement =
           speed: number;
           /** Finds a way around whatever stands still and stops it, as in `seek`. */
           route?: true;
+          /**
+           * Only moves along `x` or `y`, and keeps its row or column wherever the pointer is.
+           * A push can move it to another. It can't have a `route` too, which would lead it away.
+           */
+          axis?: 'x' | 'y';
       }>
     /**
      * Goes back and forth between the arena's edges along `axis`
@@ -1048,15 +1053,21 @@ function readMovement(value: unknown, path: string): Movement {
     const { type } = record(value, path);
     switch (type) {
         case 'pointer': {
-            const { speed, route } = record(value, path, [
+            const { speed, route, axis } = record(value, path, [
                 'type',
                 'speed',
                 'route',
+                'axis',
             ]);
+            if (route && axis !== undefined)
+                invalid(`${path}.axis`, 'nothing, next to route', axis);
             return {
                 type,
                 speed: number(speed, `${path}.speed`, true),
                 ...readRoute(route, path),
+                ...(axis !== undefined && {
+                    axis: choice<'x' | 'y'>(axis, `${path}.axis`, ['x', 'y']),
+                }),
             };
         }
         case 'patrol': {

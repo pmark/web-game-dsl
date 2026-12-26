@@ -149,6 +149,31 @@ function checkPicture(picture: Picture, path: string) {
 }
 
 /**
+ * A smooth picture written as SVG shapes, so it needs no file and no license.
+ * `body` is what goes inside the `svg` element, on a page of `width` by `height`.
+ * Give it no text, because it can't use the page's fonts.
+ *
+ * @ideas smooth art without a file; vector art; round creatures; recolored art
+ */
+export function svgPicture(
+    width: number,
+    height: number,
+    body: string,
+): ImagePicture {
+    // Large enough to stay sharp at any size a game shows it.
+    const scale = Math.max(1, 256 / Math.max(width, height));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${
+        width * scale
+    }" height="${
+        height * scale
+    }" viewBox="0 0 ${width} ${height}">${body}</svg>`;
+    return {
+        file: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+        smooth: true,
+    };
+}
+
+/**
  * Throws if a kind has no look, a picture is malformed, or a look names
  * something that is missing.
  */
@@ -360,10 +385,17 @@ export function createSprites(
             tick - (hurt.get(id) ?? Number.NEGATIVE_INFINITY) < FLINCH;
         const width = Math.round(image.width * (flinch ? 1.2 : 1));
         const height = Math.round(image.height * (flinch ? 0.8 : 1));
+        // Pixel art stays on whole pixels. Smooth art moves between them, or it
+        // would creep in steps when slow.
+        const picture = pictures[name];
+        const place =
+            'smooth' in picture && picture.smooth
+                ? (value: number) => value
+                : Math.round;
         g.drawImage(
             image,
-            Math.round(at.x * unit - width / 2),
-            Math.round(at.y * unit - height / 2),
+            place(at.x * unit - width / 2),
+            place(at.y * unit - height / 2),
             width,
             height,
         );

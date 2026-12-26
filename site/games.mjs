@@ -109,6 +109,18 @@ export const games = [
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
     {
+        id: 'ember-rain',
+        about: 'Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.',
+        inspiredBy: 'the 1980 arcade game Missile Command',
+        picture: { open: '?autoplay', seconds: 24 },
+    },
+    {
+        id: 'hen-weather',
+        about: 'Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.',
+        inspiredBy: 'the 1981 game Kaboom!',
+        picture: { open: '?autoplay', seconds: 24 },
+    },
+    {
         id: 'featherdown',
         about: 'Bring a small lander down softly, on fuel that runs out. Little moons pull at you and vents push back.',
         inspiredBy: 'the 1979 arcade game Lunar Lander',
