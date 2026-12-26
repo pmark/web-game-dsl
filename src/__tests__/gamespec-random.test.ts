@@ -82,8 +82,9 @@ function randomSpec(seed: number): GameSpec {
                 return {
                     type: 'pointer',
                     speed,
-                    ...(chance(0.4) && { route: true }),
-                    ...(chance(0.4) && { axis: pick(['x', 'y']) }),
+                    ...(chance(0.4)
+                        ? { route: true as const }
+                        : chance(0.6) && { axis: pick(['x', 'y']) }),
                 };
             case 'patrol':
                 return {

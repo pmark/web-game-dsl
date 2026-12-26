@@ -67,6 +67,26 @@ test('the nest stays in its row, wherever the finger is', () => {
     expect(nest?.at).toEqual({ x: 3, y: NEST_Y });
 });
 
+test('something that slides along an axis takes no route', () => {
+    const spec = rules(1);
+    const kinds = spec.kinds.map((kind) =>
+        kind.id === 'nest'
+            ? {
+                  ...kind,
+                  movement: [
+                      {
+                          type: 'pointer',
+                          speed: 1,
+                          axis: 'x',
+                          route: true,
+                      } as const,
+                  ],
+              }
+            : kind,
+    );
+    expect(() => createSimulation({ ...spec, kinds })).toThrow('axis');
+});
+
 test('choosing what to catch gets further than catching everything', () => {
     const middle = (name: keyof typeof players) => {
         const games = playLevels(levels, players[name], 9);

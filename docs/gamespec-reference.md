@@ -357,7 +357,7 @@ Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies 
 | --- | --- | --- | --- |
 | `speed` | `number` | yes | Described above. |
 | `route` | `true` | no | Finds a way around whatever stands still and stops it, as in `seek`. |
-| `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`, and stays in its row or column wherever the pointer is. |
+| `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`, and keeps its row or column wherever the pointer is. A push can move it to another. It can't have a `route` too, which would lead it away. |
 
 #### Movement: patrol
 
@@ -1033,7 +1033,7 @@ A game of levels that go on until one is lost. `spec` makes each level, so a lev
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `spec` | `(start: LevelStart) => GameSpec` | yes | Makes a level. Every level needs the same kinds, statuses and counters. |
+| `spec` | `(start: LevelStart) => GameSpec` | yes | Makes a level. Every level needs the same kinds, statuses, counters and arena size. |
 | `carries` | `readonly string[]` | yes | Counters that go on into the next level. |
 | `score` | `string` | yes | The counter to keep a best of. |
 

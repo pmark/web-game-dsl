@@ -31,7 +31,7 @@ export type LevelStart = Readonly<{
  * @example { carries: ['score', 'lives'], score: 'score', spec: ({ level, seed, carried }) => ({ version: 1, seed, arena: { width: 18, height: 26 }, counters: { score: 0, lives: 3, ...carried }, kinds: [{ id: 'hero', radius: 1 }], spawns: [], contacts: [], outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 100 * level } }] }) }
  */
 export type Levels = Readonly<{
-    /** Makes a level. Every level needs the same kinds, statuses and counters. */
+    /** Makes a level. Every level needs the same kinds, statuses, counters and arena size. */
     spec: (start: LevelStart) => GameSpec;
     /** Counters that go on into the next level. */
     carries: readonly string[];

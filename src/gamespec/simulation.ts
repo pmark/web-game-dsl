@@ -852,7 +852,9 @@ export function createSimulation(data: unknown) {
                 if (!pointer) continue;
                 const aim = inside(pointer, radius);
                 const { axis } = rule;
-                const to = axis ? { ...at, [axis]: aim[axis] } : aim;
+                const to = axis
+                    ? { ...inside(at, radius), [axis]: aim[axis] }
+                    : aim;
                 return approach(
                     at,
                     rule.route ? wayTo(entity, to) : to,

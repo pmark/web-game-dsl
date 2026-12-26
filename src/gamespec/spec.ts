@@ -62,7 +62,10 @@ export type Movement =
           speed: number;
           /** Finds a way around whatever stands still and stops it, as in `seek`. */
           route?: true;
-          /** Only moves along `x` or `y`, and stays in its row or column wherever the pointer is. */
+          /**
+           * Only moves along `x` or `y`, and keeps its row or column wherever the pointer is.
+           * A push can move it to another. It can't have a `route` too, which would lead it away.
+           */
           axis?: 'x' | 'y';
       }>
     /**
@@ -1031,6 +1034,8 @@ function readMovement(value: unknown, path: string): Movement {
                 'route',
                 'axis',
             ]);
+            if (route && axis !== undefined)
+                invalid(`${path}.axis`, 'nothing, next to route', axis);
             return {
                 type,
                 speed: number(speed, `${path}.speed`, true),
