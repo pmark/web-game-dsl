@@ -21,6 +21,8 @@ export type RidgeOptions = Readonly<{
     wide: number;
     /** Straight slopes and sharp tops, for mountains. */
     sharp?: true;
+    /** How far below `top` it is painted. Defaults to all the way down. Where a nearer hill or the ground always covers it, stopping there saves a phone much work. */
+    deep?: number;
 }>;
 
 /**
@@ -34,6 +36,7 @@ export function ridge({
     high,
     wide,
     sharp,
+    deep = Number.POSITIVE_INFINITY,
 }: RidgeOptions): Layer {
     const often = (Math.PI * 2) / wide;
     const wave = sharp
@@ -44,9 +47,10 @@ export function ridge({
         draw(g, left, right, bottom) {
             // On whole steps, so that the line doesn't shimmer as it moves.
             const step = 0.75;
+            const end = Math.min(bottom, top + deep);
             g.fillStyle = color;
             g.beginPath();
-            g.moveTo(left - step, bottom);
+            g.moveTo(left - step, end);
             for (
                 let x = Math.floor(left / step) * step;
                 x <= right + step;
@@ -60,7 +64,7 @@ export function ridge({
                             wave(x * often * 5.1 + 2) * 0.16) *
                             high,
                 );
-            g.lineTo(right + step, bottom);
+            g.lineTo(right + step, end);
             g.fill();
         },
     };
@@ -119,6 +123,58 @@ export function weather({
                     size,
                     size,
                 );
+            }
+        },
+    };
+}
+
+/**
+ * Small waves on open water seen from above, for a layer. They repeat, and
+ * cost one line of drawing however many there are.
+ *
+ * @ideas sea; lake; ripples; sand dunes from above; snow drifts
+ * @example { depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+ */
+export type RippleOptions = Readonly<{
+    /** How much they move with the game, from 0 to 1. */
+    depth: number;
+    /** Their color, mostly see-through. */
+    color: string;
+    /** How thick the lines are, in arena units. */
+    width: number;
+    /** About how far apart they are, in arena units. */
+    every: number;
+}>;
+
+/** Makes a layer of small waves. */
+export function ripples({ depth, color, width, every }: RippleOptions): Layer {
+    return {
+        depth,
+        draw(g, left, right, bottom, top = 0) {
+            const sway = performance.now() / 1400;
+            g.strokeStyle = color;
+            g.lineWidth = width;
+            g.lineCap = 'round';
+            for (let j = Math.floor(top / every) - 1; j * every < bottom; j++) {
+                // A line for each row. One path over the whole canvas is slow.
+                g.beginPath();
+                for (
+                    let i = Math.floor(left / every) - 1;
+                    i * every < right;
+                    i++
+                ) {
+                    // The same place always has the same wave.
+                    const mix =
+                        Math.abs(Math.sin(i * 12.99 + j * 78.23) * 43758.5) % 1;
+                    if (mix < 0.3) continue;
+                    const long = every * (0.12 + 0.2 * mix);
+                    const x =
+                        (i + mix) * every + Math.sin(sway + mix * 9) * 0.25;
+                    const y = (j + ((mix * 7) % 1)) * every;
+                    g.moveTo(x - long, y);
+                    g.quadraticCurveTo(x, y - long * 0.5, x + long, y);
+                }
+                g.stroke();
             }
         },
     };

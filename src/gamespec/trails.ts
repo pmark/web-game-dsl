@@ -33,7 +33,7 @@ export function createTrails(
     trails: Readonly<Record<string, Trail>>,
     ticksPerSecond: number,
 ) {
-    const { width, loops } = spec.arena;
+    const { width, height, loops, loopsY } = spec.arena;
     const kinds = Object.keys(trails);
     const styles = Object.values(trails);
     for (const kind of kinds)
@@ -60,10 +60,14 @@ export function createTrails(
                 // In a world that goes round, the line comes along.
                 if (loops !== undefined && last) {
                     const by = Math.round((at.x - last.x) / width) * width;
-                    if (by)
+                    const down = loopsY
+                        ? Math.round((at.y - last.y) / height) * height
+                        : 0;
+                    if (by || down)
                         track.points = track.points.map((point) => ({
                             ...point,
                             x: point.x + by,
+                            y: point.y + down,
                         }));
                 }
                 const end = track.points.at(-1);

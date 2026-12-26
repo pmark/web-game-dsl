@@ -1,6 +1,18 @@
+import { type March, marched } from './march.js';
 import { randomFrom } from './random.js';
+import { type Prowl, aheadOf, cellAt, prowled, wayOn } from './prowl.js';
 import { createRoutes } from './route.js';
 import {
+    type Core,
+    castTo,
+    coreOf,
+    gapTo,
+    inCone,
+    joined,
+    turnTo,
+} from './shape.js';
+import {
+    type Box,
     type Bounce,
     type Carry,
     type Chance,
@@ -28,6 +40,8 @@ type Entity = {
     kind: EntityKind;
     /** Its kind's, times the `size` of every status it has. */
     radius: number;
+    /** Half of how far a box is wider and taller than a circle. */
+    core?: Core;
     at: Point;
     /** Where this tick's straight move began, to catch what it passed over. */
     was: Point;
@@ -37,6 +51,10 @@ type Entity = {
     health?: number;
     /** Which way each patrol rule is heading, once it has moved. */
     headings: Map<Movement, 1 | -1>;
+    /** Where its own march is. It keeps it as another kind. */
+    march?: March;
+    /** Where it is headed in a maze. It keeps it as another kind. */
+    prowl?: Prowl;
     flight?: Point;
     /**
      * The launch velocity it arrived with in this tick, after friction and gravity but
@@ -58,18 +76,30 @@ type Entity = {
     owner?: Entity;
     /** Where it is on its orbit, in radians. */
     angle: number;
+    /** What hills make of its speed, for a rule that `rolls`. */
+    roll: number;
+    /** The last tick in which something held it up from below. */
+    held?: number;
     /** Whether it is where an `orbit` puts it. */
     circling: boolean;
     /** Whether a movement rule moved it in this tick, so gravity didn't. */
     steered: boolean;
     /** 1 after it last moved to the right, and -1 after the left. */
     facing: 1 | -1;
+    /** Which way it last moved, in radians. 0 is right. */
+    heading: number;
     slots: Slot[];
     /** How many corners of each path it has reached. */
     corners: Map<string, number>;
     /** The path it walked last. */
     path?: string;
 };
+
+/** How much of the way to its new speed something that rolls gets in a tick. */
+const ROLL_GAIN = 0.09;
+
+type ProwlRule = Extract<Movement, { type: 'prowl' }>;
+type MarchRule = Extract<Movement, { type: 'march' }>;
 
 /** How far apart two things are, and the direction from first to second. */
 type Facing = Readonly<{ gap: number; x: number; y: number }>;
@@ -120,6 +150,8 @@ export type Departure = Readonly<{
     kind: string;
     /** Its size in arena units. */
     radius: number;
+    /** Present only for a box, with its size now. */
+    box?: Box;
     /** Where it was. */
     at: Point;
     /** What it had left. Present only for kinds that declare `health`. */
@@ -180,6 +212,8 @@ export type GameSnapshot = Readonly<{
         kind: string;
         /** Its size, in arena units. */
         radius: number;
+        /** Present only for a box, with its size now. */
+        box?: Box;
         /** Its center, in arena units. */
         at: Point;
         /** Present only for kinds that declare `health`. */
@@ -237,6 +271,7 @@ const nearer = (from: Point, to: Point, axis: 'x' | 'y', speed: number) =>
  */
 function firstTouch(first: Entity, second: Entity): number | undefined {
     const reach = first.radius + second.radius;
+    if (first.core || second.core) return firstBoxTouch(first, second, reach);
     const x = second.was.x - first.was.x;
     const y = second.was.y - first.was.y;
     const moveX = second.at.x - first.at.x - x;
@@ -252,6 +287,45 @@ function firstTouch(first: Entity, second: Entity): number | undefined {
     if (time > 1) return undefined;
     // A hair past the first touch, so that later rules see them touching too.
     return clamp(time + ROUNDING / Math.sqrt(move), 0, 1);
+}
+
+/** The same when one of them is a box. */
+function firstBoxTouch(first: Entity, second: Entity, reach: number) {
+    const core = joined(first.core, second.core) ?? { x: 0, y: 0 };
+    const to = offset(first.was, second.was);
+    // How the first one moved, as the second sees it.
+    const moved = offset(
+        offset(second.was, second.at),
+        offset(first.was, first.at),
+    );
+    const long = distance({ x: 0, y: 0 }, moved);
+    const { gap, x, y } = gapTo(to, core);
+    const toward = moved.x * x + moved.y * y;
+    if (toward <= 0 || gap < reach - 1e-6) return undefined;
+    const way = { x: moved.x / long, y: moved.y / long };
+    const far = castTo(to, way, core, reach);
+    if (far === undefined || far > long) return undefined;
+    return clamp((far + ROUNDING) / long, 0, 1);
+}
+
+/** The way from one place to another. */
+function offset(first: Point, second: Point): Point {
+    return { x: second.x - first.x, y: second.y - first.y };
+}
+
+/** How far apart two things are at their nearest, less both radii. */
+function apart(first: Entity, second: Entity): number {
+    const core = joined(first.core, second.core);
+    return core
+        ? gapTo(offset(first.at, second.at), core).gap
+        : distance(first.at, second.at);
+}
+
+/** Half of how wide and tall something is. */
+function half({ radius, core }: Pick<Entity, 'radius' | 'core'>): Point {
+    return core
+        ? { x: radius + core.x, y: radius + core.y }
+        : { x: radius, y: radius };
 }
 
 /**
@@ -283,6 +357,11 @@ export function createSimulation(data: unknown) {
     const mostEntities = spec.limits?.entities ?? MOST_ENTITIES;
     const mostInChain = spec.limits?.chain ?? Number.POSITIVE_INFINITY;
     const kinds = Object.fromEntries(spec.kinds.map((kind) => [kind.id, kind]));
+    /** What makes a box of each kind that is one. */
+    const cores: Readonly<Record<string, Core | undefined>> =
+        Object.fromEntries(
+            spec.kinds.map(({ id, box, radius }) => [id, coreOf(box, radius)]),
+        );
     const statuses = new Map(
         spec.statuses?.map((status) => [status.id, status]),
     );
@@ -395,7 +474,7 @@ export function createSimulation(data: unknown) {
     let stateSince: number;
     let nextId: number;
     /** Where the player of a world that goes round is, or last was. */
-    let middle = 0;
+    let middle = { x: 0, y: 0 };
     let entities: Entity[];
     let counters: Record<string, number>;
     let pointer: Point | undefined;
@@ -410,6 +489,11 @@ export function createSimulation(data: unknown) {
     let turning: { entity: Entity; kind: string }[];
     let joining: { entity: Entity; to: Entity }[];
     let shoves: Shove[];
+    /** Those that march together, by what they share, and how far they go in a tick. */
+    const marches = new Map<
+        Selector,
+        { tick: number; march: March; by: Point }
+    >();
     /** What each thing that a wall could stop ran into in this tick. */
     const walked = new Map<Entity, ReadonlySet<Entity>>();
     /** What didn't move in this tick, which every wall is part of. */
@@ -420,7 +504,10 @@ export function createSimulation(data: unknown) {
 
     /** Where to head for now, to get to a place around what is in the way. */
     function wayTo(entity: Entity, to: Point): Point {
-        const { at, radius, traits } = entity;
+        const { at, traits } = entity;
+        const { x, y } = half(entity);
+        // A box needs room for its longer side, as it doesn't turn.
+        const radius = Math.max(x, y);
         const sort = `${radius} ${[...traits].join(' ')}`;
         let walls = barriers.get(sort);
         if (!walls) {
@@ -454,24 +541,30 @@ export function createSimulation(data: unknown) {
         let size = 1;
         for (const { status } of entity.statuses.values())
             size *= status.size ?? 1;
-        const { width, height, loops } = spec.arena;
+        const { width, height, loops, loopsY } = spec.arena;
         // Nearly fills the arena at most, so that it always has room to move.
-        const most = Math.max(kind.radius, 0.49 * Math.min(width, height));
+        const own = half({ radius: kind.radius, core: cores[kind.id] });
+        const room = Math.min(width / own.x, height / own.y);
+        const most = kind.box
+            ? kind.radius * Math.max(1, 0.49 * room)
+            : Math.max(kind.radius, 0.49 * Math.min(width, height));
         const radius = Math.min(most, kind.radius * size);
         const grew = radius > entity.radius;
         entity.radius = radius;
+        const core = cores[kind.id];
+        const by = radius / kind.radius;
+        entity.core = core && { x: core.x * by, y: core.y * by };
         // A shot that already left stays out, as it would at its old size.
         const isIn =
             (loops !== undefined || (at.x >= 0 && at.x <= width)) &&
-            at.y >= 0 &&
-            at.y <= height;
+            (loopsY || (at.y >= 0 && at.y <= height));
         // An orbit may pass outside.
         if (grew && isIn && !circling) bringInside(entity);
     }
 
     /** Moves it wholly into the arena, along with whatever circles it. */
     function bringInside(entity: Entity) {
-        const { x, y } = inside(entity.at, entity.radius);
+        const { x, y } = inside(entity.at, entity);
         const by = { x: x - entity.at.x, y: y - entity.at.y };
         if (by.x === 0 && by.y === 0) return;
         const shift = (one: Entity) => {
@@ -499,11 +592,13 @@ export function createSimulation(data: unknown) {
         link?: Readonly<{ owner: Entity; angle: number }>,
     ): Entity {
         const kind = kinds[kindId];
-        const place = link ? at : inside(at, kind.radius);
+        const core = cores[kindId];
+        const place = link ? at : inside(at, { radius: kind.radius, core });
         const entity: Entity = {
             id: nextId++,
             kind,
             radius: kind.radius,
+            core,
             at: place,
             was: place,
             went: 0,
@@ -522,6 +617,8 @@ export function createSimulation(data: unknown) {
                 (kind.movement ?? []).some(({ type }) => type === 'orbit'),
             steered: false,
             facing: 1,
+            heading: 0,
+            roll: 1,
             slots: [],
             corners: new Map(),
             headings: new Map(),
@@ -566,13 +663,13 @@ export function createSimulation(data: unknown) {
         );
         const angle =
             slot.angle + (other?.held ? other.held.angle - other.angle : 0);
-        const { movement, radius } = kinds[slot.carry.kind];
+        const { id, movement, radius } = kinds[slot.carry.kind];
         const orbit = movement?.find((rule) => rule.type === 'orbit');
         slot.held = bear(
             slot.carry.kind,
             orbit?.type === 'orbit'
                 ? around(owner.at, angle, orbit.distance)
-                : inside(owner.at, radius),
+                : inside(owner.at, { radius, core: cores[id] }),
             undefined,
             owner,
             owner.generation,
@@ -655,11 +752,14 @@ export function createSimulation(data: unknown) {
         return total;
     }
 
-    function describe({ id, kind, radius, at, health, statuses }: Entity) {
+    function describe(entity: Entity) {
+        const { id, kind, radius, core, at, health, statuses } = entity;
+        const { x, y } = half(entity);
         return {
             id,
             kind: kind.id,
             radius,
+            ...(core && { box: { width: 2 * x, height: 2 * y } }),
             at: { ...at },
             ...(health === undefined ? {} : { health }),
             ...(statuses.size === 0 ? {} : { statuses: [...statuses.keys()] }),
@@ -692,7 +792,7 @@ export function createSimulation(data: unknown) {
         state = spec.states?.[0];
         stateSince = 0;
         nextId = 1;
-        middle = spec.arena.width / 2;
+        middle = { x: spec.arena.width / 2, y: spec.arena.height / 2 };
         entities = [];
         counters = { ...spec.counters };
         pointer = undefined;
@@ -704,6 +804,8 @@ export function createSimulation(data: unknown) {
         turning = [];
         orders = [];
         shoves = [];
+        marches.clear();
+        mazes.clear();
         spawnScheduled();
         gather();
         return snapshot();
@@ -714,25 +816,30 @@ export function createSimulation(data: unknown) {
      * player. The seam is then always half a world away, so no rule has to know.
      */
     function gather() {
-        const { width, loops } = spec.arena;
+        const { width, height, loops, loopsY } = spec.arena;
         if (loops === undefined) return;
         const player = entities.find(({ traits }) => traits.has(loops));
-        if (player) middle = player.at.x;
+        if (player) middle = player.at;
         for (const entity of entities) {
-            const by = Math.round((middle - entity.at.x) / width) * width;
-            if (by === 0) continue;
-            const shift = ({ x, y }: Point) => ({ x: x + by, y });
+            const { at } = entity;
+            const by = Math.round((middle.x - at.x) / width) * width;
+            const down = loopsY
+                ? Math.round((middle.y - at.y) / height) * height
+                : 0;
+            if (by === 0 && down === 0) continue;
+            const shift = ({ x, y }: Point) => ({ x: x + by, y: y + down });
             entity.at = shift(entity.at);
             entity.was = shift(entity.was);
             entity.to = shift(entity.to);
         }
     }
 
-    function inside(at: Point, radius: number): Point {
-        const { width, loops } = spec.arena;
+    function inside(at: Point, shape: Pick<Entity, 'radius' | 'core'>): Point {
+        const { width, height, loops, loopsY } = spec.arena;
+        const { x, y } = half(shape);
         return {
-            x: loops === undefined ? clamp(at.x, radius, width - radius) : at.x,
-            y: clamp(at.y, radius, spec.arena.height - radius),
+            x: loops === undefined ? clamp(at.x, x, width - x) : at.x,
+            y: loopsY ? at.y : clamp(at.y, y, height - y),
         };
     }
 
@@ -788,6 +895,7 @@ export function createSimulation(data: unknown) {
         range: number,
         policy: TargetPolicy = 'nearest',
         from: Point = entity.at,
+        within?: number,
     ) {
         let target: Entity | undefined;
         let best = Number.POSITIVE_INFINITY;
@@ -797,6 +905,8 @@ export function createSimulation(data: unknown) {
                 continue;
             const candidate = distance(from, other.at);
             if (candidate > range) continue;
+            if (within !== undefined && !isAhead(entity, other, within))
+                continue;
             if (policy === 'first') return other;
             const score = rank(other, policy);
             if (score > best || (score === best && candidate >= gap)) continue;
@@ -805,6 +915,21 @@ export function createSimulation(data: unknown) {
             gap = candidate;
         }
         return target;
+    }
+
+    /** How far to the side of the way it last moved something is, in radians. */
+    const aside = ({ at, heading }: Entity, other: Point) =>
+        turnTo(offset(at, other), heading);
+
+    /** Whether any part of `other` is within so many degrees of straight ahead. */
+    function isAhead(entity: Entity, other: Entity, within: number): boolean {
+        const { x, y } = half(other);
+        return inCone(
+            offset(entity.at, other.at),
+            entity.heading,
+            Math.min(x, y),
+            within,
+        );
     }
 
     function launchVelocity(from: Point, to: Point, speed: number): Point {
@@ -830,14 +955,42 @@ export function createSimulation(data: unknown) {
         if (!shooter || shooter.due > tick || isFull()) return;
         const { emitter } = shooter;
         const { near } = emitter;
-        if (near && !select(entity, near.target, near.range)) return;
+        if (
+            near &&
+            !select(
+                entity,
+                near.target,
+                near.range,
+                undefined,
+                undefined,
+                near.within,
+            )
+        )
+            return;
         const from = placeOf(entity, emitter);
         let flight: Point | undefined;
         if (emitter.aim) {
             const { aim } = emitter;
-            const target = select(entity, aim.target, aim.range, aim.select);
+            const target = select(
+                entity,
+                aim.target,
+                aim.range,
+                aim.select,
+                undefined,
+                aim.within,
+            );
             if (!target) return;
             flight = launchVelocity(from, target.at, aim.speed);
+            const most = ((aim.within ?? 180) * Math.PI) / 180;
+            const turn = aside(entity, target.at);
+            // Part of it is ahead, but its center isn't.
+            if (Math.abs(turn) > most) {
+                const way = entity.heading + Math.sign(turn) * most;
+                flight = {
+                    x: Math.cos(way) * aim.speed,
+                    y: Math.sin(way) * aim.speed,
+                };
+            }
         } else if (emitter.velocity) {
             const { x, y } = emitter.velocity;
             flight = { x: emitter.turns ? x * entity.facing : x, y };
@@ -851,21 +1004,24 @@ export function createSimulation(data: unknown) {
     function placeOf({ id, at }: Entity, emitter: Emitter): Point {
         const { kind, place } = emitter;
         if (!place) return at;
-        const { radius } = kinds[kind];
-        const width = spec.arena.width - 2 * radius;
-        const height = spec.arena.height - 2 * radius;
+        const { x: left, y: top } = half({
+            radius: kinds[kind].radius,
+            core: cores[kind],
+        });
+        const width = spec.arena.width - 2 * left;
+        const height = spec.arena.height - 2 * top;
         const random = randomFor('place', emitter, id);
         if (place === 'anywhere')
             return {
-                x: radius + random.next() * width,
-                y: radius + random.next() * height,
+                x: left + random.next() * width,
+                y: top + random.next() * height,
             };
         // Every spot is as likely as any other, so long sides get more.
         const along = random.next() * (width + height);
         const far = random.next() < 0.5 ? 0 : 1;
         return along < width
-            ? { x: radius + along, y: radius + far * height }
-            : { x: radius + far * width, y: radius + along - width };
+            ? { x: left + along, y: top + far * height }
+            : { x: left + far * width, y: top + along - width };
     }
 
     /** A status can overrule how a kind moves, and the newest status goes first. */
@@ -883,15 +1039,151 @@ export function createSimulation(data: unknown) {
      * still falls along the other one, so it walks over hills.
      */
     function slide(entity: Entity, axis: 'x' | 'y', to: number): Point {
-        const { at, flight, kind, radius } = entity;
-        if (!kind.gravity) return { ...inside(at, radius), [axis]: to };
+        const { at, flight, kind } = entity;
+        if (!kind.gravity) return { ...inside(at, entity), [axis]: to };
         entity.steered = false;
         if (!flight) return { ...at, [axis]: to };
         // It keeps this speed when the rule stops, such as in a jump.
         const goes = { ...flight, [axis]: to - at[axis] };
         entity.flight = goes;
         const next = { x: at.x + goes.x, y: at.y + goes.y, [axis]: to };
-        return kind.edge ? inside(next, radius) : next;
+        return kind.edge ? inside(next, entity) : next;
+    }
+
+    /** What its statuses make of the speed of its movement rules. */
+    function paceOf({ statuses }: Entity): number {
+        let pace = 1;
+        for (const { status } of statuses.values()) pace *= status.speed ?? 1;
+        return pace;
+    }
+
+    /**
+     * What hills make of the speed of something that `rolls`, from how far it
+     * climbed or fell since `before`. In the air it keeps what it had.
+     */
+    function rolled(entity: Entity, rolls: number, before: Point): number {
+        const { x, y } = offset(before, entity.at);
+        const grounded = tick - (entity.held ?? Number.NEGATIVE_INFINITY) <= 3;
+        if (grounded && Math.abs(x) > ROUNDING) {
+            const goal = 1 + (rolls * y) / Math.abs(x);
+            entity.roll +=
+                (Math.max(0.5, Math.min(2, goal)) - entity.roll) * ROLL_GAIN;
+        }
+        return entity.roll;
+    }
+
+    /** How far a march takes something in this tick. */
+    function marchOf(entity: Entity, rule: MarchRule): Point {
+        const { together, turns, speed, drops, hurry = 1 } = rule;
+        const start = (): March => ({
+            way: speed > 0 ? 1 : -1,
+            down: 1,
+            sinks: 0,
+            most: 0,
+        });
+        const go = (all: readonly Entity[], march: March, pace: number) =>
+            marched(
+                all,
+                turns === undefined
+                    ? []
+                    : entities.filter(
+                          (one) => one.traits.has(turns) && !all.includes(one),
+                      ),
+                march,
+                pace * Math.abs(speed),
+                drops,
+                spec.arena,
+            );
+        if (together === undefined) {
+            entity.march ??= start();
+            return go([entity], entity.march, paceOf(entity));
+        }
+        const known = marches.get(together);
+        // All of them go as the first one asked, and nobody has moved yet.
+        if (known?.tick === tick) return known.by;
+        const march = known?.march ?? start();
+        const all = entities.filter(
+            (one) =>
+                one.traits.has(together) &&
+                movementOf(one).some(
+                    (own) => own.type === 'march' && own.together === together,
+                ),
+        );
+        march.most = Math.max(march.most, all.length);
+        const gone = (march.most - all.length) / Math.max(1, march.most - 1);
+        // They keep in step, so one that is slowed slows all of them a little.
+        const pace =
+            all.reduce((sum, one) => sum + paceOf(one), 0) /
+            Math.max(1, all.length);
+        const by = go(all, march, pace * (1 + (hurry - 1) * gone));
+        marches.set(together, { tick, march, by });
+        return by;
+    }
+
+    /** The cells that walls fill, for each rule's `walls` and `cell` in this tick. */
+    const mazes = new Map<string, { tick: number; filled: Set<string> }>();
+
+    /** Where a prowl takes something in this tick, or nothing if the rule doesn't apply. */
+    function prowlOf(
+        entity: Entity,
+        rule: ProwlRule,
+        pace: number,
+    ): Point | undefined {
+        const { cell, walls, ahead = 0, mirror, beyond, corners } = rule;
+        const here = cellAt(entity.at, cell);
+        const target =
+            rule.target === undefined
+                ? undefined
+                : select(entity, rule.target, Number.MAX_VALUE);
+        if (rule.target !== undefined && !target) return undefined;
+        const prowl = entity.prowl ?? {
+            way: { x: 0, y: 0 },
+            next: { x: 0, y: 0 },
+        };
+        const quarry = target && cellAt(target.at, cell);
+        if (quarry && beyond !== undefined) {
+            const { way } = prowl;
+            const next = { x: here.x + way.x, y: here.y + way.y };
+            if (distance(next, quarry) < beyond) return undefined;
+        }
+        entity.prowl = prowl;
+        const key = `${cell}:${walls}`;
+        let maze = mazes.get(key);
+        if (maze?.tick !== tick) {
+            const filled = entities.filter(({ traits }) => traits.has(walls));
+            maze = {
+                tick,
+                filled: new Set(
+                    filled.map(({ at }) => {
+                        const { x, y } = cellAt(at, cell);
+                        return `${x},${y}`;
+                    }),
+                ),
+            };
+            mazes.set(key, maze);
+        }
+        const { filled } = maze;
+        const { width, height } = spec.arena;
+        const isOpen = ({ x, y }: Point) =>
+            x >= 0 &&
+            y >= 0 &&
+            (x + 1) * cell <= width + ROUNDING &&
+            (y + 1) * cell <= height + ROUNDING &&
+            !filled.has(`${x},${y}`);
+        const random = randomFrom(spec.seed ?? 0, 'prowl', tick, entity.id);
+        /** Worked out only where it decides, which is once in a cell. */
+        const goal = () => {
+            if (corners) return cellAt(random.pick(corners), cell);
+            if (!target || !quarry) return undefined;
+            const place = aheadOf(quarry, target.heading, ahead);
+            const other = mirror && select(entity, mirror, Number.MAX_VALUE);
+            if (!other) return place;
+            const from = cellAt(other.at, cell);
+            return { x: 2 * place.x - from.x, y: 2 * place.y - from.y };
+        };
+        return prowled(entity.at, prowl, pace, cell, isOpen, (from, way) =>
+            wayOn(from, way, isOpen, goal(), () => random.next()),
+        );
     }
 
     /** `moved` holds the new positions of entities earlier in the list. */
@@ -900,18 +1192,17 @@ export function createSimulation(data: unknown) {
         moved: ReadonlyMap<Entity, Point>,
         tails: Map<Entity, Entity>,
     ): Point {
-        const { at, kind, owner, radius } = entity;
+        const { at, kind, owner } = entity;
         entity.circling = false;
         entity.steered = true;
+        const before = entity.was;
         entity.was = at;
-        let pace = 1;
-        for (const { status } of entity.statuses.values())
-            pace *= status.speed ?? 1;
+        const pace = paceOf(entity);
         let ahead: Entity | undefined;
         for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
                 if (!pointer) continue;
-                const aim = inside(pointer, radius);
+                const aim = inside(pointer, entity);
                 const { axis } = rule;
                 const speed = rule.speed * pace;
                 if (axis)
@@ -924,18 +1215,24 @@ export function createSimulation(data: unknown) {
             }
             if (
                 rule.type === 'patrol' &&
-                rule.axis === 'x' &&
-                spec.arena.loops !== undefined
+                (rule.axis === 'x'
+                    ? spec.arena.loops !== undefined
+                    : spec.arena.loopsY)
             )
                 // With no edge to turn at, it goes round and round.
-                return slide(entity, 'x', at.x + rule.speed * pace);
+                return slide(
+                    entity,
+                    rule.axis,
+                    at[rule.axis] + rule.speed * pace,
+                );
             if (rule.type === 'patrol') {
                 const extent =
                     rule.axis === 'x' ? spec.arena.width : spec.arena.height;
+                const radius = half(entity)[rule.axis];
                 const span = extent - 2 * radius;
                 const period = 2 * span;
                 // A shot or an orbiter can be outside when a status sends it here.
-                const from = inside(at, radius);
+                const from = inside(at, entity);
                 entity.was = from;
                 const offset = from[rule.axis] - radius;
                 const direction =
@@ -951,6 +1248,16 @@ export function createSimulation(data: unknown) {
                 );
             }
 
+            if (rule.type === 'march') {
+                const by = marchOf(entity, rule);
+                const to = inside({ x: at.x + by.x, y: at.y + by.y }, entity);
+                return kind.gravity ? slide(entity, 'x', to.x) : to;
+            }
+            if (rule.type === 'prowl') {
+                const to = prowlOf(entity, rule, rule.speed * pace);
+                if (!to) continue;
+                return to;
+            }
             if (rule.type === 'path') {
                 const to = walk(entity, rule.path, rule.speed * pace);
                 if (!to) continue;
@@ -983,7 +1290,7 @@ export function createSimulation(data: unknown) {
                 if (excess <= 0) continue;
                 return inside(
                     approach(at, lead, Math.min(rule.speed * pace, excess)),
-                    radius,
+                    entity,
                 );
             }
 
@@ -998,16 +1305,20 @@ export function createSimulation(data: unknown) {
             if (!target) continue;
             const { axis } = rule;
             if (axis) {
-                const speed = rule.speed * pace;
-                const here = inside(at, radius)[axis];
+                const rolls = rule.type === 'seek' ? rule.rolls : undefined;
+                const speed =
+                    rule.speed *
+                    pace *
+                    (rolls ? rolled(entity, rolls, before) : 1);
+                const here = inside(at, entity)[axis];
                 const to =
                     rule.type === 'seek'
-                        ? nearer(at, inside(target.at, radius), axis, speed)
+                        ? nearer(at, inside(target.at, entity), axis, speed)
                         : here + (here < target.at[axis] ? -speed : speed);
                 return slide(
                     entity,
                     axis,
-                    inside({ x: to, y: to }, radius)[axis],
+                    inside({ x: to, y: to }, entity)[axis],
                 );
             }
             const gap = distance(at, target.at);
@@ -1018,7 +1329,7 @@ export function createSimulation(data: unknown) {
                         rule.route ? wayTo(entity, target.at) : target.at,
                         rule.speed * pace,
                     ),
-                    radius,
+                    entity,
                 );
             const x = gap === 0 ? 1 : (at.x - target.at.x) / gap;
             const y = gap === 0 ? 0 : (at.y - target.at.y) / gap;
@@ -1027,7 +1338,7 @@ export function createSimulation(data: unknown) {
                     x: at.x + x * rule.speed * pace,
                     y: at.y + y * rule.speed * pace,
                 },
-                radius,
+                entity,
             );
         }
         // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
@@ -1035,12 +1346,12 @@ export function createSimulation(data: unknown) {
         const flight = entity.flight;
         if (!flight) return at;
         const next = { x: at.x + flight.x, y: at.y + flight.y };
-        return kind.edge ? inside(next, radius) : next;
+        return kind.edge ? inside(next, entity) : next;
     }
 
     /** Lets friction slow a launched one and gravity pull it, and turns it back at the edge. */
     function coast(entity: Entity) {
-        const { at, flight, kind, radius } = entity;
+        const { at, flight, kind } = entity;
         entity.arrived = undefined;
         const pull = entity.steered ? undefined : kind.gravity;
         if (!pull && (!flight || !kind.edge)) return;
@@ -1056,15 +1367,16 @@ export function createSimulation(data: unknown) {
         };
         let { x, y } = arrived;
         if (kind.edge) {
-            const { width, height, loops } = spec.arena;
+            const { width, height, loops, loopsY } = spec.arena;
+            const by = half(entity);
             // Only the speed it came with turns back. Turning this tick's pull
             // too would send it higher on every bounce.
             if (
                 loops === undefined &&
-                (fx < 0 ? at.x <= radius : at.x >= width - radius)
+                (fx < 0 ? at.x <= by.x : at.x >= width - by.x)
             )
                 x -= 2 * fx * left;
-            if (fy < 0 ? at.y <= radius : at.y >= height - radius)
+            if (!loopsY && (fy < 0 ? at.y <= by.y : at.y >= height - by.y))
                 y -= 2 * fy * left;
         }
         // What gravity pulls stays launched, even while it stands still.
@@ -1086,16 +1398,17 @@ export function createSimulation(data: unknown) {
         if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
         if (shooter || slots.length > 0 || statuses.size > 0) return false;
-        const { width, height, loops } = spec.arena;
+        const { width, height, loops, loopsY } = spec.arena;
         // A world that goes round has no left or right to leave by.
         const sides = loops === undefined;
+        const ends = !loopsY;
         // What gravity pulls the other way comes back.
         const pull = kind.gravity ?? { x: 0, y: 0 };
         const leaving =
             (sides && flight.x < 0 && pull.x <= 0 && was.x < -width) ||
             (sides && flight.x > 0 && pull.x >= 0 && was.x > 2 * width) ||
-            (flight.y < 0 && pull.y <= 0 && was.y < -height) ||
-            (flight.y > 0 && pull.y >= 0 && was.y > 2 * height);
+            (ends && flight.y < 0 && pull.y <= 0 && was.y < -height) ||
+            (ends && flight.y > 0 && pull.y >= 0 && was.y > 2 * height);
         return (
             leaving &&
             !entities.some(({ owner }) => owner === entity) &&
@@ -1186,11 +1499,12 @@ export function createSimulation(data: unknown) {
                 case 'launch': {
                     if (target.circling) break;
                     const { x, y } = facing ?? between(first, second);
-                    const { speed, side, adds } = effect;
+                    const { speed, side, adds, around } = effect;
                     const away = side === 'first' ? -speed : speed;
-                    const by = aim
+                    const out = aim
                         ? { x: aim.x * speed, y: aim.y * speed }
                         : { x: x * away, y: y * away };
+                    const by = around ? { x: -out.y, y: out.x } : out;
                     const had = (adds && target.flight) || { x: 0, y: 0 };
                     fly(target, { x: had.x + by.x, y: had.y + by.y });
                     break;
@@ -1219,7 +1533,11 @@ export function createSimulation(data: unknown) {
     function meeting(first: Entity, second: Entity): Facing {
         const time = firstTouch(first, second);
         if (time === undefined) return between(first, second);
-        return facingFrom(partway(first, time), partway(second, time));
+        return facingFrom(
+            partway(first, time),
+            partway(second, time),
+            joined(first.core, second.core),
+        );
     }
 
     /** How fast something is going now, whether launched, steered or neither. */
@@ -1317,6 +1635,7 @@ export function createSimulation(data: unknown) {
                         ? { x: x * signed, y: y * signed }
                         : along(target, { x: x * signed, y: y * signed }, near);
                     move(target, way.x, way.y);
+                    if (way.y < 0) target.held = tick;
                 }
             }
         knockBack(move);
@@ -1371,10 +1690,11 @@ export function createSimulation(data: unknown) {
 
     /** How far apart two things are, and the direction from first to second. */
     function between(first: Entity, second: Entity): Facing {
-        return facingFrom(first.at, second.at);
+        return facingFrom(first.at, second.at, joined(first.core, second.core));
     }
 
-    function facingFrom(first: Point, second: Point): Facing {
+    function facingFrom(first: Point, second: Point, core?: Core): Facing {
+        if (core) return gapTo(offset(first, second), core);
         const gap = distance(first, second);
         // Things in exactly the same place part sideways, first one left.
         if (gap === 0) return { gap, x: 1, y: 0 };
@@ -1393,7 +1713,9 @@ export function createSimulation(data: unknown) {
                 const target = side === 'first' ? first : second;
                 if (!extra || target.removed || target.circling) continue;
                 const { gap, x, y } = facing ?? between(first, second);
-                const by = Math.max(-gap, extra) * (side === 'first' ? -1 : 1);
+                const by =
+                    Math.max(Math.min(0, -gap), extra) *
+                    (side === 'first' ? -1 : 1);
                 const sum = sums.get(target) ?? {
                     out: { x: 0, y: 0 },
                     in: { x: 0, y: 0 },
@@ -1509,6 +1831,17 @@ export function createSimulation(data: unknown) {
             const y = other.at.y - target.at.y;
             const ahead = (x * way.x + y * way.y) / length;
             const reach = target.radius + other.radius;
+            const core = joined(target.core, other.core);
+            if (core) {
+                const stop = stopAt(target, other) - 1e-9;
+                const facing = gapTo({ x, y }, core);
+                if (stop <= 0 || facing.x * way.x + facing.y * way.y <= 0)
+                    continue;
+                const along = { x: way.x / length, y: way.y / length };
+                const far = castTo({ x, y }, along, core, stop);
+                if (far !== undefined) free = Math.min(free, far);
+                continue;
+            }
             if (ahead <= 0 || ahead - reach >= free) continue;
             const aside = x * x + y * y - ahead * ahead;
             if (aside >= reach * reach) continue;
@@ -1521,22 +1854,26 @@ export function createSimulation(data: unknown) {
     }
 
     /** Keeps a push inside the arena, or no farther out than it already was. */
-    function kept({ at, radius }: Entity, to: Point): Point {
-        const { width, height, loops } = spec.arena;
+    function kept(entity: Entity, to: Point): Point {
+        const { width, height, loops, loopsY } = spec.arena;
+        const { at } = entity;
+        const by = half(entity);
         return {
             x:
                 loops === undefined
                     ? clamp(
                           to.x,
-                          Math.min(radius, at.x),
-                          Math.max(width - radius, at.x),
+                          Math.min(by.x, at.x),
+                          Math.max(width - by.x, at.x),
                       )
                     : to.x,
-            y: clamp(
-                to.y,
-                Math.min(radius, at.y),
-                Math.max(height - radius, at.y),
-            ),
+            y: loopsY
+                ? to.y
+                : clamp(
+                      to.y,
+                      Math.min(by.y, at.y),
+                      Math.max(height - by.y, at.y),
+                  ),
         };
     }
 
@@ -1591,6 +1928,21 @@ export function createSimulation(data: unknown) {
             for (const wall of walls) {
                 const x = wall.at.x - from.x;
                 const y = wall.at.y - from.y;
+                const core = joined(target.core, wall.core);
+                if (core) {
+                    const side = gapTo({ x, y }, core);
+                    if (side.x * way.x + side.y * way.y <= ROUNDING) continue;
+                    const far = castTo(
+                        { x, y },
+                        { x: way.x / length, y: way.y / length },
+                        core,
+                        radius + wall.radius - ROUNDING,
+                    );
+                    if (far === undefined || far >= free) continue;
+                    free = Math.max(0, far);
+                    hit = wall;
+                    continue;
+                }
                 const ahead = (x * way.x + y * way.y) / length;
                 // Rounding can leave a slide pointing a hair into its wall.
                 if (ahead <= ROUNDING) continue;
@@ -1610,10 +1962,12 @@ export function createSimulation(data: unknown) {
             from = { x: from.x + way.x * part, y: from.y + way.y * part };
             if (!hit) break;
             hits.add(hit);
-            const gap = distance(from, hit.at);
+            const { gap, x, y } = facingFrom(
+                from,
+                hit.at,
+                joined(target.core, hit.core),
+            );
             if (gap === 0) break;
-            const x = (hit.at.x - from.x) / gap;
-            const y = (hit.at.y - from.y) / gap;
             const rest = { x: way.x * (1 - part), y: way.y * (1 - part) };
             const into = rest.x * x + rest.y * y;
             // Along the wall, but never around its end outside the arena.
@@ -1641,6 +1995,20 @@ export function createSimulation(data: unknown) {
             let inside = false;
             for (const wall of walls) {
                 const reach = radius + wall.radius;
+                const core = joined(target.core, wall.core);
+                if (core) {
+                    const facing = facingFrom(to, wall.at, core);
+                    const into = reach - facing.gap;
+                    if (into <= ROUNDING) continue;
+                    if (facing.gap <= 0) return undefined;
+                    hits.add(wall);
+                    inside = true;
+                    to = kept(target, {
+                        x: to.x - facing.x * into,
+                        y: to.y - facing.y * into,
+                    });
+                    continue;
+                }
                 const gap = distance(to, wall.at);
                 if (gap >= reach - ROUNDING) continue;
                 if (gap === 0) return undefined;
@@ -1661,7 +2029,7 @@ export function createSimulation(data: unknown) {
      * middle into one, nor squeeze between two that are too close together.
      */
     function isClear(
-        { was, radius }: Entity,
+        { was, radius, core: own }: Entity,
         to: Point,
         walls: readonly Entity[],
     ): boolean {
@@ -1669,7 +2037,19 @@ export function createSimulation(data: unknown) {
         const y = to.y - was.y;
         const long = x * x + y * y;
         const beside = new Set<number>();
-        for (const { at, radius: its } of walls) {
+        for (const { at, radius: its, core: other } of walls) {
+            const core = joined(own, other);
+            if (core && long > 0) {
+                const length = Math.sqrt(long);
+                const way = { x: x / length, y: y / length };
+                const wall = { x: at.x - was.x, y: at.y - was.y };
+                const near = (reach: number) =>
+                    (castTo(wall, way, core, reach) ?? length) < length;
+                if (near(its)) return false;
+                if (near((radius + its) * SNUG))
+                    beside.add(Math.sign(x * wall.y - y * wall.x));
+                continue;
+            }
             const ahead = (at.x - was.x) * x + (at.y - was.y) * y;
             const part = long === 0 ? 0 : clamp(ahead / long, 0, 1);
             const near = distance(at, {
@@ -1684,12 +2064,14 @@ export function createSimulation(data: unknown) {
     }
 
     /** Whether this tick's move could have touched something still. */
-    function inReach({ was, went, radius }: Entity, other: Entity): boolean {
-        const reach = went + radius + other.radius;
+    function inReach(entity: Entity, other: Entity): boolean {
+        const { was, went } = entity;
+        const mine = half(entity);
+        const its = half(other);
         return (
             !other.removed &&
-            Math.abs(other.at.x - was.x) <= reach &&
-            Math.abs(other.at.y - was.y) <= reach
+            Math.abs(other.at.x - was.x) <= went + mine.x + its.x &&
+            Math.abs(other.at.y - was.y) <= went + mine.y + its.y
         );
     }
 
@@ -1772,10 +2154,7 @@ export function createSimulation(data: unknown) {
                     stopped === undefined &&
                     first.went + second.went > reach &&
                     touchInPassing(contact.effects, first, second);
-                if (
-                    !passed &&
-                    (stopped || distance(first.at, second.at) <= reach)
-                )
+                if (!passed && (stopped || apart(first, second) <= reach))
                     applyEffects(contact.effects, first, second);
             });
         }
@@ -2050,6 +2429,8 @@ export function createSimulation(data: unknown) {
                 shooter: had ? had.shooter : ready(status.emitter),
             });
             if (!had) equip(entity, status.carries, id);
+            if (!had && status.reverses && entity.prowl)
+                entity.prowl.back = true;
             changed.add(entity);
         }
         applied = [];
@@ -2131,6 +2512,9 @@ export function createSimulation(data: unknown) {
             const across = at.x - entity.was.x;
             if (Math.abs(across) > ROUNDING)
                 entity.facing = across > 0 ? 1 : -1;
+            const down = at.y - entity.was.y;
+            if (Math.abs(across) > ROUNDING || Math.abs(down) > ROUNDING)
+                entity.heading = Math.atan2(down, across);
         }
         for (const entity of entities) {
             coast(entity);

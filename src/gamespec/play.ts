@@ -4,6 +4,7 @@ import {
     type Order,
     createSimulation,
 } from './simulation.js';
+import { coreOf, gapTo } from './shape.js';
 import type { GameSpec, Point } from './spec.js';
 import { touchLikeApp } from './touch.js';
 
@@ -240,7 +241,7 @@ export function play(first: GameSpec, options: PlayOptions) {
                 previous,
                 current,
                 progress,
-                arena.loops === undefined ? undefined : arena.width,
+                arena.loops === undefined ? undefined : arena,
             ),
             ...(current.state !== undefined && { state: current.state }),
             tick: previous.tick + (current.tick - previous.tick) * part,
@@ -362,10 +363,13 @@ export function play(first: GameSpec, options: PlayOptions) {
         const { command, reach = Number.POSITIVE_INFINITY, holds } = tap;
         let nearest: number | undefined;
         let least = Number.POSITIVE_INFINITY;
-        for (const { id, at: its, radius } of current.entities) {
+        for (const { id, at: its, radius, box } of current.entities) {
             const x = its.x - at.x;
             const y = its.y - at.y;
-            const away = Math.sqrt(x * x + y * y) - radius;
+            const core = coreOf(box, radius);
+            const away = core
+                ? gapTo({ x, y }, core).gap - radius
+                : Math.sqrt(x * x + y * y) - radius;
             if (away > reach || away >= least) continue;
             if (!sim.can({ command, target: id })) continue;
             nearest = id;

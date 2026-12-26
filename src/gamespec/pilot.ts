@@ -3,9 +3,10 @@ import type { GameSnapshot, Order } from './simulation.js';
 import type { Point } from './spec.js';
 
 /**
- * How something flies. The rules need a command with a `launch` that `adds`.
+ * How something flies. The rules need a command with a `launch` that `adds`, or
+ * that doesn't when it `turns` or keeps to `lanes`.
  *
- * @ideas helicopter; spaceship with inertia; drone; hovercraft
+ * @ideas maze runner; swipe to turn; grid movement; snake; dragon; car that never stops; helicopter; spaceship with inertia; drone; hovercraft
  * @example { kind: 'ship', command: 'fly', top: 0.4, thrust: 0.02, gravity: 0.006 }
  */
 export type PilotOptions = Readonly<{
@@ -19,7 +20,30 @@ export type PilotOptions = Readonly<{
     thrust: number;
     /** How much its `gravity` pulls down, so that it can hover. */
     gravity?: number;
+    /**
+     * Makes it never stop, as a snake does. It turns to where the stick last
+     * pointed, by at most this many radians each tick, and goes on that way when
+     * the thumb lifts. Set `top` and `thrust` to the same speed, and leave `adds`
+     * out of the `launch`.
+     */
+    turns?: number;
+    /**
+     * Keeps it in the lanes of a maze. It never stops before a wall, and a
+     * swipe waits for the next opening that way. Set `top` and `thrust` to the
+     * same speed, leave `adds` out of the `launch`, and give the kind a
+     * `friction` of at least that speed, so it stands still at a wall. Not with
+     * `turns`.
+     */
+    lanes?: Readonly<{
+        /** Arena units from one lane to the next, as `cell` in a map. */
+        cell: number;
+        /** The kind that walls are made of, one in a cell. They stand still. */
+        walls: string;
+    }>;
 }>;
+
+/** A stick held closer to its middle than this doesn't turn anything. */
+const SLACK = 0.25;
 
 /**
  * Turns a stick into orders. The stick says how fast to go, and the pilot
@@ -32,9 +56,104 @@ export function createPilot({
     top,
     thrust,
     gravity = 0,
+    turns,
+    lanes,
 }: PilotOptions) {
+    const still = { x: 0, y: 0 };
+    const up = { x: 0, y: -1 };
     let was: Point | undefined;
-    let push: Point = { x: 0, y: 0 };
+    let push: Point = still;
+    /** What it was ordered the time before, which is how it moved since. */
+    let before: Point = still;
+    /** Where one that `turns` should go, as an angle. */
+    let wanted: number | undefined;
+
+    /** Whether an edge or a wall is in the way of where it still goes. */
+    const stopped = (went: number, meant: number, next: number) =>
+        Math.abs(meant) > 0.3 && went / meant < top / 2 && next * meant > 0;
+
+    /** Which way one that `turns` goes next. It turns by at most `most`. */
+    function turned(speed: Point, stick: Point | undefined, most: number) {
+        let { x, y } = push === still ? up : push;
+        const back = {
+            x: stopped(speed.x, before.x, x),
+            y: stopped(speed.y, before.y, y),
+        };
+        if (back.x) x = -x;
+        if (back.y) y = -y;
+        const heading = Math.atan2(y, x);
+        if (stick && Math.hypot(stick.x, stick.y) > SLACK)
+            wanted = Math.atan2(stick.y, stick.x);
+        else if (back.x || back.y) wanted = heading;
+        const left = (wanted ?? heading) - heading;
+        // The short way round.
+        const turn = Math.atan2(Math.sin(left), Math.cos(left));
+        const way = heading + Math.max(-most, Math.min(most, turn));
+        return { x: Math.cos(way), y: Math.sin(way) };
+    }
+
+    /** The cells with a wall, as `column,row`. */
+    let walls: Set<string> | undefined;
+    /** The way it was last told to go, and the way it goes, one long along one axis. */
+    let asked: Point | undefined;
+    let going: Point = still;
+
+    /** The next push of one that keeps to lanes, or nothing to stand still. */
+    function along(
+        { cell, walls: wall }: NonNullable<PilotOptions['lanes']>,
+        entities: GameSnapshot['entities'],
+        at: Point,
+        stick: Point | undefined,
+    ): Point {
+        const place = (value: number) => Math.floor(value / cell);
+        walls ??= new Set(
+            entities
+                .filter((entity) => entity.kind === wall)
+                .map((entity) => `${place(entity.at.x)},${place(entity.at.y)}`),
+        );
+        if (stick && Math.hypot(stick.x, stick.y) > SLACK)
+            asked =
+                Math.abs(stick.x) > Math.abs(stick.y)
+                    ? { x: Math.sign(stick.x), y: 0 }
+                    : { x: 0, y: Math.sign(stick.y) };
+        // The last push only moves it in the coming tick, so this one starts there.
+        const x = at.x + push.x * top;
+        const y = at.y + push.y * top;
+        const column = place(x);
+        const row = place(y);
+        const open = (way: Point) =>
+            !walls?.has(`${column + way.x},${row + way.y}`);
+        if (asked && asked.x === -going.x && asked.y === -going.y)
+            going = asked;
+        // How far it still is to the middle of its cell, along its way and beside it.
+        const gap = {
+            x: (column + 0.5) * cell - x,
+            y: (row + 0.5) * cell - y,
+        };
+        const ahead = gap.x * going.x + gap.y * going.y;
+        if (Math.hypot(gap.x, gap.y) < 0.001) {
+            if (asked && open(asked)) going = asked;
+            else if (!open(going)) going = still;
+        } else if (
+            ahead > 0 ||
+            Math.abs(gap.x * going.y + gap.y * going.x) > 0.001 ||
+            going === still
+        ) {
+            // To the middle, where it can turn. Also back to it after a knock.
+            const far = Math.max(top, Math.hypot(gap.x, gap.y));
+            return { x: gap.x / far, y: gap.y / far };
+        }
+        return going;
+    }
+
+    function reset() {
+        walls = asked = undefined;
+        going = still;
+        was = undefined;
+        push = before = still;
+        wanted = undefined;
+    }
+
     return {
         /** Call once before every tick. */
         steer(
@@ -43,14 +162,26 @@ export function createPilot({
             order: (order: Order) => void,
         ) {
             const flown = entities.find((entity) => entity.kind === kind);
-            const at = flown?.at;
-            const speed =
-                at && was
-                    ? { x: at.x - was.x, y: at.y - was.y }
-                    : { x: 0, y: 0 };
+            if (!flown) return reset();
+            const { at } = flown;
+            const speed = was
+                ? { x: at.x - was.x, y: at.y - was.y }
+                : { x: 0, y: 0 };
             was = at;
-            push = { x: 0, y: 0 };
-            if (!flown || !stick) return;
+            if (turns !== undefined) {
+                const next = turned(speed, stick, turns);
+                before = push;
+                push = next;
+                return order({ command, target: flown.id, aim: push });
+            }
+            if (lanes) {
+                push = along(lanes, entities, at, stick);
+                if (push.x || push.y)
+                    order({ command, target: flown.id, aim: push });
+                return;
+            }
+            push = still;
+            if (!stick) return;
             const x = (stick.x * top - speed.x) / thrust;
             const y = (stick.y * top - speed.y - gravity) / thrust;
             const long = Math.max(1, Math.sqrt(x * x + y * y));
@@ -60,10 +191,7 @@ export function createPilot({
         /** Which way it pushes now and how hard, at most 1 long. */
         push: () => push,
         /** Forgets the last run. */
-        reset() {
-            was = undefined;
-            push = { x: 0, y: 0 };
-        },
+        reset: () => reset(),
     };
 }
 

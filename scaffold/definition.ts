@@ -51,8 +51,12 @@ export type GameDefinition = Readonly<{
     floor?: string;
     /** The color around the game. */
     page?: string;
-    /** Draws what stands still behind the game, once for each size. `unit` is canvas pixels in an arena unit. */
-    scene?: (g: CanvasRenderingContext2D, unit: number) => void;
+    /**
+     * Draws what stands still behind the game, once for each size and level.
+     * `unit` is canvas pixels in an arena unit. `spec` has the level's rules, so
+     * it can draw the walls of a maze from its `spawns`.
+     */
+    scene?: (g: CanvasRenderingContext2D, unit: number, spec: GameSpec) => void;
     /** Sounds, and when each one plays. */
     sound?: SoundTable;
     /** Lines that kinds leave behind them. */
@@ -84,7 +88,16 @@ export type GameDefinition = Readonly<{
     exhaust?: Readonly<{
         styles: Readonly<Record<string, SparkStyle>>;
         spray: Omit<Spray, 'at' | 'way'>;
+        /**
+         * Makes it the wake of a boat: it comes from the back as long as the boat
+         * moves, and spreads to both sides, whichever way the engine pushes.
+         * `back` is how far the back is from the middle and `side` is half its
+         * width, in arena units. For a picture that `heads`.
+         */
+        wake?: Readonly<{ back: number; side: number }>;
     }>;
+    /** Radar arcs of this color ahead of the pilot, while something is in reach of its gun but outside the `within` of its `aim` or `near`. */
+    scanner?: string;
     /** A small map of the whole arena. */
     radar?: RadarOptions;
     /** The `scene` fades into `floor` as this counter falls from `from` to 0, such as a day that ends. */

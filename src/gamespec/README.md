@@ -47,7 +47,7 @@ Each family below gives a data-only fragment and the trace it produces. Trace li
 
 Nearest, and then spawn order, settle ties in the last three.
 
-`emitter.aim` accepts the same `select`. A spawn may carry an initial `velocity`.
+`emitter.aim` accepts the same `select`. With `within`, it only shoots at what is ahead: so many degrees to either side of the way the shooter last moved. `near` takes `within` too. A spawn may carry an initial `velocity`.
 
 ```json
 { "id": "finch", "radius": 1, "movement": [
@@ -200,6 +200,7 @@ A status is a condition on one entity, given by an `apply` effect:
 - `friction`, from 0.01 to 100, multiplies the friction of a launched one (family 15).
 - `size`, from 0.1 to 10, multiplies the radius, so contacts and pushes reach farther or less far. Proximity ranges, orbits and carried things keep their size. Something that grows at the arena's edge moves inside with whatever circles it, unless it is carried itself, and a wall pushes out whatever grows into it.
 - `damage` takes `amount` health every `every` ticks. Running out of health is a `defeat`.
+- `reverses` turns something that prowls back once, when the status begins (family 22).
 - `clears` ends other statuses when this one is applied. A `clear` effect ends a status by itself. Within one tick, the later effect wins. A status that is cleared and applied again starts afresh, damage beat included.
 - `drops` add to the kind's own drops when an entity leaves with the status.
 
@@ -490,7 +491,7 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 
 - A kind's `gravity` is the speed it gains on every tick, along each axis. It only pulls while no movement rule applies. A `pointer`, `patrol`, `seek` or `flee` with an `axis` is the exception: it steers along that axis, and gravity still pulls along the other, so something can walk or drive over hills. Its walking speed becomes its launch velocity, so it keeps going after the rule stops, until `friction` or a bounce slows it. Gravity moves first and gains speed after, so with `{ "x": 0, "y": 0.1 }` something dropped at y 5 stays there on tick 1, and is at 5.1 on tick 2 and 5.3 on tick 3.
 - `launch` with `adds: true` changes the speed something has, in place of setting it. An order that does so on every tick is an engine. A `cost` on the command is its fuel.
-- In a contact, `adds` pushes away from the other side on every tick they touch, and a negative `speed` pulls. A wide circle that nobody draws is then a gravity well. A thin stream of small ones is wind.
+- In a contact, `adds` pushes away from the other side on every tick they touch, and a negative `speed` pulls. A wide circle that nobody draws is then a gravity well. A thin stream of small ones is wind. With `around` it goes clockwise around the other side in place of away from it, so a pull and an `around` in one contact make a whirlpool.
 - A contact's `speed` limits it to hard or gentle touches: `atMost` for one and `above` for the other, with the same number, so that exactly one of them runs. It compares how far the two moved in this tick, so an earlier rule that bounces them doesn't change the answer.
 
 ```json
@@ -526,9 +527,58 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - Places run on past 0 and the arena's width. After three laps, the player's `x` is three widths larger. Use `x` modulo the width to compare places between runs.
 - With nobody left to match, the world stays laid out around the last place.
 - There is no left or right edge: nothing is kept in or turned back there, and `patrol` along `x` goes round and round. Shots never leave, so give them a `lifetime`. A `route` or a `path` is refused.
+- `arena.loopsY` joins the top and bottom too, with the same rules for `y` and the height.
 - Keep every `range` and radius well below half the width.
 
 [`gamespec-loops.test.ts`](../__tests__/gamespec-loops.test.ts) covers this family, and [Lambs Away](../../demos/lambs-away/README.md) is a game built on it.
+
+### 20. Boxes: bricks, paddles, walls and platforms
+
+`box: { width, height }` on a kind makes it a box in place of a circle. The `radius` then rounds its corners, and both sides are at least twice that. Every rule works on it as before.
+
+```json
+{ "id": "brick", "radius": 0.1, "box": { "width": 2.2, "height": 1 } }
+```
+
+- What meets a flat side bounces, launches and is pushed straight away from that side. At a corner it goes off at an angle, as it does from a small circle.
+- Contacts, `near` and a tap measure from its side. Proximity ranges, orbits and paths measure from its center.
+- A box never turns. For a slope, use a row of circles, or [`terrain`](./terrain.ts).
+- A status's `size` makes the whole box larger or smaller, corners and all. To make only one side longer, let it `become` another kind.
+- A ball always leaves a flat paddle at the angle it came, mirrored. To let a player aim, make what the ball meets round and give it a `launch`, as [Rose Window](../../demos/rose-window/README.md) does.
+
+[`gamespec-box.test.ts`](../__tests__/gamespec-box.test.ts) covers this family.
+
+### 21. Marching: ranks and winding lines
+
+A `march` walks along a row. At its end it goes `drops` down to the next row and walks back. With no row left below, it goes up again.
+
+```json
+{ "type": "march", "speed": 0.05, "drops": 1, "together": "invader", "hurry": 4 }
+```
+
+- With `together`, all that match keep their places and turn when the first one meets the edge. Give each of their kinds the same rule. They share one speed, the middle of what their statuses make of it, so slowing a few slows all a little.
+- `hurry` makes them faster the fewer are left. The last one goes `hurry` times as fast.
+- Without `together`, each one turns by itself. Put them in a row and they wind down as one line, with the same gaps round every corner. Something that they turn at, named in `turns`, splits the line when it appears in the middle, as in [Freight Line](../../demos/freight-line/README.md).
+- A `march` always applies. Rules before it, or a status with its own `movement`, take something out of line for a while.
+- An entity keeps its direction when it becomes another kind. An arena that `loops` refuses a march.
+
+[`gamespec-march.test.ts`](../__tests__/gamespec-march.test.ts) covers this family, and [Brass Parade](../../demos/brass-parade/README.md) is a game built on it.
+
+### 22. Prowling: hunters in a maze
+
+A `prowl` keeps to the middle of the lanes between `walls`, one `cell` wide, and never turns back by itself. One cell early, it picks the open way that ends nearest to its goal as the crow flies. When two are as good, up wins before left, down and right.
+
+```json
+{ "type": "prowl", "speed": 0.15, "cell": 2, "walls": "hedge", "target": "moth", "ahead": 1, "mirror": "hunter" }
+```
+
+- With a `target` it hunts the nearest that matches. `ahead` heads for that many cells in front of it, `mirror` for the far side of that spot as seen from another hunter, and `beyond` leaves a target that is closer to the next rule.
+- With `corners` it heads for one of those places, drawn anew at each cell. With neither it takes random turns.
+- A few hunters that differ only in these close in from all sides, though none knows of another's plan. They can also be fooled, which is the fun. For one that always finds the way, use `seek` with `route`.
+- A status with a `prowl` of its own sends hunters home or scares them. With `reverses`, it also turns them back in the middle of their next cell, so a player sees the change.
+- An arena that `loops` refuses a prowl. Nothing has to push it off the walls.
+
+[`gamespec-prowl.test.ts`](../__tests__/gamespec-prowl.test.ts) covers this family, and [Moth Hour](../../demos/moth-hour/README.md) is a game built on it.
 
 ## What left the world
 

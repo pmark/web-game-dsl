@@ -36,6 +36,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
 | branching paths | [WorldMap](#worldmap) |
+| brick | [Box](#box) |
 | brick breaker | [Bounce](#bounce) |
 | build or upgrade a tower | [ContactEffect: become](#contacteffect-become) |
 | build, upgrade or sell | [Command](#command) |
@@ -49,8 +50,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | campaign | [WorldMap](#worldmap) |
 | cap on enemies | [Limits](#limits) |
 | car that drives over hills | [Movement: pointer](#movement-pointer) |
+| car that never stops | [PilotOptions](#pilotoptions) |
 | carry wounds into the next room | [Spawn](#spawn) |
 | cave floor | [createTerrain](#createterrain) |
+| centipede | [Movement: march](#movement-march) |
 | chain reaction | [EntityDrop](#entitydrop) |
 | chance to score | [ContactEffect: add](#contacteffect-add) |
 | check that a game can be won | [runTrials](#runtrials) |
@@ -73,6 +76,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
 | conveyor | [Path](#path) |
+| conveyor in rows | [Movement: march](#movement-march) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
 | countdown | [TallyItem](#tallyitem) |
@@ -88,9 +92,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | depth | [Layer](#layer) |
 | difficulty curve | [Levels](#levels) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
+| door | [Box](#box) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
+| dragon | [PilotOptions](#pilotoptions) |
 | driving on bumpy ground | [createTerrain](#createterrain) |
 | drone | [PilotOptions](#pilotoptions) |
 | drop what you carry | [ContactEffect: set](#contacteffect-set) |
@@ -139,9 +145,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
 | floating joystick | [createStick](#createstick) |
+| floor | [Box](#box) |
 | flying over hills | [createTerrain](#createterrain) |
+| force field | [RingPicture](#ringpicture) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
+| frightened enemies that run about | [Movement: prowl](#movement-prowl) |
 | game over | [Outcome](#outcome) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
@@ -156,9 +165,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | gravity | [Field](#field) |
 | gravity well | [Launch](#launch) |
 | gravity well | [glowPicture](#glowpicture) |
+| gravity well | [RingPicture](#ringpicture) |
+| grid movement | [PilotOptions](#pilotoptions) |
 | grow or shrink | [Status](#status) |
 | guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
+| guards in corridors | [Movement: prowl](#movement-prowl) |
 | gun that fires only when an enemy is near | [Emitter](#emitter) |
 | gust of wind | [glowPicture](#glowpicture) |
 | hazard | [EntityKind](#entitykind) |
@@ -180,6 +192,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | jingle | [Tone](#tone) |
 | juice | [Burst](#burst) |
 | knockback | [Push](#push) |
+| lake | [RippleOptions](#rippleoptions) |
 | lamp | [glowPicture](#glowpicture) |
 | landing | [createTerrain](#createterrain) |
 | landing pad | [Flat](#flat) |
@@ -189,8 +202,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | layered sound effect | [Tones](#tones) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
+| line that splits when it is hit | [Movement: march](#movement-march) |
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
+| long shelf | [Box](#box) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
@@ -201,6 +216,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magic items | [Glow](#glow) |
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
+| marching army | [Movement: march](#movement-march) |
+| maze ghosts | [Movement: prowl](#movement-prowl) |
+| maze runner | [PilotOptions](#pilotoptions) |
 | mazes | [MapSpec](#mapspec) |
 | minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
@@ -212,16 +230,19 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
+| one that chases, one that cuts you off, one that flanks and one that is shy | [Movement: prowl](#movement-prowl) |
 | one-thumb flying | [createStick](#createstick) |
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| paddle | [Box](#box) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
 | parallax mountains | [Layer](#layer) |
 | particles that react | [Field](#field) |
 | path of a thrown ball | [Trail](#trail) |
 | patrol route with corners | [Path](#path) |
+| patrol that circles a corner | [Movement: prowl](#movement-prowl) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | people who walk over hills | [Movement: flee and seek](#movement-flee-and-seek) |
 | permanent upgrade during a run | [Status](#status) |
@@ -235,12 +256,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pillars | [Scenery](#scenery) |
 | pinball | [Bounce](#bounce) |
 | pinball bumper | [Launch](#launch) |
+| pinball flipper that doesn't turn | [Box](#box) |
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | placing things | [Tap](#tap) |
 | planet | [Field](#field) |
 | planet that pulls | [Launch](#launch) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
+| platform | [Box](#box) |
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
@@ -249,6 +272,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pool balls | [Bounce](#bounce) |
 | pool cue | [Launch](#launch) |
 | population of a species | [TallyItem](#tallyitem) |
+| portal | [RingPicture](#ringpicture) |
 | power-up sound | [Cue: status](#cue-status) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
@@ -257,10 +281,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
 | race track | [Path](#path) |
+| race track with jumps | [smooth](#smooth) |
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
 | random spawns | [Emitter](#emitter) |
+| range of a tower | [RingPicture](#ringpicture) |
+| ranks of invaders | [Movement: march](#movement-march) |
 | reach a score | [Condition: counter](#condition-counter) |
 | recolored art | [svgPicture](#svgpicture) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
@@ -271,6 +298,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
+| ripples | [RippleOptions](#rippleoptions) |
 | rising embers | [WeatherOptions](#weatheroptions) |
 | rising embers or bubbles | [Scenery](#scenery) |
 | rivers | [MapPath](#mappath) |
@@ -278,6 +306,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | roads | [MapPath](#mappath) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
 | rolling hills | [RidgeOptions](#ridgeoptions) |
 | rooms | [MapSpec](#mapspec) |
@@ -286,6 +315,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | routes to draw | [MapPath](#mappath) |
 | ruins | [Scenery](#scenery) |
 | run out of lives | [Condition: counter](#condition-counter) |
+| sand dunes from above | [RippleOptions](#rippleoptions) |
 | sand or ice underfoot | [Status](#status) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
@@ -296,10 +326,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | scoring sound | [Cue: counter](#cue-counter) |
 | screen shake | [Burst](#burst) |
 | screen shake | [CameraOptions](#cameraoptions) |
+| sea | [RippleOptions](#rippleoptions) |
 | second weapon on one character | [Carry](#carry) |
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
 | shockwave ring | [Burst](#burst) |
@@ -309,19 +341,24 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shots straight ahead | [Emitter](#emitter) |
 | shoving | [Push](#push) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
+| ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
 | smash through at speed | [Contact](#contact) |
 | smoke | [SparkStyle](#sparkstyle) |
 | smooth art without a file | [svgPicture](#svgpicture) |
+| smooth hills | [smooth](#smooth) |
+| snake | [PilotOptions](#pilotoptions) |
 | snake or conga line | [Movement: follow](#movement-follow) |
 | snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
 | snow | [WeatherOptions](#weatheroptions) |
 | snow | [SparkStyle](#sparkstyle) |
+| snow drifts | [RippleOptions](#rippleoptions) |
 | soft landing or crash | [Contact](#contact) |
 | solid enemies | [Push](#push) |
+| sonar | [RingPicture](#ringpicture) |
 | sound effect without a file | [Tone](#tone) |
 | sound pack | [SoundFile](#soundfile) |
 | sound when something catches fire | [Cue: status](#cue-status) |
@@ -345,6 +382,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
+| swipe to turn | [PilotOptions](#pilotoptions) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | tap a friend to help it | [Tap](#tap) |
 | tap to catch | [Tap](#tap) |
@@ -358,6 +396,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | title screen | [mountOverlay](#mountoverlay) |
 | too many enemies | [Condition: count](#condition-count) |
 | torchlight | [Glow](#glow) |
+| tornado | [Launch](#launch) |
 | tornado | [Field](#field) |
 | tower defense | [Command](#command) |
 | tower defense enemy on a road | [Movement: path](#movement-path) |
@@ -368,7 +407,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
 | trailing helper | [Movement: follow](#movement-follow) |
+| train car | [Box](#box) |
 | train of wagons | [Movement: follow](#movement-follow) |
+| train that winds down a slope | [Movement: march](#movement-march) |
 | trampoline | [Launch](#launch) |
 | trap that opens when someone comes close | [Emitter](#emitter) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -388,6 +429,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk over a coin | [Contact](#contact) |
+| wall | [Box](#box) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
 | walls and terrain | [MapSpec](#mapspec) |
@@ -395,7 +437,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
 | waves | [RidgeOptions](#ridgeoptions) |
+| whirlpool | [Launch](#launch) |
 | whirlpool | [Field](#field) |
+| whirlpool | [RingPicture](#ringpicture) |
 | win | [Outcome](#outcome) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
@@ -460,6 +504,41 @@ Goes back and forth between the arena's edges along `axis` (`x` or `y`). A negat
 
 Options: `axis: 'x' | 'y'`, `speed: number`
 
+#### Movement: march
+
+Walks along a row, and at its end goes down to the next one and walks back. With no row left below, it goes up again. It always applies, so rules listed after it never run. By itself, each one turns where it is, so a line of them winds down like a snake, and one in the middle that has gone leaves two lines. With `together`, all turn at once.
+
+```ts
+{ type: 'march', speed: 0.05, drops: 1, together: 'invader', hurry: 4 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `speed` | `number` | yes | Arena units per tick. Negative starts to the left. 0 is refused. |
+| `drops` | `number` | yes | How far the next row is, above 0. |
+| `together` | `Selector` | no | All that match keep their places, and turn when the first of them meets the edge. Give each of their kinds the same rule. One that another rule moves for a while still counts. |
+| `turns` | `Selector` | no | Turns at these too, as at the arena's edge. |
+| `hurry` | `number` | no | How many times as fast the last one goes, at least 1. The fewer are left, the faster they are. Needs `together`. |
+
+#### Movement: prowl
+
+Keeps to the lanes of a maze, and never turns back by itself. One cell early, it picks the way that ends nearest to where it wants to be, as the crow flies. So it can be fooled, unlike a `seek` with `route`. With a `target` it wants to be there, with `corners` at one of those, and with neither it turns at random. Several with a different `ahead`, `mirror` or `beyond` close in from all sides without knowing of each other.
+
+```ts
+{ type: 'prowl', speed: 0.15, cell: 2, walls: 'hedge', target: 'moth', ahead: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `speed` | `number` | yes | Arena units per tick, above 0. |
+| `cell` | `number` | yes | Arena units from one lane to the next, as `cell` in a map. |
+| `walls` | `Selector` | yes | What fills a cell that it can't enter. |
+| `target` | `Selector` | no | Whom it is after, the nearest that matches. Without one that matches, the next rule applies. |
+| `ahead` | `number` | no | Heads for this many cells ahead of the target, a whole number from 0. When the target faces up, also as many to the left, as the arcade machine did. |
+| `mirror` | `Selector` | no | Heads for the other side of that place, as far from it as the nearest of these is. |
+| `beyond` | `number` | no | Only applies while the target is at least this many cells away, above 0. |
+| `corners` | `readonly Point[]` | no | Places to head for in place of a target. It draws one of several at each cell. |
+
 #### Movement: path
 
 Walks a path from wherever it is to the next corner and on to the last, at `speed` (above 0), the way `path` names. At the end it stops applying, so the next rule does. It remembers its corner if something takes it off the path.
@@ -486,6 +565,7 @@ Options: `path: string`, `speed: number`
 | `select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
 | `around` | `'owner'` | no | `owner` measures `range` from the owner, to guard it instead of itself. Needs a kind that something carries. |
 | `axis` | `'x' \| 'y'` | no | Only moves along `x` or `y`. With `gravity` it still falls along the other one, so it walks over hills. Not with a `route`. |
+| `rolls` | `number` | no | Only for `seek`, with `axis: 'x'` and a kind that has `gravity`. Hills change its speed: it gains this much on a slope of 1 down, as a part of `speed`, and loses as much on the way up. It builds up as it goes, stays in a jump, and ends between 0.5 and 2 times `speed`. Above 0. |
 | `route` | `true` | no | Only for `seek`. Finds a way around whatever stands still and stops it with a `push`, such as walls, trees and ponds. Without it, `seek` walks straight and gets stuck. With no way through, it walks straight too. In an arena of up to about 34 by 34 it finds gaps that are half a unit wider than itself. |
 
 #### Movement: follow
@@ -613,15 +693,30 @@ Makes entities of another kind. A kind has at most one emitter, and each status 
 | `near` | `object` | no | Holds a ready shot until a match is this near, and then fires as it always does. Not with `aim`, which waits by itself. |
 | `near.target` | `Selector` | yes | What to wait for. |
 | `near.range` | `number` | yes | How near a match must be, center to center. Above 0. |
+| `near.within` | `number` | no | Only what is ahead counts, as in `aim`. |
 | `aim` | `object` | no | Holds a ready shot until a match is in range of the emitter, then launches it from its starting place toward the match. Without `aim` or `velocity`, the new entity gets no launch velocity. |
 | `aim.target` | `Selector` | yes | What to shoot at. |
 | `aim.range` | `number` | yes | How near a match must be, center to center. Above 0. |
 | `aim.speed` | `number` | yes | The shot's launch speed, in arena units per tick. Above 0. |
 | `aim.select` | `TargetPolicy` | no | Which match to pick. Defaults to `nearest`. |
+| `aim.within` | `number` | no | Only shoots at what is ahead: the most degrees to either side of the way the shooter last moved, above 0 and up to 180. A match counts when any part of it is in that cone, and the shot never leaves the cone. Before the shooter moves, it faces right. Omit it to shoot all around. |
+
+### Box
+
+Makes a kind a box in place of a circle. It never turns, and its corners are as round as the kind's `radius`, so a small one gives it nearly square corners and half its height makes it a pill. What meets a flat side bounces and is pushed straight away from that side.
+
+```ts
+{ width: 3, height: 1 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | yes | How wide it is, at least twice the `radius`, and less than the arena. |
+| `height` | `number` | yes | How tall it is, at least twice the `radius`, and less than the arena. |
 
 ### EntityKind
 
-A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is a circle of one kind.
+A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is a circle of one kind, or a box with round corners.
 
 ```ts
 { id: 'slime', radius: 1, tags: ['enemy'], health: 2, movement: [{ type: 'seek', target: 'hero', range: 30, speed: 0.1 }] }
@@ -631,6 +726,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name. Snapshots report it, so a renderer can pick a picture. |
 | `radius` | `number` | yes | Size for contacts, in arena units, above 0. The circle must be narrower than the arena. |
+| `box` | `Box` | no | Makes it a box of this size. The `radius` then rounds its corners. Ranges and orbits still measure from its center. |
 | `tags` | `readonly string[]` | no | Traits that rules can name instead of this kind. A tag can't share a kind's name. |
 | `movement` | `readonly Movement[]` | no | Ways to move, best first. The first that applies each tick wins. |
 | `lifetime` | `number` | no | Ticks until it expires, at least 1. Give shots one, because they can leave the arena. |
@@ -664,6 +760,7 @@ A condition one entity can have for a while, given by an `apply` effect. It chan
 | `clears` | `readonly string[]` | no | Statuses that this one ends when it is applied. |
 | `drops` | `readonly Drop[]` | no | Placed, after the kind's own drops, when an entity leaves with this status. |
 | `movement` | `readonly Movement[]` | no | Rules tried before the kind's own, newest status first. If none applies, the kind's rules do. Rules that need an owner are skipped on an entity that nothing carries. |
+| `reverses` | `true` | no | Turns something that prowls back when it begins, in the middle of its next cell. |
 | `emitter` | `Emitter` | no | Fires as well as the kind's emitter, on its own cooldown, which starts with the status. Applying the status again doesn't restart it. It can't switch off the kind's own emitter. |
 | `carries` | `readonly Carry[]` | no | Entities it carries as well as the kind's own. They arrive with the status and are removed when it ends, with their `remove` drops. Applying the status again keeps the same ones. If they can catch this status themselves, set `limits.entities`, because `chain` doesn't stop that. |
 
@@ -856,6 +953,7 @@ Sends a side off with a launch velocity of `speed`, in place of any it had. In a
 | `side` | `Side` | yes | Which entity is sent off. |
 | `speed` | `number` | yes | Arena units per tick, above 0. With `adds` it can be negative, which pulls instead. |
 | `adds` | `true` | no | Adds to the launch velocity it has, in place of replacing it. |
+| `around` | `true` | no | Goes clockwise around the other side, not away from it. With `adds`, a negative `speed` goes the other way. With a pull beside it, that is a whirlpool. |
 | `chance` | `Chance` | no | Probability of launching. Defaults to 1. |
 
 ### Push
@@ -875,7 +973,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 
 ### Contact
 
-Acts on every pair of overlapping circles, on every tick they overlap. They overlap when their centers are no farther apart than both `radius` values together. A fast pair that crosses during a tick also counts. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
+Acts on every pair of overlapping circles, on every tick they overlap. They overlap when their centers are no farther apart than both `radius` values together. A `box` counts from its nearest side. A fast pair that crosses during a tick also counts. A pair that should be hit once needs a `remove` effect, or a proximity rule. A rule that names two different tags runs twice for a pair in which both entities have both tags, once each way.
 
 ```ts
 { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
@@ -1028,6 +1126,7 @@ A whole game's rules as plain data, the same as decoded JSON. Unknown fields, fu
 | `arena.width` | `number` | yes | From left to right, above 0. |
 | `arena.height` | `number` | yes | From top to bottom, above 0. |
 | `arena.loops` | `Selector` | no | Joins the left and right edges, so the world goes round. It names the player's kind or tag. Everything else is kept within half a world of the player, so whatever is near the player touches, seeks and aims across the seam as anywhere. On the far side, half a world away, two neighbors can be a whole world apart. Places then run on past 0 and the width. Not with a `path` or a `route`, and give shots a `lifetime`, because they never leave. |
+| `arena.loopsY` | `true` | no | With `loops`, joins the top and bottom edges too, so the world goes on in every direction. |
 | `counters` | `Readonly<Record<string, number>>` | yes | Every counter's name and starting value. Use `{}` for none. |
 | `states` | `readonly string[]` | no | The run's states: at least one, each with its own name. It starts in the first. |
 | `limits` | `Limits` | no | Caps on how much the rules can create. |
@@ -1064,6 +1163,7 @@ An entity that left the world, as it was then. Sounds and effects use it to tell
 | `id` | `number` | yes | Its number, never used again in the run. |
 | `kind` | `string` | yes | Its kind's name. |
 | `radius` | `number` | yes | Its size in arena units. |
+| `box` | `Box` | no | Present only for a box, with its size now. |
 | `at` | `Point` | yes | Where it was. |
 | `health` | `number` | no | What it had left. Present only for kinds that declare `health`. |
 | `statuses` | `readonly string[]` | no | Present only if it had a status, in the order they began. |
@@ -1093,6 +1193,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 | `entities[].id` | `number` | yes | Stays the same for an entity's whole life. Unique within a run. |
 | `entities[].kind` | `string` | yes | The name of its kind. |
 | `entities[].radius` | `number` | yes | Its size, in arena units. |
+| `entities[].box` | `Box` | no | Present only for a box, with its size now. |
 | `entities[].at` | `Point` | yes | Its center, in arena units. |
 | `entities[].health` | `number` | no | Present only for kinds that declare `health`. |
 | `entities[].statuses` | `readonly string[]` | no | Present only while it has a status, in the order they began. |
@@ -1523,10 +1624,10 @@ Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
 ### interpolate
 
 ```ts
-interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number, around = Number.POSITIVE_INFINITY): GameSnapshot['entities']
+interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number, around: Readonly<{ width: number; height: number }> = { width: Number.POSITIVE_INFINITY, height: Number.POSITIVE_INFINITY, }): GameSnapshot['entities']
 ```
 
-Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it. In an arena that `loops`, pass its width as `around`, and nothing is drawn crossing the world on its way to the other side.
+Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it. In an arena that `loops`, pass its size as `around`, and nothing is drawn crossing the world on its way to the other side.
 
 ## map.ts
 
@@ -1604,6 +1705,39 @@ describeMap(map: MapSpec, { from, blocks }: Readonly<{ from: string; blocks: rea
 ```
 
 Describes a map in words, for whoever can't see it: how many of each letter there are, and what can't be walked to from `from` when `blocks` are solid.
+
+## march.ts
+
+Source: [`src/gamespec/march.ts`](../src/gamespec/march.ts)
+
+### March
+
+Where a march is. Things that march together share one.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `way` | `1 \| -1` | yes | Which way it goes along `x`. |
+| `down` | `1 \| -1` | yes | Which way it goes to its next row, down first. |
+| `sinks` | `number` | yes | How far it still has to go to that row. |
+| `most` | `number` | yes | The most that ever marched together. |
+
+### Body
+
+Something that marches, or that turns it back.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `at` | `Point` | yes | Its center. |
+| `radius` | `number` | yes | Its size, or how round its corners are. |
+| `core` | `Core` | no | Only for a box. |
+
+### marched
+
+```ts
+marched(bodies: readonly Body[], walls: readonly Body[], march: March, pace: number, drops: number, arena: Readonly<{ width: number; height: number }>): Point
+```
+
+How far `bodies` go in a tick, all by the same way. It uses up the whole of `pace`, also round a corner, so that a line of them keeps its spacing.
 
 ## moments.ts
 
@@ -1698,7 +1832,7 @@ Source: [`src/gamespec/pilot.ts`](../src/gamespec/pilot.ts)
 
 ### PilotOptions
 
-How something flies. The rules need a command with a `launch` that `adds`.
+How something flies. The rules need a command with a `launch` that `adds`, or that doesn't when it `turns` or keeps to `lanes`.
 
 ```ts
 { kind: 'ship', command: 'fly', top: 0.4, thrust: 0.02, gravity: 0.006 }
@@ -1711,11 +1845,15 @@ How something flies. The rules need a command with a `launch` that `adds`.
 | `top` | `number` | yes | The fastest it goes, in arena units per tick. |
 | `thrust` | `number` | yes | The `speed` of the command's `launch`. A small one feels heavy. |
 | `gravity` | `number` | no | How much its `gravity` pulls down, so that it can hover. |
+| `turns` | `number` | no | Makes it never stop, as a snake does. It turns to where the stick last pointed, by at most this many radians each tick, and goes on that way when the thumb lifts. Set `top` and `thrust` to the same speed, and leave `adds` out of the `launch`. |
+| `lanes` | `object` | no | Keeps it in the lanes of a maze. It never stops before a wall, and a swipe waits for the next opening that way. Set `top` and `thrust` to the same speed, leave `adds` out of the `launch`, and give the kind a `friction` of at least that speed, so it stands still at a wall. Not with `turns`. |
+| `lanes.cell` | `number` | yes | Arena units from one lane to the next, as `cell` in a map. |
+| `lanes.walls` | `string` | yes | The kind that walls are made of, one in a cell. They stand still. |
 
 ### createPilot
 
 ```ts
-createPilot({ kind, command, top, thrust, gravity = 0, }: PilotOptions)
+createPilot({ kind, command, top, thrust, gravity = 0, turns, lanes, }: PilotOptions)
 ```
 
 Turns a stick into orders. The stick says how fast to go, and the pilot pushes as hard as it can to get there, so the thing still drifts and swings. A stick held in the middle hovers. With no stick the engine is off, and it falls.
@@ -1840,6 +1978,52 @@ The running game that `play` returns.
 type Game = ReturnType<typeof play>
 ```
 
+## prowl.ts
+
+Source: [`src/gamespec/prowl.ts`](../src/gamespec/prowl.ts)
+
+### Prowl
+
+Where a prowler is headed. It decides a cell early, as in the arcade.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `way` | `Point` | yes | Which way it goes, one cell long. |
+| `next` | `Point` | yes | Which way it goes from the next cell. |
+| `back` | `boolean` | no | Whether it turns back in the middle of the next cell. |
+
+### cellAt
+
+```ts
+cellAt({ x, y }: Point, cell: number): Point
+```
+
+The cell that a place is in.
+
+### aheadOf
+
+```ts
+aheadOf(from: Point, heading: number, cells: number): Point
+```
+
+The place that something going `way` is `cells` ahead of. Facing up, it is as far to the left too, as the arcade machine worked it out.
+
+### wayOn
+
+```ts
+wayOn(from: Point, way: Point | undefined, isOpen: (cell: Point) => boolean, goal: Point | undefined, luck: () => number): Point | undefined
+```
+
+The way on from a cell that it enters going `way`: the open one that ends nearest to `goal` as the crow flies, or by `luck` from 0 to 1 without one. It never turns back, except where nothing else is open.
+
+### prowled
+
+```ts
+prowled(from: Point, prowl: Prowl, pace: number, cell: number, isOpen: (cell: Point) => boolean, choose: (from: Point, way?: Point) => Point | undefined): Point
+```
+
+Where it is after going `pace` along its lane. It changes `prowl`. `choose` says which way it goes on from a cell.
+
 ## radar.ts
 
 Source: [`src/gamespec/radar.ts`](../src/gamespec/radar.ts)
@@ -1861,7 +2045,7 @@ What the map shows. Kinds that aren't listed are left out.
 ### drawRadar
 
 ```ts
-drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number }>, terrain?: Terrain)
+drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number; top: number; bottom: number; }>, terrain?: Terrain)
 ```
 
 Draws the map across the top of the canvas. `unit` is canvas pixels for an arena unit, and `sides` marks the part that the window shows. In an arena that `loops`, the window stays in the middle and the world slides past it.
@@ -1897,6 +2081,21 @@ Finds ways around walls for movement rules with `route`. `createSimulation` uses
 
 - `toward: (from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all. Pass the same list of walls again only while none of them has changed.
 
+## scanner.ts
+
+Source: [`src/gamespec/scanner.ts`](../src/gamespec/scanner.ts)
+
+### createScanner
+
+```ts
+createScanner(spec: GameSpec, kind: string, color = '#ffffff')
+```
+
+Pulses of radar ahead of a shooter whose `aim` or `near` has a `within`. They come while a target is in range but outside that cone, so the player knows to turn, and fade away once the gun has something to shoot at or nothing is near. They only show the rules and change nothing. Pass `ticked` on from `play`, and call `draw` before the sprites. `heading` says which way an entity looks, as `sprites.heading` does.
+
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes what is in range, and whether any of it is ahead.
+- `draw: (g: CanvasRenderingContext2D, { entities, unit, seconds, tick }: Frame, heading: (id: number) => number) => void` Draws the arcs, brighter or fainter by the time since the last frame.
+
 ## scenery.ts
 
 Source: [`src/gamespec/scenery.ts`](../src/gamespec/scenery.ts)
@@ -1917,11 +2116,12 @@ A line of hills or mountains that goes on forever.
 | `high` | `number` | yes | About how far it rises and falls from there. |
 | `wide` | `number` | yes | Arena units from one large hill to the next. |
 | `sharp` | `true` | no | Straight slopes and sharp tops, for mountains. |
+| `deep` | `number` | no | How far below `top` it is painted. Defaults to all the way down. Where a nearer hill or the ground always covers it, stopping there saves a phone much work. |
 
 ### ridge
 
 ```ts
-ridge({ depth, color, top, high, wide, sharp, }: RidgeOptions): Layer
+ridge({ depth, color, top, high, wide, sharp, deep = Number.POSITIVE_INFINITY, }: RidgeOptions): Layer
 ```
 
 Makes a `layer` of hills. Three with a `depth` of about 0.12, 0.3 and 0.55 look deep. Let their colors go from the sky's to the ground's.
@@ -1952,6 +2152,29 @@ weather({ depth, color, count, size, speed, }: WeatherOptions): Layer
 
 Makes a `layer` of weather. Two with different depths look deep.
 
+### RippleOptions
+
+Small waves on open water seen from above, for a layer. They repeat, and cost one line of drawing however many there are.
+
+```ts
+{ depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `depth` | `number` | yes | How much they move with the game, from 0 to 1. |
+| `color` | `string` | yes | Their color, mostly see-through. |
+| `width` | `number` | yes | How thick the lines are, in arena units. |
+| `every` | `number` | yes | About how far apart they are, in arena units. |
+
+### ripples
+
+```ts
+ripples({ depth, color, width, every }: RippleOptions): Layer
+```
+
+Makes a layer of small waves.
+
 ### paintSky
 
 ```ts
@@ -1968,6 +2191,76 @@ glowPicture(color: string, strength = 1): ImagePicture
 ```
 
 A soft round light as a picture for `sprites`. `strength` is how solid its middle is, from 0 to 1.
+
+## shape.ts
+
+Source: [`src/gamespec/shape.ts`](../src/gamespec/shape.ts)
+
+### Core
+
+Half of how far a center is stretched, along each axis.
+
+```ts
+type Core = Point
+```
+
+### coreOf
+
+```ts
+coreOf(box: Readonly<{ width: number; height: number }> | undefined, radius: number): Core | undefined
+```
+
+The core of a kind's box, or nothing for a plain circle.
+
+### joined
+
+```ts
+joined(first: Core | undefined, second: Core | undefined): Core | undefined
+```
+
+The core that one point sees when two shapes are asked about as one.
+
+### Gap
+
+A way and a distance, as from the first shape to the second.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `gap` | `number` | yes | How far, below 0 from inside a core. |
+| `x` | `number` | yes | The way there. With `y`, 1 long. |
+| `y` | `number` | yes | The way there. With `x`, 1 long. |
+
+### gapTo
+
+```ts
+gapTo(to: Point, core: Core): Gap
+```
+
+How far it is from a center to a core whose middle is `to` away, and which way. From inside the core the gap is below 0, and the way is to its nearest side.
+
+### castTo
+
+```ts
+castTo(to: Point, way: Point, core: Core, reach: number): number | undefined
+```
+
+How far a point goes along `way`, which is 1 long, until it is `reach` from a core whose middle is `to` away. Below 0 if it starts nearer than that, and nothing if it never comes that near.
+
+### turnTo
+
+```ts
+turnTo(to: Point, heading: number): number
+```
+
+How far to turn from `heading` to look at something `to` away, in radians, the short way round.
+
+### inCone
+
+```ts
+inCone(to: Point, heading: number, radius: number, within: number): boolean
+```
+
+Whether any part of something `to` away, with a `radius`, is at most `within` degrees to either side of `heading`.
 
 ## software.ts
 
@@ -2258,7 +2551,7 @@ An image, or one tile of a sheet. Check that its license allows your use.
 
 ### CirclePicture
 
-A plain disc, for blasts and auras.
+A plain disc, for blasts and auras. A kind with a `box` gets its plain box.
 
 ```ts
 { circle: '#ff9f43aa' }
@@ -2267,6 +2560,22 @@ A plain disc, for blasts and auras.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `circle` | `string` | yes | Any CSS color. |
+
+### RingPicture
+
+Thin circles, broken into arcs that can turn. They cost little to draw at any size, where a large see-through picture is slow on a phone.
+
+```ts
+{ ring: '#8fd6d680', width: 0.12, rings: 3, arcs: 3, turns: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `ring` | `string` | yes | Any CSS color. |
+| `width` | `number` | no | How thick the lines are, in arena units. Defaults to 0.1. |
+| `rings` | `number` | no | How many circles, one inside the other. Defaults to 1. |
+| `arcs` | `number` | no | Breaks each circle into this many arcs. Defaults to 1, a whole circle. |
+| `turns` | `number` | no | Degrees that the outer one turns in each tick, clockwise. Inner ones turn faster. |
 
 ### Picture
 
@@ -2277,6 +2586,8 @@ Where a picture comes from.
 - [ImagePicture](#imagepicture): From a file.
 
 - [CirclePicture](#circlepicture): A plain disc.
+
+- [RingPicture](#ringpicture): Thin circles or arcs.
 
 ### Look
 
@@ -2290,10 +2601,12 @@ How a kind or status looks. A picture's name alone does for most.
 | --- | --- | --- | --- |
 | `pictures` | `readonly string[]` | yes | Names of pictures. Several play in turn as an animation. |
 | `every` | `number` | no | Ticks each picture of an animation stays. Defaults to 3. |
-| `size` | `number` | no | Its longer side, compared with the entity's width. Defaults to 1. |
+| `size` | `number` | no | Its longer side, compared with the entity's width, or with the longer side of a `box`. Defaults to 1. |
 | `faces` | `'left' \| 'right'` | no | The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. |
 | `leans` | `number` | no | Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. |
+| `heads` | `true` | no | Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. |
 | `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
+| `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
 
 ### SpriteTable
 
@@ -2340,7 +2653,9 @@ createSprites(spec: GameSpec, table: SpriteTable, loaded?: () => void)
 Draws a game's entities from its table of pictures. Pass `resize` and `ticked` on from `play`, and call `draw` from its `draw`. An entity that is hurt flinches by itself.
 
 - `resize: (pixelsPerUnit: number) => void` Takes the pixels per arena unit.
+- `land: (terrain: Pick<Terrain, 'slope'> | undefined) => void` Takes the land that what `lies` leans with. Give it again when the level changes.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes who was hurt and which way each entity moves.
+- `heading: (id: number, tick: number) => number` Which way something looks at a `tick` with a fraction, in radians, turning smoothly. 0 is right.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
 
 ## tally.ts
@@ -2457,6 +2772,14 @@ hills({ seed, width, high, low, step = 5, flats = [], loops, }: HillOptions): Po
 
 Bends of a line of random hills, for `createTerrain`.
 
+### smooth
+
+```ts
+smooth(points: readonly Point[], gap = 0.5): Point[]
+```
+
+Rounds the bends of a line of points, so that hills flow into each other. It goes through every point and never above or below the two beside it, so flats stay level and jumps can be judged. `gap` is how far its new points are apart.
+
 ### createTerrain
 
 ```ts
@@ -2467,7 +2790,7 @@ Ground from a line of points, from left to right. The rules need it as circles, 
 
 - `points: readonly Readonly<{ x: number; y: number; }>[]` The points it was made from.
 - `at: (x: number) => number` The height of the ground at `x`, as a `y`. Past an end, it stays level.
-- `slope: (x: number) => number` How steep it is at `x`. Above 0 goes down to the right.
+- `slope: (x: number) => number` How steep it is at `x`. Above 0 goes down to the right. Past an end, it is 0.
 - `crust: (radius: number, gap: number) => Point[]` Places for circles of `radius` just under the line, `gap` apart. A gap below the radius of whatever lands feels smooth.
 - `trace: (g: CanvasRenderingContext2D, left: number, right: number, bottom: number) => void` Adds the ground from `left` to `right` to a canvas path, closed at `bottom`.
 
@@ -2610,7 +2933,7 @@ How much of the arena the window shows, and when it moves closer.
 | `height` | `number` | yes | Arena units from top to bottom when it is farthest away. |
 | `follows` | `string` | yes | The kind to follow. When there is none left, it stays where it was. |
 | `closest` | `number` | no | How many times larger things look when it is closest. Defaults to 1, which never zooms. |
-| `within` | `number` | no | It starts to move closer this far above the ground. Defaults to 12. |
+| `within` | `number` | no | It starts to move closer this far above the ground. In an arena with `loopsY` there is no ground, so this is a speed instead, in arena units per second: it is closest when the target stands still, and farthest at this speed. Defaults to 12. |
 | `ahead` | `number` | no | Looks this many seconds ahead of where things go. Defaults to 0.5. |
 
 ### Layer
@@ -2624,7 +2947,7 @@ Scenery behind the game that moves more slowly the farther away it is.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `depth` | `number` | yes | How much it moves with the game, from 0 for the sky to 1 for the ground. |
-| `draw` | `( g: CanvasRenderingContext2D, left: number, right: number, bottom: number, ) => void` | yes | Draws the part from `left` to `right`, in arena units, down to `bottom`. It runs in every frame, so keep to a few plain shapes: a full screen of gradients or pictures is slow on a phone. |
+| `draw` | `( g: CanvasRenderingContext2D, left: number, right: number, bottom: number, top?: number, ) => void` | yes | Draws the part from `left` to `right`, in arena units, down to `bottom` from `top`. It runs in every frame, so keep to a few plain shapes: a full screen of gradients or pictures is slow on a phone. |
 
 ### createView
 
@@ -2641,7 +2964,8 @@ Follows one thing over an arena that doesn't fit on the screen. Call `move` once
 - `move: (seconds: number, target?: Point, ground?: number) => void` Follows `target`. `ground` is the height of the ground under it, as a `y`.
 - `enter: (g: CanvasRenderingContext2D, unit: number) => void` Lets `g` draw in arena units, on top of the transform it has. `unit` is canvas pixels for one of them when farthest away.
 - `corner: (unit: number) => Point` The canvas pixel where the arena begins, for sparks.
-- `sides: () => { left: number; right: number; }` The left and right edge of what it shows.
+- `sides: () => { left: number; right: number; top: number; bottom: number; }` The edges of what it shows.
+- `shows: <T extends Readonly<{ at: Point; radius: number; box?: Readonly<{ width: number; height: number; }> | undefined; }>>(entities: readonly T[], size?: number) => T[]` Keeps what the window shows, so that a large world costs no more to draw than a small one. `size` is the largest one in any look.
 - `place: (across: number, down: number) => Point` Where in the arena a place on the window is, both from 0 to 1.
 - `layer: (g: CanvasRenderingContext2D, { depth, draw }: Layer, unit: number) => void` Draws a layer. A `y` in it is where it shows when the view is farthest away and at the bottom.
 

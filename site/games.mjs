@@ -109,6 +109,49 @@ export const games = [
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
     {
+        id: 'freight-line',
+        about: 'A toy train winds down through an autumn garden. Hit a wagon and the line breaks in two, and its cargo spills.',
+        inspiredBy: 'the 1981 arcade game Centipede',
+        picture: { open: '?autoplay', seconds: 18 },
+    },
+    {
+        id: 'brass-parade',
+        about: 'A wind-up tin band marches down the toy shop shelves. Knock one loose and it can take others with it.',
+        inspiredBy: 'the 1978 arcade game Space Invaders',
+        picture: { open: '?autoplay', seconds: 5 },
+    },
+    {
+        id: 'rose-window',
+        about: 'Clear the old glass out of a round window with a ball of light. Red glass burns, frost shatters, and the rose bends every path.',
+        inspiredBy: 'the 1976 arcade game Breakout',
+        picture: { open: '?autoplay', seconds: 12 },
+    },
+    {
+        id: 'moth-hour',
+        about: 'Gather pollen in a moonlit hedge maze. Four spiders each hunt in their own way, but lamplight makes them helpless.',
+        inspiredBy: 'the arcade games Pac-Man (1980) and Ms. Pac-Man (1982)',
+        picture: { open: '?autoplay', seconds: 9 },
+    },
+    {
+        id: 'lantern-dragon',
+        about: 'Grow a paper dragon out of lanterns that fight for it, don’t bite yourself, and lead the line through the moon gate.',
+        inspiredBy:
+            'the 1976 arcade game Blockade and the snake games after it',
+        picture: { open: '?autoplay', seconds: 12 },
+    },
+    {
+        id: 'polar-eddy',
+        about: 'Sail an endless polar sea. Break the ice, rescue the seals, and let whirlpools do some of the work.',
+        inspiredBy: 'the 1979 arcade game Asteroids',
+        picture: { open: '?autoplay', seconds: 4 },
+    },
+    {
+        id: 'crater-post',
+        about: 'Tap to jump a mail buggy over craters and boulders. Every bomb the drones drop leaves another crater.',
+        inspiredBy: 'the 1982 arcade game Moon Patrol',
+        picture: { open: '?autoplay', seconds: 10 },
+    },
+    {
         id: 'lambs-away',
         about: 'Guard your flock from saucers on a little round world. Their beams lift lambs and bend your shots.',
         inspiredBy: 'the 1981 arcade game Defender',

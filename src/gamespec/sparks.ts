@@ -270,6 +270,7 @@ export function forcesOn(
                     statuses: tagged(spec.statuses ?? [], contact[other]),
                     state: contact.state,
                     speed: effect.speed * (effect.chance ?? 1) * rate * boost,
+                    around: effect.around,
                 },
             ];
         }),
@@ -297,18 +298,19 @@ export function forcesOn(
                           at,
                           radius,
                           speed: push.speed,
+                          around: push.around,
                       })),
         );
         return {
             gravity,
             add(x, y, push) {
-                for (const { at, radius, speed } of near) {
+                for (const { at, radius, speed, around } of near) {
                     const dx = x - at.x;
                     const dy = y - at.y;
                     const gap = Math.sqrt(dx * dx + dy * dy);
                     if (gap > radius || gap === 0) continue;
-                    push.x += (dx / gap) * speed;
-                    push.y += (dy / gap) * speed;
+                    push.x += ((around ? -dy : dx) / gap) * speed;
+                    push.y += ((around ? dx : dy) / gap) * speed;
                 }
             },
         };

@@ -78,9 +78,19 @@ function randomSpec(seed: number): GameSpec {
 
     const movement = (linked: boolean): Movement => {
         const speed = between(0.2, 2);
-        const types = ['pointer', 'patrol', 'path', 'chase', 'chase', 'link'];
-        // A path is refused in a world that goes round.
-        switch (pick(types.filter((type) => !(loops && type === 'path')))) {
+        const types = [
+            'pointer',
+            'patrol',
+            'march',
+            'prowl',
+            'path',
+            'chase',
+            'chase',
+            'link',
+        ];
+        // Some are refused in a world that goes round.
+        const flat = ['path', 'march', 'prowl'];
+        switch (pick(types.filter((type) => !(loops && flat.includes(type))))) {
             case 'pointer':
                 return {
                     type: 'pointer',
@@ -95,6 +105,34 @@ function randomSpec(seed: number): GameSpec {
                     axis: pick(['x', 'y']),
                     speed: chance(0.5) ? speed : -speed,
                 };
+            case 'march':
+                return {
+                    type: 'march',
+                    speed: chance(0.5) ? speed : -speed,
+                    drops: between(0.5, 4),
+                    ...(chance(0.5) && { turns: pick(selectors) }),
+                    ...(chance(0.5) && {
+                        together: pick(selectors),
+                        ...(chance(0.5) && { hurry: between(1, 5) }),
+                    }),
+                };
+            case 'prowl': {
+                const hunts = chance(0.6);
+                return {
+                    type: 'prowl',
+                    speed,
+                    cell: between(1, 4),
+                    walls: pick(selectors),
+                    ...(hunts && {
+                        target: pick(selectors),
+                        ...(chance(0.5) && { ahead: whole(0, 4) }),
+                        ...(chance(0.4) && { mirror: pick(selectors) }),
+                        ...(chance(0.4) && { beyond: between(1, 6) }),
+                    }),
+                    ...(!hunts &&
+                        chance(0.6) && { corners: [velocity(), velocity()] }),
+                };
+            }
             case 'path':
                 return { type: 'path', path: pick(pathIds), speed };
             case 'link':
@@ -123,6 +161,12 @@ function randomSpec(seed: number): GameSpec {
             ...(type === 'seek' && !loops && chance(0.4)
                 ? { route: true as const }
                 : chance(0.4) && { axis: pick(['x', 'y'] as const) }),
+            ...(type === 'seek' &&
+                chance(0.15) && {
+                    route: undefined,
+                    axis: 'x' as const,
+                    rolls: between(0.5, 3),
+                }),
         };
     };
     const emitter = (): Emitter => ({
@@ -137,6 +181,7 @@ function randomSpec(seed: number): GameSpec {
                       range: between(3, 20),
                       speed: between(0.5, 3),
                       ...select(),
+                      ...(chance(0.4) && { within: between(5, 180) }),
                   },
               }
             : {
@@ -145,7 +190,11 @@ function randomSpec(seed: number): GameSpec {
                       ...(chance(0.5) && { turns: true as const }),
                   }),
                   ...(chance(0.3) && {
-                      near: { target: pick(selectors), range: between(3, 20) },
+                      near: {
+                          target: pick(selectors),
+                          range: between(3, 20),
+                          ...(chance(0.4) && { within: between(5, 180) }),
+                      },
                   }),
               }),
     });
@@ -180,9 +229,12 @@ function randomSpec(seed: number): GameSpec {
         const causes: Drop['on'][] = ['remove'];
         if (mortal) causes.push('defeat');
         if (brief) causes.push('expire');
+        const radius = between(0.2, 2);
+        const side = () => between(2 * radius, 4);
         return {
             id,
-            radius: between(0.2, 2),
+            radius,
+            ...(chance(0.3) && { box: { width: side(), height: side() } }),
             // Each tag is on at least one kind, so every selector can match.
             tags: [
                 tags[index % tags.length],
@@ -206,6 +258,7 @@ function randomSpec(seed: number): GameSpec {
         (id): Status => ({
             id,
             ...(chance(0.8) && { duration: whole(1, 15) }),
+            ...(chance(0.3) && { reverses: true as const }),
             tags: some(2, () => pick([...tags, 'extra'])),
             ...(chance(0.5) && { speed: pick([0, 0.5, 2]) }),
             ...(chance(0.3) && { friction: pick([0.2, 5]) }),
@@ -251,7 +304,7 @@ function randomSpec(seed: number): GameSpec {
             'bounce',
             'bounce',
             'launch',
-            ...(joins ? (['join'] as const) : []),
+            ...(joins ? (['join', 'join'] as const) : []),
             'push',
             'remove',
             ...(hurts ? (['damage', 'damage', 'heal'] as const) : []),
@@ -284,7 +337,13 @@ function randomSpec(seed: number): GameSpec {
             case 'launch':
                 return chance(0.5)
                     ? { type, side, speed: between(0.5, 4) }
-                    : { type, side, speed: between(-1, 1) || 1, adds: true };
+                    : {
+                          type,
+                          side,
+                          speed: between(-1, 1) || 1,
+                          adds: true,
+                          ...(chance(0.4) && { around: true as const }),
+                      };
             case 'push':
                 return chance(0.5)
                     ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
@@ -358,7 +417,13 @@ function randomSpec(seed: number): GameSpec {
     return {
         version: 1,
         seed,
-        arena: loops ? { ...SIZE, loops: pick(selectors) } : SIZE,
+        arena: loops
+            ? {
+                  ...SIZE,
+                  loops: pick(selectors),
+                  ...(chance(0.5) && { loopsY: true as const }),
+              }
+            : SIZE,
         counters: { c0: 0, clock: 0 },
         states: ['calm', 'busy'],
         limits: { entities: MOST, ...(chance(0.7) && { chain: whole(1, 6) }) },
@@ -653,7 +718,17 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
 }
 
 /** Every field of a spec that takes a `Selector`, wherever it is. */
-const selectorFields = ['first', 'loops', 'of', 'second', 'target'];
+const selectorFields = [
+    'first',
+    'loops',
+    'mirror',
+    'of',
+    'second',
+    'target',
+    'together',
+    'turns',
+    'walls',
+];
 
 /** Points every rule at a tag that only one kind has, instead of at that kind. */
 function withTagsForKinds(spec: GameSpec): GameSpec {

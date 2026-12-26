@@ -66,7 +66,14 @@ export function hills({
     if (loops) points[count] = { x: width, y: points[0].y };
     // The ends stay, and so do the flats that are made.
     const fixed = new Set([points[0], points[count]]);
-    for (const { x, half } of flats) {
+    for (const [i, { x, half }] of flats.entries()) {
+        const next = flats
+            .slice(i + 1)
+            .find((other) => Math.abs(other.x - x) < half + other.half);
+        if (next)
+            throw new TypeError(
+                `The flats at ${x} and ${next.x} are on top of each other`,
+            );
         if (loops && (x - half < 1 || x + half > width - 1))
             throw new TypeError(
                 `The flat at ${x} has to keep 1 away from both ends of a land that loops`,
@@ -92,6 +99,51 @@ export function hills({
         points.sort((a, b) => a.x - b.x);
     }
     return points;
+}
+
+/**
+ * Rounds the bends of a line of points, so that hills flow into each other. It
+ * goes through every point and never above or below the two beside it, so flats
+ * stay level and jumps can be judged. `gap` is how far its new points are apart.
+ *
+ * @ideas smooth hills; rolling dunes; ski slope; race track with jumps
+ */
+export function smooth(points: readonly Point[], gap = 0.5): Point[] {
+    const last = points.length - 1;
+    const steep = points
+        .slice(1)
+        .map(({ x, y }, i) => (y - points[i].y) / (x - points[i].x));
+    /** How steep the line is at each point: level at the top of a hill and at both ends. */
+    const lean = points.map(({ x }, i) => {
+        const before = steep[i - 1] ?? 0;
+        const after = steep[i] ?? 0;
+        if (before * after <= 0) return 0;
+        const left = x - points[i - 1].x;
+        const right = points[i + 1].x - x;
+        return (
+            (3 * (left + right)) /
+            ((2 * right + left) / before + (right + 2 * left) / after)
+        );
+    });
+    const line: Point[] = [];
+    for (let i = 0; i < last; i++) {
+        const from = points[i];
+        const to = points[i + 1];
+        const across = to.x - from.x;
+        const count = Math.max(1, Math.round(across / gap));
+        for (let j = 0; j < count; j++) {
+            const t = j / count;
+            const back = 1 - t;
+            line.push({
+                x: from.x + across * t,
+                y:
+                    from.y * back * back * (1 + 2 * t) +
+                    to.y * t * t * (3 - 2 * t) +
+                    across * t * back * (back * lean[i] - t * lean[i + 1]),
+            });
+        }
+    }
+    return [...line, points[last]];
 }
 
 /**
@@ -147,8 +199,12 @@ export function createTerrain(
         points: points,
         /** The height of the ground at `x`, as a `y`. Past an end, it stays level. */
         at: (x: number) => at(x),
-        /** How steep it is at `x`. Above 0 goes down to the right. */
-        slope: (x: number) => slopeOf(stretch(x - lap(x))),
+        /** How steep it is at `x`. Above 0 goes down to the right. Past an end, it is 0. */
+        slope(x: number) {
+            const within = x - lap(x);
+            const past = within < start || within > points[last].x;
+            return past ? 0 : slopeOf(stretch(within));
+        },
         /**
          * Places for circles of `radius` just under the line, `gap` apart. A
          * gap below the radius of whatever lands feels smooth.
@@ -186,8 +242,14 @@ export function createTerrain(
             g.moveTo(left, bottom);
             g.lineTo(left, at(left));
             for (let by = lap(left); by <= lap(right); by += width)
-                for (const { x, y } of points)
-                    if (x + by > left && x + by < right) g.lineTo(x + by, y);
+                // Only what is in view, as smooth land has many points.
+                for (
+                    let i = left - by > start ? stretch(left - by) : 0;
+                    i <= last && points[i].x + by < right;
+                    i++
+                )
+                    if (points[i].x + by > left)
+                        g.lineTo(points[i].x + by, points[i].y);
             g.lineTo(right, at(right));
             g.lineTo(right, bottom);
         },

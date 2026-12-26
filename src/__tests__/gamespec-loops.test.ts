@@ -106,12 +106,58 @@ test('nothing is drawn crossing the world', () => {
     const states = run(world([at('hero', 50, RIGHT), at('rock', 1)]), 1);
     const [before, after] = states;
     expect([before, after].map((s) => find(s, 'rock'))).toEqual([1, 101]);
-    const x = (around?: number) =>
+    const x = (around?: { width: number; height: number }) =>
         interpolate(before, after, 0.5, around).find(
             ({ kind }) => kind === 'rock',
         )?.at.x;
-    expect(x(WIDTH)).toBe(101);
+    expect(x({ width: WIDTH, height: 20 })).toBe(101);
     expect(x()).toBe(51);
+});
+
+test('with loopsY the world goes on past the top and bottom too', () => {
+    const tall = (spawns: readonly Spawn[], more = {}): GameSpec => {
+        const spec = world(spawns, more);
+        return { ...spec, arena: { ...spec.arena, loopsY: true } };
+    };
+    const up = { velocity: { x: 0, y: -1 } };
+    const states = run(
+        tall([at('hero', 50, up), { ...at('rock', 50), at: { x: 50, y: 18 } }]),
+        60,
+    );
+    const y = (s: GameSnapshot, wanted: string) =>
+        s.entities.find(({ kind }) => kind === wanted)?.at.y ?? Number.NaN;
+    expect(y(states[60], 'hero')).toBe(-50);
+    for (const state of states)
+        expect(
+            Math.abs(y(state, 'rock') - y(state, 'hero')),
+        ).toBeLessThanOrEqual(10);
+    const patrol = [{ type: 'patrol', axis: 'y', speed: 1 }] as const;
+    const round = run(
+        tall([at('hero', 50), at('rock', 60)], { rock: { movement: patrol } }),
+        20,
+    );
+    expect(y(round[20], 'rock')).toBe(10);
+    // A view goes along.
+    const view = createView(
+        { width: 20, height: 10, follows: 'hero' },
+        { width: WIDTH, height: 20, loops: 'hero', loopsY: true },
+    );
+    view.move(0, { x: 340, y: -70 });
+    expect(view.now()).toMatchObject({ x: 340, y: -70 });
+    // It keeps only what it shows.
+    const thing = (x: number, y: number) => ({ at: { x, y }, radius: 1 });
+    const [near, edge, far] = [
+        thing(340, -70),
+        thing(351, -70),
+        thing(340, -50),
+    ];
+    expect(view.shows([near, edge, far])).toEqual([near, edge]);
+    expect(view.shows([far], 10)).toEqual([far]);
+    const spec = world([]);
+    const { loops, ...arena } = spec.arena;
+    expect(() =>
+        createSimulation({ ...spec, arena: { ...arena, loopsY: true } }),
+    ).toThrow('arena.loops');
 });
 
 test('a path is refused, and so is a flat at the seam', () => {

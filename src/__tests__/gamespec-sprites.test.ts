@@ -7,6 +7,7 @@ import {
     checkSprites,
     createSprites,
     drawAim,
+    svgPicture,
 } from '../gamespec/sprites';
 
 const spec: GameSpec = {
@@ -186,6 +187,105 @@ test('tilts points a picture along its path, a little more each tick', () => {
     expect(turn(0.1, -0.1, 30)).toBeCloseTo(-Math.PI / 4, 1);
 });
 
+test('lies leans a picture with the land under it, once the page gives that', () => {
+    const { screen, g } = browser();
+    const sprites = createSprites(spec, {
+        ...table,
+        kinds: { ...table.kinds, slime: { pictures: ['slime'], lies: true } },
+    });
+    sprites.resize(10);
+    const turn = () => {
+        screen.length = 0;
+        sprites.draw(g, frame(1.5, [entity(1, 'slime')]));
+        return Number(screen.find((l) => l.startsWith('turn'))?.slice(5));
+    };
+    expect(turn()).toBeCloseTo(0);
+    sprites.land({ slope: () => 1 });
+    expect(turn()).toBeCloseTo(Math.PI / 4, 1);
+});
+
+test('heads turns a picture all the way round, by the short way', () => {
+    const { screen, g } = browser();
+    const sprites = createSprites(spec, {
+        ...table,
+        kinds: { ...table.kinds, slime: { pictures: ['slime'], heads: true } },
+    });
+    sprites.resize(10);
+    let tick = 0;
+    let at = { x: 5, y: 5 };
+    /** The turn it is drawn with after going this way for some ticks. */
+    const go = (dx: number, dy: number, ticks: number) => {
+        for (let i = 0; i < ticks; i++) {
+            const next = { x: at.x + dx, y: at.y + dy };
+            const [was, is] = [at, next].map((at) => ({
+                ...entity(1, 'slime'),
+                at,
+            }));
+            sprites.ticked(snapshot(tick, was), snapshot(++tick, is));
+            at = next;
+        }
+        screen.length = 0;
+        sprites.draw(g, frame(tick + 0.999, [{ ...entity(1, 'slime'), at }]));
+        const drawn = screen.find((line) => line.startsWith('turn'));
+        return Number(drawn?.slice(5));
+    };
+    // Left and up, then left and down. The short way is past straight left.
+    const up = go(-0.1, -0.1, 30);
+    expect(up).toBeCloseTo((-3 * Math.PI) / 4, 1);
+    const down = go(-0.1, 0.1, 30);
+    expect(down).toBeCloseTo((-5 * Math.PI) / 4, 1);
+    expect(go(0, 0, 5)).toBeCloseTo(down, 1);
+});
+
+test('the jump to the other end of a world that goes round turns nothing', () => {
+    const { screen, g } = browser();
+    const round: GameSpec = {
+        ...spec,
+        arena: { ...spec.arena, loops: 'slime' },
+    };
+    const sprites = createSprites(round, table);
+    sprites.resize(10);
+    const [far, near] = [
+        entity(1, 'slime', 4),
+        entity(1, 'slime', 4.2 - round.arena.width),
+    ];
+    // Still a little to the right, the way its picture looks.
+    sprites.ticked(snapshot(1, far), snapshot(2, near));
+    sprites.draw(g, frame(2, [near]));
+    expect(screen).not.toContain('scale -1');
+});
+
+test('smooth pictures rest on whole pixels, and move between them', () => {
+    const { screen, g } = browser();
+    Object.assign(globalThis, {
+        Image: class {
+            complete = true;
+            naturalWidth = 20;
+            naturalHeight = 20;
+            width = 20;
+            height = 20;
+            log = [];
+        },
+    });
+    const sprites = createSprites(spec, {
+        ...table,
+        pictures: { ...table.pictures, slime: svgPicture(20, 20, '') },
+        kinds: { ...table.kinds, slime: 'slime' },
+    });
+    sprites.resize(10);
+    const [was, is] = [entity(1, 'slime', 5), entity(1, 'slime', 5.03)];
+    const place = () => {
+        screen.length = 0;
+        sprites.draw(g, frame(2.5, [is]));
+        const [x] = screen.at(-1)?.slice(3).split(',') ?? [];
+        return Number(x);
+    };
+    sprites.ticked(snapshot(1, was), snapshot(2, is));
+    expect(place()).toBeCloseTo(40.3);
+    sprites.ticked(snapshot(2, is), snapshot(3, is));
+    expect(place()).toBe(40);
+});
+
 test('a creature keeps facing its way in the tick it dies', () => {
     const { screen, g } = browser();
     const sprites = createSprites(spec, table);
@@ -343,3 +443,35 @@ function look(slime: object) {
 function art(slime: object) {
     return { pictures: { ...table.pictures, slime } } as Partial<SpriteTable>;
 }
+
+test('a ring is drawn as arcs that turn, faster inside', () => {
+    const arcs: number[][] = [];
+    const g = new Proxy({} as CanvasRenderingContext2D, {
+        get: (_, name) =>
+            name === 'arc'
+                ? (...numbers: number[]) => arcs.push(numbers)
+                : () => undefined,
+        set: () => true,
+    });
+    const rings = (picture: object) =>
+        createSprites(spec, {
+            pictures: { ...table.pictures, slime: picture as never },
+            kinds: table.kinds,
+        });
+    const sprites = rings({ ring: '#fff', rings: 2, arcs: 3, turns: 3 });
+    sprites.resize(10);
+    const at = (tick: number) => {
+        arcs.length = 0;
+        sprites.draw(g, frame(tick, [entity(1, 'slime')]));
+        return arcs.map(([, , wide, start]) => [wide, start]);
+    };
+    const [before, after] = [at(0), at(1)];
+    expect(before.map(([wide]) => wide / before[0][0])).toEqual([
+        1, 1, 1, 0.5, 0.5, 0.5,
+    ]);
+    const turned = before.map(([, start], i) => after[i][1] - start);
+    expect(turned[0]).toBeCloseTo(Math.PI / 60);
+    expect(turned[3]).toBeCloseTo(Math.PI / 30);
+    expect(() => rings({ ring: '#fff', arcs: 0 })).toThrow('arcs');
+    expect(() => rings({ ring: 5 })).toThrow('a color');
+});

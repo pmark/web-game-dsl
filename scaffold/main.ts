@@ -6,6 +6,7 @@ import { type Frame, type Phase, play } from '../src/gamespec/play';
 import { drawRadar } from '../src/gamespec/radar';
 import type { Order } from '../src/gamespec/simulation';
 import { createSounds } from '../src/gamespec/sound';
+import { createScanner } from '../src/gamespec/scanner';
 import { createSparks, forcesOn } from '../src/gamespec/sparks';
 import {
     type SpriteTable,
@@ -69,7 +70,16 @@ const sounds = game.sound && createSounds(game.spec, game.sound);
 const view = game.view && createView(game.view, arena);
 /** How much larger pictures are made than the farthest view shows them, to stay sharp up close. */
 const closest = game.view?.closest ?? 1;
+/** The largest `size` that anything is drawn at. */
+const largest = Math.max(
+    1,
+    ...Object.values({
+        ...game.sprites?.kinds,
+        ...game.sprites?.statuses,
+    }).map((look) => (look && typeof look === 'object' ? look.size ?? 1 : 1)),
+);
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
+sprites.land(land);
 
 const stick = game.pilot && createStick(canvas);
 const pilot = game.pilot && createPilot(game.pilot);
@@ -105,6 +115,18 @@ let levels = newGame();
 document.body.classList.toggle('arcade', levels !== undefined);
 let next: ReturnType<typeof setTimeout> | undefined;
 
+let sceneSpec = game.spec;
+let sceneUnit = 0;
+/** Draws what stands still, on its own canvas so that no frame has to do it again. */
+function paintScene(spec: GameDefinition['spec']) {
+    sceneSpec = spec;
+    if (!game.scene || !sceneUnit) return;
+    const scene = find<HTMLCanvasElement>('#scene');
+    scene.width = canvas.width;
+    scene.height = Math.round(height * sceneUnit);
+    game.scene(required(scene.getContext('2d')), sceneUnit, spec);
+}
+
 /** Starts the level that `levels` has reached. */
 function enterLevel() {
     if (!levels) return;
@@ -114,8 +136,11 @@ function enterLevel() {
     pilot?.reset();
     view?.reset();
     land = game.land?.of(levels.start());
+    sprites.land(land);
     trails?.clear();
-    run.start(levels.spec());
+    const spec = levels.spec();
+    run.start(spec);
+    paintScene(spec);
     news.textContent = `Level ${levels.level()}`;
     next = setTimeout(() => {
         news.textContent = '';
@@ -206,6 +231,13 @@ function showStatus() {
         .join(' · ');
 }
 
+/** How fast the pilot's kind goes, where 1 is its top speed. */
+let pace = 0;
+const scanner =
+    game.scanner && game.pilot
+        ? createScanner(game.spec, game.pilot.kind, game.scanner)
+        : undefined;
+
 /** Arena units from one color of the ground to the next. */
 const BAND = 2.2;
 
@@ -213,8 +245,9 @@ const BAND = 2.2;
 function look(frame: Frame) {
     if (!view || !game.view) return false;
     const { follows } = game.view;
-    const { unit, seconds, entities } = frame;
-    const target = entities.find(({ kind }) => kind === follows)?.at;
+    const { unit, seconds, entities, tick } = frame;
+    const followed = entities.find(({ kind }) => kind === follows);
+    const target = followed?.at;
     view.move(seconds, target, target && land?.at(target.x));
     context.setTransform(1, 0, 0, 1, 0, 0);
     for (const layer of game.layers ?? []) view.layer(context, layer, unit);
@@ -224,14 +257,21 @@ function look(frame: Frame) {
         context.save();
         view.enter(context, unit);
         // Flat bands, because a gradient this large is slow on a phone.
+        // Each goes only a little under the next, as painting twice is slow too.
+        const height = land.at;
         colors.forEach((color, i) => {
-            context.save();
-            context.translate(0, i * BAND);
+            const top = i * BAND;
             context.beginPath();
-            land?.trace(context, left - 1, right + 1, arena.height + 1);
+            for (let x = left - 1; x < right + 1.5; x += 0.5)
+                context.lineTo(x, height(x) + top);
+            if (i === colors.length - 1) {
+                context.lineTo(right + 1.5, arena.height + 1);
+                context.lineTo(left - 1, arena.height + 1);
+            } else
+                for (let x = right + 1.5; x > left - 1.5; x -= 0.5)
+                    context.lineTo(x, height(x) + top + BAND + 0.2);
             context.fillStyle = color;
             context.fill();
-            context.restore();
         });
         context.beginPath();
         land.trace(context, left - 1, right + 1, arena.height + 1);
@@ -242,8 +282,26 @@ function look(frame: Frame) {
     }
     if (!sparks || !game.exhaust) return false;
     const hard = Math.sqrt(pushed.x ** 2 + pushed.y ** 2);
-    if (target && hard > 0.05 && phase === 'playing') {
-        const { spray } = game.exhaust;
+    const { spray, wake } = game.exhaust;
+    if (followed && wake && phase === 'playing') {
+        const way = sprites.heading(followed.id, tick);
+        const [x, y] = [Math.cos(way), Math.sin(way)];
+        // As much as it is fast, also while it only drifts.
+        const count = spray.count * Math.min(1, pace) * seconds;
+        const behind = (side: number, turn: number, part: number) =>
+            sparks.spray({
+                ...spray,
+                at: {
+                    x: followed.at.x - x * wake.back - y * side,
+                    y: followed.at.y - y * wake.back + x * side,
+                },
+                way: way + Math.PI + turn,
+                count: count * part,
+            });
+        behind(-wake.side, 1.1, 0.35);
+        behind(wake.side, -1.1, 0.35);
+        behind(0, 0, 0.3);
+    } else if (target && hard > 0.05 && phase === 'playing') {
         sparks.spray({
             ...spray,
             at: target,
@@ -283,12 +341,8 @@ const run = play(game.spec, {
     },
     resize(unit) {
         sprites.resize(unit * closest);
-        if (!game.scene) return;
-        // On its own canvas, so that no frame has to draw it again.
-        const scene = find<HTMLCanvasElement>('#scene');
-        scene.width = canvas.width;
-        scene.height = Math.round(height * unit);
-        game.scene(required(scene.getContext('2d')), unit);
+        sceneUnit = unit;
+        paintScene(sceneSpec);
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -311,7 +365,16 @@ const run = play(game.spec, {
             view?.enter(context, frame.unit);
             if (view) context.scale(1 / near.unit, 1 / near.unit);
             trails?.draw(context, near);
-            sprites.draw(context, near);
+            scanner?.draw(context, near, (id) =>
+                sprites.heading(id, near.tick),
+            );
+            // In a large world, most things are out of sight.
+            sprites.draw(
+                context,
+                view
+                    ? { ...near, entities: view.shows(near.entities, largest) }
+                    : near,
+            );
             drawAim(context, near);
             const moving = bursts?.draw(context, near);
             context.restore();
@@ -328,11 +391,25 @@ const run = play(game.spec, {
     },
     ticked(before, after) {
         sprites.ticked(before, after);
+        scanner?.ticked(before, after);
+        if (game.pilot && game.exhaust?.wake) {
+            const [was, is] = [before, after].map(({ entities }) =>
+                entities.find(({ kind }) => kind === game.pilot?.kind),
+            );
+            pace =
+                was && is
+                    ? Math.hypot(is.at.x - was.at.x, is.at.y - was.at.y) /
+                      game.pilot.top
+                    : 0;
+        }
         sounds?.ticked(before, after);
         bursts?.ticked(before, after);
         if (game.fades) {
             const { counter, from } = game.fades;
-            const left = Math.min(1, after.counters[counter] / from);
+            const left = Math.max(
+                0,
+                Math.min(1, after.counters[counter] / from),
+            );
             find<HTMLElement>('#scene').style.opacity = String(left);
         }
         trails?.ticked(before, after);

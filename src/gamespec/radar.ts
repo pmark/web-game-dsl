@@ -29,7 +29,12 @@ export function drawRadar(
     arena: GameSpec['arena'],
     { entities }: Pick<GameSnapshot, 'entities'>,
     unit: number,
-    sides: Readonly<{ left: number; right: number }>,
+    sides: Readonly<{
+        left: number;
+        right: number;
+        top: number;
+        bottom: number;
+    }>,
     terrain?: Terrain,
 ) {
     const edge = 0.6 * unit;
@@ -39,6 +44,9 @@ export function drawRadar(
         arena.loops === undefined
             ? 0
             : (sides.left + sides.right - arena.width) / 2;
+    const top = arena.loopsY
+        ? (sides.top + sides.bottom - arena.height) / 2
+        : 0;
     const down = (height * unit) / arena.height;
     g.save();
     g.setTransform(1, 0, 0, 1, edge, edge);
@@ -60,9 +68,9 @@ export function drawRadar(
     }
     g.strokeRect(
         (sides.left - first) * across,
-        0,
+        arena.loopsY ? (sides.top - top) * down : 0,
         (sides.right - sides.left) * across,
-        height * unit,
+        arena.loopsY ? (sides.bottom - sides.top) * down : height * unit,
     );
     for (const [kind, color] of Object.entries(dots)) {
         g.fillStyle = color;
@@ -71,7 +79,7 @@ export function drawRadar(
             if (entity.kind === kind)
                 g.fillRect(
                     (entity.at.x - first) * across - wide / 2,
-                    entity.at.y * down - wide / 2,
+                    (entity.at.y - top) * down - wide / 2,
                     wide,
                     wide,
                 );

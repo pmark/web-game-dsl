@@ -1,0 +1,237 @@
+import { aheadOf, wayOn } from '../gamespec/prowl';
+import { createSimulation } from '../gamespec/simulation';
+import {
+    type GameSpec,
+    type Movement,
+    type Point,
+    type Spawn,
+    parseGameSpec,
+} from '../gamespec/spec';
+
+type Prowl = Extract<Movement, { type: 'prowl' }>;
+/** Two cells to a letter's side. `#` is a wall, and the letters are kinds. */
+const KINDS: Record<string, string> = {
+    '#': 'wall',
+    T: 'prey',
+    S: 'one',
+    M: 'two',
+};
+function world(
+    rows: readonly string[],
+    rule: Partial<Prowl>,
+    more: Partial<GameSpec> = {},
+): GameSpec {
+    const prowl = {
+        type: 'prowl',
+        speed: 0.5,
+        cell: 2,
+        walls: 'wall',
+        ...rule,
+    } as Prowl;
+    const spawns = rows.flatMap((row, y) =>
+        [...row].flatMap((letter, x): Spawn[] =>
+            KINDS[letter]
+                ? [
+                      {
+                          kind: KINDS[letter],
+                          tick: 0,
+                          at: { x: 2 * x + 1, y: 2 * y + 1 },
+                      },
+                  ]
+                : [],
+        ),
+    );
+    return {
+        version: 1,
+        arena: { width: rows[0].length * 2, height: rows.length * 2 },
+        counters: {},
+        statuses: [{ id: 'back', duration: 1, reverses: true }],
+        kinds: [
+            { id: 'wall', radius: 1 },
+            { id: 'prey', radius: 0.5 },
+            { id: 'one', radius: 0.5, movement: [prowl] },
+            { id: 'two', radius: 0.5 },
+        ],
+        spawns,
+        contacts: [],
+        outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 9999 } }],
+        ...more,
+    };
+}
+/** The cells it goes through, each once. */
+function cells(spec: GameSpec, ticks: number) {
+    const sim = createSimulation(spec);
+    const seen: string[] = [];
+    for (let i = 0; i < ticks; i++) {
+        const at = sim.step().entities.find(({ kind }) => kind === 'one')?.at;
+        const cell = at && `${Math.floor(at.x / 2)},${Math.floor(at.y / 2)}`;
+        if (cell && cell !== seen[seen.length - 1]) seen.push(cell);
+    }
+    return seen;
+}
+const ROOM = [
+    '#######',
+    '#.....#',
+    '#.#.#.#',
+    '#.....#',
+    '#.#.#.#',
+    '#.....#',
+    '#######',
+];
+const draw = (spots: Record<string, string>) =>
+    ROOM.map((row, y) =>
+        [...row].map((letter, x) => spots[`${x},${y}`] ?? letter).join(''),
+    );
+const ALL = (_cell: Point) => true;
+const NONE = () => 0;
+
+test('it takes the way that ends nearest, and up before left before down before right', () => {
+    const way = (goal: Point, from?: Point, isOpen = ALL) =>
+        wayOn({ x: 0, y: 0 }, from, isOpen, goal, NONE);
+    expect(way({ x: 5, y: 1 })).toEqual({ x: 1, y: 0 });
+    expect(way({ x: -3, y: -3 })).toEqual({ x: 0, y: -1 });
+    expect(way({ x: -3, y: 3 })).toEqual({ x: -1, y: 0 });
+    expect(way({ x: 3, y: 3 })).toEqual({ x: 0, y: 1 });
+    // Not back the way it came, unless nothing else is open.
+    expect(way({ x: 5, y: 0 }, { x: -1, y: 0 })).not.toEqual({ x: 1, y: 0 });
+    expect(way({ x: 5, y: 0 }, { x: -1, y: 0 }, ({ x }) => x > 0)).toEqual({
+        x: 1,
+        y: 0,
+    });
+    expect(way({ x: 5, y: 0 }, undefined, () => false)).toBeUndefined();
+});
+
+test('without a goal, luck picks one, and the next open one from there', () => {
+    const way = (luck: number, isOpen = ALL) =>
+        wayOn({ x: 0, y: 0 }, undefined, isOpen, undefined, () => luck);
+    expect(way(0)).toEqual({ x: 0, y: -1 });
+    expect(way(0.99)).toEqual({ x: 1, y: 0 });
+    expect(way(0, ({ y }) => y >= 0)).toEqual({ x: -1, y: 0 });
+});
+
+test('ahead of something that faces up is to the left too', () => {
+    expect(aheadOf({ x: 9, y: 9 }, 0, 4)).toEqual({ x: 13, y: 9 });
+    expect(aheadOf({ x: 9, y: 9 }, Math.PI / 2, 4)).toEqual({ x: 9, y: 13 });
+    expect(aheadOf({ x: 9, y: 9 }, -Math.PI / 2, 4)).toEqual({ x: 5, y: 5 });
+});
+
+test('it walks through the middle of open cells to its target, at its speed', () => {
+    const spec = world(draw({ '1,1': 'S', '5,5': 'T' }), { target: 'prey' });
+    expect(cells(spec, 32)).toEqual([
+        '1,1',
+        '1,2',
+        '1,3',
+        '2,3',
+        '3,3',
+        '3,4',
+        '3,5',
+        '4,5',
+        '5,5',
+    ]);
+    const sim = createSimulation(spec);
+    const place = () =>
+        sim.step().entities.find(({ kind }) => kind === 'one')?.at;
+    let was = { x: 3, y: 3 };
+    for (let i = 0; i < 30; i++) {
+        const at = place() ?? was;
+        expect(Math.abs(at.x - was.x) + Math.abs(at.y - was.y)).toBeCloseTo(
+            0.5,
+        );
+        expect(
+            Math.min(
+                Math.abs(((at.x - 1) / 2) % 1),
+                Math.abs(((at.y - 1) / 2) % 1),
+            ),
+        ).toBeCloseTo(0);
+        was = at;
+    }
+});
+
+test('mirror heads for the other side of the target', () => {
+    // From the one at the top left, the far side of the middle is the bottom right.
+    const spec = world(draw({ '1,3': 'S', '3,3': 'T', '1,1': 'M' }), {
+        target: 'prey',
+        mirror: 'two',
+    });
+    expect(cells(spec, 24)).toContain('5,5');
+    const straight = world(draw({ '1,3': 'S', '3,3': 'T', '1,1': 'M' }), {
+        target: 'prey',
+    });
+    expect(cells(straight, 8)).toContain('3,3');
+});
+
+test('beyond leaves near targets to the next rule', () => {
+    const spec = world(draw({ '1,1': 'S', '5,1': 'T' }), {});
+    const rule = { type: 'prowl', speed: 0.5, cell: 2, walls: 'wall' } as const;
+    const kinds = spec.kinds.map((kind) =>
+        kind.id === 'one'
+            ? {
+                  ...kind,
+                  movement: [
+                      { ...rule, target: 'prey', beyond: 3 },
+                      { ...rule, corners: [{ x: 1, y: 13 }] },
+                  ],
+              }
+            : kind,
+    );
+    const seen = cells({ ...spec, kinds }, 60);
+    expect(seen).not.toContain('5,1');
+    // Back to its corner, until the target is far again.
+    expect(seen).toContain('3,1');
+    expect(seen.filter((cell) => cell === '1,1').length).toBeGreaterThan(1);
+});
+
+test('it circles its corner, and with neither goes about at random the same way each run', () => {
+    const corner = world(draw({ '5,5': 'S' }), { corners: [{ x: 1, y: 1 }] });
+    const seen = cells(corner, 120);
+    expect(seen.filter((cell) => cell === '1,1').length).toBeGreaterThan(2);
+    const random = world(draw({ '3,3': 'S' }), {}, { seed: 4 });
+    expect(cells(random, 200)).toEqual(cells(random, 200));
+    expect(new Set(cells(random, 400)).size).toBeGreaterThan(12);
+    expect(cells(random, 200)).not.toEqual(cells({ ...random, seed: 5 }, 200));
+});
+
+test('a status that reverses turns it back in the middle of the next cell', () => {
+    const spec = world(
+        draw({ '1,1': 'S', '5,1': 'T' }),
+        { target: 'prey' },
+        {
+            timers: [
+                {
+                    at: 6,
+                    target: 'one',
+                    effects: [{ type: 'apply', side: 'first', status: 'back' }],
+                },
+            ],
+        },
+    );
+    expect(cells(spec, 14).slice(0, 4)).toEqual(['1,1', '2,1', '3,1', '2,1']);
+});
+
+test('one that is off its lane goes to the middle of its cell first, and one shut in stays', () => {
+    const spec = world(draw({ '5,5': 'T' }), { target: 'prey' });
+    const off = {
+        ...spec,
+        spawns: [
+            ...spec.spawns,
+            { kind: 'one', tick: 0, at: { x: 3.6, y: 2.7 } },
+        ],
+    };
+    expect(cells(off, 40)).toContain('5,5');
+    const shut = createSimulation(world(['###', '#S#', '###'], {}));
+    for (let i = 0; i < 9; i++) shut.step();
+    expect(
+        shut.snapshot().entities.find(({ kind }) => kind === 'one')?.at,
+    ).toEqual({ x: 3, y: 3 });
+});
+
+test.each([
+    [{ ahead: 2 }, 'target'],
+    [{ target: 'prey', ahead: 1.5 }, 'ahead'],
+    [{ target: 'prey', corners: [{ x: 1, y: 1 }] }, 'corners'],
+    [{ corners: [] }, 'corners'],
+    [{ walls: 'nobody' }, 'walls'],
+    [{ target: 'prey', mirror: 'nobody' }, 'mirror'],
+])('it refuses %j', (rule, where) => {
+    expect(() => parseGameSpec(world(ROOM, rule))).toThrow(where);
+});
