@@ -8,7 +8,7 @@ import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import type { Player } from '../../src/gamespec/trials.js';
 import type { Plan } from './plan.js';
-import { PILLARS } from './room.js';
+import { PILLARS, WAVES } from './room.js';
 import { ARENA, PICKUPS, PRICES } from './rules.js';
 
 /** Ticks between two looks at the room, about a third of a second. */
@@ -77,6 +77,8 @@ export function anchorOf(
             )?.at;
         case 'totems':
             return of('tower', 'totem') ?? of('pad');
+        case 'barrel':
+            return of('barrel', 'oil');
         default:
             return of(place);
     }
@@ -99,7 +101,9 @@ export function agentFor(coach: (tick: number) => Plan, seed: number): Player {
         const threat = nearest(foes, hero.at);
         const calm = !threat || gap(threat.at, hero.at) > 6;
         const prizes =
-            plan.pickups === 'grab' || (plan.pickups === 'safe' && calm)
+            plan.pickups === 'grab' ||
+            (plan.pickups === 'safe' && calm) ||
+            (plan.pickups === 'last' && now.state === WAVES[2])
                 ? entities.filter(({ kind }) => WANTED.has(kind))
                 : [];
         const prize = nearest(prizes, hero.at);

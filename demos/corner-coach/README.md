@@ -28,7 +28,7 @@ with pillars, more enemies and a twist for each room.
 | Everything on screen but the room | [`hud.tsx`](hud.tsx) |
 
 A plan has five settings: how close to fight, where, what gold is for, whether to
-go for power-ups, and when to back off. The page finds them in what you type by
+go for power-ups (or save them for the last wave), and when to back off. The page finds them in what you type by
 looking for words it knows. It is not a language model, so it can miss what you
 mean. It says back what it understood, and you can change each setting by hand.
 

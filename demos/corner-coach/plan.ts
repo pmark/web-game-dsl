@@ -16,9 +16,10 @@ export const PLACES = [
     'pillar',
     'pool',
     'brazier',
+    'barrel',
 ] as const;
 export const GOLD = ['build', 'upgrade', 'save'] as const;
-export const PICKUPS = ['grab', 'safe', 'ignore'] as const;
+export const PICKUPS = ['grab', 'safe', 'last', 'ignore'] as const;
 
 export type Plan = Readonly<{
     /** How much room to keep between the agent and the nearest enemy. */
@@ -27,7 +28,10 @@ export type Plan = Readonly<{
     place: (typeof PLACES)[number];
     /** What gold is for: more totems first, better ones first, or neither. */
     gold: (typeof GOLD)[number];
-    /** Whether to go for power-ups always, when no enemy is near, or never. */
+    /**
+     * Whether to go for power-ups always, when no enemy is near, in the last
+     * wave or never.
+     */
     pickups: (typeof PICKUPS)[number];
     /** Keeps far away once it has this many hearts or fewer. 0 is never. */
     careful: number;
@@ -45,6 +49,10 @@ export const NO_PLAN: Plan = {
 type Rule = readonly [RegExp, Partial<Plan>];
 const POWER_UPS =
     '(power[- ]?ups?|pick[- ]?ups?|charms?|stars?|bells?|items?|everything)';
+
+/** One power-up by a name that could also mean the fire in the room. */
+const CHARM = '(flames?|frost|ice)';
+const LAST = '(boss|king|last|final|third|the end|wave (3|three))';
 
 /** Later matches win, so what is more exact is lower down. */
 const ORDERS: readonly Rule[] = [
@@ -77,6 +85,7 @@ const ORDERS: readonly Rule[] = [
     ],
     [/\b(pool|water)\b/, { place: 'pool' }],
     [/\b(braziers?|bonfires?|fires?|flames?)\b/, { place: 'brazier' }],
+    [/\b(oil|barrels?)\b/, { place: 'barrel' }],
     [/\b(pillars?|columns?|cover|hide)\b/, { place: 'pillar' }],
     [
         /\b(near|by|beside|behind|around|next to|close to|stick to|guard|defend) (the |your |our |those )?(totems?|towers?)\b/,
@@ -93,13 +102,13 @@ const ORDERS: readonly Rule[] = [
         { gold: 'build' },
     ],
     [
-        /\b(save|keep|hoard|no) (up |your |the |our |any )*(gold|money|totems?)\b(?! (to|for) )|\bspend nothing\b/,
+        /\b(save|keep|hoard|no) (up |your |the |our |any )*(gold|money)\b(?! (to|for) )|\bno (more |the |any )*totems?\b|\bspend nothing\b/,
         { gold: 'save' },
     ],
 
     [
         new RegExp(
-            `\\b(grab|take|get|collect|pick up|go for|chase|every|all)\\b.*\\b${POWER_UPS}\\b|\\b${POWER_UPS}\\b.*\\bchase\\b`,
+            `\\b(grab|take|get|collect|pick up|go for|chase|every|all)\\b.*\\b${POWER_UPS}\\b|\\b${POWER_UPS}\\b.*\\bchase\\b|\\b(grab|take|collect|pick up|use) (the |that |every )?${CHARM}\\b`,
         ),
         { pickups: 'grab' },
     ],
@@ -108,6 +117,12 @@ const ORDERS: readonly Rule[] = [
             `\\b${POWER_UPS}\\b.*\\b(when|if|only)\\b.*\\b(safe|clear|quiet|can)\\b`,
         ),
         { pickups: 'safe' },
+    ],
+    [
+        new RegExp(
+            `\\b(save|keep|hold)\\b.*\\b(${POWER_UPS}|${CHARM}|fire)\\b.*\\b(for|until|till)\\b.*\\b${LAST}\\b|\\bwait\\b.*\\b${LAST}\\b.*\\b(${POWER_UPS}|${CHARM})\\b`,
+        ),
+        { pickups: 'last' },
     ],
     [
         new RegExp(
@@ -151,8 +166,8 @@ const WHEN_HURT = new RegExp(
 
 /**
  * Takes out words that name a place but don't say to go there: where a pad is,
- * where the enemies come from, what to stay away from, `fire` as an order, and
- * `right` as in `right away`.
+ * where the enemies come from, what to stay away from, `fire` as an order, the
+ * flame that is a power-up, and `right` as in `right away`.
  */
 const placeWords = (text: string) =>
     text
@@ -168,6 +183,10 @@ const placeWords = (text: string) =>
         .replace(
             /\bright (away|now|near|by|beside|next|behind|at|in|on|up|after|when)\b/g,
             '$1',
+        )
+        .replace(
+            /\b(save|keep|hold|grab|take|collect|pick up|use) (the |that |your |every )*(flames?|(fire|flame) charms?)\b|\bsave (the |that |your )*fire\b/g,
+            ' ',
         )
         .replace(/\bfire (at|on|away)\b|\b(hold|open) (your )?fire\b/g, ' ')
         .replace(/\b(is|are|what's|gold|one|ones|any|enemies) left\b/g, ' ')
@@ -248,6 +267,7 @@ const SAY: {
         pillar: 'fight around a pillar',
         pool: 'stay by the pool',
         brazier: 'stay by the brazier',
+        barrel: 'stay by the oil barrels',
     },
     gold: {
         build: 'spend gold on more totems',
@@ -257,6 +277,7 @@ const SAY: {
     pickups: {
         grab: 'go for every power-up',
         safe: 'take power-ups when it is safe',
+        last: 'save power-ups for the last wave',
         ignore: 'leave power-ups alone',
     },
 };

@@ -83,6 +83,15 @@ describe('reading a plan', () => {
         ['ignore the bells', { pickups: 'ignore' }],
         ['power-ups only when it is safe', { pickups: 'safe' }],
         ['never retreat', { distance: 'close', careful: 0 }],
+        [
+            'Stay near the oil and save the flame for the boss',
+            { place: 'barrel', pickups: 'last', gold: 'save' },
+        ],
+        ['wait for the final wave to take the bell', { pickups: 'last' }],
+        ['grab the flame', { place: 'anywhere', pickups: 'grab' }],
+        ['keep up the totem building', { gold: 'build' }],
+        ['keep your totems alive', { gold: 'build' }],
+        ['no totems', { gold: 'save' }],
     ])('hears "%s"', (words, expected) => {
         expect(planFrom(words)).toMatchObject(expected);
     });
@@ -247,6 +256,31 @@ describe('the agent', () => {
             return sum / 120;
         };
         expect(usualY('top') + 4).toBeLessThan(usualY('bottom'));
+    });
+
+    it('saves power-ups for the last wave when the plan says so', () => {
+        const start = createSimulation(specFor(6)).step();
+        const hero = start.entities.find(({ kind }) => kind === 'hero');
+        if (!hero) throw new Error('No hero');
+        const bell = {
+            id: 999,
+            kind: 'bell',
+            radius: 0.8,
+            at: { x: hero.at.x, y: hero.at.y - 6 },
+        };
+        const now = { ...start, tick: 0, entities: [hero, bell] };
+        /** Whether it makes for the bell whatever its luck, not by a slip. */
+        const goes = (pickups: Plan['pickups'], state: string) =>
+            Array.from({ length: 10 }, (_, luck) =>
+                agentFor(() => ({ ...NO_PLAN, pickups }), luck)(
+                    { ...now, state },
+                    () => {},
+                    () => false,
+                ),
+            ).every((to) => (to?.y ?? hero.at.y) < hero.at.y - 1);
+        expect(goes('last', 'wave2')).toBe(false);
+        expect(goes('last', 'wave3')).toBe(true);
+        expect(goes('grab', 'wave2')).toBe(true);
     });
 
     it('wins far more often when it is coached', () => {
