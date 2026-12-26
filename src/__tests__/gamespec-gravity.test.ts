@@ -1,0 +1,260 @@
+import { type GameSnapshot, createSimulation } from '../gamespec/simulation';
+import type {
+    Contact,
+    EntityKind,
+    GameSpec,
+    Launch,
+    Point,
+} from '../gamespec/spec';
+
+const DOWN = { x: 0, y: 0.1 };
+
+/** A ball, and posts that do nothing until a contact says so. */
+function world(
+    ball: Partial<EntityKind>,
+    contacts: readonly Contact[] = [],
+    more: Partial<GameSpec> & { velocity?: Point; at?: Point } = {},
+): GameSpec {
+    const { velocity, at = { x: 20, y: 5 }, ...rest } = more;
+    return {
+        version: 1,
+        arena: { width: 40, height: 40 },
+        counters: { soft: 0, hard: 0, fuel: 3 },
+        kinds: [
+            { id: 'ball', radius: 1, ...ball },
+            { id: 'post', radius: 1 },
+        ],
+        spawns: [
+            { kind: 'ball', tick: 0, at, ...(velocity && { velocity }) },
+            { kind: 'post', tick: 0, at: { x: 20, y: 20 } },
+        ],
+        contacts,
+        outcomes: [],
+        ...rest,
+    };
+}
+
+function run(spec: GameSpec, ticks: number) {
+    const sim = createSimulation(spec);
+    return Array.from({ length: ticks }, () => sim.step());
+}
+const ballIn = ({ entities }: GameSnapshot) => {
+    const ball = entities.find(({ kind }) => kind === 'ball');
+    if (!ball) throw new Error('The ball is gone');
+    return ball.at;
+};
+
+describe('gravity', () => {
+    test('something falls faster and faster', () => {
+        const ys = run(world({ gravity: DOWN }), 4).map((s) => ballIn(s).y);
+        for (const [i, y] of [5, 5.1, 5.3, 5.6].entries())
+            expect(ys[i]).toBeCloseTo(y);
+    });
+
+    test('something thrown up comes back, even from far outside', () => {
+        const spec = world({ gravity: DOWN }, [], {
+            at: { x: 5, y: 5 },
+            velocity: { x: 0, y: -4 },
+        });
+        const states = run(spec, 82);
+        const highest = Math.min(...states.map((s) => ballIn(s).y));
+        expect(highest).toBeLessThan(-70);
+        expect(ballIn(states[81]).y).toBeGreaterThan(0);
+        // Then it falls out of the arena for good.
+        expect(run(spec, 200)[199].entities).toHaveLength(1);
+    });
+
+    test('a movement rule that applies holds it, and lets go again', () => {
+        const spec = world({
+            gravity: DOWN,
+            movement: [{ type: 'pointer', speed: 1 }],
+        });
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 10; i++) sim.step({ x: 20, y: 5 });
+        expect(ballIn(sim.snapshot())).toEqual({ x: 20, y: 5 });
+        sim.step(null);
+        expect(ballIn(sim.step(null)).y).toBeCloseTo(5.1);
+    });
+
+    test('what it pulls is launched', () => {
+        const spec = world({ gravity: DOWN }, [], {
+            outcomes: [
+                {
+                    result: 'won',
+                    when: {
+                        type: 'count',
+                        of: 'launched',
+                        comparison: 'at-least',
+                        value: 1,
+                    },
+                },
+            ],
+        });
+        expect(createSimulation(spec).step().status).toBe('won');
+    });
+
+    test('it comes to rest on solid ground, and never sinks in', () => {
+        const ground: Contact = {
+            first: 'post',
+            second: 'ball',
+            effects: [
+                { type: 'push', side: 'second' },
+                { type: 'bounce', side: 'second', keep: 0 },
+            ],
+        };
+        const states = run(world({ gravity: DOWN }, [ground]), 300);
+        for (const state of states.slice(30))
+            expect(ballIn(state).y).toBeCloseTo(18);
+    });
+
+    test('an edge that bounces holds it in', () => {
+        const states = run(world({ gravity: DOWN, edge: 'bounce' }), 500);
+        for (const state of states)
+            expect(ballIn(state).y).toBeLessThanOrEqual(39);
+        expect(Math.max(...states.map((s) => ballIn(s).y))).toBeCloseTo(39);
+    });
+});
+
+describe('a launch that adds', () => {
+    const push = (speed: number): Launch => ({
+        type: 'launch',
+        side: 'first',
+        speed,
+        adds: true,
+    });
+
+    test('an order in every tick is an engine that runs out of fuel', () => {
+        const spec = world({}, [], {
+            velocity: { x: 0.5, y: 0 },
+            commands: [
+                {
+                    id: 'thrust',
+                    target: 'ball',
+                    cost: { counter: 'fuel', amount: 1 },
+                    effects: [push(0.2)],
+                },
+            ],
+        });
+        const sim = createSimulation(spec);
+        for (let i = 0; i < 6; i++) {
+            sim.order({ command: 'thrust', target: 1, aim: { x: 0, y: 1 } });
+            sim.step();
+        }
+        expect(sim.snapshot().counters.fuel).toBe(0);
+        const before = ballIn(sim.snapshot());
+        const after = ballIn(sim.step());
+        expect(after.x - before.x).toBeCloseTo(0.5);
+        expect(after.y - before.y).toBeCloseTo(0.6);
+    });
+
+    test.each([
+        ['pushes away', 0.01, -1],
+        ['pulls when it is negative', -0.01, 1],
+    ])('from another thing it %s', (_, speed, way) => {
+        const spec = world(
+            {},
+            [{ first: 'ball', second: 'field', effects: [push(speed)] }],
+            {
+                kinds: [
+                    { id: 'ball', radius: 1 },
+                    { id: 'field', radius: 15 },
+                ],
+                spawns: [
+                    { kind: 'ball', tick: 0, at: { x: 20, y: 10 } },
+                    { kind: 'field', tick: 0, at: { x: 20, y: 20 } },
+                ],
+            },
+        );
+        const states = run(spec, 11);
+        // It gains the same speed in each of the ten ticks before the last.
+        expect(ballIn(states[10]).y - ballIn(states[9]).y).toBeCloseTo(
+            way * 0.1,
+        );
+    });
+});
+
+describe('a contact with a speed', () => {
+    const count = (counter: string) =>
+        ({ type: 'add', counter, amount: 1 }) as const;
+    const stop = { type: 'bounce', side: 'second', keep: 0 } as const;
+    const rules = (first: 'soft' | 'hard'): Contact[] => {
+        const pair = { first: 'post', second: 'ball' } as const;
+        const soft: Contact = {
+            ...pair,
+            speed: { atMost: 0.5 },
+            effects: [stop, count('soft')],
+        };
+        const hard: Contact = {
+            ...pair,
+            speed: { above: 0.5 },
+            effects: [stop, count('hard')],
+        };
+        return first === 'soft' ? [soft, hard] : [hard, soft];
+    };
+    const touch = (y: number, first: 'soft' | 'hard') => {
+        const spec = world({}, rules(first), {
+            velocity: { x: 0, y },
+            at: { x: 20, y: 17.75 },
+        });
+        const { soft, hard } = run(spec, 1)[0].counters;
+        return { soft, hard };
+    };
+
+    test.each(['soft', 'hard'] as const)(
+        'exactly one of two rules runs, with the %s one first',
+        (first) => {
+            expect(touch(0.3, first)).toEqual({ soft: 1, hard: 0 });
+            expect(touch(0.5, first)).toEqual({ soft: 1, hard: 0 });
+            expect(touch(0.6, first)).toEqual({ soft: 0, hard: 1 });
+            // So fast that it passes the post within the tick.
+            expect(touch(9, first)).toEqual({ soft: 0, hard: 1 });
+        },
+    );
+
+    test('two things that move together meet gently', () => {
+        const spec = world({}, rules('hard'), {
+            spawns: ['ball', 'post'].map((kind) => ({
+                kind,
+                tick: 0,
+                at: { x: 20, y: 5 },
+                velocity: { x: 0, y: 3 },
+            })),
+        });
+        expect(run(spec, 1)[0].counters).toMatchObject({ soft: 1, hard: 0 });
+    });
+});
+
+const touching = (speed: Contact['speed']) =>
+    world({}, [{ first: 'post', second: 'ball', speed, effects: [] }]);
+test.each<[string, GameSpec, string]>([
+    [
+        'gravity that pulls nowhere',
+        world({ gravity: { x: 0, y: 0 } }),
+        'kinds[0].gravity',
+    ],
+    [
+        'gravity that is too strong',
+        world({ gravity: { x: 0, y: 1001 } }),
+        'kinds[0].gravity',
+    ],
+    ['a speed without a limit', touching({}), 'contacts[0].speed'],
+    ['a speed below 0', touching({ atMost: -1 }), 'contacts[0].speed.atMost'],
+    [
+        'limits that leave no speed',
+        touching({ above: 1, atMost: 1 }),
+        'contacts[0].speed.atMost',
+    ],
+    [
+        'a pull that replaces the speed',
+        world({}, [
+            {
+                first: 'post',
+                second: 'ball',
+                effects: [{ type: 'launch', side: 'second', speed: -1 }],
+            },
+        ]),
+        'contacts[0].effects[0].speed',
+    ],
+])('rejects %s', (_, spec, path) => {
+    expect(() => createSimulation(spec)).toThrow(path);
+});

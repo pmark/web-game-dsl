@@ -86,6 +86,7 @@ handles drawing, input and frame rate.
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
+| Gravity, thrust, wells, wind, and soft or hard landings | [Featherdown](../demos/featherdown/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -115,7 +116,8 @@ them and show how to write each one.
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | A drop that sets a counter, or an amount that divides | Drops only add. To lose a combo when a coin is missed, let the coin drop an unseen kind with a `lifetime` of 2 on `expire`. Give the hero a `proximity` rule for that kind, with a `range` of the arena's width plus its height and [`set`](gamespec-reference.md#contacteffect-set) in its `enter`. |
-| Gravity or acceleration | Movement goes at a steady speed. A launched thing can slow to a stop with a kind's `friction` and bounce off things, as in [Flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge). Things can be solid and be knocked back with [push](gamespec-reference.md#push). |
+| A swirling field, or a pull that weakens with distance | Movement rules go at a steady speed, and [`gravity`](../src/gamespec/README.md#18-gravity-thrust-and-speed) pulls a kind the same everywhere. For a well, let a wide unseen circle `launch` what is in it with `adds` and a negative `speed`. That pull is even, so put a smaller circle inside for a stronger middle. |
+| Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
 | Shapes other than circles, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. |

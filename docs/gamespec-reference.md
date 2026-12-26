@@ -103,6 +103,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion | [Tone](#tone) |
 | explosion | [CirclePicture](#circlepicture) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| fall damage | [Contact](#contact) |
+| fan or geyser | [Launch](#launch) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
 | find runs that never end | [runTrials](#runtrials) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
@@ -121,6 +123,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | gold for a kill | [CounterDrop](#counterdrop) |
 | golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
+| gravity well | [Launch](#launch) |
 | grow or shrink | [Status](#status) |
 | guard on a route | [Movement: path](#movement-path) |
 | guard or platform that goes back and forth | [Movement: patrol](#movement-patrol) |
@@ -134,6 +137,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
 | income from each building | [Timer](#timer) |
+| jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
 | knockback | [Push](#push) |
 | laser | [Tone](#tone) |
@@ -175,6 +179,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | placing things | [Tap](#tap) |
+| planet that pulls | [Launch](#launch) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
@@ -202,6 +207,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
+| rocket engine | [Launch](#launch) |
 | rooms | [MapSpec](#mapspec) |
 | rotating shield | [Movement: orbit](#movement-orbit) |
 | routes to draw | [MapPath](#mappath) |
@@ -226,9 +232,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
+| smash through at speed | [Contact](#contact) |
 | snake or conga line | [Movement: follow](#movement-follow) |
 | snake that grows | [ContactEffect: join](#contacteffect-join) |
 | sniper for the toughest enemy | [TargetPolicy](#targetpolicy) |
+| soft landing or crash | [Contact](#contact) |
 | solid enemies | [Push](#push) |
 | sound effect without a file | [Tone](#tone) |
 | sound pack | [SoundFile](#soundfile) |
@@ -253,6 +261,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
 | test every seed of a generated level | [runTrials](#runtrials) |
+| thrust | [Launch](#launch) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [mountOverlay](#mountoverlay) |
@@ -263,6 +272,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tower defense maps | [MapSpec](#mapspec) |
 | tower that keeps firing at the leader | [TargetPolicy](#targetpolicy) |
 | tower that stops leaks | [TargetPolicy](#targetpolicy) |
+| tractor beam | [Launch](#launch) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train of wagons | [Movement: follow](#movement-follow) |
 | trampoline | [Launch](#launch) |
@@ -517,6 +527,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
 | `friction` | `number` | no | Speed that a launched one loses each tick until it lies still. Needs an `edge`, so that nothing comes to rest outside the arena. |
 | `edge` | `'bounce'` | no | With `bounce`, a launched one turns back at the arena's edge, where others fly out. |
+| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
 
 ### Status
 
@@ -721,7 +732,7 @@ Turns a launch velocity around where two things meet. Only things that come clos
 
 ### Launch
 
-Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch.
+Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch. With `adds` it pushes on whatever speed the side has, so an order in every tick is an engine, and a wide unseen circle is a wind or a gravity well.
 
 ```ts
 { type: 'launch', side: 'first', speed: 2 }
@@ -730,7 +741,8 @@ Sends a side off with a launch velocity of `speed`, in place of any it had. In a
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Which entity is sent off. |
-| `speed` | `number` | yes | Arena units per tick, above 0. |
+| `speed` | `number` | yes | Arena units per tick, above 0. With `adds` it can be negative, which pulls instead. |
+| `adds` | `true` | no | Adds to the launch velocity it has, in place of replacing it. |
 | `chance` | `Chance` | no | Probability of launching. Defaults to 1. |
 
 ### Push
@@ -761,6 +773,9 @@ Acts on every pair of overlapping circles, on every tick they overlap. They over
 | `first` | `Selector` | yes | What the first side matches. |
 | `second` | `Selector` | yes | What the second side matches. |
 | `state` | `string` | no | Limits the rule to ticks that start in this state. |
+| `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, however they were moved. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
+| `speed.above` | `number` | no | Only faster than this, 0 or more. |
+| `speed.atMost` | `number` | no | Only this fast or slower, 0 or more. |
 | `effects` | `readonly ContactEffect[]` | yes | What happens, in order. |
 
 ### Proximity

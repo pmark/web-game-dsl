@@ -39,7 +39,7 @@ type Entity = {
     headings: Map<Movement, 1 | -1>;
     flight?: Point;
     /**
-     * The launch velocity it arrived with in this tick, after friction but
+     * The launch velocity it arrived with in this tick, after friction and gravity but
      * before the edge turned it back. What it touched on the way feels this.
      */
     arrived?: Point;
@@ -60,6 +60,8 @@ type Entity = {
     angle: number;
     /** Whether it is where an `orbit` puts it. */
     circling: boolean;
+    /** Whether a movement rule moved it in this tick, so gravity didn't. */
+    steered: boolean;
     slots: Slot[];
     /** How many corners of each path it has reached. */
     corners: Map<string, number>;
@@ -357,7 +359,9 @@ export function createSimulation(data: unknown) {
 
     /** Contacts that part things all the way, with each side's part in it. */
     const solids = spec.contacts.flatMap(
-        ({ first, second, state, effects }) => {
+        ({ first, second, state, speed, effects }) => {
+            // Something that only stops the fast or the slow is no wall.
+            if (speed) return [];
             const shareOf = (side: Side) =>
                 effects.reduce(
                     (sum, effect) =>
@@ -505,6 +509,7 @@ export function createSimulation(data: unknown) {
             circling:
                 link !== undefined &&
                 (kind.movement ?? []).some(({ type }) => type === 'orbit'),
+            steered: false,
             slots: [],
             corners: new Map(),
             headings: new Map(),
@@ -842,6 +847,7 @@ export function createSimulation(data: unknown) {
     ): Point {
         const { at, kind, owner, radius } = entity;
         entity.circling = false;
+        entity.steered = true;
         entity.was = at;
         let pace = 1;
         for (const { status } of entity.statuses.values())
@@ -944,29 +950,39 @@ export function createSimulation(data: unknown) {
             );
         }
         // v1 flight is unbounded: shots may leave the arena (use `lifetime` to retire them).
+        entity.steered = false;
         const flight = entity.flight;
         if (!flight) return at;
         const next = { x: at.x + flight.x, y: at.y + flight.y };
         return kind.edge ? inside(next, radius) : next;
     }
 
-    /** Turns a launched one back at the edge, and lets friction slow it. */
+    /** Lets friction slow a launched one and gravity pull it, and turns it back at the edge. */
     function coast(entity: Entity) {
         const { at, flight, kind, radius } = entity;
         entity.arrived = undefined;
-        if (!flight || !kind.edge) return;
+        const pull = entity.steered ? undefined : kind.gravity;
+        if (!pull && (!flight || !kind.edge)) return;
+        const { x: fx, y: fy } = flight ?? { x: 0, y: 0 };
         let friction = kind.friction ?? 0;
         for (const { status } of entity.statuses.values())
             friction *= status.friction ?? 1;
-        const speed = distance({ x: 0, y: 0 }, flight);
+        const speed = distance({ x: 0, y: 0 }, { x: fx, y: fy });
         const left = speed > friction ? 1 - friction / speed : 0;
-        const arrived = { x: flight.x * left, y: flight.y * left };
+        const arrived = {
+            x: fx * left + (pull?.x ?? 0),
+            y: fy * left + (pull?.y ?? 0),
+        };
         let { x, y } = arrived;
-        const { width, height } = spec.arena;
-        if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
-        if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
-        if (speed * left > ROUNDING) entity.flight = { x, y };
-        else fly(entity, undefined);
+        if (kind.edge) {
+            const { width, height } = spec.arena;
+            if (x < 0 ? at.x <= radius : at.x >= width - radius) x = -x;
+            if (y < 0 ? at.y <= radius : at.y >= height - radius) y = -y;
+        }
+        const moves = pull ? Math.max(Math.abs(x), Math.abs(y)) : speed * left;
+        // `fly` also changes its traits, which only a start or a stop does.
+        if (flight && moves > ROUNDING) entity.flight = { x, y };
+        else fly(entity, moves > ROUNDING ? { x, y } : undefined);
         entity.arrived = arrived;
     }
 
@@ -976,16 +992,19 @@ export function createSimulation(data: unknown) {
      */
     function isGone(entity: Entity): boolean {
         // Where it was, so that it can still touch what it passed this tick.
-        const { was, flight, expiresAt, shooter, slots, statuses } = entity;
+        const { was, flight, kind, expiresAt, shooter, slots, statuses } =
+            entity;
         if (!flight || expiresAt !== undefined) return false;
         // One that fires can still matter, because births are kept inside.
         if (shooter || slots.length > 0 || statuses.size > 0) return false;
         const { width, height } = spec.arena;
+        // What gravity pulls the other way comes back.
+        const pull = kind.gravity ?? { x: 0, y: 0 };
         const leaving =
-            (flight.x < 0 && was.x < -width) ||
-            (flight.x > 0 && was.x > 2 * width) ||
-            (flight.y < 0 && was.y < -height) ||
-            (flight.y > 0 && was.y > 2 * height);
+            (flight.x < 0 && pull.x <= 0 && was.x < -width) ||
+            (flight.x > 0 && pull.x >= 0 && was.x > 2 * width) ||
+            (flight.y < 0 && pull.y <= 0 && was.y < -height) ||
+            (flight.y > 0 && pull.y >= 0 && was.y > 2 * height);
         return (
             leaving &&
             !entities.some(({ owner }) => owner === entity) &&
@@ -1076,14 +1095,13 @@ export function createSimulation(data: unknown) {
                 case 'launch': {
                     if (target.circling) break;
                     const { x, y } = facing ?? between(first, second);
-                    const { speed, side } = effect;
+                    const { speed, side, adds } = effect;
                     const away = side === 'first' ? -speed : speed;
-                    fly(
-                        target,
-                        aim
-                            ? { x: aim.x * speed, y: aim.y * speed }
-                            : { x: x * away, y: y * away },
-                    );
+                    const by = aim
+                        ? { x: aim.x * speed, y: aim.y * speed }
+                        : { x: x * away, y: y * away };
+                    const had = (adds && target.flight) || { x: 0, y: 0 };
+                    fly(target, { x: had.x + by.x, y: had.y + by.y });
                     break;
                 }
                 case 'bounce': {
@@ -1620,6 +1638,14 @@ export function createSimulation(data: unknown) {
         return true;
     }
 
+    /** How fast two things moved against each other in this tick, whatever has turned them since. */
+    function meetingSpeed(first: Entity, second: Entity): number {
+        return distance(
+            { x: first.to.x - first.was.x, y: first.to.y - first.was.y },
+            { x: second.to.x - second.was.x, y: second.to.y - second.was.y },
+        );
+    }
+
     function resolveContacts() {
         walked.clear();
         still = entities.filter(({ went }) => went === 0);
@@ -1627,7 +1653,13 @@ export function createSimulation(data: unknown) {
             if (contact.state !== undefined && contact.state !== state)
                 continue;
             const solid = contact.effects.some(({ type }) => type === 'push');
+            const { above = -1, atMost = Number.POSITIVE_INFINITY } =
+                contact.speed ?? {};
             forEachPair(contact.first, contact.second, (first, second) => {
+                if (contact.speed) {
+                    const speed = meetingSpeed(first, second);
+                    if (speed <= above || speed > atMost) return;
+                }
                 const stopped = solid
                     ? ranInto(first, second)
                     : walked.get(first)?.has(second) ||

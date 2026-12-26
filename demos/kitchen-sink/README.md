@@ -57,6 +57,8 @@ option that the game doesn't use. To fix it, use the option in
 | A purchase | The `swap` command costs points, and soap becomes a tablet |
 | Something solid | A `push` on the side that has to give way, as with cups |
 | Something to kick | The cork: a `launch` on touch, with `friction` and an `edge` |
+| Only a hard hit counts | A `speed` limit: a cork hurts grease only when it is moving |
+| Something that falls | `fizz` has `gravity` until it locks on |
 | Knockback | A `push` with a `distance`, as with a burst |
 | Luck that can be repeated | A `chance` on the grease's sparkle, and the cups' glint |
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |

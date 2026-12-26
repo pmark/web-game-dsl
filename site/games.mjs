@@ -103,4 +103,10 @@ export const games = [
         id: 'courier',
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
+    {
+        id: 'featherdown',
+        about: 'Bring a small lander down softly, on fuel that runs out. Little moons pull at you and vents push back.',
+        inspiredBy: 'the 1979 arcade game Lunar Lander',
+        picture: { open: '?autoplay', seconds: 15 },
+    },
 ];

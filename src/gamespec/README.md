@@ -22,7 +22,7 @@ All new fields are optional. A spec without them behaves as in v1, except that f
 Each `step()` runs these phases in order. A later phase sees every change made by an earlier one.
 
 1. Advance `tick`, then place the spawns scheduled for it. A spawn with a `state` counts its tick from when that state began. Scheduled births move on their birth tick.
-2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots, or `edge` to keep something in (family 15). `friction` then slows what was launched.
+2. Movement: every entity picks its first applicable rule from pre-move positions. Steering results stay inside the arena. Flight (launch or spawn velocity) is unbounded, as in v1, so use `lifetime` to retire shots, or `edge` to keep something in (family 15). `friction` then slows what was launched, and `gravity` pulls whatever no rule steered (family 18).
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
@@ -483,6 +483,39 @@ Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
 - `flee` can't have it. Running away has no goal to find a way to.
 
 [`gamespec-route.test.ts`](../__tests__/gamespec-route.test.ts) covers this family. [Sheepdog](../../demos/sheepdog/README.md) and [Paint Tag](../../demos/paint-tag/README.md) are built on it.
+
+### 18. Gravity, thrust and speed
+
+These make landers, jetpacks, thrown things, wells and wind. Each works alone, and with family 15.
+
+- A kind's `gravity` is the speed it gains on every tick, along each axis. It only pulls while no movement rule applies. It moves first and gains speed after, so with `{ "x": 0, "y": 0.1 }` something dropped at y 5 stays there on tick 1, and is at 5.1 on tick 2 and 5.3 on tick 3.
+- `launch` with `adds: true` changes the speed something has, in place of setting it. An order that does so on every tick is an engine. A `cost` on the command is its fuel.
+- In a contact, `adds` pushes away from the other side on every tick they touch, and a negative `speed` pulls. A wide circle that nobody draws is then a gravity well. A thin stream of small ones is wind.
+- A contact's `speed` limits it to hard or gentle touches: `atMost` for one and `above` for the other, with the same number, so that exactly one of them runs. It compares how far the two moved in this tick, so an earlier rule that bounces them doesn't change the answer.
+
+```json
+"kinds": [
+  { "id": "ship", "radius": 0.8, "gravity": { "x": 0, "y": 0.002 } },
+  { "id": "well", "radius": 8 },
+  { "id": "ground", "radius": 0.6 }
+],
+"commands": [{ "id": "thrust", "target": "ship", "cost": { "counter": "fuel", "amount": 1 },
+  "effects": [{ "type": "launch", "side": "first", "speed": 0.005, "adds": true }] }],
+"contacts": [
+  { "first": "well", "second": "ship", "effects": [{ "type": "launch", "side": "second", "speed": -0.001, "adds": true }] },
+  { "first": "ground", "second": "ship", "speed": { "above": 0.08 }, "effects": [{ "type": "remove", "side": "second" }] },
+  { "first": "ground", "second": "ship", "effects": [
+    { "type": "push", "side": "second" }, { "type": "bounce", "side": "second", "keep": 0 }] }
+]
+```
+
+- Whatever has gravity counts as `launched` nearly all the time, also at rest on the ground, so don't wait for it to lie still.
+- To rest on something, it needs both a `push`, which holds it up, and a `bounce` with a low `keep`, which stops its speed from growing. On a slope it slides down.
+- Something that falls out of the arena is removed like any other shot. What gravity will bring back is not.
+- A contact with a `speed` isn't a wall for `route` or for knockback, even if it has a `push`, because it only stops some things. Use a second rule without one, as above.
+- An orbit counts as standing still.
+
+[`gamespec-gravity.test.ts`](../__tests__/gamespec-gravity.test.ts) covers this family. [Featherdown](../../demos/featherdown/README.md) is a game built on it.
 
 ## What left the world
 
