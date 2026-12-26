@@ -6,8 +6,8 @@ import {
     type Stone,
     type Tool,
     createSea,
-    scenes,
     stones as fields,
+    scenes,
 } from './sea.js';
 
 const find = <T extends Element = HTMLElement>(selector: string) =>
@@ -89,6 +89,14 @@ function resize() {
     scale = Math.min(width, height) / SHORT_SIDE;
     sea.margin.top = find('#top').offsetHeight / scale + 20;
     sea.margin.bottom = find('#tools').offsetHeight / scale + 24;
+    const across = width / scale / sea.width;
+    const down = height / scale / sea.height;
+    for (const finger of fingers.values()) {
+        finger.x *= across;
+        finger.startX *= across;
+        finger.y *= down;
+        finger.startY *= down;
+    }
     sea.resize(width / scale, height / scale);
     const { sharpness, grains } = QUALITY[quality];
     const dots = Math.min(devicePixelRatio, 2) * (sharpness / 2);
@@ -228,8 +236,9 @@ canvas.addEventListener('pointermove', (event) => {
     const { stone } = finger;
     if (stone) {
         if (finger.dragged) {
-            stone.x = x;
-            stone.y = y;
+            // By how far the finger went, so that it doesn't jump when grabbed.
+            stone.x += x - finger.x;
+            stone.y += y - finger.y;
             stone.vx = 0;
             stone.vy = 0;
         }
