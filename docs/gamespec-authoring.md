@@ -453,8 +453,9 @@ const sparks = createSparks({
 const feel = forcesOn(spec, 'lander', ticksPerSecond);
 // When something breaks:
 sparks.spray({ style: 'fire', at, way: 0, spread: Math.PI, speed: 11, count: 200, seconds: 1.6 });
-// In every frame:
-sparks.move(seconds, feel(snapshot), (x) => groundHeight(x));
+// In every frame, with the frame that `play` gives. The engine makes 330 a second:
+if (burning) sparks.spray({ style: 'fire', at, way, spread: 0.2, speed: 10, count: 330 * frame.seconds, seconds: 2 });
+sparks.move(frame.seconds, feel(frame), (x) => groundHeight(x));
 sparks.draw(g, from, scale);
 ```
 

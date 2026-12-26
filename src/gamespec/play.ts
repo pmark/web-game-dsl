@@ -20,6 +20,8 @@ export type Phase = 'ready' | 'playing' | 'paused' | 'over';
 export type Frame = Readonly<{
     /** Entities part-way between the last two ticks, removed ones first. */
     entities: GameSnapshot['entities'];
+    /** The run's state, when the spec declares `states`. */
+    state?: GameSnapshot['state'];
     /** The time in ticks, with a fraction, for animations. */
     tick: number;
     /** Pixels per arena unit on the canvas. */
@@ -221,6 +223,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         const part = Math.min(1, progress);
         const shown: Frame = {
             entities: interpolate(previous, current, progress),
+            ...(current.state !== undefined && { state: current.state }),
             tick: previous.tick + (current.tick - previous.tick) * part,
             unit,
             seconds,

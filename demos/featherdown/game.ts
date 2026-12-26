@@ -34,7 +34,7 @@ export function game(site: Site, fuel: number): GameSpec {
         version: 1,
         arena: { width: WIDTH, height: HEIGHT },
         counters: { fuel, landed: 0, feather: 0, over: 0 },
-        states: ['fly', 'dry', 'wreck'],
+        states: ['fly', 'dry', 'wreck', 'down'],
         statuses: [
             {
                 id: 'blowing',
@@ -171,6 +171,7 @@ export function game(site: Site, fuel: number): GameSpec {
             },
         ],
         transitions: [
+            // First, so breaking up in the tick of a landing is still a wreck.
             {
                 to: 'wreck',
                 when: {
@@ -180,6 +181,16 @@ export function game(site: Site, fuel: number): GameSpec {
                     value: 0,
                 },
             },
+            ...['fly', 'dry'].map((from) => ({
+                from,
+                to: 'down',
+                when: {
+                    type: 'counter',
+                    counter: 'landed',
+                    comparison: 'at-least',
+                    value: 1,
+                } as const,
+            })),
             {
                 from: 'fly',
                 to: 'dry',
@@ -194,12 +205,7 @@ export function game(site: Site, fuel: number): GameSpec {
         outcomes: [
             {
                 result: 'won',
-                when: {
-                    type: 'counter',
-                    counter: 'landed',
-                    comparison: 'at-least',
-                    value: 1,
-                },
+                when: { type: 'state', state: 'down' },
             },
             {
                 result: 'lost',

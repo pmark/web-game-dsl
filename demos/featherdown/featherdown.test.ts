@@ -111,6 +111,23 @@ test('with an empty tank, the edge of a pad is a landing and no wreck', () => {
     expect(landerIn(sim.snapshot())).toBeDefined();
 });
 
+test('it never lands and breaks up at once', () => {
+    let wrecks = 0;
+    for (let x = 13; x < 16; x += 0.05) {
+        const site = flat({
+            start: { at: { x, y: 34 }, velocity: { x: -0.012, y: 0 } },
+        });
+        const sim = createSimulation(game(site, 1));
+        sim.order({ command: 'thrust', target: 1, aim: { x: 0, y: -1 } });
+        while (sim.snapshot().tick < 600 && sim.snapshot().status === 'running')
+            sim.step();
+        if (sim.snapshot().status === 'won')
+            expect(landerIn(sim.snapshot())).toBeDefined();
+        else wrecks++;
+    }
+    expect(wrecks).toBeGreaterThan(0);
+});
+
 test('a pad still counts with an empty tank', () => {
     const sim = createSimulation(game(flat(), 1));
     sim.order({ command: 'thrust', target: 1, aim: { x: 0, y: -1 } });

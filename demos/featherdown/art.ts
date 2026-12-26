@@ -104,8 +104,6 @@ export function createArt(sky: HTMLCanvasElement) {
     let focus = { x: WIDTH / 2, y: HEIGHT / 2 };
     let shake = 0;
     let last: Point | undefined;
-    let burnt = 0;
-    let steam = 0;
 
     /** The sky and the land go on a canvas of their own, once for each site. */
     function paintSky() {
@@ -387,9 +385,6 @@ export function createArt(sky: HTMLCanvasElement) {
         const open = vents.filter(({ statuses }) =>
             statuses?.includes('blowing'),
         );
-        steam += seconds * 130;
-        const count = Math.floor(steam);
-        steam -= count;
         for (const { at } of open)
             air.sparks.spray({
                 style: 'dust',
@@ -397,7 +392,7 @@ export function createArt(sky: HTMLCanvasElement) {
                 way: -Math.PI / 2,
                 spread: 0.35,
                 speed: 6,
-                count,
+                count: 130 * seconds,
                 seconds: 1.1,
             });
         for (const { at, statuses } of vents) {
@@ -581,9 +576,6 @@ export function createArt(sky: HTMLCanvasElement) {
             }px) scale(${zoom})`;
 
             if (burning && at && last && seconds > 0) {
-                burnt += seconds * 330;
-                const count = Math.floor(burnt);
-                burnt -= count;
                 const down = Math.PI / 2 + tilt;
                 air.sparks.spray({
                     style: 'fire',
@@ -594,7 +586,7 @@ export function createArt(sky: HTMLCanvasElement) {
                     way: down,
                     spread: 0.17,
                     speed: 10,
-                    count,
+                    count: 330 * seconds,
                     seconds: 2,
                 });
             }

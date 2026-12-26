@@ -128,6 +128,21 @@ describe('sparks', () => {
         expect(sparks.move(0.01)).toBe(false);
     });
 
+    it('slows by its drag, and makes a steady jet from parts of a spark', () => {
+        const sparks = createSparks(
+            { smoke: { colors: ['#fff'], size: 1, drag: 0.9 } },
+            2000,
+        );
+        const smoke = { ...down, style: 'smoke', at: { x: 0, y: 0 }, speed: 9 };
+        sparks.spray({ ...smoke, count: 1 });
+        const before = sparks.bodies.vy[1];
+        for (let i = 0; i < 50; i++) sparks.move(0.02);
+        expect(sparks.bodies.vy[1] / before).toBeCloseTo(0.1);
+        for (let i = 0; i < 4000; i++) sparks.spray({ ...smoke, count: 0.25 });
+        const thrown = sparks.bodies.vy.filter((speed) => speed > 0).length;
+        expect(Math.abs(thrown - 1000)).toBeLessThan(150);
+    });
+
     it('names the styles when one is misspelled', () => {
         expect(() =>
             createSparks(styles).spray({
@@ -146,15 +161,19 @@ describe('sparks', () => {
 
 describe('forces read from the rules', () => {
     it('gives gravity in seconds', () => {
-        const { gravity } = forcesOn(spec, 'ship', 10)({ entities: [] });
+        const { gravity } = forcesOn(
+            spec,
+            'ship',
+            10,
+        )({ state: 'calm', entities: [] });
         expect(gravity?.y).toBeCloseTo(1);
-        expect(forcesOn(spec, 'well', 10)({ entities: [] }).gravity).toBe(
-            undefined,
-        );
+        expect(
+            forcesOn(spec, 'well', 10)({ state: 'calm', entities: [] }).gravity,
+        ).toBe(undefined);
     });
 
     it('pulls toward a well by tag, inside its circle only', () => {
-        const now = { entities: [entity('well')] };
+        const now = { state: 'calm', entities: [entity('well')] };
         expect(pushAt(now, 17).x).toBeCloseTo(2);
         expect(pushAt(now, 23).x).toBeCloseTo(-2);
         expect(pushAt(now, 26)).toEqual({ x: 0, y: 0 });
@@ -169,6 +188,44 @@ describe('forces read from the rules', () => {
         expect(at('calm')).toBe(0);
         expect(at('storm', [entity('fan')])).toBe(0);
         expect(at('storm', [entity('pad')])).toBe(0);
+        expect(() => pushAt({ entities: blowing }, 23)).toThrow('`state`');
+    });
+
+    it('knows launched things, chances, and a status named like a kind', () => {
+        const windy: GameSpec = {
+            ...spec,
+            states: undefined,
+            statuses: [{ id: 'fan', duration: 5 }],
+            kinds: [
+                { id: 'ship', radius: 1 },
+                { id: 'fan', radius: 5, tags: ['windy'] },
+            ],
+            contacts: [
+                {
+                    first: 'windy',
+                    second: 'launched',
+                    effects: [
+                        {
+                            type: 'launch',
+                            side: 'second',
+                            speed: 0.1,
+                            adds: true,
+                            chance: 0.5,
+                        },
+                    ],
+                },
+            ],
+        };
+        const push = { x: 0, y: 0 };
+        const { add } = forcesOn(
+            windy,
+            'ship',
+            10,
+        )({
+            entities: [entity('fan')],
+        });
+        add?.(23, 20, push);
+        expect(push.x).toBeCloseTo(5);
     });
 
     it('moves a spark as the rules move the kind', () => {

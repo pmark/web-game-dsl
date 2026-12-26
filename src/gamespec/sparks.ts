@@ -1,5 +1,5 @@
 import type { GameSnapshot } from './simulation.js';
-import type { GameSpec, Point } from './spec.js';
+import { type GameSpec, LAUNCHED, type Point } from './spec.js';
 
 /**
  * How one sort of spark looks and moves, such as exhaust, dust or debris.
@@ -14,14 +14,15 @@ export type SparkStyle = Readonly<{
     size: number;
     /** How much of the `gravity` it feels. Smoke is near 0, or below it to rise. Defaults to 0. */
     weight?: number;
-    /** The part of its speed that it loses in a second, from 0 to 1. Defaults to 0.7. */
+    /** The part of its speed that it loses in a second, from 0 to 1. Defaults to 0.5. */
     drag?: number;
     /** The style it turns into when it hits the floor hard, so exhaust can kick up dust. */
     becomes?: string;
 }>;
 
 /**
- * Some sparks to throw at once. For a steady jet, throw a few in every frame.
+ * Some sparks to throw at once. For a steady jet, throw some in every frame, with
+ * a `count` of how many it makes in a second, times the frame's seconds.
  *
  * @ideas rocket flame; explosion on a defeat; puff on landing; geyser; muzzle flash
  * @example { style: 'fire', at: { x: 8, y: 5 }, way: 1.57, spread: 0.2, speed: 10, count: 6, seconds: 2 }
@@ -37,7 +38,7 @@ export type Spray = Readonly<{
     spread: number;
     /** The fastest they go, in arena units per second. Some are slower. */
     speed: number;
-    /** How many. */
+    /** How many. A part of one is a chance of one more, so 0.2 throws one in five times. */
     count: number;
     /** The longest they last, in seconds. Some go sooner. */
     seconds: number;
@@ -116,7 +117,8 @@ export function createSparks(
         /** Throws some. */
         spray(from: Spray) {
             const index = indexOf(from.style);
-            for (let i = 0; i < from.count; i++) {
+            const count = Math.floor(from.count + Math.random());
+            for (let i = 0; i < count; i++) {
                 next = (next + 1) % most;
                 const way = from.way + (Math.random() * 2 - 1) * from.spread;
                 const speed = from.speed * (0.55 + Math.random() * 0.45);
@@ -145,16 +147,17 @@ export function createSparks(
             // After a pause, they go on from where they were.
             const time = Math.min(seconds, 0.05);
             const { gravity, add } = forces;
+            const slows = looks.map(({ drag = 0.5 }) => (1 - drag) ** time);
             let alive = false;
             for (let i = 0; i < most; i++) {
-                if (age[i] >= life[i]) continue;
+                if (!(age[i] < life[i])) continue;
                 alive = true;
                 age[i] += time;
-                const { weight = 0, drag = 0.7 } = looks[style[i]];
+                const { weight = 0 } = looks[style[i]];
                 push.x = gravity ? gravity.x * weight : 0;
                 push.y = gravity ? gravity.y * weight : 0;
                 add?.(x[i], y[i], push);
-                const slow = 1 - drag * time;
+                const slow = slows[style[i]];
                 vx[i] = (vx[i] + push.x * time) * slow;
                 vy[i] = (vy[i] + push.y * time) * slow;
                 x[i] += vx[i] * time;
@@ -224,11 +227,15 @@ export function createSparks(
  * well, a fan or a wind. A new one in the spec then moves the sparks too, with
  * nothing more to write.
  *
- * Call what it returns in each frame with the entities to draw, and pass the
- * result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and
+ * Call what it returns in each frame with [`play`](#play)'s frame or a
+ * snapshot, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and
  * winds stronger for sparks than in the rules, so that short lives still show
- * them. It leaves out orders, a contact's limit on `speed`, and pushes from
- * things that only a status of `kind` lets it touch.
+ * them. A `chance` makes a push that much weaker.
+ *
+ * A spark is a point, so it feels a well only inside the well's own circle,
+ * though a wide `kind` touches it a little sooner. This leaves out orders,
+ * `friction`, a contact's limit on `speed`, contacts that `kind` has only
+ * through a status, and wells that are named by the tag `launched`.
  */
 export function forcesOn(
     spec: GameSpec,
@@ -240,14 +247,16 @@ export function forcesOn(
     if (!target) throw new TypeError(`No kind is named "${kind}".`);
     // From speed gained in a tick to speed gained in a second, in seconds.
     const rate = ticksPerSecond * ticksPerSecond;
-    const tags = new Map(
-        [...spec.kinds, ...(spec.statuses ?? [])].map(({ id, tags }) => [
-            id,
-            tags ?? [],
-        ]),
-    );
+    const tagged = (
+        list: readonly Readonly<{ id: string; tags?: readonly string[] }>[],
+        tag: string,
+    ) =>
+        new Set(
+            list.filter(({ tags }) => tags?.includes(tag)).map(({ id }) => id),
+        );
+    // Whatever flies on these forces counts as launched.
     const isTarget = (who: string) =>
-        who === kind || Boolean(target.tags?.includes(who));
+        who === kind || who === LAUNCHED || target.tags?.includes(who);
     const pushes = (spec.contacts ?? []).flatMap((contact) =>
         contact.effects.flatMap((effect) => {
             if (effect.type !== 'launch' || !effect.adds) return [];
@@ -255,9 +264,12 @@ export function forcesOn(
             if (!isTarget(contact[effect.side])) return [];
             return [
                 {
-                    from: contact[other],
+                    kinds: tagged(spec.kinds, contact[other]).add(
+                        contact[other],
+                    ),
+                    statuses: tagged(spec.statuses ?? [], contact[other]),
                     state: contact.state,
-                    speed: effect.speed * rate * boost,
+                    speed: effect.speed * (effect.chance ?? 1) * rate * boost,
                 },
             ];
         }),
@@ -266,17 +278,20 @@ export function forcesOn(
         x: target.gravity.x * rate,
         y: target.gravity.y * rate,
     };
+    const needsState = pushes.some(({ state }) => state !== undefined);
     return ({ entities, state }) => {
+        if (needsState && state === undefined)
+            throw new TypeError(
+                'Pass the `state` too, because some of these forces need one.',
+            );
         const near = pushes.flatMap((push) =>
             push.state !== undefined && push.state !== state
                 ? []
                 : entities
                       .filter(
-                          (entity) =>
-                              entity.kind === push.from ||
-                              [entity.kind, ...(entity.statuses ?? [])].some(
-                                  (id) => tags.get(id)?.includes(push.from),
-                              ),
+                          ({ kind, statuses }) =>
+                              push.kinds.has(kind) ||
+                              statuses?.some((id) => push.statuses.has(id)),
                       )
                       .map(({ at, radius }) => ({
                           at,

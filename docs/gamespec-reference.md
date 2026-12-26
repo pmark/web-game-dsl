@@ -1359,6 +1359,7 @@ What to draw in one display frame.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `entities` | `GameSnapshot['entities']` | yes | Entities part-way between the last two ticks, removed ones first. |
+| `state` | `GameSnapshot['state']` | no | The run's state, when the spec declares `states`. |
 | `tick` | `number` | yes | The time in ticks, with a fraction, for animations. |
 | `unit` | `number` | yes | Pixels per arena unit on the canvas. |
 | `seconds` | `number` | yes | Real seconds since the frame before, for effects outside the rules. |
@@ -1647,12 +1648,12 @@ How one sort of spark looks and moves, such as exhaust, dust or debris.
 | `colors` | `readonly string[]` | yes | From a new spark to an old one. A few that belong together look better than a rainbow. |
 | `size` | `number` | yes | How wide a new one is, in arena units. It shrinks as it ages. |
 | `weight` | `number` | no | How much of the `gravity` it feels. Smoke is near 0, or below it to rise. Defaults to 0. |
-| `drag` | `number` | no | The part of its speed that it loses in a second, from 0 to 1. Defaults to 0.7. |
+| `drag` | `number` | no | The part of its speed that it loses in a second, from 0 to 1. Defaults to 0.5. |
 | `becomes` | `string` | no | The style it turns into when it hits the floor hard, so exhaust can kick up dust. |
 
 ### Spray
 
-Some sparks to throw at once. For a steady jet, throw a few in every frame.
+Some sparks to throw at once. For a steady jet, throw some in every frame, with a `count` of how many it makes in a second, times the frame's seconds.
 
 ```ts
 { style: 'fire', at: { x: 8, y: 5 }, way: 1.57, spread: 0.2, speed: 10, count: 6, seconds: 2 }
@@ -1665,7 +1666,7 @@ Some sparks to throw at once. For a steady jet, throw a few in every frame.
 | `way` | `number` | yes | Which way they go, in radians. 0 is right and a quarter turn, 1.57, is down. |
 | `spread` | `number` | yes | How far to either side of `way`, in radians. 3.15 is every way. |
 | `speed` | `number` | yes | The fastest they go, in arena units per second. Some are slower. |
-| `count` | `number` | yes | How many. |
+| `count` | `number` | yes | How many. A part of one is a chance of one more, so 0.2 throws one in five times. |
 | `seconds` | `number` | yes | The longest they last, in seconds. Some go sooner. |
 | `size` | `number` | no | Multiplies the size. Defaults to 1. |
 
@@ -1707,7 +1708,7 @@ Exhaust, dust and debris for a page. They change nothing in the rules. Each is a
 forcesOn(spec: GameSpec, kind: string, ticksPerSecond: number, boost = 1): (now: Pick<GameSnapshot, 'entities' | 'state'>) => Forces
 ```
 
-Reads from the rules what moves a kind, so sparks feel what it feels: its `gravity`, and every contact that gives it a `launch` with `adds`, such as a well, a fan or a wind. A new one in the spec then moves the sparks too, with nothing more to write. Call what it returns in each frame with the entities to draw, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and winds stronger for sparks than in the rules, so that short lives still show them. It leaves out orders, a contact's limit on `speed`, and pushes from things that only a status of `kind` lets it touch.
+Reads from the rules what moves a kind, so sparks feel what it feels: its `gravity`, and every contact that gives it a `launch` with `adds`, such as a well, a fan or a wind. A new one in the spec then moves the sparks too, with nothing more to write. Call what it returns in each frame with [`play`](#play)'s frame or a snapshot, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and winds stronger for sparks than in the rules, so that short lives still show them. A `chance` makes a push that much weaker. A spark is a point, so it feels a well only inside the well's own circle, though a wide `kind` touches it a little sooner. This leaves out orders, `friction`, a contact's limit on `speed`, contacts that `kind` has only through a status, and wells that are named by the tag `launched`.
 
 ## sprites.ts
 

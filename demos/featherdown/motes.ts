@@ -1,4 +1,4 @@
-/** Bits of light in the air. They drift on the same forces as the exhaust, and circle the moonlets. */
+/** Bits of light in the air. They drift on the same forces as the exhaust, and swirl around the moonlets and vents. */
 import type { Forces } from '../../src/gamespec/sparks.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { WELL } from './game.js';
