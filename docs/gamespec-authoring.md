@@ -366,7 +366,8 @@ a line about the game to [the site's list](../site/games.mjs), which also sets
 the order and the moment its picture is taken. A tribute to a retro game also
 credits the original in `inspiredBy`, which puts it on the
 [retro games page](https://pmark.github.io/web-game-dsl/retro/) instead of the
-front page. To see the site first:
+front page, and on [the page that announces them](https://pmark.github.io/web-game-dsl/arcade/)
+under the first year in that credit. To see the site first:
 
 ```sh
 npm run site:build -- /tmp/site   # a new directory; CHROME_PATH works as above
