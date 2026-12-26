@@ -1138,9 +1138,16 @@ export function createSimulation(data: unknown) {
         return { x: to.x - was.x, y: to.y - was.y };
     }
 
-    /** Whether a launch velocity can move it, with nothing steering it. */
+    /**
+     * Whether a launch velocity can move it, with nothing steering it. What
+     * gravity pulls counts whenever no rule applied, or it could never rest.
+     */
     function canCoast(entity: Entity): boolean {
-        return !entity.circling && movementOf(entity).length === 0;
+        if (entity.circling) return false;
+        return (
+            movementOf(entity).length === 0 ||
+            (entity.kind.gravity !== undefined && !entity.steered)
+        );
     }
 
     /** Bounces a pair apart, each side by its share of the speed they met at. */

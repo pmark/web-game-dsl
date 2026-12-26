@@ -527,7 +527,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `carries` | `readonly Carry[]` | no | Helpers or equipment linked to it. |
 | `friction` | `number` | no | Speed that a launched one loses each tick until it lies still. Needs an `edge`, so that nothing comes to rest outside the arena. |
 | `edge` | `'bounce'` | no | With `bounce`, a launched one turns back at the arena's edge, where others fly out. |
-| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
+| `gravity` | `Point` | no | Speed it gains each tick, along each axis, so it falls and keeps falling faster. It only pulls while no movement rule applies, and the speed from before comes back when the rule stops. Whatever it pulls counts as `launched`. To rest on something, a thing needs a solid `push` and a `bounce` with a low `keep`. |
 
 ### Status
 
@@ -773,7 +773,7 @@ Acts on every pair of overlapping circles, on every tick they overlap. They over
 | `first` | `Selector` | yes | What the first side matches. |
 | `second` | `Selector` | yes | What the second side matches. |
 | `state` | `string` | no | Limits the rule to ticks that start in this state. |
-| `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, however they were moved. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
+| `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, whether steered or launched. A `push` doesn't count, because it moves things after the contacts. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
 | `speed.above` | `number` | no | Only faster than this, 0 or more. |
 | `speed.atMost` | `number` | no | Only this fast or slower, 0 or more. |
 | `effects` | `readonly ContactEffect[]` | yes | What happens, in order. |

@@ -100,6 +100,17 @@ test('a soft touch on rock is no landing, and without fuel it is the end', () =>
     expect(sim.snapshot().status).toBe('lost');
 });
 
+test('with an empty tank, the edge of a pad is a landing and no wreck', () => {
+    const site = flat({
+        start: { at: { x: 13.8, y: 35.15 }, velocity: { x: 0, y: 0 } },
+    });
+    const sim = createSimulation(game(site, 1));
+    sim.order({ command: 'thrust', target: 1, aim: { x: 0, y: -1 } });
+    while (sim.snapshot().status === 'running') sim.step();
+    expect(sim.snapshot().status).toBe('won');
+    expect(landerIn(sim.snapshot())).toBeDefined();
+});
+
 test('a pad still counts with an empty tank', () => {
     const sim = createSimulation(game(flat(), 1));
     sim.order({ command: 'thrust', target: 1, aim: { x: 0, y: -1 } });

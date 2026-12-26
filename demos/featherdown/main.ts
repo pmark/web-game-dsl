@@ -153,6 +153,8 @@ function enter() {
     const { sky } = art.look();
     document.documentElement.style.background = sky[0];
     page.start(game(site, trip.fuel));
+    // Whoever left between two places finds the next one waiting.
+    if (document.hidden) page.togglePause();
     show(page.snapshot());
     const words = GREETING[`${site.moonlets.length}${site.vents.length}`];
     if (words) say(words, 2600);
@@ -242,7 +244,8 @@ const FLYING = /^(arrow(up|left|right)|[wad ])$/;
 addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
-    if (!FLYING.test(key) || page.phase() !== 'playing') return;
+    // Between two places too, where someone may still hold a key down.
+    if (!FLYING.test(key) || !find('cover').hidden) return;
     // A space would also press the button that was used last.
     event.preventDefault();
     keys.add(key);

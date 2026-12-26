@@ -41,6 +41,8 @@ export function game(site: Site, fuel: number): GameSpec {
                 duration: VENT.lasts,
                 carries: [{ kind: 'gust' }],
             },
+            // Half a second to slide off the rock and onto a pad.
+            { id: 'stranded', damage: { amount: 1, every: 15 } },
         ],
         kinds: [
             {
@@ -139,7 +141,7 @@ export function game(site: Site, fuel: number): GameSpec {
                 speed: { above: SAFE },
             }),
             // Down between the rocks with no fuel to leave again.
-            ground([{ type: 'damage', side: 'second', amount: 1 }], {
+            ground([{ type: 'apply', side: 'second', status: 'stranded' }], {
                 first: 'rock',
                 state: 'dry',
             }),

@@ -299,8 +299,9 @@ export type EntityKind = Readonly<{
     edge?: 'bounce';
     /**
      * Speed it gains each tick, along each axis, so it falls and keeps falling
-     * faster. It only pulls while no movement rule applies, and whatever it
-     * pulls counts as `launched`. To rest on something, a thing needs a solid
+     * faster. It only pulls while no movement rule applies, and the speed from
+     * before comes back when the rule stops. Whatever it pulls counts as
+     * `launched`. To rest on something, a thing needs a solid
      * `push` and a `bounce` with a low `keep`.
      */
     gravity?: Point;
@@ -644,7 +645,8 @@ export type Contact = Readonly<{
     state?: string;
     /**
      * Limits the rule to how fast the two moved against each other in this
-     * tick, in arena units, however they were moved. It is the speed before
+     * tick, in arena units, whether steered or launched. A `push` doesn't
+     * count, because it moves things after the contacts. It is the speed before
      * any effect of the tick, so the order of rules doesn't change it. Give at
      * least one of the two. An orbit counts as standing still.
      */

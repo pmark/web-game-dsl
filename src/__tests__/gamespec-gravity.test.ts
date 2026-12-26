@@ -107,6 +107,34 @@ describe('gravity', () => {
             expect(ballIn(state).y).toBeCloseTo(18);
     });
 
+    test('it also rests when it has a movement rule that finds nothing', () => {
+        const pair = { first: 'post', second: 'ball' } as const;
+        const spec = world(
+            {
+                gravity: DOWN,
+                movement: [
+                    { type: 'seek', target: 'post', range: 1, speed: 1 },
+                ],
+            },
+            [
+                {
+                    ...pair,
+                    speed: { above: 0.5 },
+                    effects: [{ type: 'add', counter: 'hard', amount: 1 }],
+                },
+                {
+                    ...pair,
+                    effects: [
+                        { type: 'push', side: 'second' },
+                        { type: 'bounce', side: 'second', keep: 0 },
+                    ],
+                },
+            ],
+        );
+        // Only the fall itself was hard.
+        expect(run(spec, 300)[299].counters.hard).toBe(1);
+    });
+
     test('an edge that bounces holds it in', () => {
         const states = run(world({ gravity: DOWN, edge: 'bounce' }), 500);
         for (const state of states)
