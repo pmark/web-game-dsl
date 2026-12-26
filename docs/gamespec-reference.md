@@ -24,6 +24,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
+| black hole | [Field](#field) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
@@ -130,6 +131,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | gold for a kill | [CounterDrop](#counterdrop) |
 | golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
+| gravity | [Field](#field) |
 | gravity well | [Launch](#launch) |
 | grow or shrink | [Status](#status) |
 | guard on a route | [Movement: path](#movement-path) |
@@ -160,6 +162,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lose a streak | [ContactEffect: set](#contacteffect-set) |
 | lucky pickups | [Chance](#chance) |
 | magic items | [Glow](#glow) |
+| magnet | [Field](#field) |
 | magnets | [Push](#push) |
 | mazes | [MapSpec](#mapspec) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
@@ -169,9 +172,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
+| orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
 | parallax | [CameraOptions](#cameraoptions) |
+| particles that react | [Field](#field) |
 | patrol route with corners | [Path](#path) |
 | pause menu | [mountOverlay](#mountoverlay) |
 | permanent upgrade during a run | [Status](#status) |
@@ -187,6 +192,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | placing things | [Tap](#tap) |
+| planet | [Field](#field) |
 | planet that pulls | [Launch](#launch) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platforms over a drop | [Ground](#ground) |
@@ -209,6 +215,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
@@ -235,6 +242,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | second weapon on one character | [Carry](#carry) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| shockwave | [Field](#field) |
 | shooting | [Emitter](#emitter) |
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
@@ -280,6 +288,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | title screen | [mountOverlay](#mountoverlay) |
 | too many enemies | [Condition: count](#condition-count) |
 | torchlight | [Glow](#glow) |
+| tornado | [Field](#field) |
 | tower defense | [Command](#command) |
 | tower defense enemy on a road | [Movement: path](#movement-path) |
 | tower defense maps | [MapSpec](#mapspec) |
@@ -306,6 +315,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | warning when something runs low | [TallyItem](#tallyitem) |
 | wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
+| whirlpool | [Field](#field) |
 | win | [Outcome](#outcome) |
 
 ## spec.ts
@@ -1209,6 +1219,50 @@ Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
 - `courierExample`: Pick up a parcel, then deliver it before the one-shot deadline fires.
 - `chainReactionExample`: Drops turn one shot into a chain: a bolt sets off a keg, its blast sets off the next keg, that blast splits a slime, and squashed slimelets leave gems. `demos/chain-reaction/` stages this exact spec.
 
+## fields.ts
+
+Source: [`src/gamespec/fields.ts`](../src/gamespec/fields.ts)
+
+### Field
+
+Something that moves whatever comes near it: a planet, a black hole, a fan or a magnet. One shape covers them all, and its parts add up, so a `pull` with a `swirl` is a galaxy and a negative `pull` with a `swirl` throws things out in a spiral. Its strength falls off with distance, not distance squared. That is gravity in a flat world: it reaches farther than real gravity, and an orbit never escapes. At any distance well outside the `core`, a thing circles at a speed of `Math.sqrt(pull)`.
+
+```ts
+{ "x": 0, "y": 0, "pull": 900, "swirl": 300, "core": 6 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Its middle, across. |
+| `y` | `number` | yes | Its middle, down. |
+| `pull` | `number` | no | Draws things in. Negative pushes them away. |
+| `swirl` | `number` | no | Pushes things around it, clockwise where y points down. Negative turns the other way. |
+| `core` | `number` | yes | How wide the calm middle is. The force is strongest at this distance and fades to nothing at the center, so nothing is flung away. |
+| `reach` | `number` | no | Where the force ends. It fades smoothly to nothing there. Without it, the force never ends. |
+| `charged` | `boolean` | no | Acts on each thing by its `charge`: things with a charge of -1 feel the opposite, and 0 feels nothing. |
+
+### Bodies
+
+Things that fields can move, as one list for each number, which stays fast with tens of thousands. Thing `i` is at `x[i]`, `y[i]`.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `count` | `number` | yes | How many things there are. The lists can be longer. |
+| `x` | `Float32Array \| number[]` | yes | Distance across. |
+| `y` | `Float32Array \| number[]` | yes | Distance down. |
+| `vx` | `Float32Array \| number[]` | yes | Speed across, in units per second. |
+| `vy` | `Float32Array \| number[]` | yes | Speed down, in units per second. |
+| `charge` | `Float32Array \| number[]` | no | What a `charged` field acts on. Everything has a charge of 1 without it. |
+
+### applyFields
+
+```ts
+applyFields(fields: readonly Field[], bodies: Bodies, seconds: number, except: 'own' | 'none' = 'none')
+```
+
+Lets fields change the speed of things over `seconds`. It doesn't move them: add each speed to its place afterwards, which keeps orbits steady. `except` leaves out the field with the same number as each thing, for fields that move each other. It uses no angles, so the same numbers give the same result in every browser.
+
+
 ## interpolate.ts
 
 Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
@@ -1469,6 +1523,18 @@ createRoutes({ width, height, }: Readonly<{ width: number; height: number }>)
 Finds ways around walls for movement rules with `route`. `createSimulation` uses it, so a game never has to. What it answers depends only on the walls and the two places, never on what was asked before, so runs still repeat.
 
 - `toward: (from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all. Pass the same list of walls again only while none of them has changed.
+
+## software.ts
+
+Source: [`src/gamespec/software.ts`](../src/gamespec/software.ts)
+
+### isSoftware
+
+```ts
+isSoftware(context: WebGL2RenderingContext): boolean
+```
+
+Whether the browser draws WebGL without a graphics processor, which is many times slower. Browsers don't say so themselves. Draw much less there.
 
 ## sound.ts
 

@@ -24,6 +24,11 @@ export const games = [
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
+        id: 'undertow',
+        about: 'A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.',
+        picture: { open: '?best', seconds: 20 },
+    },
+    {
         id: 'ember-road',
         about: 'Build four kinds of tower beside a road and hold it for ten waves. Oil, fire and frost change each other.',
         picture: { open: '?autoplay', seconds: 9 },
