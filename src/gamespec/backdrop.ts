@@ -30,6 +30,7 @@ import {
 } from './camera.js';
 import { createPace } from './pace.js';
 import type { Backdrop, Frame } from './play.js';
+import { isSoftware } from './software.js';
 import type { GameSpec, Selector } from './spec.js';
 
 /**
@@ -511,15 +512,6 @@ export function aimCamera(
     );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
-}
-
-/** Some browsers draw without a graphics processor and don't call it slow. */
-function isSoftware(context: WebGL2RenderingContext) {
-    const names = context.getExtension('WEBGL_debug_renderer_info');
-    const name = names
-        ? context.getParameter(names.UNMASKED_RENDERER_WEBGL)
-        : context.getParameter(context.RENDERER);
-    return /swiftshader|llvmpipe|basic render/i.test(String(name));
 }
 
 /**
