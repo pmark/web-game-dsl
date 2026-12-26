@@ -5,21 +5,35 @@
 <title>GameSpec starter</title>
 <style>
 body{margin:0 auto;padding:1rem;max-width:32rem;font:18px system-ui;background:#17202d;color:#fff}
-canvas{display:block;width:100%;background:#263548;touch-action:none}
+#stage{position:relative;background:#263548;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none}
+#scene{position:absolute;inset:0;height:100%}
+canvas:not(#scene){position:relative}
+#news{position:absolute;top:30%;left:0;right:0;margin:0;text-align:center;font-size:2rem;font-weight:800;line-height:1.3;white-space:pre-line;text-shadow:0 2px 12px #000a;pointer-events:none}
 button{font:inherit;padding:.6rem 1rem;margin-top:.8rem}
 #tools{display:flex;gap:.5rem}
 #tools:empty,body:not(.playing) #tools{display:none}
 #tools button{flex:1;min-height:52px;padding:.4rem;border:3px solid transparent;border-radius:10px;font-weight:700}
 #tools [aria-pressed=true]{border-color:#ffd23f}
 /* A game with tools needs the room, so what is only read before it goes away. */
-.tooled.playing h1,.tooled.playing #instructions{display:none}
-.tooled{padding:.5rem}
-.tooled canvas{width:min(100%,(100dvh - 190px)*var(--shape));margin:0 auto}
+:is(.tooled,.arcade).playing :is(h1,#instructions){display:none}
+.tooled,.arcade{padding:.5rem}
+.tooled #stage,.arcade #stage{width:min(100%,(100dvh - 190px)*var(--shape));margin:0 auto}
+.arcade #stage{border-radius:14px}
+/* Before the first level, what there is to read and the Start button share the screen with it. */
+.arcade:not(.playing) #stage{width:min(100%,(100dvh - 27rem)*var(--shape))}
+.arcade h1{margin:.3rem 0;font-size:1.7rem}
+.arcade #instructions{margin:.3rem 0}
+.arcade button{min-height:44px;border:0;border-radius:22px;background:#ffffff26;color:inherit;font-weight:700}
 </style>
 <h1>GameSpec starter</h1>
 <p id="instructions"></p>
 <div id="tally"></div>
-<canvas width="400" height="400" aria-label="Game arena"></canvas>
+<div id="stage">
+<canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="arena" width="400" height="400" aria-label="Game arena"></canvas>
+<p id="news" role="status"></p>
+</div>
 <div id="tools"></div>
 <p><output aria-live="off"></output></p>
 <button type="button" id="start">Start</button>

@@ -1,0 +1,74 @@
+import { playLevels } from '../../src/gamespec/arcade';
+import { createSimulation } from '../../src/gamespec/simulation';
+import type { GameSpec, Spawn } from '../../src/gamespec/spec';
+import { players } from './bot';
+import { HOUSES, levels, rules } from './spec';
+
+const start = { level: 1, seed: 1, carried: {} };
+/** The first level's rules with only the town and these. */
+function sky(extra: readonly Spawn[]): GameSpec {
+    const spec = rules(start);
+    return {
+        ...spec,
+        spawns: [...spec.spawns.filter(({ tick }) => tick === 0), ...extra],
+    };
+}
+const still = (kind: string, x: number, y = 10): Spawn => ({
+    kind,
+    tick: 1,
+    at: { x, y },
+});
+
+test('a tap bursts there after a moment', () => {
+    const sim = createSimulation(sky([still('ember', 9)]));
+    sim.step();
+    const finger = sim
+        .snapshot()
+        .entities.find(({ kind }) => kind === 'finger');
+    const shots = sim.snapshot().counters.shots;
+    sim.order({ command: 'fire', target: finger?.id ?? 0 });
+    sim.step({ x: 9, y: 10 });
+    expect(sim.snapshot().counters).toMatchObject({
+        shots: shots - 1,
+        score: 0,
+    });
+    for (let i = 0; i < 12; i++) sim.step();
+    expect(sim.snapshot().counters.score).toBeGreaterThan(0);
+});
+
+test('a popped ember pops the next one', () => {
+    const sim = createSimulation(
+        sky([still('burst', 5), still('ember', 6), still('ember', 7.8)]),
+    );
+    for (let i = 0; i < 30; i++) sim.step();
+    expect(sim.snapshot().entities.some(({ kind }) => kind === 'ember')).toBe(
+        false,
+    );
+});
+
+test('fire that meets frost turns to steam', () => {
+    const sim = createSimulation(sky([still('flame', 8), still('frost', 9)]));
+    const seen = new Set<string>();
+    for (let i = 0; i < 6; i++)
+        for (const { kind } of sim.step().entities) seen.add(kind);
+    expect(seen).toContain('steam');
+});
+
+test('a lost house stays lost, until a third level rebuilds it', () => {
+    const houses = (level: number) =>
+        rules({ ...start, level, carried: { h1: 0 } }).spawns.filter(
+            ({ kind }) => (HOUSES as readonly string[]).includes(kind),
+        ).length;
+    expect([houses(2), houses(3)]).toEqual([4, 5]);
+});
+
+test('aiming ahead gets much further than aiming at them', () => {
+    const middle = (name: keyof typeof players) => {
+        const games = playLevels(levels, players[name], 5);
+        expect(games.some(({ stuck }) => stuck)).toBe(false);
+        return games.map(({ level }) => level).sort((a, b) => a - b)[2];
+    };
+    expect(middle('idle')).toBeLessThan(4);
+    expect(middle('late')).toBeGreaterThan(middle('masher'));
+    expect(middle('keeper')).toBeGreaterThan(2 * middle('late'));
+});

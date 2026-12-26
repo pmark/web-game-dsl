@@ -103,4 +103,16 @@ export const games = [
         id: 'courier',
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
+    {
+        id: 'ember-rain',
+        about: 'Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.',
+        inspiredBy: 'the 1980 arcade game Missile Command',
+        picture: { open: '?autoplay', seconds: 24 },
+    },
+    {
+        id: 'egg-shift',
+        about: 'Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.',
+        inspiredBy: 'the 1981 game Kaboom!',
+        picture: { open: '?autoplay', seconds: 24 },
+    },
 ];

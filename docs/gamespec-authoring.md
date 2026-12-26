@@ -130,6 +130,39 @@ them and show how to write each one.
 
 ## Several levels
 
+For an arcade game, whose levels go on until one is lost, give the scaffold
+`levels` as well as `spec`. [Egg Shift](../demos/egg-shift/README.md) is a small
+one to copy.
+
+```ts
+export const levels: Levels = {
+    carries: ['score', 'lives'], // Counters that go on into the next level.
+    score: 'score', // The page keeps the best of this one.
+    spec: ({ level, seed, carried }) => {
+        const spec = rules(level);
+        return { ...spec, seed, counters: { ...spec.counters, ...carried } };
+    },
+};
+export const game: GameDefinition = {
+    levels,
+    spec: levels.spec({ level: 1, seed: 1, carried: {} }),
+    // ...
+};
+```
+
+- **A win starts the next level** and a loss ends the game. The page shows the
+  level, the final score and the best score, and has a Pause button.
+- **Every level needs the same kinds, statuses and counters**, because the page
+  sets up its pictures and sounds once. Staging checks the first 30 levels.
+- **Things can outlive a level** as counters. In
+  [Ember Rain](../demos/ember-rain/README.md) each house has one, which says
+  whether the next level starts with it.
+- **Tune with `playLevels`.** It plays whole games without a screen, and says
+  which level each player got to. A good player should get much further than a
+  careless one, and one that does nothing should lose early.
+
+A game with places to choose between needs a map instead.
+
 Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
 encounters into one campaign. Declare a starting node and the next node IDs for
 each encounter. Start only a currently available node, then report its outcome
@@ -425,6 +458,37 @@ const sound: SoundTable = {
   says where. It can't check that a color's name is spelled right.
 - **Test cues without a browser.** `soundsFor(spec, cues, before, after)` lists
   what one tick plays.
+
+- **Smooth art as code.** `svgPicture(width, height, shapes)` makes a picture from
+  SVG shapes, for round creatures, soft glows and gradients.
+
+```ts
+const game: GameDefinition = {
+    page: '#241f3d', // Around the game.
+    scene(g, unit) {
+        // Draws the background once for each size, so it costs no frame.
+        g.fillStyle = '#ffe3b0';
+        g.arc(13 * unit, 19 * unit, 2 * unit, 0, Math.PI * 2);
+        g.fill();
+    },
+    bursts: {
+        bursts: {
+            shell: { colors: ['#fff3df', '#ffc145'], count: 14, falls: 24, shake: 0.35 },
+            points: { colors: ['#fff3df'], says: '+{score}' },
+        },
+        cues: [
+            { on: 'spawn', who: 'splat', burst: 'shell' },
+            { on: 'counter', counter: 'score', at: 'nest', burst: 'points' },
+        ],
+    },
+    // ...
+};
+```
+
+- **Bursts** are sparks, rings, rising words and shakes. They wait for the same
+  moments as sounds. Each goes off at whatever the moment came to, or at every
+  kind or tag that `at` names. They are only drawn, so they can't change the
+  rules. `burstsFor` lists what one tick sets off, for a test.
 
 A custom page calls [createSprites](gamespec-reference.md#createsprites) and
 [createSounds](gamespec-reference.md#createsounds), and passes `resize` and `ticked` on
