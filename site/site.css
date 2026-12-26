@@ -1,0 +1,43 @@
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li h2 { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+@media (min-width: 760px) {
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } }

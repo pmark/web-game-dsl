@@ -1,5 +1,6 @@
 /**
- * Builds the public site: every game under demos/ and a page that lists them.
+ * Builds the public site: every game under demos/, a page that lists them and
+ * a page for the tributes to retro games.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -82,7 +83,9 @@ async function takePicture(browser, origin, { id, picture = {} }) {
                 .locator(picture.press ?? 'button:visible:enabled')
                 .first()
                 .click();
-        const canvas = page.locator('canvas:visible:not([aria-hidden])').first();
+        const canvas = page
+            .locator('canvas:visible:not([aria-hidden])')
+            .first();
         await canvas.scrollIntoViewIfNeeded();
         const box = await canvas.boundingBox();
         if (!box) throw new Error('No visible canvas after pressing start');
@@ -152,15 +155,35 @@ function addLinkPreview(game) {
     );
 }
 
-const card = ({ id, title, about }) => `
-<li><a href="${id}/">
-<img src="${id}/picture.jpg" alt="" loading="lazy">
+/** `up` leads from the page that shows the card to the top of the site. */
+const card = ({ id, title, about, inspiredBy }, up = '') => `
+<li><a href="${up}${id}/">
+<img src="${up}${id}/picture.jpg" alt="" loading="lazy">
 <h2>${escapeHtml(title)}</h2>
-<p>${escapeHtml(about)}</p>
+<p>${escapeHtml(about)}</p>${
+    inspiredBy
+        ? `\n<p class="credit">Inspired by ${escapeHtml(inspiredBy)}</p>`
+        : ''
+}
 </a></li>`;
 
+/** Fills in a page from site/ and publishes it. */
+function writePage(template, path, parts) {
+    const filled = {
+        ...parts,
+        STYLE: readFileSync(join(root, 'site/site.css'), 'utf8'),
+    };
+    writeFileSync(
+        join(destination, path, 'index.html'),
+        readFileSync(join(root, 'site', template), 'utf8').replace(
+            /\{\{(\w+)\}\}/g,
+            (_, name) => filled[name],
+        ),
+    );
+}
+
 function writeIndex([first, ...rest]) {
-    const parts = {
+    writePage('index.html', '', {
         PREVIEW: linkPreview({
             title: 'Web Game DSL: play the games',
             about: 'Small games for phones and the web. Each one is mostly a short list of rules.',
@@ -170,18 +193,48 @@ function writeIndex([first, ...rest]) {
         FIRST_ID: first.id,
         FIRST_TITLE: escapeHtml(first.title),
         FIRST_ABOUT: escapeHtml(first.about),
-        CARDS: rest.map(card).join(''),
-    };
-    const template = readFileSync(join(root, 'site/index.html'), 'utf8');
-    writeFileSync(
-        join(destination, 'index.html'),
-        template.replace(/\{\{(\w+)\}\}/g, (_, name) => parts[name]),
-    );
+        CARDS: rest.map((game) => card(game)).join(''),
+    });
+}
+
+/** Writes the page of tributes, then takes its own picture for link previews. */
+async function writeRetro(browser, origin, tributes) {
+    const about =
+        'Tributes to simple arcade games, each rebuilt from a short list of rules.';
+    mkdirSync(join(destination, 'retro'));
+    writePage('retro.html', 'retro', {
+        ABOUT: about,
+        PREVIEW: linkPreview({
+            title: 'Retro games',
+            about,
+            path: 'retro/',
+            picture: 'retro/picture.jpg',
+        }),
+        GAMES: tributes.length
+            ? `<ul>${tributes.map((game) => card(game, '../')).join('')}\n</ul>`
+            : `<div class="empty">
+<p>The first tribute isn’t ready yet. There are other games to play until then.</p>
+<a class="play" href="../">See all games</a>
+</div>`,
+    });
+    const page = await browser.newPage({
+        viewport: { width: 800, height: 420 },
+        deviceScaleFactor: 2,
+    });
+    await page.goto(`${origin}retro/`);
+    await page.screenshot({
+        path: join(destination, 'retro/picture.jpg'),
+        type: 'jpeg',
+        quality: 82,
+    });
+    await page.close();
 }
 
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
+if (demos.includes('retro'))
+    throw new Error('demos/retro would replace the page of retro games');
 const games = [
     ...listed.filter(({ id }) => demos.includes(id)),
     ...demos
@@ -213,7 +266,12 @@ try {
         addLinkPreview(published.at(-1));
         console.log(`ok   ${game.id}: ${title}`);
     }
-    writeIndex(published);
+    writeIndex(published.filter(({ inspiredBy }) => !inspiredBy));
+    await writeRetro(
+        browser,
+        origin,
+        published.filter(({ inspiredBy }) => inspiredBy),
+    );
     // GitHub Pages would otherwise run the files through Jekyll.
     writeFileSync(join(destination, '.nojekyll'), '');
 } finally {

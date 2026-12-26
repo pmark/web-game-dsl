@@ -250,7 +250,10 @@ type, or if a link in these guides is broken.
 Every directory under `demos/` is published at
 `https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. Add
 a line about the game to [the site's list](../site/games.mjs), which also sets
-the order and the moment its picture is taken. To see the site first:
+the order and the moment its picture is taken. A tribute to a retro game also
+credits the original in `inspiredBy`, which puts it on the
+[retro games page](https://pmark.github.io/web-game-dsl/retro/) instead of the
+front page. To see the site first:
 
 ```sh
 npm run site:build -- /tmp/site   # a new directory; CHROME_PATH works as above

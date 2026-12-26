@@ -4,6 +4,9 @@
  * Every directory under demos/ is published. One that is missing here goes last
  * with only its title, and one listed here is skipped until its directory exists.
  *
+ * `inspiredBy` credits the retro game that a game honors, such as `the 1979 arcade
+ * game Asteroids`. It puts the game on the retro games page instead of the front page.
+ *
  * `picture` says how to reach a good moment for the game's picture:
  *   open     added to the address, such as `?autoplay` to let a bot play
  *   press    the button to press, unless the first one starts play
