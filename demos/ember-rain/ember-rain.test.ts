@@ -5,7 +5,7 @@ import {
 } from '../../src/gamespec/simulation';
 import type { GameSpec, Spawn } from '../../src/gamespec/spec';
 import { players } from './bot';
-import { HOUSES, levels, rules } from './spec';
+import { HOUSES, houseX, levels, rules } from './spec';
 
 const start = { level: 1, seed: 1, carried: {} };
 /** The first level's rules with only the town and these. */
@@ -109,7 +109,9 @@ test('no cross waits for a rocket that burst at another one', () => {
         let now = sim.snapshot();
         while (now.status === 'running') {
             expect(count(now, 'cross')).toBeLessThanOrEqual(
-                count(now, 'rocket') + count(now, 'mark'),
+                count(now, 'rocket') +
+                    count(now, 'icicle') +
+                    count(now, 'mark'),
             );
             now = sim.step(player(now, sim.order, sim.can));
         }
@@ -132,6 +134,60 @@ test('fire that meets frost turns to steam', () => {
     for (let i = 0; i < 6; i++)
         for (const { kind } of sim.step().entities) seen.add(kind);
     expect(seen).toContain('steam');
+});
+
+test('any blast collects a lantern, and more rockets come', () => {
+    const { shots } = createSimulation(sky([])).snapshot().counters;
+    for (const blast of ['burst', 'flame']) {
+        const sim = createSimulation(
+            sky([still(blast, 9), still('crate', 9.5), still('ember', 1, 1)]),
+        );
+        for (let i = 0; i < 4; i++) sim.step();
+        expect(sim.snapshot().counters).toMatchObject({
+            score: 50,
+            shots: shots + 6,
+        });
+    }
+});
+
+test('a chill lantern makes each rocket leave frost, for ten seconds', () => {
+    const sim = createSimulation(
+        sky([still('burst', 9), still('chill', 9.5), still('ember', 1, 1)]),
+    );
+    for (let i = 0; i < 5; i++) sim.step();
+    expect(count(sim.snapshot(), 'icer')).toBe(1);
+    const finger = sim
+        .snapshot()
+        .entities.find(({ kind }) => kind === 'finger');
+    sim.order({ command: 'fire', target: finger?.id ?? 0 });
+    const seen = new Set<string>();
+    for (let i = 0; i < 25; i++)
+        for (const { kind } of sim.step({ x: 14, y: 12 }).entities)
+            seen.add(kind);
+    expect(seen).toContain('frost');
+    for (let i = 0; i < 100; i++) sim.step();
+    expect(count(sim.snapshot(), 'icer')).toBe(0);
+    expect(count(sim.snapshot(), 'launcher')).toBe(1);
+});
+
+test('parasols each take one hit, and another lantern mends them', () => {
+    const x = houseX(0);
+    const sim = createSimulation(
+        sky([
+            still('burst', 9),
+            still('parasol', 9.5),
+            still('ember', 17, 1),
+            { ...still('ember', x, 21), tick: 10, velocity: { x: 0, y: 0.5 } },
+            { ...still('burst', 9), tick: 40 },
+            { ...still('parasol', 9.5), tick: 40 },
+        ]),
+    );
+    const shades: number[] = [];
+    for (let i = 0; i < 50; i++) {
+        shades.push(count(sim.step(), 'shade'));
+    }
+    expect([shades[8], shades[30], shades[49]]).toEqual([6, 5, 6]);
+    expect(count(sim.snapshot(), 'h0')).toBe(1);
 });
 
 test('a lost house stays lost, until a third level rebuilds it', () => {

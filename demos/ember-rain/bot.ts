@@ -1,5 +1,5 @@
 import type { Player } from '../../src/gamespec/trials';
-import { HEIGHT, LAUNCHER, ROCKET, WIDTH, levels } from './spec';
+import { GIFTS, HEIGHT, LAUNCHER, ROCKET, WIDTH, levels } from './spec';
 
 export const specFor = (seed: number) =>
     levels.spec({ level: 1, seed, carried: {} });
@@ -9,6 +9,7 @@ const idle = (): Player => () => undefined;
 const fingerOf = (now: Parameters<Player>[0]) =>
     now.entities.find(({ kind }) => kind === 'finger')?.id ?? 0;
 const FALLING = ['ember', 'shard', 'splitter'];
+const WANTED: readonly string[] = [...FALLING, ...GIFTS];
 
 /** Shoots somewhere, as often as it can. */
 const masher = (): Player => (now, order) => {
@@ -27,7 +28,7 @@ const gunner = (leads: boolean) => (): Player => {
     return (now, order, can) => {
         const target = fingerOf(now);
         const list = now.entities
-            .filter(({ kind }) => FALLING.includes(kind))
+            .filter(({ kind }) => WANTED.includes(kind))
             .map(({ id, at }) => {
                 const old = was.get(id) ?? at;
                 was.set(id, at);

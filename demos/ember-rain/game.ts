@@ -69,6 +69,14 @@ function scene(g: CanvasRenderingContext2D, u: number) {
     g.fillRect(0, (GROUND_Y - 0.1) * u, WIDTH * u, 3 * u);
 }
 
+/** A paper lantern with a sign on it. */
+const lantern = (paper: string, shade: string, sign: string) =>
+    svgPicture(
+        40,
+        52,
+        `<radialGradient id="h"><stop offset=".3" stop-color="${paper}" stop-opacity=".55"/><stop offset="1" stop-color="${paper}" stop-opacity="0"/></radialGradient><circle cx="20" cy="22" r="20" fill="url(#h)"/><path d="M20 2v4M20 40v10m-3-9v6m6-6v6" stroke="#ffd98a" stroke-width="1.500"/><path d="M12 6h16v4H12Zm0 29h16v5H12Z" fill="#3a2340"/><path d="M13 9h14c8 6 8 21 0 27H13C5 30 5 15 13 9Z" fill="${paper}"/><path d="M13 9c-8 6-8 21 0 27h4c-6-7-6-20 0-27Zm14 0c8 6 8 21 0 27h-2c4-7 4-20 0-27Z" fill="${shade}" opacity=".6"/>${sign}`,
+    );
+
 const FIRE = glow('#fff2b8', '#ff7a3c');
 const BURST = glow('#ffffff', '#c79bff', 0.85);
 const ICE = glow('#eafcff', '#69b8e6', 0.7);
@@ -81,7 +89,7 @@ const steady = (picture: string, size = 1.25) => ({
 export const game: GameDefinition = {
     title: 'Ember Rain',
     instructions:
-        'Tap the sky to burst what falls on the town. Each tap sends up a rocket, which takes a moment, so tap ahead. A popped ember flares and can pop the next. A popped ice shard leaves a frost cloud. When fire meets frost, steam clears the sky around it.',
+        'Tap the sky to burst what falls on the town. Each tap sends up a rocket, which takes a moment, so tap ahead. A popped ember flares and can pop the next. A popped ice shard leaves a frost cloud. When fire meets frost, steam clears the sky around it. Burst a drifting lantern to collect its power-up: more rockets, frost rockets or parasols for the houses.',
     page: '#0d1026',
     floor: '#2a2350',
     scene,
@@ -121,6 +129,36 @@ export const game: GameDefinition = {
                 44,
                 '<path d="M12 0c3 10 10 20 10 29a10 10 0 0 1-20 0C2 20 9 10 12 0Z" fill="#ff5a5a" opacity=".45"/><circle cx="8" cy="32" r="6" fill="#ff8f5a"/><circle cx="17" cy="32" r="6" fill="#ffb05a"/><circle cx="12" cy="37" r="6" fill="#fff2b8"/>',
             ),
+            icer: svgPicture(
+                30,
+                24,
+                '<path d="M1 24C2 13 8 9 15 9s13 4 14 15Z" fill="#3c5f86"/><path d="M11 12V2h8v10Z" fill="#bfeaf8"/><path d="M5 20h20" stroke="#eafcff" stroke-width="2" stroke-dasharray="3 3"/>',
+            ),
+            icicle: svgPicture(
+                20,
+                20,
+                '<circle cx="10" cy="10" r="9" fill="#69b8e6" opacity=".5"/><path d="m10 3 4 7-4 7-4-7Z" fill="#fff"/>',
+            ),
+            crate: lantern(
+                '#d9b8ff',
+                '#a57fd8',
+                '<path d="M20 14v16M12 22h16" stroke="#4a3468" stroke-width="3.500" stroke-linecap="round"/>',
+            ),
+            chill: lantern(
+                '#c4eefa',
+                '#69b8e6',
+                '<path d="M20 14v16M13 18l14 8M13 26l14-8" stroke="#2f5f86" stroke-width="2.600" stroke-linecap="round"/>',
+            ),
+            parasol: lantern(
+                '#ffd3a8',
+                '#ee8f78',
+                '<path d="M11 23c1-11 17-11 18 0Z" fill="#a8465c"/><path d="M20 22v8c0 2 4 2 4 0" stroke="#a8465c" stroke-width="2" fill="none"/>',
+            ),
+            shade: svgPicture(
+                44,
+                44,
+                '<path d="M2 20C4 4 40 4 42 20c-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0Z" fill="#ee8f78"/><path d="M12 20C13 10 17 7 22 7s9 3 10 13c-3-3-7-3-10 0-3-3-7-3-10 0Z" fill="#ffd3a8"/><path d="M22 7V4" stroke="#ffd3a8" stroke-width="2" stroke-linecap="round"/>',
+            ),
             smoke: glow('#4a3a58', '#241a33', 0.7),
             ...Object.fromEntries(
                 HOUSES.map((id, i) => [
@@ -141,6 +179,14 @@ export const game: GameDefinition = {
             cross: steady('cross', 22),
             launcher: steady('launcher', 1.4),
             rocket: steady('rocket', 16),
+            icer: steady('icer', 1.4),
+            icicle: steady('icicle', 16),
+            coldNews: null,
+            shadeNews: null,
+            crate: steady('crate', 1.7),
+            chill: steady('chill', 1.7),
+            parasol: steady('parasol', 1.7),
+            shade: steady('shade', 1.2),
             burst: steady('burst'),
             burst1: steady('burst'),
             burst2: steady('burst'),
@@ -157,6 +203,7 @@ export const game: GameDefinition = {
     },
     trails: {
         rocket: { color: '#d9b8ff', width: 0.24, seconds: 1.6 },
+        icicle: { color: '#bfeaf8', width: 0.3, seconds: 1.6 },
     },
     bursts: {
         bursts: {
@@ -187,6 +234,33 @@ export const game: GameDefinition = {
                 seconds: 1,
                 shake: 0.6,
             },
+            crate: {
+                colors: ['#d9b8ff', '#fff'],
+                says: '+6 rockets',
+                count: 18,
+                speed: 8,
+                seconds: 1.3,
+            },
+            chill: {
+                colors: ['#c4eefa', '#fff'],
+                says: 'frost rockets',
+                count: 18,
+                speed: 8,
+                seconds: 1.3,
+            },
+            parasol: {
+                colors: ['#ffd3a8', '#ee8f78'],
+                says: 'parasols',
+                count: 18,
+                speed: 8,
+                seconds: 1.3,
+            },
+            torn: {
+                colors: ['#ffd3a8', '#ee8f78'],
+                count: 12,
+                speed: 7,
+                falls: 12,
+            },
             saved: { colors: ['#ffd98a'], says: 'safe', seconds: 1.2 },
         },
         cues: [
@@ -195,6 +269,10 @@ export const game: GameDefinition = {
             { on: 'defeat', who: 'shard', burst: 'chips' },
             { on: 'spawn', who: 'steam', burst: 'cloud' },
             { on: 'defeat', who: 'house', burst: 'crash' },
+            { on: 'defeat', who: 'crate', burst: 'crate' },
+            { on: 'defeat', who: 'chill', burst: 'chill' },
+            { on: 'defeat', who: 'parasol', burst: 'parasol' },
+            { on: 'remove', who: 'shade', burst: 'torn' },
             { on: 'state', state: 'after', at: 'house', burst: 'saved' },
         ],
     },
@@ -234,6 +312,12 @@ export const game: GameDefinition = {
                 seconds: 0.6,
                 volume: 0.6,
             },
+            gift: {
+                wave: 'triangle',
+                notes: [523, 659, 988],
+                seconds: 0.35,
+                volume: 0.4,
+            },
             won: {
                 wave: 'triangle',
                 notes: [392, 494, 587, 784],
@@ -243,6 +327,8 @@ export const game: GameDefinition = {
         },
         cues: [
             { on: 'spawn', who: 'rocket', sound: 'tap' },
+            { on: 'spawn', who: 'icicle', sound: 'tap' },
+            { on: 'defeat', who: 'gift', sound: 'gift' },
             { on: 'spawn', who: 'flame', sound: 'pop' },
             { on: 'spawn', who: 'frost', sound: 'ice' },
             { on: 'spawn', who: 'steam', sound: 'hiss' },

@@ -6,6 +6,7 @@
 import type { LevelStart, Levels } from '../../src/gamespec/arcade';
 import { randomFrom } from '../../src/gamespec/random';
 import type {
+    Contact,
     Drop,
     EntityKind,
     GameSpec,
@@ -21,6 +22,13 @@ export const houseX = (i: number) => 1.4 + 2.5 * i + (i > 2 ? 2.7 : 0);
 /** Where rockets start, and how far they fly in a tick. A shot has to lead what it is meant for. */
 export const LAUNCHER = { x: WIDTH / 2, y: GROUND_Y - 0.8 };
 export const ROCKET = 1.3;
+
+/**
+ * Lanterns that drift past with a power-up. Any blast collects one: a rocket,
+ * or a flame at the end of a chain.
+ */
+export const GIFTS = ['crate', 'chill', 'parasol'] as const;
+const DRIFT = 0.09;
 
 /** Grows and shrinks, as one kind after another. */
 function bloom(
@@ -85,6 +93,51 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
         });
     }
 
+    // One lantern a level, and two from level 3, each from a side of its own.
+    const gifts = randomFrom(seed, 'gifts');
+    const last = Math.max(...spawns.map(({ tick }) => tick));
+    const lanterns = level < 3 ? 1 : 2;
+    for (let i = 0; i < lanterns; i++) {
+        const left = gifts.next() < 0.5;
+        spawns.push({
+            kind: GIFTS[Math.floor(gifts.next() * GIFTS.length)],
+            tick: Math.round(
+                12 + (last * (i + 0.2 + 0.5 * gifts.next())) / lanterns,
+            ),
+            at: { x: left ? 1 : WIDTH - 1, y: 6 + 7 * gifts.next() },
+            velocity: { x: left ? DRIFT : -DRIFT, y: 0 },
+        });
+    }
+
+    /** A lantern. When it is collected, `brings` happens. */
+    const lantern = (id: string, brings: Drop): EntityKind => ({
+        id,
+        radius: 0.9,
+        health: 1,
+        tags: ['gift'],
+        lifetime: Math.round((WIDTH - 2) / DRIFT),
+        drops: [{ on: 'defeat', counter: 'score', amount: 50 }, brings],
+    });
+    /** Unseen, for two ticks. It tells everything about a power-up, however far away. */
+    const news = (id: string): EntityKind => ({
+        id,
+        radius: 0.1,
+        lifetime: 2,
+    });
+    /** Bursts at its cross, and leaves these there. */
+    const bursts = (first: string, kinds: readonly string[]): Contact => ({
+        first,
+        second: 'cross',
+        effects: [
+            ...kinds.map(
+                (kind) => ({ type: 'spawn', side: 'second', kind }) as const,
+            ),
+            { type: 'remove', side: 'first' },
+            { type: 'remove', side: 'second' },
+        ],
+    });
+    const aim = { target: 'mark', range: 40, speed: ROCKET } as const;
+
     const points = (amount: number) =>
         [
             { on: 'defeat', counter: 'chain', amount: 1 },
@@ -98,6 +151,10 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
         version: 1,
         seed,
         arena: { width: WIDTH, height: HEIGHT },
+        statuses: [
+            // Longer than a level lasts.
+            { id: 'shaded', duration: 9999, carries: [{ kind: 'shade' }] },
+        ],
         counters: {
             score: 0,
             ...carried,
@@ -136,13 +193,29 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
             {
                 id: 'launcher',
                 radius: 0.8,
-                emitter: {
-                    kind: 'rocket',
-                    cooldown: 1,
-                    aim: { target: 'mark', range: 40, speed: ROCKET },
-                },
+                emitter: { kind: 'rocket', cooldown: 1, aim },
             },
             { id: 'rocket', radius: 0.03 },
+            // For ten seconds, each rocket leaves frost behind.
+            {
+                id: 'icer',
+                radius: 0.8,
+                lifetime: 120,
+                emitter: { kind: 'icicle', cooldown: 1, aim },
+                drops: [{ on: 'expire', kind: 'launcher' }],
+            },
+            { id: 'icicle', radius: 0.03 },
+            lantern('crate', { on: 'defeat', counter: 'shots', amount: 6 }),
+            lantern('chill', { on: 'defeat', kind: 'coldNews' }),
+            lantern('parasol', { on: 'defeat', kind: 'shadeNews' }),
+            news('coldNews'),
+            news('shadeNews'),
+            // Over a house. It takes one hit.
+            {
+                id: 'shade',
+                radius: 1.5,
+                movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
+            },
             ...bloom('burst', ['blast'], [0.9, 1.5, 1.9, 1.5], 3),
             // What a popped ember leaves: a quick flame that can pop the next.
             ...bloom('flame', ['blast', 'fire'], [0.9, 1.6, 1.3], 3),
@@ -200,12 +273,36 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 ],
             },
         ],
-        contacts: [
+        proximity: [
             {
-                first: 'rocket',
-                second: 'cross',
+                first: 'coldNews',
+                second: 'launcher',
+                range: 60,
+                enter: [{ type: 'become', side: 'second', kind: 'icer' }],
+            },
+            {
+                first: 'shadeNews',
+                second: 'house',
+                range: 60,
+                // Afresh, so a house that lost its parasol gets a new one.
+                enter: [
+                    { type: 'clear', side: 'second', status: 'shaded' },
+                    { type: 'apply', side: 'second', status: 'shaded' },
+                ],
+            },
+        ],
+        contacts: [
+            bursts('rocket', ['burst']),
+            bursts('icicle', ['burst', 'frost']),
+            {
+                first: 'blast',
+                second: 'gift',
+                effects: [{ type: 'damage', side: 'second', amount: 1 }],
+            },
+            {
+                first: 'falling',
+                second: 'shade',
                 effects: [
-                    { type: 'spawn', side: 'second', kind: 'burst' },
                     { type: 'remove', side: 'first' },
                     { type: 'remove', side: 'second' },
                 ],
