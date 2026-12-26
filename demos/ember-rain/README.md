@@ -34,7 +34,8 @@ Open `/tmp/ember-rain/index.html` and press Start. Add `?autoplay` to watch the 
 | Bursts swell and shrink | `bloom` makes a chain of kinds, each of which drops the next as it expires |
 | One pop sets off the next | Bursts, flames, frost and steam all have the tag `blast`, and one contact rule names it |
 | Fire and frost make steam | One contact between the tags `fire` and `ice` |
-| A power-up reaches things far away | A lantern drops unseen `news` that lasts two ticks, and a wide `proximity` rule turns the launcher into an `icer` or gives every house a status |
+| A power-up reaches things far away | A lantern drops unseen `news` that lasts two ticks, and a wide `proximity` rule gives the launcher or every house a status |
+| Frost rockets | The status `icy` carries an unseen `cold`, and a rocket near it becomes an `icicle` |
 | Parasols | The status `shaded` `carries` one over each house |
 | A lost house stays lost | Each house has a counter that `levels` carries |
 

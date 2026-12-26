@@ -152,6 +152,8 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
         seed,
         arena: { width: WIDTH, height: HEIGHT },
         statuses: [
+            // Ten seconds, and another lantern starts them again.
+            { id: 'icy', duration: 120, carries: [{ kind: 'cold' }] },
             // Longer than a level lasts.
             { id: 'shaded', duration: 9999, carries: [{ kind: 'shade' }] },
         ],
@@ -196,14 +198,13 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 emitter: { kind: 'rocket', cooldown: 1, aim },
             },
             { id: 'rocket', radius: 0.03 },
-            // For ten seconds, each rocket leaves frost behind.
+            // Unseen, on an icy launcher. It turns every rocket to ice.
             {
-                id: 'icer',
-                radius: 0.8,
-                lifetime: 120,
-                emitter: { kind: 'icicle', cooldown: 1, aim },
-                drops: [{ on: 'expire', kind: 'launcher' }],
+                id: 'cold',
+                radius: 0.1,
+                movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
             },
+            // Leaves frost where it bursts.
             { id: 'icicle', radius: 0.03 },
             lantern('crate', { on: 'defeat', counter: 'shots', amount: 6 }),
             lantern('chill', { on: 'defeat', kind: 'coldNews' }),
@@ -214,6 +215,7 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
             {
                 id: 'shade',
                 radius: 1.5,
+                health: 1,
                 movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
             },
             ...bloom('burst', ['blast'], [0.9, 1.5, 1.9, 1.5], 3),
@@ -278,7 +280,13 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 first: 'coldNews',
                 second: 'launcher',
                 range: 60,
-                enter: [{ type: 'become', side: 'second', kind: 'icer' }],
+                enter: [{ type: 'apply', side: 'second', status: 'icy' }],
+            },
+            {
+                first: 'cold',
+                second: 'rocket',
+                range: 60,
+                enter: [{ type: 'become', side: 'second', kind: 'icicle' }],
             },
             {
                 first: 'shadeNews',
@@ -304,7 +312,7 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 second: 'shade',
                 effects: [
                     { type: 'remove', side: 'first' },
-                    { type: 'remove', side: 'second' },
+                    { type: 'damage', side: 'second', amount: 1 },
                 ],
             },
             {

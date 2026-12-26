@@ -150,24 +150,36 @@ test('any blast collects a lantern, and more rockets come', () => {
     }
 });
 
-test('a chill lantern makes each rocket leave frost, for ten seconds', () => {
-    const sim = createSimulation(
-        sky([still('burst', 9), still('chill', 9.5), still('ember', 1, 1)]),
-    );
-    for (let i = 0; i < 5; i++) sim.step();
-    expect(count(sim.snapshot(), 'icer')).toBe(1);
-    const finger = sim
-        .snapshot()
-        .entities.find(({ kind }) => kind === 'finger');
-    sim.order({ command: 'fire', target: finger?.id ?? 0 });
-    const seen = new Set<string>();
-    for (let i = 0; i < 25; i++)
-        for (const { kind } of sim.step({ x: 14, y: 12 }).entities)
-            seen.add(kind);
-    expect(seen).toContain('frost');
-    for (let i = 0; i < 100; i++) sim.step();
-    expect(count(sim.snapshot(), 'icer')).toBe(0);
-    expect(count(sim.snapshot(), 'launcher')).toBe(1);
+test('a chill lantern gives ten seconds of frost, and a second one more', () => {
+    /** Taps at a tick, and says what is seen from then on. */
+    const tapAt = (tick: number, second: readonly Spawn[] = []) => {
+        const sim = createSimulation(
+            sky([
+                still('burst', 5),
+                still('chill', 5.5),
+                still('ember', 1, 1),
+                ...second,
+            ]),
+        );
+        const seen = new Set<string>();
+        while (sim.snapshot().tick < tick + 30) {
+            const now = sim.snapshot();
+            const finger = now.entities.find(({ kind }) => kind === 'finger');
+            if (now.tick === tick)
+                sim.order({ command: 'fire', target: finger?.id ?? 0 });
+            for (const { kind } of sim.step({ x: 14, y: 12 }).entities)
+                if (now.tick >= tick) seen.add(kind);
+        }
+        return seen;
+    };
+    expect(tapAt(10)).toContain('frost');
+    // No tap is lost around the moment that it ends.
+    for (let tick = 110; tick < 135; tick++)
+        expect(tapAt(tick)).toContain('burst');
+    expect(tapAt(140)).not.toContain('frost');
+    const again = [still('burst', 5), still('chill', 5.5)];
+    const later = again.map((spawn) => ({ ...spawn, tick: 80 }));
+    expect(tapAt(140, later)).toContain('frost');
 });
 
 test('parasols each take one hit, and another lantern mends them', () => {
