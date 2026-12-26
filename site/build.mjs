@@ -156,10 +156,10 @@ function addLinkPreview(game) {
 }
 
 /** `up` leads from the page that shows the card to the top of the site. */
-const card = ({ id, title, about, inspiredBy }, up = '') => `
+const card = ({ id, title, about, inspiredBy }, up = '', heading = 'h2') => `
 <li><a href="${up}${id}/">
 <img src="${up}${id}/picture.jpg" alt="" loading="lazy">
-<h2>${escapeHtml(title)}</h2>
+<${heading}>${escapeHtml(title)}</${heading}>
 <p>${escapeHtml(about)}</p>${
     inspiredBy
         ? `\n<p class="credit">Inspired by ${escapeHtml(inspiredBy)}</p>`
@@ -233,7 +233,7 @@ async function writeRetro(browser, origin, tributes) {
 /**
  * Writes the page that announces the retro games, by the year of each original.
  * People share this one, so its picture is a file someone has looked at. To take
- * it again, open the page at 1200 by 630 and save a screenshot as site/arcade.jpg.
+ * it again, such as when the number of games in it changes, open the page at 1200 by 630 and save a screenshot as site/arcade.jpg.
  */
 function writeArcade(tributes, others) {
     const years = {};
@@ -272,7 +272,7 @@ function writeArcade(tributes, others) {
             .map(
                 (year) => `<section class="year">
 <h2>${year}</h2>
-<ul>${years[year].map((game) => card(game, '../')).join('')}
+<ul>${years[year].map((game) => card(game, '../', 'h3')).join('')}
 </ul>
 </section>`,
             )
