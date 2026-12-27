@@ -209,21 +209,41 @@ const KEYS: Readonly<Record<string, Point>> = {
 };
 
 /**
+ * What a stick listens to, for a page that shares its screen between several.
+ *
+ * @plain
+ */
+export type StickOptions = Readonly<{
+    /** How far a finger slides for full speed, in CSS pixels. A longer slide is steadier for big thumbs. Defaults to 52. */
+    slide?: number;
+    /** Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. */
+    keys?: 'wasd' | 'arrows';
+    /** Whether to take a finger that lands. Without it, the stick takes the newest one. */
+    takes?: (event: PointerEvent) => boolean;
+}>;
+
+/**
  * A stick for a thumb. It appears wherever a finger lands on `area`, and
  * follows a finger that slides too far, so that turning back is quick. The
  * arrow keys and WASD work too.
  *
  * @ideas floating joystick; one-thumb flying; twin of arrow keys
  */
-export function createStick(area: HTMLElement) {
+export function createStick(
+    area: HTMLElement,
+    { slide = SLIDE, keys: reads, takes }: StickOptions = {},
+) {
     let finger: { id: number; from: Point; to: Point } | undefined;
     const keys = new Set<string>();
+    const mine = (key: string) =>
+        Object.hasOwn(KEYS, key) &&
+        (!reads || key.startsWith('arrow') === (reads === 'arrows'));
     const place = (event: PointerEvent): Point => {
         const box = area.getBoundingClientRect();
         return { x: event.clientX - box.left, y: event.clientY - box.top };
     };
     area.addEventListener('pointerdown', (event) => {
-        if (event.button) return;
+        if (event.button || (takes && !takes(event))) return;
         // The newest thumb steers, so swapping hands leaves no gap.
         const from = place(event);
         finger = { id: event.pointerId, from, to: from };
@@ -233,7 +253,7 @@ export function createStick(area: HTMLElement) {
         const to = place(event);
         const x = to.x - finger.from.x;
         const y = to.y - finger.from.y;
-        const extra = 1 - Math.min(1, SLIDE / Math.max(1, Math.hypot(x, y)));
+        const extra = 1 - Math.min(1, slide / Math.max(1, Math.hypot(x, y)));
         finger.from = {
             x: finger.from.x + x * extra,
             y: finger.from.y + y * extra,
@@ -251,7 +271,7 @@ export function createStick(area: HTMLElement) {
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         const key = event.key.toLowerCase();
-        if (!Object.hasOwn(KEYS, key)) return;
+        if (!mine(key)) return;
         if (key.startsWith('arrow')) event.preventDefault();
         keys.add(key);
     });
@@ -264,11 +284,12 @@ export function createStick(area: HTMLElement) {
     return {
         /** Where it points, at most 1 long, or nothing while nobody holds it. */
         read(): Point | undefined {
-            if (finger) {
+            // With a hand on WASD, a mouse pressed earlier doesn't hold it back.
+            if (finger && !(reads === 'wasd' && keys.size > 0)) {
                 const { from, to } = finger;
                 return {
-                    x: (to.x - from.x) / SLIDE,
-                    y: (to.y - from.y) / SLIDE,
+                    x: (to.x - from.x) / slide,
+                    y: (to.y - from.y) / slide,
                 };
             }
             if (keys.size === 0) return undefined;
@@ -281,6 +302,10 @@ export function createStick(area: HTMLElement) {
             const long = Math.max(1, Math.hypot(x, y));
             return { x: x / long, y: y / long };
         },
+        /** The finger on it, from where it slides and where it is, in CSS pixels on `area`. */
+        finger: () => finger,
+        /** Whether one of its keys is down. */
+        typing: () => keys.size > 0,
         /** Lets go, such as when the game pauses. */
         release: () => release(),
         /** Draws it under the finger. `ratio` is canvas pixels for a CSS pixel. */
@@ -293,12 +318,77 @@ export function createStick(area: HTMLElement) {
             g.strokeStyle = '#ffffff40';
             g.fillStyle = '#ffffff30';
             g.beginPath();
-            g.arc(from.x, from.y, SLIDE, 0, Math.PI * 2);
+            g.arc(from.x, from.y, slide, 0, Math.PI * 2);
             g.stroke();
             g.beginPath();
             g.arc(to.x, to.y, 20, 0, Math.PI * 2);
             g.fill();
             g.restore();
+        },
+    };
+}
+
+/**
+ * Two sticks on one screen: one thumb moves and the other aims. The first
+ * finger down moves, on whichever side, and the next one aims. Once both have
+ * been down on different sides, each side keeps its part, so lifting both never
+ * swaps them. WASD moves and the arrow keys aim. With a hand on WASD, the mouse aims.
+ *
+ * @ideas twin-stick shooter; walk with one thumb and aim with the other; big thumbs
+ */
+export function createSticks(
+    area: HTMLElement,
+    /** How far a thumb slides for full speed, in CSS pixels. Defaults to 52. */
+    slide = SLIDE,
+) {
+    /** The side of the screen that moves, once both thumbs have shown it. */
+    let side: 'left' | 'right' | undefined;
+    const sideOf = (event: PointerEvent) => {
+        const { left, width } = area.getBoundingClientRect();
+        return event.clientX < left + width / 2 ? 'left' : 'right';
+    };
+    /** Whether a finger that lands should move, if it can. */
+    const moving = (event: PointerEvent) =>
+        !moves.typing() && (side === undefined || sideOf(event) === side);
+    // Buttons beside the game stay buttons.
+    const presses = ({ target }: PointerEvent) =>
+        target instanceof Element && target.closest('button, a') !== null;
+    let landed: 'left' | 'right' | undefined;
+    /** The stick that moves. */
+    const moves = createStick(area, {
+        slide,
+        keys: 'wasd',
+        takes(event) {
+            if (presses(event) || moves.finger()) return false;
+            if (!moving(event) && !(aims.finger() && !moves.typing()))
+                return false;
+            landed = sideOf(event);
+            return true;
+        },
+    });
+    /** The stick that aims. */
+    const aims = createStick(area, {
+        slide,
+        keys: 'arrows',
+        takes(event) {
+            if (presses(event) || aims.finger()) return false;
+            // The other one has just taken it.
+            if (moves.finger()?.id === event.pointerId) return false;
+            if (moves.finger() && landed !== sideOf(event)) side ??= landed;
+            return true;
+        },
+    });
+    return {
+        moves,
+        aims,
+        /** Lets go of both, such as when the game pauses. */
+        release() {
+            moves.release();
+            aims.release();
+        },
+        /** Forgets which side moves, as for a new game. */
+        forget() {
+            side = undefined;
         },
     };
 }

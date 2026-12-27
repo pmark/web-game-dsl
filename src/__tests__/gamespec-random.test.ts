@@ -323,6 +323,12 @@ function randomSpec(seed: number): GameSpec {
             case 'clear':
                 return { type, side, status: pick(statusIds) };
             case 'spawn':
+                return {
+                    type,
+                    side,
+                    kind: pick(kindIds),
+                    ...(chance(0.3) && { speed: between(0.2, 3) }),
+                };
             case 'become':
                 return { type, side, kind: pick(kindIds) };
             case 'bounce':
@@ -409,8 +415,12 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.6) && { every: whole(2, 20) }),
             ...(chance(0.4) && { state: pick(['calm', 'busy']) }),
             target,
-            // Nothing aims a launch here.
-            effects: effectsOn(target).filter(({ type }) => type !== 'launch'),
+            // Nothing aims a launch or a spawn here.
+            effects: effectsOn(target).filter(
+                (effect) =>
+                    effect.type !== 'launch' &&
+                    !('kind' in effect && 'speed' in effect),
+            ),
         };
     };
 
@@ -846,6 +856,7 @@ describe('random games', () => {
                     'push',
                     'remove.side = second',
                     'spawn.side = second',
+                    ...(rules === 'timers' ? ['spawn.speed'] : []),
                 ].map((option) => `${rules}[].effects[].${option}`),
             ),
         );

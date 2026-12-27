@@ -53,5 +53,6 @@ export default {
     "<rootDir>/demos/moth-hour/*.test.ts",
     "<rootDir>/demos/lantern-dragon/*.test.ts",
     "<rootDir>/demos/polar-eddy/*.test.ts",
+    "<rootDir>/demos/wrong-foot/*.test.ts",
   ],
 };

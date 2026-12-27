@@ -1,10 +1,10 @@
 import { game as definition } from '#game-definition';
 import { createBest, createLevels } from '../src/gamespec/arcade';
 import { createBursts } from '../src/gamespec/bursts';
-import { createPilot, createStick } from '../src/gamespec/pilot';
+import { createPilot, createStick, createSticks } from '../src/gamespec/pilot';
 import { type Frame, type Phase, play } from '../src/gamespec/play';
 import { drawRadar } from '../src/gamespec/radar';
-import type { Order } from '../src/gamespec/simulation';
+import type { GameSnapshot, Order } from '../src/gamespec/simulation';
 import { createSounds } from '../src/gamespec/sound';
 import { createScanner } from '../src/gamespec/scanner';
 import { createSparks, forcesOn } from '../src/gamespec/sparks';
@@ -81,7 +81,26 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-const stick = game.pilot && createStick(canvas);
+/** Two thumbs may land anywhere on the page, so that they needn't cover the game. */
+const thumbs = game.gun && createSticks(document.body, 64);
+const stick = thumbs?.moves ?? (game.pilot && createStick(canvas));
+const trigger = thumbs?.aims;
+document.body.classList.toggle('twin', thumbs !== undefined);
+// While playing, a slide beside the game is a thumb's and never scrolls. Safari
+// also has to be told so when the touch starts.
+if (thumbs)
+    document.body.addEventListener(
+        'touchstart',
+        (event) => {
+            const { target } = event;
+            if (!document.body.classList.contains('playing')) return;
+            if (target instanceof Element && target.closest('button, a'))
+                return;
+            event.preventDefault();
+        },
+        { passive: false },
+    );
+let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
 const feel =
@@ -92,6 +111,39 @@ function order(given: Order) {
     if (given.command === game.pilot?.command)
         pushed = given.aim ?? { x: 0, y: 0 };
     run.order(given);
+}
+
+/** The sticks of a game with two, which can lie outside the canvas. */
+const rings = [stick, trigger].map((held) => {
+    const ring = document.createElement('div');
+    ring.className = 'thumb';
+    ring.append(document.createElement('i'));
+    if (thumbs) document.body.append(ring);
+    return { held, ring, knob: ring.firstElementChild as HTMLElement };
+});
+function showThumbs() {
+    for (const { held, ring, knob } of rings) {
+        const finger = held?.finger();
+        ring.style.visibility = finger ? 'visible' : 'hidden';
+        if (!finger) continue;
+        const { from, to } = finger;
+        ring.style.transform = `translate(${from.x}px, ${from.y}px)`;
+        knob.style.transform = `translate(${to.x - from.x}px, ${
+            to.y - from.y
+        }px)`;
+    }
+}
+
+/** Aims where the second stick points, if it is held. */
+function shoot({ entities }: Pick<GameSnapshot, 'entities'>) {
+    const aim = trigger?.read();
+    const long = aim ? Math.hypot(aim.x, aim.y) : 0;
+    // A thumb that only rests there doesn't point anywhere yet.
+    if (!game.gun || !aim || long < 0.25) return;
+    const { kind, command } = game.gun;
+    const target = entities.find((entity) => entity.kind === kind)?.id;
+    if (target === undefined) return;
+    order({ command, target, aim: { x: aim.x / long, y: aim.y / long } });
 }
 
 const bursts = game.bursts && createBursts(game.spec, game.bursts);
@@ -327,10 +379,14 @@ const run = play(game.spec, {
     },
     bot(now) {
         pushed = { x: 0, y: 0 };
-        if (bot) return bot(now, order, run.can);
+        if (bot) {
+            const to = bot(now, order, run.can);
+            return mind?.(now, order, run.can) ?? to;
+        }
         // The orders go into the same tick. Nothing follows the finger itself.
         pilot?.steer(now, stick?.read(), order);
-        return undefined;
+        shoot(now);
+        return mind?.(now, order, run.can);
     },
     resize(unit) {
         sprites.resize(unit * closest);
@@ -379,7 +435,8 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        stick?.draw(context, canvas.width / canvas.clientWidth);
+        if (thumbs) showThumbs();
+        else stick?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },
     ticked(before, after) {
@@ -422,7 +479,11 @@ const run = play(game.spec, {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
         }
-        if (phase !== 'playing') stick?.release();
+        if (phase !== 'playing') {
+            stick?.release();
+            thumbs?.release();
+            showThumbs();
+        }
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing')
             start.textContent = levels ? 'Pause' : 'Restart';
@@ -437,8 +498,11 @@ start.addEventListener('click', () => {
         run.togglePause();
     else if (game.levels) {
         // Between two levels it only skips the wait.
-        if (phase === 'over' && run.snapshot().status === 'lost')
+        if (phase === 'over' && run.snapshot().status === 'lost') {
             levels = newGame();
+            mind = game.mind?.();
+            thumbs?.forget();
+        }
         enterLevel();
     } else {
         bursts?.clear();
@@ -446,6 +510,7 @@ start.addEventListener('click', () => {
         pilot?.reset();
         view?.reset();
         trails?.clear();
+        mind = game.mind?.();
         run.start();
     }
 });

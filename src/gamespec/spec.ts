@@ -614,15 +614,22 @@ export type ContactEffect =
       }>
     /**
      * Places `kind` where that `side` is, at the end of the tick. It has no
-     * launch velocity.
+     * launch velocity, unless it has a `speed`.
      *
-     * @ideas spark on a hit; puddle where a shot lands; trap that releases enemies
+     * @ideas spark on a hit; puddle where a shot lands; trap that releases enemies; aim with a second thumb; twin-stick shooter; throw where you point
      * @example { type: 'spawn', side: 'second', kind: 'spark' }
      */
     | Readonly<{
           type: 'spawn';
           side: Side;
           kind: string;
+          /**
+           * Sends it off this fast, in arena units per tick, above 0. In a command it
+           * goes where the order aims, as strongly as the aim is long, and the order
+           * needs an aim. Elsewhere it goes straight away from the other side. Not in
+           * a timer.
+           */
+          speed?: number;
           /** Probability of placing the entity. Defaults to 1. */
           chance?: Chance;
       }>
@@ -2256,6 +2263,8 @@ export function parseGameSpec(value: unknown): GameSpec {
             if (type === 'launch') keys.push('speed', 'adds', 'around');
             if (type === 'apply' || type === 'clear') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
+            if (type === 'spawn' && (second !== undefined || aimed))
+                keys.push('speed');
             if (type === 'push') keys.push('share', 'distance');
             const fields = record(value, path, [...keys, 'chance']);
             if (second === undefined && fields.side !== 'first')
@@ -2300,6 +2309,9 @@ export function parseGameSpec(value: unknown): GameSpec {
                         type,
                         side,
                         kind: knownKind(fields.kind, `${path}.kind`),
+                        ...(fields.speed !== undefined && {
+                            speed: number(fields.speed, `${path}.speed`, true),
+                        }),
                     };
                 case 'become': {
                     const kind = knownKind(fields.kind, `${path}.kind`);

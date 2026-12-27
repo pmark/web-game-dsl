@@ -537,7 +537,7 @@ export const kitchenSink = {
                 { type: 'remove', side: 'first' },
                 { type: 'damage', side: 'second', amount: 3 },
                 { type: 'add', counter: 'score', amount: 3 },
-                { type: 'spawn', side: 'second', kind: 'sparkle' },
+                { type: 'spawn', side: 'second', kind: 'sparkle', speed: 0.3 },
             ],
         },
         {

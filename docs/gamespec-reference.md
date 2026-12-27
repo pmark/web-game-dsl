@@ -13,6 +13,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | Idea | Feature |
 | --- | --- |
 | 3D backgrounds | [Look](#look) |
+| AI rival that studies you | [ForesightOptions](#foresightoptions) |
+| aim where the player will be | [ForesightOptions](#foresightoptions) |
+| aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
 | air hockey | [Bounce](#bounce) |
 | alarm for a new phase | [Cue: state](#cue-state) |
 | asteroids | [Scenery](#scenery) |
@@ -24,10 +27,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
+| big thumbs | [createSticks](#createsticks) |
 | black hole | [Field](#field) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
+| bluffing and feints | [ForesightOptions](#foresightoptions) |
 | bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
@@ -112,6 +117,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | end to a chain reaction | [Limits](#limits) |
 | endless arcade game | [Levels](#levels) |
 | endless spawning | [Emitter](#emitter) |
+| enemies that learn your habits | [ForesightOptions](#foresightoptions) |
 | enemy | [EntityKind](#entitykind) |
 | enemy nest | [Emitter](#emitter) |
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
@@ -155,10 +161,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
+| ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
+| goalkeeper that reads the shot | [ForesightOptions](#foresightoptions) |
 | gold for a kill | [CounterDrop](#counterdrop) |
 | golf putt | [Launch](#launch) |
 | gratings to see through | [Ground](#ground) |
@@ -390,6 +398,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
 | test every seed of a generated level | [runTrials](#runtrials) |
 | test that every level can be won | [playLevels](#playlevels) |
+| throw where you point | [ContactEffect: spawn](#contacteffect-spawn) |
 | thrust | [Launch](#launch) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
@@ -419,6 +428,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tune the difficulty | [runTrials](#runtrials) |
 | turret | [Emitter](#emitter) |
 | twin of arrow keys | [createStick](#createstick) |
+| twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
+| twin-stick shooter | [createSticks](#createsticks) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
@@ -429,6 +440,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk over a coin | [Contact](#contact) |
+| walk with one thumb and aim with the other | [createSticks](#createsticks) |
 | wall | [Box](#box) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
@@ -883,7 +895,7 @@ Ends a `status` on that `side` at the end of the tick, however long it had left.
 
 #### ContactEffect: spawn
 
-Places `kind` where that `side` is, at the end of the tick. It has no launch velocity.
+Places `kind` where that `side` is, at the end of the tick. It has no launch velocity, unless it has a `speed`.
 
 ```ts
 { type: 'spawn', side: 'second', kind: 'spark' }
@@ -893,6 +905,7 @@ Places `kind` where that `side` is, at the end of the tick. It has no launch vel
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Described above. |
 | `kind` | `string` | yes | Described above. |
+| `speed` | `number` | no | Sends it off this fast, in arena units per tick, above 0. In a command it goes where the order aims, as strongly as the aim is long, and the order needs an aim. Elsewhere it goes straight away from the other side. Not in a timer. |
 | `chance` | `Chance` | no | Probability of placing the entity. Defaults to 1. |
 
 #### ContactEffect: become
@@ -1267,7 +1280,7 @@ How far one game got.
 ### playLevels
 
 ```ts
-playLevels(levels: Levels, player: () => Player, seeds: number, most = 30): Played[]
+playLevels(levels: Levels, player: (level: number) => Player, seeds: number, most = 30): Played[]
 ```
 
 Plays whole games without a screen, one for each seed, and says how far each one got. Compare a good player with one that does nothing to see whether the levels get harder at the right pace.
@@ -1617,6 +1630,50 @@ applyFields(fields: readonly Field[], bodies: Bodies, seconds: number, except: '
 Lets fields change the speed of things over `seconds`. It doesn't move them: add each speed to its place afterwards, which keeps orbits steady. `except` leaves out the field with the same number as each thing, for fields that move each other. It uses no angles, so the same numbers give the same result in every browser.
 
 
+## foresight.ts
+
+Source: [`src/gamespec/foresight.ts`](../src/gamespec/foresight.ts)
+
+### ForesightOptions
+
+What to learn, and how. The page or a bot asks it before every tick and does something with the answer, such as pointing a kind with `pointer` movement at it.
+
+```ts
+{ kind: 'hero', ahead: 24, reach: 6, fears: ['robot'], likes: ['coin'] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `kind` | `string` | yes | The kind to watch. The first one alive counts. |
+| `ahead` | `number` | yes | How many ticks ahead it guesses, a whole number from 4. |
+| `reach` | `number` | yes | The farthest that kind gets in that time, in arena units. A guess is never farther away. |
+| `fears` | `readonly string[]` | no | Kinds that it runs from. The nearest is something to learn from. |
+| `likes` | `readonly string[]` | no | Kinds that it goes to. The nearest is something to learn from. |
+| `rate` | `number` | no | How fast it learns, above 0 and up to 0.25. A small one takes longer to learn a habit and to drop it. Defaults to 0.06. |
+
+### Foresight
+
+What it thinks now.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `at` | `Point` | yes | Where it expects the kind to be `ahead` ticks from now. |
+| `was` | `Point` | no | The guess it made `ahead` ticks ago, which was for now. |
+| `off` | `number` | no | How far off that was: 0 is exactly right, and 1 is a whole `reach` away. |
+
+### createForesight
+
+```ts
+createForesight({ kind, ahead, reach, fears = [], likes = [], rate = 0.06, }: ForesightOptions)
+```
+
+A small neural network that starts out knowing nothing, and learns from one player while they play. At first its guess is where the player already is. It learns how they run, where they turn, and what they do near an edge, a danger or a prize, so any habit makes it better and a feint makes it wrong. It only reads snapshots, so the same moves always teach it the same.
+
+- `watch: ({ tick: now, entities }: Pick<GameSnapshot, 'tick' | 'entities'>, arena: Readonly<{    width: number;    height: number;}>) => Foresight | undefined` Takes the snapshot before each tick, and says where the kind will be. A snapshot from an earlier tick starts a new run. Returns nothing while the kind isn't there. `arena` keeps the guess inside.
+- `lessons: () => number` How many moments it has learned from.
+- `restart: () => void` Watches a new run with everything it knows.
+- `forget: () => void` Forgets everything, as for a new player.
+
 ## interpolate.ts
 
 Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
@@ -1862,17 +1919,42 @@ Turns a stick into orders. The stick says how fast to go, and the pilot pushes a
 - `push: () => Readonly<{ x: number; y: number; }>` Which way it pushes now and how hard, at most 1 long.
 - `reset: () => void` Forgets the last run.
 
+### StickOptions
+
+What a stick listens to, for a page that shares its screen between several.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `slide` | `number` | no | How far a finger slides for full speed, in CSS pixels. A longer slide is steadier for big thumbs. Defaults to 52. |
+| `keys` | `'wasd' \| 'arrows'` | no | Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. |
+| `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes the newest one. |
+
 ### createStick
 
 ```ts
-createStick(area: HTMLElement)
+createStick(area: HTMLElement, { slide = SLIDE, keys: reads, takes }: StickOptions = {})
 ```
 
 A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
 
 - `read: () => Point | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
+- `finger: () => { id: number; from: Point; to: Point; } | undefined` The finger on it, from where it slides and where it is, in CSS pixels on `area`.
+- `typing: () => boolean` Whether one of its keys is down.
 - `release: () => void` Lets go, such as when the game pauses.
 - `draw: (g: CanvasRenderingContext2D, ratio: number) => void` Draws it under the finger. `ratio` is canvas pixels for a CSS pixel.
+
+### createSticks
+
+```ts
+createSticks(area: HTMLElement, slide = SLIDE)
+```
+
+Two sticks on one screen: one thumb moves and the other aims. The first finger down moves, on whichever side, and the next one aims. Once both have been down on different sides, each side keeps its part, so lifting both never swaps them. WASD moves and the arrow keys aim. With a hand on WASD, the mouse aims.
+
+- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
+- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
+- `release: () => void` Lets go of both, such as when the game pauses.
+- `forget: () => void` Forgets which side moves, as for a new game.
 
 ## play.ts
 

@@ -482,7 +482,7 @@ export function createSimulation(data: unknown) {
     let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
     let applied: { type: 'apply' | 'clear'; entity: Entity; status: string }[];
-    let born: { kind: string; from: Entity }[];
+    let born: { kind: string; from: Entity; flight?: Point }[];
     /** What was removed in this tick. */
     let left: Entity[];
     let orders: Order[];
@@ -1450,6 +1450,13 @@ export function createSimulation(data: unknown) {
     ) {
         const pushes: Push[] = [];
         const bounces: Bounce[] = [];
+        /** Where the order aims, or straight away from the other side. */
+        function sentOff(side: Side, speed: number): Point {
+            if (aim) return { x: aim.x * speed, y: aim.y * speed };
+            const { x, y } = facing ?? between(first, second);
+            const away = side === 'first' ? -speed : speed;
+            return { x: x * away, y: y * away };
+        }
         for (const effect of effects) {
             if (!lucky(effect, first.id, second.id)) continue;
             if (effect.type === 'add' || effect.type === 'set') {
@@ -1479,7 +1486,13 @@ export function createSimulation(data: unknown) {
                     pushes.push(effect);
                     break;
                 case 'spawn':
-                    born.push({ kind: effect.kind, from: target });
+                    born.push({
+                        kind: effect.kind,
+                        from: target,
+                        ...(effect.speed !== undefined && {
+                            flight: sentOff(effect.side, effect.speed),
+                        }),
+                    });
                     break;
                 case 'become':
                     turning.push({ entity: target, kind: effect.kind });
@@ -1498,12 +1511,8 @@ export function createSimulation(data: unknown) {
                     break;
                 case 'launch': {
                     if (target.circling) break;
-                    const { x, y } = facing ?? between(first, second);
                     const { speed, side, adds, around } = effect;
-                    const away = side === 'first' ? -speed : speed;
-                    const out = aim
-                        ? { x: aim.x * speed, y: aim.y * speed }
-                        : { x: x * away, y: y * away };
+                    const out = sentOff(side, speed);
                     const by = around ? { x: -out.y, y: out.x } : out;
                     const had = (adds && target.flight) || { x: 0, y: 0 };
                     fly(target, { x: had.x + by.x, y: had.y + by.y });
@@ -2208,12 +2217,12 @@ export function createSimulation(data: unknown) {
 
     /** Runs after all effects, so a birth first moves and touches on the next tick. */
     function placeBirths() {
-        for (const { kind, from } of born) {
+        for (const { kind, from, flight } of born) {
             // A crowd can ask for far more births than there is room for, so
             // skip them before counting who is alive.
             if (from.generation >= mostInChain) continue;
             if (isFull()) break;
-            bear(kind, from.at, undefined, from, from.generation + 1);
+            bear(kind, from.at, flight, from, from.generation + 1);
         }
         born = [];
         depart();
@@ -2279,7 +2288,12 @@ export function createSimulation(data: unknown) {
                 counters[command.cost.counter] <
                     command.cost.amount - ROUNDING) ||
             (command.effects.some(({ type }) => type === 'launch') &&
-                (target.circling || !readAim(order.aim)))
+                (target.circling || !readAim(order.aim))) ||
+            (command.effects.some(
+                (effect) =>
+                    effect.type === 'spawn' && effect.speed !== undefined,
+            ) &&
+                !readAim(order.aim))
         )
             return undefined;
         return { command, target };
