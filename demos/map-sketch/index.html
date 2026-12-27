@@ -10,15 +10,16 @@
             body { margin: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
             main { position: relative; min-height: 280px; width: min(100%, 460px); }
             section { width: 340px; max-width: 100%; font-size: 14px; line-height: 1.45; }
-            #score { font-weight: 700; font-size: 17px; height: 28px; white-space: pre; }
-            #stage { --ratio: 0.762; position: relative; width: min(100%, calc((100dvh - 70px) * var(--ratio))); aspect-ratio: var(--ratio); margin: 0 auto; border-radius: 8px; overflow: hidden; }
+            #top { display: flex; justify-content: space-between; align-items: center; height: 52px; padding-bottom: 8px; }
+            #score { font-weight: 700; font-size: 17px; white-space: pre; }
+            #stage { --ratio: 0.762; position: relative; width: min(100%, calc((100dvh - 94px) * var(--ratio))); aspect-ratio: var(--ratio); margin: 0 auto; border-radius: 8px; overflow: hidden; }
             canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-            #cover { position: absolute; inset: 28px 0 0; border-radius: 8px; background: rgba(16, 38, 32, 0.82); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+            #cover { position: absolute; inset: 52px 0 0; border-radius: 8px; background: rgba(16, 38, 32, 0.82); display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
             #cover[hidden] { display: none; }
             #cover p { margin: 0; max-width: 30ch; line-height: 1.4; }
             #title { font-size: 30px; font-weight: 800; }
             button { font: inherit; font-weight: 700; min-height: 44px; padding: 8px 22px; border: 0; border-radius: 8px; background: #ffd166; color: #2b2110; cursor: pointer; }
-            #reset { background: #2f5d50; color: inherit; }
+            #reset, #top button { background: #2f5d50; color: inherit; }
             h2 { font-size: 17px; margin: 0 0 6px; }
             section p { margin: 0 0 10px; }
             textarea, pre { font: 15px/1.15 ui-monospace, Menlo, monospace; width: 100%; border-radius: 8px; border: 0; padding: 10px; margin: 0 0 10px; }
@@ -29,7 +30,7 @@
     </head>
     <body>
         <main>
-            <div id="score"></div>
+            <div id="top"><span id="score"></span></div>
             <div id="stage">
                 <canvas id="ground"></canvas>
                 <canvas id="arena"></canvas>

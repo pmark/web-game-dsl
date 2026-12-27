@@ -1,5 +1,6 @@
 /** Draws snapshots and passes player input to the run controller. Holds no rules. */
 import type { GameSnapshot } from '../../src/gamespec/simulation';
+import { createStartOver } from '../../src/gamespec/startOver';
 import { touchLikeApp } from '../../src/gamespec/touch';
 import {
     ARENA,
@@ -56,12 +57,13 @@ function chooseUpgrade(choice: Choice) {
 }
 $('quick').addEventListener('click', () => chooseUpgrade('quick'));
 $('decoy').addEventListener('click', () => chooseUpgrade('decoy'));
-startButton.addEventListener('click', () => {
+function begin() {
     ctrl.start();
     prev = undefined;
-    startButton.textContent = 'Restart run';
     render();
-});
+}
+startButton.addEventListener('click', begin);
+const again = createStartOver($('again'), begin);
 
 setInterval(() => {
     const before = ctrl.snapshot;
@@ -145,9 +147,10 @@ function render() {
     status.textContent = describe();
     const choosing = ctrl.phase === 'choice';
     choices.hidden = !choosing;
-    startButton.hidden = choosing;
-    startButton.disabled =
-        ctrl.phase === 'yard-one' || ctrl.phase === 'yard-two';
+    const running =
+        choosing || ctrl.phase === 'yard-one' || ctrl.phase === 'yard-two';
+    startButton.hidden = running;
+    again.show(running);
     startButton.textContent =
         ctrl.phase === 'ready' ? 'Start run' : 'Restart run';
     instructions.textContent =

@@ -5,6 +5,7 @@
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot, Order } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createScene } from '../tinderbox/scene.js';
 import { chooseOrder } from './bot.js';
 import {
@@ -137,6 +138,7 @@ function changed(next: Phase) {
     phase = next;
     cover.hidden = next === 'playing' || next === 'paused';
     pauseButton.disabled = !cover.hidden;
+    again.show(cover.hidden);
     pauseButton.textContent = next === 'paused' ? 'Resume' : 'Pause';
     if (next === 'ready') {
         put('title', 'Ember Road');
@@ -292,6 +294,7 @@ sellButton.addEventListener('click', sell);
 upgradeButton.addEventListener('click', upgrade);
 pauseButton.addEventListener('click', game.togglePause);
 find('start').addEventListener('click', start);
+const again = createStartOver(find('buttons'), start);
 addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (phase !== 'playing') return;

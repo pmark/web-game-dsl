@@ -1,5 +1,6 @@
 import { type Phase, play } from '../../src/gamespec/play.js';
 import { createSounds } from '../../src/gamespec/sound.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createArt } from './art.js';
 import { HEARTS, TICKS_PER_SECOND, game } from './game.js';
 import { dive } from './levels.js';
@@ -28,6 +29,8 @@ let spent = 0;
 /** Where the AI steers on this floor, or nothing while a person plays. */
 let steering: ReturnType<typeof steer> = [];
 let watching = false;
+/** Goes on to the next floor. */
+let next: ReturnType<typeof setTimeout> | undefined;
 
 const seconds = (ticks: number) => (ticks / TICKS_PER_SECOND).toFixed(2);
 const aiTicks = (to: number) =>
@@ -64,8 +67,9 @@ function show() {
 }
 
 /** Loads a floor and swims on at once. */
-function enter(next: number, hearts: number) {
-    depth = next;
+function enter(to: number, hearts: number) {
+    clearTimeout(next);
+    depth = to;
     const floor = floors[depth - 1];
     steering = watching ? steer(run, depth) : [];
     art.load(floor);
@@ -88,6 +92,7 @@ function dig(next: number) {
 
 function changed(phase: Phase) {
     find('cover').hidden = phase === 'playing' || phase === 'over';
+    again.show(phase !== 'ready');
     if (phase === 'paused') {
         find('title').textContent = 'Paused';
         find('story').textContent = '';
@@ -104,7 +109,10 @@ function changed(phase: Phase) {
             ).toFixed(2)} against the AI`;
         }
         if (depth < floors.length) {
-            setTimeout(() => enter(depth + 1, counters.hearts), PAUSE_MS);
+            next = setTimeout(
+                () => enter(depth + 1, counters.hearts),
+                PAUSE_MS,
+            );
             return;
         }
     }
@@ -115,6 +123,7 @@ function changed(phase: Phase) {
         : `You got to floor ${depth}.`;
     find('start').textContent = 'Dive again';
     find('cover').hidden = false;
+    again.show(false);
 }
 
 find('story').textContent = `Ten floors, dug from the number ${seed}.
@@ -129,6 +138,7 @@ find('fresh').addEventListener('click', () => {
     dig(Math.floor(Math.random() * 1e6));
     begin(false);
 });
+const again = createStartOver(find('buttons'), () => begin(watching));
 const mute = find<HTMLButtonElement>('mute');
 const label = () => {
     mute.textContent = sounds.muted() ? 'Sound: off' : 'Sound: on';

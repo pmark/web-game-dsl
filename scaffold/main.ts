@@ -17,6 +17,7 @@ import {
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites.js';
+import { createStartOver } from '../src/gamespec/startOver.js';
 import { createTally } from '../src/gamespec/tally.js';
 import { createView } from '../src/gamespec/view.js';
 import { createTrails } from '../src/gamespec/trails.js';
@@ -495,8 +496,7 @@ const run = play(game.spec, {
             showThumbs();
         }
         if (phase === 'paused') start.textContent = 'Resume';
-        else if (phase === 'playing')
-            start.textContent = levels ? 'Pause' : 'Restart';
+        else if (phase === 'playing') start.textContent = 'Pause';
         else if (phase === 'over') start.textContent = 'Play again';
         if (phase === 'over') finishLevel();
         if (watching) {
@@ -508,6 +508,12 @@ const run = play(game.spec, {
             )
                 setTimeout(() => watching && beginAgain(), AGAIN_MS);
         }
+        again.show(
+            !watching &&
+                (phase === 'playing' ||
+                    phase === 'paused' ||
+                    (levels !== undefined && run.snapshot().status === 'won')),
+        );
         if (phase !== 'ready') showStatus();
     },
 });
@@ -527,6 +533,12 @@ function beginAgain() {
         run.start();
     }
 }
+const again = createStartOver(find('#again'), () => {
+    // A record counts, even when its game is given up.
+    if (game.levels && !autoplay)
+        best.offer(run.snapshot().counters[game.levels.score]);
+    beginAgain();
+});
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
     watching = false;
@@ -551,9 +563,8 @@ start.addEventListener('click', () => {
         takeOver();
         return;
     }
-    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
-    if (phase === 'paused' || (levels && phase === 'playing'))
-        run.togglePause();
+    if (performance.now() - changedAt < TOO_SOON_MS) return;
+    if (phase === 'paused' || phase === 'playing') run.togglePause();
     else if (game.levels) {
         // Between two levels it only skips the wait.
         if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
@@ -574,7 +585,11 @@ if (sounds) {
 showStatus();
 // Leaving the page pauses, and nobody would press the button for the bot.
 document.addEventListener('visibilitychange', () => {
-    if (watching && !document.hidden && phase === 'paused') run.togglePause();
+    if (!watching || document.hidden) return;
+    if (phase === 'paused') run.togglePause();
+    // The next level doesn't start by itself while nobody can see it.
+    else if (phase === 'over' && run.snapshot().status === 'won' && levels)
+        enterLevel();
 });
 if (watching) beginAgain();
 else if (bot) start.click();

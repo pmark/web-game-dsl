@@ -1,6 +1,7 @@
 import { describeMap } from '../../src/gamespec/map.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { TICKS_PER_SECOND, game, legend, rows } from './game.js';
 
 function find<T extends HTMLElement>(id: string): T {
@@ -101,6 +102,7 @@ const status = () => {
 
 function changed(phase: Phase) {
     find('cover').hidden = phase === 'playing';
+    again.show(phase === 'playing' || phase === 'paused');
     const result = page.snapshot().status;
     find('title').textContent =
         result === 'won'
@@ -124,6 +126,8 @@ const page = play(game(rows), {
     ticked: status,
     changed,
 });
+
+const again = createStartOver(find('top'), () => page.start());
 
 function redraw() {
     const next = drawing.value.trimEnd().split('\n');
