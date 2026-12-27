@@ -11,7 +11,7 @@ steps 4 to 9 for what you changed.
 
 Start by reading `NOTES.md` in the game's folder and `../GAME-TASTE.md`, which is beside
 that folder, not beside this file. The rules in `GAME-TASTE.md` are your defaults. What the
-person asks for now always comes first.
+person asks for now always comes first. If there is no `GAME-TASTE.md` yet, go on without it.
 
 ## 1. Find out what makes this kind of game work
 
@@ -179,6 +179,8 @@ Do this after every playtest. It should take a few lines.
    in `../GAME-TASTE.md`, with the game's name. What they like counts as much as complaints.
    A mechanic, theme or game they love goes under "Loves" instead. It is something to choose
    from, not something that every game needs.
+   If the file isn't there, make it by copying
+   `node_modules/web-game-dsl/template/GAME-TASTE.md`, and tell the person where it is.
 3. **Promote what repeats.** It becomes a rule when they want the same thing in a second game,
    or when they say always or never. Write it so that it helps with a different kind of game:
    "sounds are short and low", not "lower the gun in Firefly Jar".
