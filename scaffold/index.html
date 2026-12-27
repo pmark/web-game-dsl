@@ -17,8 +17,9 @@ button{font:inherit;padding:.6rem 1rem;margin-top:.8rem}
 #tools:empty,body:not(.playing) #tools{display:none}
 #tools button{flex:1;min-height:52px;padding:.4rem;border:3px solid transparent;border-radius:10px;font-weight:700}
 #tools [aria-pressed=true]{border-color:#ffd23f}
-/* A game with tools needs the room, so what is only read before it goes away. */
-:is(.tooled,.arcade).playing :is(h1,#instructions){display:none}
+/* The game needs the room, so what is only read before it goes away. */
+.playing :is(h1,#instructions){display:none}
+.playing #stage{width:min(100%,(100dvh - 11rem)*var(--shape));margin:0 auto}
 .tooled,.arcade{padding:.5rem}
 .tooled #stage,.arcade #stage{width:min(100%,(100dvh - 190px)*var(--shape));margin:0 auto}
 .arcade #stage{border-radius:14px}

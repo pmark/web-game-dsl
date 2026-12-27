@@ -572,5 +572,9 @@ if (sounds) {
     label();
 }
 showStatus();
+// Leaving the page pauses, and nobody would press the button for the bot.
+document.addEventListener('visibilitychange', () => {
+    if (watching && !document.hidden && phase === 'paused') run.togglePause();
+});
 if (watching) beginAgain();
 else if (bot) start.click();
