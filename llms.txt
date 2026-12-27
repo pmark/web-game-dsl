@@ -17,6 +17,8 @@ npm run build
 # Now open dist/index.html
 ```
 
+npm may say that it blocked install scripts. Nothing here needs them, so don't approve any.
+
 Use the name of the person's game in place of `my-game`. If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again.
 
 Then:
