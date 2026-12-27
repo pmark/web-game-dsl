@@ -93,10 +93,18 @@ sprites.land(land);
 /** The kind that a thumb or a `mind` leads. */
 const led = game.spec.kinds.find(({ movement }) =>
     movement?.some(({ type }) => type === 'pointer'),
-)?.id;
-const { steer = 'gradual' } = game;
+);
+// One that finds its own way around walls needs a place to go to.
+const routed = led?.movement?.some(
+    (rule) => rule.type === 'pointer' && rule.route,
+);
+const { steer = routed ? 'finger' : 'gradual' } = game;
 const steers =
-    led !== undefined && steer !== 'finger' && !game.pilot && !game.mind;
+    led !== undefined &&
+    steer !== 'finger' &&
+    !game.pilot &&
+    !game.gun &&
+    !game.mind;
 const isButton = (target: EventTarget | null) =>
     target instanceof Element && target.closest('button, a') !== null;
 
@@ -400,7 +408,7 @@ const run = play(game.spec, {
     canvas,
     ticksPerSecond,
     view,
-    player: steers ? undefined : led,
+    player: steers ? undefined : led?.id,
     stick: steers ? () => stick?.read() : undefined,
     flick: game.flick,
     tap: () =>

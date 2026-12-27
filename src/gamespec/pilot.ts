@@ -295,7 +295,9 @@ export function createStick(
                 const y = (to.y - from.y) / slide;
                 const long = Math.hypot(x, y);
                 if (long < slack || long === 0) return { x: 0, y: 0 };
-                return steady ? { x: x / long, y: y / long } : { x, y };
+                // From nothing where it starts to count, so that it never jumps.
+                const hard = steady ? 1 : (long - slack) / (1 - slack);
+                return { x: (x / long) * hard, y: (y / long) * hard };
             }
             if (keys.size === 0) return undefined;
             let x = 0;

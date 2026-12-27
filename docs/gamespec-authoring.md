@@ -449,7 +449,8 @@ in the definition says how fast it goes:
   movement's `speed`.
 - `'steady'` always goes at full `speed`, for a game about where to go and not how fast.
 - `'finger'` goes to the finger itself, which hides it. Keep it for a paddle, or a kind
-  that drops something where a tap lands.
+  that drops something where a tap lands. Movement with a `route` does this unless you
+  say otherwise, because it needs a place to walk to.
 
 It stops when the thumb lifts. For something that drifts, falls or can't stop, use a
 [pilot](gamespec-reference.md#pilotoptions). A page of your own gives `play` the `read` of a

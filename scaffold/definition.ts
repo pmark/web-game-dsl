@@ -91,6 +91,7 @@ export type GameDefinition = Readonly<{
      * - `steady` always goes at full speed.
      * - `finger` has no stick, and the kind goes to the finger, which then hides
      *   it. It suits a paddle, and a kind that drops something where a tap lands.
+     *   It is the default for movement with a `route`, which a stick would ignore.
      *
      * A game with a `pilot` or a `mind` has its own way to steer.
      */

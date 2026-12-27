@@ -505,7 +505,7 @@ One way a kind can move. A kind lists several in order, and each tick the first 
 
 #### Movement: pointer
 
-Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies while there is a pointer, and stays inside the arena. A page can steer it with a thumb stick instead, as the scaffold does, and then it goes the way the stick points, at up to `speed`.
+Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies while there is a pointer, and stays inside the arena. A page can steer it with a thumb stick instead, as the scaffold does, and then it goes the way the stick points, at up to `speed`, without a `route`.
 
 ```ts
 { type: 'pointer', speed: 0.5 }
