@@ -1,8 +1,9 @@
 # Web Game Crew
 
 A small crew for games made with [Web Game DSL](../README.md). Your coding agent becomes the
-lead, and starts fresh agents that design, build and test the game. The library works without
-it, for people and for agents. The crew needs the library.
+lead. It gives a game to one agent that designs and builds it, and to a fresh one that playtests
+it. When a game has grown, an investigator looks at what a change would touch first. The library
+works without the crew, for people and for agents. The crew needs the library.
 
 ## Add it to a game
 
@@ -22,22 +23,22 @@ replaces any changes you made to its briefs. To take it out, delete those.
 
 | Agent | Finds the skill | Starts other agents |
 | --- | --- | --- |
-| Claude Code | `.claude/skills` | Tried with an earlier, larger version of these briefs |
+| Claude Code | `.claude/skills` | Tried with an earlier version of these briefs |
 | Codex | `.agents/skills` | From its documentation, not tried. On the web, only when you ask |
 | Antigravity | `.agents/skills` | From its documentation, not tried |
 | Others | If they read `AGENTS.md` | If they can't, one agent does the jobs in turn |
 
-## Why it is this small
+## Why it works this way
 
-We made one game twice from the same sentence: once with one agent and a fresh tester, and once
-with a researcher, designer, planner, builder and tester. Two judges who didn't know which was
-which both preferred the first, with 65 and 70% confidence. They scored the crew's main choice
-as high or higher, and its controls, tension and looks lower. The crew also used more agents and
-more tokens. It is one game, so it proves little,
-and this smaller crew hasn't made one yet. The first person to play the crew's
-game found it far too hard: a wasp that no one could shake off, which neither the bots nor the
-tester had caught.
+We made one small game twice from the same sentence: once with one agent and a fresh tester, and
+once with a researcher, designer, planner, builder and tester. Two judges who weren't told which
+was which preferred the first, and so did the person it was made for, in design, play and
+everything else. So one maker does both the design and the building. It is one game, so it proves
+little.
 
-What helped both times was the fresh tester. So a described game gets one builder and a tester,
-and the designer, who now also researches and plans, joins when the idea is open or the game has
-levels.
+The fresh tester found the worst faults in both. But it missed that nobody could shake off a wasp,
+which the person noticed at once. So the playtester now plays before it reads the rules, and the
+person still decides what is fun.
+
+**Not tried yet:** these briefs as they are now, and whether the investigator helps when a game
+grows. That part is a guess.

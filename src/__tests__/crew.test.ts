@@ -49,11 +49,11 @@ test('a game has no crew until someone adds it', () => {
 test('adding it again updates the briefs and says it once', () => {
     run('crew/bin/add.mjs', game);
     const guide = at('AGENTS.md');
-    writeFileSync(join(game, '.agents/skills/game-crew/tester.md'), 'old');
+    writeFileSync(join(game, '.agents/skills/game-crew/playtester.md'), 'old');
     run('crew/bin/add.mjs', game);
     expect(at('AGENTS.md')).toBe(guide);
-    expect(at('.agents/skills/game-crew/tester.md')).toBe(
-        read('crew/skill/tester.md'),
+    expect(at('.agents/skills/game-crew/playtester.md')).toBe(
+        read('crew/skill/playtester.md'),
     );
 });
 

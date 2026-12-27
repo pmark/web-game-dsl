@@ -16,9 +16,9 @@ const HEADING = '## The crew';
 const POINTER = `
 ${HEADING}
 
-If someone gave you a brief as designer, builder, tester or reviewer, follow only that. If you
-talk with the person yourself, then for a new game, or a change that takes more than one step,
-follow [the game-crew skill](${LINK}) instead of make-game.
+If someone gave you a brief as maker, investigator, playtester or reviewer, follow only that. If
+you talk with the person yourself, then for a new game, or a change that is more than a small
+fix, follow [the game-crew skill](${LINK}) instead of make-game.
 It says when to use make-game.
 `;
 

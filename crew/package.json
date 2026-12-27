@@ -2,7 +2,7 @@
     "name": "web-game-crew",
     "version": "0.1.0",
     "private": true,
-    "description": "A small crew of coding agents for games made with Web Game DSL: a lead, a designer, a builder and a tester.",
+    "description": "A small crew of coding agents for games made with Web Game DSL: a lead, a maker, a playtester and an investigator.",
     "type": "module",
     "repository": {
         "type": "git",
