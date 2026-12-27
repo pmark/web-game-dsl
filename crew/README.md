@@ -34,7 +34,9 @@ with a researcher, designer, planner, builder and tester. Two judges who didn't 
 which both preferred the first, with 65 and 70% confidence. They scored the crew's main choice
 as high or higher, and its controls, tension and looks lower. The crew also used more agents and
 more tokens. It is one game, so it proves little,
-and this smaller crew hasn't made one yet.
+and this smaller crew hasn't made one yet. The first person to play the crew's
+game found it far too hard: a wasp that no one could shake off, which neither the bots nor the
+tester had caught.
 
 What helped both times was the fresh tester. So a described game gets one builder and a tester,
 and the designer, who now also researches and plans, joins when the idea is open or the game has
