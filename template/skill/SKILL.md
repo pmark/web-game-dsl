@@ -93,6 +93,9 @@ Run `npm run trials -- bot.ts 40` and read it like this:
 - **Doing nothing wins:** the main rule isn't doing its job.
 - **Nobody wins:** it may be impossible. Watch a run before you make it easier.
 
+Bots react at once and people don't. Add a copy of the thoughtful player that sees the game
+almost half a second late, and make the first level one that it nearly always wins.
+
 If every run comes out the same, make `specFor` move the starting places a little for each
 seed. For a game with `levels`, make it give later levels for some seeds, so that the bots
 play those too.
@@ -111,6 +114,11 @@ These came from people playing the example games on phones:
   danger, use a `pilot`, whose stick works wherever the thumb lands on the game. Keep what
   matters away from where a finger rests. A game with a `pilot` and a `gun` gets space for
   both thumbs under it, if its arena is nearly as wide as it is tall.
+- **The player can shake off whatever hunts them.** A hunter that is faster and never gives up
+  feels unfair, even where bots win. Let it tire, be slower, or lose sight of the player, and
+  show when it does.
+- **There is a way to start over in the middle of a run,** without losing first. If the page
+  doesn't have a button for it, add one.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.
