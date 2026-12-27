@@ -30,13 +30,13 @@ for a consultation already authorized within that route and scope.
 
 ## Select the smallest useful consultation
 
-Choose expertise first using the [canonical profiles](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/arcadia-semantics.md#roles-specializations-and-optional-names):
+Choose expertise first using the [canonical profiles](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md#roles-specializations-and-optional-names):
 
 | Uncertainty | Profile and registered Role |
 | --- | --- |
 | Cause of a failure | Mira / researcher |
 | Solution design | Ellis / planner |
-| Design in any field, or compiling sources into a large module design | Iris (optional handle) / planner, using [arcadia-design](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-design/SKILL.md) |
+| Design in any field, or compiling sources into a large module design | Iris (optional handle) / planner, using [arcadia-design](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-design/SKILL.md) |
 | Assumptions or plan adequacy | Nadia / plan-critic |
 | Candidate defects | Sage / code-reviewer |
 | Acceptance against observed behavior | Quinn / qa |
@@ -52,7 +52,7 @@ Profiles do not supply shared memory, additional permissions or extra Roles.
 
 Ask by function: "design help", "design advice", "critique this design", or "keep
 a design brief". Iris is an optional name for the same route (Decision 0150). Read
-[arcadia-design](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-design/SKILL.md) before answering.
+[arcadia-design](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-design/SKILL.md) before answering.
 
 - **Field.** Take it from the request, or the work at hand, and use its guide from
   the skill's `field-guides/` when one exists.
@@ -79,7 +79,7 @@ attempts. There is no mandatory cheap-model trial, automatic escalation ladder,
 maximum-model default or new budget-approval workflow.
 
 Resolve configured model/effort through existing role briefs and
-[model-selection guidance](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/model-selection.md). Respect the launch's actual
+[model-selection guidance](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/model-selection.md). Respect the launch's actual
 binding and existing permissions and limits. Consultation does not change
 whole-Session light-start policy or approve an unavailable model. Distinguish
 configured defaults, requested settings and observed runtime; report unavailable

@@ -87,7 +87,7 @@ before handoff. A descriptor must include `schema`, `id`, `title`, `script`,
 script must be executable and expose only `run` and `--describe`.
 
 When an operator script delegates bounded authority, tag its descriptor
-`kind: "grant"`. Follow the [Grant definition](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/arcadia-semantics.md#grant):
+`kind: "grant"`. Follow the [Grant definition](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md#grant):
 it is one-shot, pins its policy revision, names its scope and expiry, refuses
 precondition drift before mutation, records a receipt, and states what it
 never does. Do not use the tag for ordinary preparation, observation, or
@@ -469,7 +469,7 @@ pinned descriptor, so per-card review is small.
 - **Pre-mortem before every START card (operator, 2026-11-01).** Before minting
   or pinging any START card (operator or delegated successor), run one
   independent, read-only pre-mortem with the
-  [arcadia-process-critic](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-process-critic/SKILL.md)
+  [arcadia-process-critic](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-process-critic/SKILL.md)
   skill and its [standing brief](process-critic-brief.md). It must be a separate
   session from the card's author. An agent without that skill runs the same
   checklist read-only and records it. For every pinned Action, it must:
