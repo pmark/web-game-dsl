@@ -34,11 +34,22 @@ If you built this game yourself, you will miss things. Say so in what you return
    page on its side, start again in the middle of a run, and keep a finger down from one level
    into the next.
 
+Four things must pass. Give the proof for each, such as a picture or a bot's result, and say
+"not checked" where you have none:
+
+| Must pass | How to check it |
+| --- | --- |
+| **The thumb never hides the hero or a danger** | Pictures with your finger's place marked, in the middle of a run |
+| **Every danger shows before it comes** | Hide the text, numbers and timers. From pictures of the last three seconds, can you say what is about to happen? |
+| **The goal is clear without reading** | What you wrote down in step 1, against the goal in the notes |
+| **No single habit wins** | The bots in step 5 |
+
 Take about ten minutes, and keep each script under one minute.
 
 ## Return
 
-- **What must be fixed first,** with how to see it happen
+- **The four that must pass:** pass, fail or not checked, with the proof
+- **What must be fixed first,** with how to see it happen. Anything that failed above comes first
 - **Where the fun is,** and what gets in its way: the best moment, how long it takes to get
   there, and the one change that would give the player more of it
 - smaller things, in a few lines

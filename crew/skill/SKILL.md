@@ -103,7 +103,9 @@ More agents also cost more, since each has to read the guides again.
    tell the person what is left.
 8. Hand it over. Say where the built page is, and say plainly if nobody in the crew has played
    it. Name what the playtester found that isn't fixed, the small things too. Only the person can
-   say whether it is fun, so ask them to play before you add anything more.
+   say whether it is fun, so ask them to play before you add anything more. Ask for a score from
+   1 to 5 for how it feels to control, how tense it gets, how charming it is and whether they
+   want another go, and write the scores in `NOTES.md`.
 
 Send work back to the same maker if your tool can still reach it, and wait for its new answer:
 

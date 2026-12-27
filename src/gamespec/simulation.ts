@@ -1,6 +1,6 @@
 import { type March, marched } from './march.js';
-import { randomFrom } from './random.js';
 import { type Prowl, aheadOf, cellAt, prowled, wayOn } from './prowl.js';
+import { randomFrom } from './random.js';
 import { createRoutes } from './route.js';
 import {
     type Core,
@@ -12,8 +12,8 @@ import {
     turnTo,
 } from './shape.js';
 import {
-    type Box,
     type Bounce,
+    type Box,
     type Carry,
     type Chance,
     type Command,
@@ -161,6 +161,16 @@ export type Departure = Readonly<{
     /** Why it left. */
     cause: RemovalCause;
 }>;
+
+/**
+ * A thumb stick, which steers kinds with `pointer` movement in place of a point.
+ * `way` is where it points and how hard, at most 1 long. Half as long is half
+ * the speed, and 0 stands still.
+ *
+ * @ideas joystick or directional pad for the hero; walk faster the farther a thumb slides
+ * @example { way: { x: 0.5, y: 0 } }
+ */
+export type Stick = Readonly<{ way: Point }>;
 
 /**
  * Gives one of the spec's commands to one entity.
@@ -477,7 +487,7 @@ export function createSimulation(data: unknown) {
     let middle = { x: 0, y: 0 };
     let entities: Entity[];
     let counters: Record<string, number>;
-    let pointer: Point | undefined;
+    let pointer: Point | Stick | undefined;
     /** For each proximity rule, which seconds are inside each first's range. */
     let near: Map<Proximity, Map<Entity, Set<Entity>>>;
     /** Effects that wait for the end of the tick, so nothing sees them within it. */
@@ -1202,9 +1212,17 @@ export function createSimulation(data: unknown) {
         for (const rule of movementOf(entity)) {
             if (rule.type === 'pointer') {
                 if (!pointer) continue;
-                const aim = inside(pointer, entity);
                 const { axis } = rule;
                 const speed = rule.speed * pace;
+                if ('way' in pointer) {
+                    const { x, y } = pointer.way;
+                    const to = inside(
+                        { x: at.x + x * speed, y: at.y + y * speed },
+                        entity,
+                    );
+                    return axis ? slide(entity, axis, to[axis]) : to;
+                }
+                const aim = inside(pointer, entity);
                 if (axis)
                     return slide(entity, axis, nearer(at, aim, axis, speed));
                 return approach(
@@ -2497,17 +2515,22 @@ export function createSimulation(data: unknown) {
 
     /**
      * Advances one tick and returns the new snapshot. A point in arena units
-     * moves the pointer there, `null` lifts it, and no argument leaves it where
-     * it was. A point that isn't finite throws a `TypeError`. After a win or a
-     * loss it changes nothing.
+     * moves the pointer there, a `Stick` steers in its place, `null` lifts it,
+     * and no argument leaves it as it was. A point that isn't finite throws a
+     * `TypeError`. After a win or a loss it changes nothing.
      */
-    function step(input?: Point | null): GameSnapshot {
+    function step(input?: Point | Stick | null): GameSnapshot {
         if (status !== 'running') return snapshot();
         if (input === null) pointer = undefined;
         else if (input !== undefined) {
-            if (!Number.isFinite(input.x) || !Number.isFinite(input.y))
+            const { x, y } = 'way' in input ? input.way : input;
+            if (!Number.isFinite(x) || !Number.isFinite(y))
                 throw new TypeError('Pointer coordinates must be finite');
-            pointer = { x: input.x, y: input.y };
+            const long = Math.max(1, Math.sqrt(x * x + y * y));
+            pointer =
+                'way' in input
+                    ? { way: { x: x / long, y: y / long } }
+                    : { x, y };
         }
 
         tick++;

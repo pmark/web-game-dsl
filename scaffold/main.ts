@@ -8,9 +8,9 @@ import {
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar } from '../src/gamespec/radar.js';
+import { createScanner } from '../src/gamespec/scanner.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
 import { createSounds } from '../src/gamespec/sound.js';
-import { createScanner } from '../src/gamespec/scanner.js';
 import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
 import {
     type SpriteTable,
@@ -19,8 +19,8 @@ import {
 } from '../src/gamespec/sprites.js';
 import { createStartOver } from '../src/gamespec/startOver.js';
 import { createTally } from '../src/gamespec/tally.js';
-import { createView } from '../src/gamespec/view.js';
 import { createTrails } from '../src/gamespec/trails.js';
+import { createView } from '../src/gamespec/view.js';
 import type { GameDefinition, Tool } from './definition.js';
 
 const game: GameDefinition = definition;
@@ -90,21 +90,43 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-/** Two thumbs may land anywhere on the page, so that they needn't cover the game. */
-const thumbs = game.gun && createSticks(document.body, 64);
-const stick = thumbs?.moves ?? (game.pilot && createStick(canvas));
+/** The kind that a thumb or a `mind` leads. */
+const led = game.spec.kinds.find(({ movement }) =>
+    movement?.some(({ type }) => type === 'pointer'),
+)?.id;
+const { steer = 'gradual' } = game;
+const steers =
+    led !== undefined && steer !== 'finger' && !game.pilot && !game.mind;
+const isButton = (target: EventTarget | null) =>
+    target instanceof Element && target.closest('button, a') !== null;
+
+/** How far a thumb slides for full speed, as wide as the rings in the page. */
+const SLIDE = 64;
+/** Thumbs may land anywhere on the page, so that they needn't cover the game. */
+const thumbs = game.gun && createSticks(document.body, SLIDE);
+const lead = steers
+    ? createStick(document.body, {
+          slide: SLIDE,
+          steady: steer === 'steady',
+          // A thumb that only rests there is never quite still.
+          slack: steer === 'steady' ? 0.2 : 0.08,
+          takes: ({ target }) => !isButton(target),
+      })
+    : undefined;
+const stick = thumbs?.moves ?? lead ?? (game.pilot && createStick(canvas));
 const trigger = thumbs?.aims;
+/** Whether the whole page is there for thumbs. */
+const wide = thumbs !== undefined || steers;
 document.body.classList.toggle('twin', thumbs !== undefined);
+document.body.classList.toggle('steered', steers);
 // While playing, a slide beside the game is a thumb's and never scrolls. Safari
 // also has to be told so when the touch starts.
-if (thumbs)
+if (wide)
     document.body.addEventListener(
         'touchstart',
         (event) => {
-            const { target } = event;
             if (!document.body.classList.contains('playing')) return;
-            if (target instanceof Element && target.closest('button, a'))
-                return;
+            if (isButton(event.target)) return;
             event.preventDefault();
         },
         { passive: false },
@@ -122,17 +144,17 @@ function order(given: Order) {
     run.order(given);
 }
 
-/** The sticks of a game with two, which can lie outside the canvas. */
+/** The sticks that can lie outside the canvas. */
 const rings = [stick, trigger].map((held) => {
     const ring = document.createElement('div');
     ring.className = 'thumb';
     ring.append(document.createElement('i'));
-    if (thumbs) document.body.append(ring);
+    if (wide) document.body.append(ring);
     return { held, ring, knob: ring.firstElementChild as HTMLElement };
 });
-function showThumbs() {
+function showThumbs(hidden = false) {
     for (const { held, ring, knob } of rings) {
-        const finger = held?.finger();
+        const finger = hidden ? undefined : held?.finger();
         ring.style.visibility = finger ? 'visible' : 'hidden';
         if (!finger) continue;
         const { from, to } = finger;
@@ -378,9 +400,8 @@ const run = play(game.spec, {
     canvas,
     ticksPerSecond,
     view,
-    player: game.spec.kinds.find(({ movement }) =>
-        movement?.some(({ type }) => type === 'pointer'),
-    )?.id,
+    player: steers ? undefined : led,
+    stick: steers ? () => stick?.read() : undefined,
     flick: game.flick,
     tap: () =>
         chosen?.tap ? { ...chosen.tap, command: chosen.command } : game.tap,
@@ -446,7 +467,8 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        if (thumbs) showThumbs();
+        // A pull for a flick isn't the stick's.
+        if (wide) showThumbs(frame.flick !== undefined);
         else stick?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },

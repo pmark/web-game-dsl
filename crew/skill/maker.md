@@ -34,8 +34,8 @@ What the person loves in games is something to draw on, not a list to fit in.
 Each idea has to answer these:
 
 - **What does the player do?** One sentence and one input: a stick under the thumb, a flick, a
-  tap. A hero that flies to the finger is hidden by the thumb, so keep that for games where
-  nothing dangerous comes near it.
+  tap. The stick comes free with `pointer` movement. Don't set `steer: 'finger'` for a hero,
+  because the thumb then hides it.
 - **What do they choose between?** Both choices must be right at different times, and the
   choice must decide who wins, not only the score.
 - **What gets greedy players in trouble?** The best moments are risks that players take on

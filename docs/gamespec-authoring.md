@@ -440,6 +440,21 @@ To stage a different definition without changing the renderer, export
 The definition may import the existing examples and GameSpec types from the
 source checkout. Staging validates the spec before creating output.
 
+A kind with `pointer` movement is steered with a thumb stick, and needs nothing more.
+The stick appears wherever the thumb lands on the page, also under the game, so touching and holding moves
+nothing, and sliding moves the kind that way. The arrow keys and WASD do the same. `steer`
+in the definition says how fast it goes:
+
+- `'gradual'`, the default, goes faster the farther the thumb slides, up to the
+  movement's `speed`.
+- `'steady'` always goes at full `speed`, for a game about where to go and not how fast.
+- `'finger'` goes to the finger itself, which hides it. Keep it for a paddle, or a kind
+  that drops something where a tap lands.
+
+It stops when the thumb lifts. For something that drifts, falls or can't stop, use a
+[pilot](gamespec-reference.md#pilotoptions). A page of your own gives `play` the `read` of a
+[createStick](gamespec-reference.md#createstick) as its `stick`.
+
 For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge),
 add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
 with a `launch` effect and how far to pull back for full strength. The page then
@@ -452,7 +467,7 @@ For buttons, a live count and a bot, add any of these to the definition.
 - `tools` puts buttons under the game. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
   give the command to an unseen kind whose `pointer` movement crosses the arena in
-  one tick.
+  one tick, and set `steer: 'finger'`.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of the line with every counter.
 - `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`. With `?demo` it

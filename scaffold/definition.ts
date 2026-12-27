@@ -1,7 +1,7 @@
 import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
-import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
+import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
 import type { SoundTable } from '../src/gamespec/sound.js';
 import type { SparkStyle, Spray } from '../src/gamespec/sparks.js';
@@ -82,6 +82,19 @@ export type GameDefinition = Readonly<{
         /** The color of its edge. */
         line: string;
     }>;
+    /**
+     * How a thumb steers the kind with `pointer` movement. A stick appears where
+     * the thumb lands, anywhere on the page. Holding still moves nothing, and
+     * sliding moves the kind that way. The arrow keys and WASD work too.
+     *
+     * - `gradual`, the default, goes faster the farther the thumb slides.
+     * - `steady` always goes at full speed.
+     * - `finger` has no stick, and the kind goes to the finger, which then hides
+     *   it. It suits a paddle, and a kind that drops something where a tap lands.
+     *
+     * A game with a `pilot` or a `mind` has its own way to steer.
+     */
+    steer?: 'gradual' | 'steady' | 'finger';
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
     /**

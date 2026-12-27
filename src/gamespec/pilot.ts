@@ -218,6 +218,10 @@ export type StickOptions = Readonly<{
     slide?: number;
     /** Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. */
     keys?: 'wasd' | 'arrows';
+    /** The part of a full slide, from 0 to 1, that a thumb can move before it counts. Defaults to 0. */
+    slack?: number;
+    /** Always points at full strength, however far the finger slides. */
+    steady?: boolean;
     /** Whether to take a finger that lands. Without it, the stick takes the newest one. */
     takes?: (event: PointerEvent) => boolean;
 }>;
@@ -231,7 +235,7 @@ export type StickOptions = Readonly<{
  */
 export function createStick(
     area: HTMLElement,
-    { slide = SLIDE, keys: reads, takes }: StickOptions = {},
+    { slide = SLIDE, keys: reads, slack = 0, steady, takes }: StickOptions = {},
 ) {
     let finger: { id: number; from: Point; to: Point } | undefined;
     const keys = new Set<string>();
@@ -287,10 +291,11 @@ export function createStick(
             // With a hand on WASD, a mouse pressed earlier doesn't hold it back.
             if (finger && !(reads === 'wasd' && keys.size > 0)) {
                 const { from, to } = finger;
-                return {
-                    x: (to.x - from.x) / slide,
-                    y: (to.y - from.y) / slide,
-                };
+                const x = (to.x - from.x) / slide;
+                const y = (to.y - from.y) / slide;
+                const long = Math.hypot(x, y);
+                if (long < slack || long === 0) return { x: 0, y: 0 };
+                return steady ? { x: x / long, y: y / long } : { x, y };
             }
             if (keys.size === 0) return undefined;
             let x = 0;

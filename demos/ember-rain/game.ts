@@ -88,6 +88,7 @@ const steady = (picture: string, size = 1.25) => ({
 
 export const game: GameDefinition = {
     title: 'Ember Rain',
+    steer: 'finger',
     instructions:
         'Tap the sky to burst what falls on the town. Each tap sends up a rocket, which takes a moment, so tap ahead. A popped ember flares and can pop the next. A popped ice shard leaves a frost cloud. When fire meets frost, steam clears the sky around it. Burst a drifting lantern to collect its power-up: more rockets, frost rockets or parasols for the houses.',
     page: '#0d1026',

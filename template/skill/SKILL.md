@@ -109,11 +109,15 @@ These came from people playing the example games on phones:
   spawn and that enemies begin within reach.
 - **A gun is quiet until a target is in range.** Constant shooting is irritating. Give the
   emitter `near` or `aim`, and a short, low sound.
-- **Thumbs never cover the action.** With `pointer` movement the hero flies to the finger,
-  so the thumb hides the hero and whatever is near it. If the player has to watch for
-  danger, use a `pilot`, whose stick works wherever the thumb lands on the game. Keep what
+- **Thumbs never cover the action.** A kind with `pointer` movement has a thumb stick, which
+  works wherever the thumb lands: holding still moves nothing, and sliding steers. Choose
+  `steer: 'gradual'` or `'steady'`, and keep `'finger'` for a paddle, because a hero that goes
+  to the finger is hidden under it. Use a `pilot` for something that drifts. Keep what
   matters away from where a finger rests. A game with a `pilot` and a `gun` gets space for
   both thumbs under it, if its arena is nearly as wide as it is tall.
+- **Danger shows before it comes, in the game itself.** A timer that runs out isn't enough: for
+  rain, the sky darkens, first drops fall, and then it pours. Hide the text and the numbers,
+  and see if a stranger could still tell what is about to happen.
 - **The player can shake off whatever hunts them.** A hunter that is faster and never gives up
   feels unfair, even where bots win. Let it tire, be slower, or lose sight of the player, and
   show when it does.
