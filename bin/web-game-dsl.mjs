@@ -88,8 +88,11 @@ function create(folder, from) {
             );
         }
 
-    // In a clone, the game uses that clone. npm links to it.
+    // In a clone, the game uses that clone. npm would link to it, and an agent that
+    // reads a guide through the link would also get the clone's AGENTS.md, which is
+    // for work on the library. A copy has only what the package has.
     const clone = existsSync(join(root, '.git'));
+    if (clone) writeFileSync(join(target, '.npmrc'), 'install-links=true\n');
     const path = relative(target, root).split(sep).join('/');
     const name = basename(target)
         .toLowerCase()
