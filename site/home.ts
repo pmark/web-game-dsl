@@ -32,12 +32,16 @@ const LOOKS = [
 
 let pictures: ReturnType<typeof paintSprites> = new Map();
 let step = 0;
-/** Somebody steers. The bot comes back after a run that nobody touched. */
-let taken = false;
-let touched = false;
+/** The bot comes back once nobody has steered for this long. */
+const IDLE_MS = 4000;
+let steeredAt = Number.NEGATIVE_INFINITY;
+let holding = false;
+const taken = () => holding || performance.now() - steeredAt < IDLE_MS;
 /** Paused by the button, so scrolling back doesn't start it again. */
 let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let visible = false;
+/** This page pauses or resumes now, and not somebody with the P key. */
+let settling = false;
 let next: ReturnType<typeof setTimeout> | undefined;
 
 function draw({ entities, unit, tick }: Frame) {
@@ -79,10 +83,29 @@ function show() {
     pause.textContent = run.phase() === 'playing' ? 'Pause' : 'Play';
 }
 
+// The rest of the page still scrolls with the arrow keys, and zooms with a pinch.
+addEventListener(
+    'keydown',
+    (event) => {
+        if (!event.key.startsWith('Arrow')) return;
+        if (document.activeElement === canvas) steeredAt = performance.now();
+        else event.stopPropagation();
+    },
+    { capture: true },
+);
+addEventListener(
+    'gesturestart',
+    (event) => {
+        if (event.target !== canvas) event.stopPropagation();
+    },
+    { capture: true },
+);
+
 const run = play(gameAt(0), {
     canvas,
     ticksPerSecond: TICKS_PER_SECOND,
-    bot: (now) => (taken ? undefined : bot(now)),
+    player: 'hero',
+    bot: (now) => (taken() ? undefined : bot(now)),
     resize(unit) {
         pictures = paintSprites(
             new Map([
@@ -111,16 +134,17 @@ const run = play(gameAt(0), {
     draw,
     ticked: () => show(),
     changed(phase) {
-        if (phase !== 'over') return;
-        next = setTimeout(begin, BETWEEN_MS);
+        if (phase === 'over') next = setTimeout(begin, BETWEEN_MS);
+        else if (!settling && !document.hidden && phase !== 'ready') {
+            stopped = phase === 'paused';
+            queueMicrotask(settle);
+        }
     },
 });
 run.subscribe(show);
 
 function begin() {
     clearTimeout(next);
-    taken = touched;
-    touched = false;
     run.load(gameAt(step));
     settle();
 }
@@ -129,21 +153,25 @@ function begin() {
 function settle() {
     const wanted = visible && !document.hidden && !stopped;
     const phase = run.phase();
+    settling = true;
     if (wanted && phase === 'ready') run.start();
     else if (wanted ? phase === 'paused' : phase === 'playing')
         run.togglePause();
+    settling = false;
     show();
 }
 
 canvas.addEventListener('pointerdown', () => {
-    taken = true;
-    touched = true;
+    holding = true;
+    steeredAt = performance.now();
 });
-canvas.addEventListener('pointermove', ({ pointerType }) => {
-    if (pointerType !== 'mouse') return;
-    taken = true;
-    touched = true;
+canvas.addEventListener('pointermove', () => {
+    steeredAt = performance.now();
 });
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(end, () => {
+        holding = false;
+    });
 pause.addEventListener('click', () => {
     stopped = run.phase() === 'playing';
     if (run.phase() === 'over') begin();
@@ -161,7 +189,6 @@ function open(chosen: number) {
         button.setAttribute('aria-expanded', String(i === chosen));
         button.closest('li')?.classList.toggle('in', i <= chosen);
     });
-    touched = false;
     stopped = false;
     begin();
 }

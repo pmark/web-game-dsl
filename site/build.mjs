@@ -308,7 +308,7 @@ async function writeHome(browser, origin, published) {
         MESSAGE: escapeHtml(message),
         COMMANDS: escapeHtml(rules.COMMANDS),
         PROMPT: escapeHtml(rules.PROMPT),
-        COUNT: String(published.length),
+        COUNT: String(published.filter(({ inspiredBy }) => !inspiredBy).length),
         TRIBUTES: String(
             published.filter(({ inspiredBy }) => inspiredBy).length,
         ),

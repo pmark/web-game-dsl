@@ -243,6 +243,9 @@ and [what the engine can't do yet](docs/gamespec-authoring.md#what-gamespec-cant
 
 ## Work on the engine
 
+`check:fps` and `site:build` play the games in Chrome. If yours isn't in the usual
+place, put its path in `CHROME_PATH`.
+
 | Command | What it does |
 | --- | --- |
 | `npm test` | Runs the tests |

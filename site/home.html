@@ -43,7 +43,7 @@
 <p class="note">This game runs exactly the rules you see here. Drag on it to take over from the bot, then add more rules.</p>
 <div class="bench">
 <div class="screen">
-<canvas id="game" aria-label="The example game"></canvas>
+<canvas id="game" tabindex="0" role="application" aria-label="The example game. Steer with the arrow keys."></canvas>
 <p><output aria-live="off"></output><button type="button" id="pause">Pause</button></p>
 </div>
 <ol class="steps">{{STEPS}}
@@ -93,7 +93,7 @@
 <a class="play" href="{{DOCS}}gamespec-authoring.md">Read the guide</a>
 </section>
 </main>
-<footer>{{COUNT}} games are <a href="play/">open to play</a>, {{TRIBUTES}} of them <a href="retro/">tributes to retro games</a>. The <a href="{{REPOSITORY}}">source</a> of every one is public.</footer>
+<footer>There are <a href="play/">{{COUNT}} games</a> and <a href="retro/">{{TRIBUTES}} tributes to retro games</a> to play. The <a href="{{REPOSITORY}}">source</a> of every one is public.</footer>
 <script>{{SCRIPT}}</script>
 </body>
 </html>

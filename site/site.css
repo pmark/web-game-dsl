@@ -79,6 +79,7 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .steps { list-style: none; margin: 0; padding: 0; min-width: 0; counter-reset: step; overflow-anchor: none; }
 .steps li { min-width: 0; border-top: 4px solid #4a3f66; counter-increment: step; }
 .steps li.in { border-color: var(--ink); }
+.steps button, .steps pre { scroll-margin-top: calc(40vh + 90px); }
 .steps button { display: flex; gap: 16px; width: 100%; padding: 16px 0; border: 0; background: none; color: #a99cc7; font: 800 24px/1.15 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: left; cursor: pointer; }
 .steps button::before { content: counter(step); min-width: 1ch; }
 .steps .in button, .steps button:hover { color: var(--ink); }
@@ -97,6 +98,7 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
 @media (min-width: 760px) {
     .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+    .steps button, .steps pre { scroll-margin-top: 0; }
     .screen { order: 2; top: 24px; padding: 0; }
     .screen canvas, .screen p { width: min(100%, 78vh); }
     .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
