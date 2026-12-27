@@ -13,6 +13,7 @@ import {
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites';
+import { createStartOver } from '../src/gamespec/startOver';
 import { createTally } from '../src/gamespec/tally';
 import { createView } from '../src/gamespec/view';
 import { createTrails } from '../src/gamespec/trails';
@@ -485,24 +486,23 @@ const run = play(game.spec, {
             showThumbs();
         }
         if (phase === 'paused') start.textContent = 'Resume';
-        else if (phase === 'playing')
-            start.textContent = levels ? 'Pause' : 'Restart';
+        else if (phase === 'playing') start.textContent = 'Pause';
         else if (phase === 'over') start.textContent = 'Play again';
         if (phase === 'over') finishLevel();
+        again.show(
+            phase === 'playing' ||
+                phase === 'paused' ||
+                (levels !== undefined && run.snapshot().status === 'won'),
+        );
         if (phase !== 'ready') showStatus();
     },
 });
-start.addEventListener('click', () => {
-    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
-    if (phase === 'paused' || (levels && phase === 'playing'))
-        run.togglePause();
-    else if (game.levels) {
-        // Between two levels it only skips the wait.
-        if (phase === 'over' && run.snapshot().status === 'lost') {
-            levels = newGame();
-            mind = game.mind?.();
-            thumbs?.forget();
-        }
+/** Starts a new game from its beginning. */
+function beginAgain() {
+    mind = game.mind?.();
+    if (game.levels) {
+        levels = newGame();
+        thumbs?.forget();
         enterLevel();
     } else {
         bursts?.clear();
@@ -510,9 +510,23 @@ start.addEventListener('click', () => {
         pilot?.reset();
         view?.reset();
         trails?.clear();
-        mind = game.mind?.();
         run.start();
     }
+}
+const again = createStartOver(find('#again'), () => {
+    // A record counts, even when its game is given up.
+    if (game.levels && !autoplay)
+        best.offer(run.snapshot().counters[game.levels.score]);
+    beginAgain();
+});
+start.addEventListener('click', () => {
+    if (performance.now() - changedAt < TOO_SOON_MS) return;
+    if (phase === 'paused' || phase === 'playing') run.togglePause();
+    else if (game.levels) {
+        // Between two levels it only skips the wait.
+        if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
+        else enterLevel();
+    } else beginAgain();
 });
 if (sounds) {
     const label = () => {

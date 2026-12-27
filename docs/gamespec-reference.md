@@ -51,6 +51,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | burning creatures | [Glow](#glow) |
 | burning, poison or bleeding | [Status](#status) |
 | button that uses an ability | [Command](#command) |
+| buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
 | cap on enemies | [Limits](#limits) |
@@ -163,6 +164,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | geyser | [Spray](#spray) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
+| give up a run | [createStartOver](#createstartover) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
@@ -233,6 +235,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
+| new game | [createStartOver](#createstartover) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -284,10 +287,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | power-up sound | [Cue: status](#cue-status) |
 | power-up that adds a weapon, a shield or a new way to move | [Status](#status) |
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
+| press a button while steering | [tapWithAnyFinger](#tapwithanyfinger) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
+| quit without losing | [createStartOver](#createstartover) |
 | race track | [Path](#path) |
 | race track with jumps | [smooth](#smooth) |
 | radar | [RadarOptions](#radaroptions) |
@@ -304,6 +309,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reduced motion | [CameraOptions](#cameraoptions) |
 | repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
+| reset the game | [createStartOver](#createstartover) |
+| restart button | [createStartOver](#createstartover) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | ripples | [RippleOptions](#rippleoptions) |
@@ -382,6 +389,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | stars that pass by | [WeatherOptions](#weatheroptions) |
+| start over | [createStartOver](#createstartover) |
 | starting layout | [Spawn](#spawn) |
 | stone floors | [Ground](#ground) |
 | stop pull to refresh | [touchLikeApp](#touchlikeapp) |
@@ -2740,6 +2748,20 @@ Draws a game's entities from its table of pictures. Pass `resize` and `ticked` o
 - `heading: (id: number, tick: number) => number` Which way something looks at a `tick` with a fraction, in radians, turning smoothly. 0 is right.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
 
+## startOver.ts
+
+Source: [`src/gamespec/startOver.ts`](../src/gamespec/startOver.ts)
+
+### createStartOver
+
+```ts
+createStartOver(place: Element, begin: () => void)
+```
+
+Makes the button that every game needs: it ends a run that is under way and starts a new one, without losing first. It goes at the end of `place`, which should be beside the Pause or sound button and never over the game. It takes two taps, so that a stray thumb can't end a good run. The first one asks for another, and the game goes on meanwhile. It also works while another finger steers. The page's own CSS says how it looks. `begin` runs after the second tap. It should do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. The scaffold has this button already. Every other page needs it, or a Start over in the menu that its Pause button opens.
+
+- `show: (shows: boolean) => void` Shows it while there is a run to give up, also while that is paused or between two levels. Before and after a run, Start and Play again do the same. It starts out hidden.
+
 ## tally.ts
 
 Source: [`src/gamespec/tally.ts`](../src/gamespec/tally.ts)
@@ -2895,6 +2917,15 @@ touchLikeApp(surface: HTMLElement)
 ```
 
 Makes a page treat touches the way an app does. Holding a finger down never selects anything or opens a menu. Two quick taps or a pinch don't zoom, pulling down doesn't reload, taps don't flash, and a drag on `surface` doesn't scroll. The rest of a long page still scrolls, and keys, buttons and screen readers work as usual. `play` calls this for its canvas, so a game that uses `play` needs nothing. Every other game page must call it for whatever the player touches.
+
+
+### tapWithAnyFinger
+
+```ts
+tapWithAnyFinger(ours: (button: HTMLButtonElement) => boolean, signal?: AbortSignal)
+```
+
+Browsers don't click a button while two fingers are down, but a player who steers with one thumb presses buttons with the other. This clicks it for them, for each button that `ours` accepts. It listens to the whole page, because the other finger may rest beside the game. Abort `signal` to stop it. `mountOverlay` and `createStartOver` call this for their own buttons.
 
 
 ## trace.ts

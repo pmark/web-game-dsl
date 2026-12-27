@@ -143,6 +143,6 @@ export const game: GameDefinition = {
         },
     ],
     bot: keeper,
-    // A new pond each time the page loads. Restart plays the same one again.
+    // A new pond each time the page loads. Start over plays the same one again.
     spec: { ...pond, seed: Date.now() % 100_000 },
 };

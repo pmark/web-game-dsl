@@ -47,7 +47,9 @@
                 background: #ffffff1f; color: inherit; cursor: pointer;
             }
             .bar { white-space: nowrap; }
-            .bar button { padding: 8px 12px; font-size: 15px; }
+            .bar button { padding: 8px; font-size: 13px; }
+            #place { overflow: hidden; text-overflow: ellipsis; }
+            #buttons { flex: none; }
             #start { background: var(--pad); color: #14122b; font-size: 20px; font-weight: 800; padding: 11px 38px; }
             :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         </style>
@@ -71,7 +73,7 @@
             </div>
             <div class="bar">
                 <span id="place"></span>
-                <span>
+                <span id="buttons">
                     <button id="pause" type="button">Pause</button>
                     <button id="mute" type="button"></button>
                 </span>

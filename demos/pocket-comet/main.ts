@@ -6,6 +6,7 @@ import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { drawAim } from '../../src/gamespec/sprites.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { FLICKS, REACH, TICKS_PER_SECOND, tables } from './game.js';
 
 type Entity = GameSnapshot['entities'][number];
@@ -325,6 +326,7 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
 
 function changed(phase: Phase) {
     find('cover').hidden = phase === 'playing';
+    again.show(phase === 'playing' || phase === 'paused');
     const now = page.snapshot();
     const { status, counters } = now;
     showText(now);
@@ -367,6 +369,12 @@ const page = play(tables[table].spec, {
     ticked,
     changed,
 });
+/** Plays this table from its first flick. */
+function begin() {
+    rings = [];
+    page.start(tables[table].spec);
+}
+const again = createStartOver(find('top'), begin);
 changed('ready');
 // `play` covers the arena. Holding the cover must not open a menu either.
 find('stage').addEventListener('contextmenu', (event) =>
@@ -381,6 +389,5 @@ start.addEventListener('click', () => {
         table = (table + 1) % tables.length;
         paintSpace();
     }
-    rings = [];
-    page.start(tables[table].spec);
+    begin();
 });

@@ -160,6 +160,6 @@ export const game = {
         stone: '#6d7788',
         spoon: '#f4f6fa',
     } as Record<string, string>,
-    // A new run each time the page loads. Restart plays the same one again.
+    // A new run each time the page loads. Start over plays the same one again.
     spec: { ...huddle, seed: Date.now() % 100_000 } satisfies GameSpec,
 };

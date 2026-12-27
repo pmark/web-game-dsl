@@ -181,6 +181,11 @@ function Paused({ run, actions }: HudProps) {
                 </ul>
             )}
             <Progress save={save} />
+            <Choice
+                name='Start over'
+                about='A new run, from room 1'
+                onClick={actions.beginNew}
+            />
             <SeedForm seed={plan.seed} begin={actions.begin} />
             <Help />
         </Menu>

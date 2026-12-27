@@ -8,8 +8,9 @@
             :root { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #0d1026; color: #eef0ff; }
             * { box-sizing: border-box; }
             body { margin: 0; padding: 10px; display: flex; justify-content: center; }
-            main { width: min(100%, 480px, calc((100dvh - 76px) * 18 / 26)); min-width: 280px; }
-            header { display: flex; justify-content: space-between; align-items: center; height: 44px; white-space: nowrap; font-size: 16px; font-weight: 700; }
+            main { width: min(100%, 480px, calc((100dvh - 84px) * 18 / 26)); min-width: 280px; }
+            header { display: flex; justify-content: space-between; align-items: center; height: 52px; padding-bottom: 8px; white-space: nowrap; font-size: 16px; font-weight: 700; }
+            header button { font-size: 14px; min-height: 44px; padding: 0 12px; background: #2a2f5c; color: inherit; }
             #stage { position: relative; aspect-ratio: 18 / 26; border-radius: 14px; overflow: hidden; }
             canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
             #cover { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 20px; background: rgba(9, 11, 30, 0.8); }
@@ -21,7 +22,7 @@
     </head>
     <body>
         <main>
-            <header>
+            <header id="top">
                 <span id="flicks"></span>
                 <span id="moons"></span>
                 <span id="score"></span>

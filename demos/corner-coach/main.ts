@@ -232,7 +232,7 @@ mountOverlay(
             adjust,
             fight,
             callTimeout,
-            resume: () => game.togglePause(),
+            togglePause: () => game.togglePause(),
             choose,
             retry,
         },
