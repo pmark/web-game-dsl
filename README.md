@@ -25,8 +25,8 @@ Give your agent this. Change the middle to the game you want.
 > Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.
 
 [llms.txt](llms.txt) tells the agent how to set up, where the guides are and which
-examples it can copy. The game gets its own folder, with an `AGENTS.md` for later
-sessions.
+examples it can copy. First it opens a finished game that plays itself, and changes it
+while you watch. Then it makes yours, in its own folder.
 
 These help it get a game right:
 
@@ -49,15 +49,19 @@ You need Git and Node.js 20 or newer.
 git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run new -- ../my-game
+npm run new -- ../my-game --from lantern-dragon
 cd ../my-game
 npm install
-npm run build
-# Now open dist/index.html
+npm run dev
 ```
 
-That puts the starter game in one HTML file that needs no server. Its rules are all in
-`game.ts`. Change them and run `npm run build` again:
+Your browser opens [Lantern Dragon](demos/lantern-dragon/README.md), which plays itself
+until you touch it. Change a file and the game changes when you save.
+
+`npm run build` makes `dist/index.html`, one file that needs no server, to send to anyone.
+
+To begin with less, leave out `--from lantern-dragon`. The whole game is then this
+`game.ts`:
 
 ```ts
 import type { GameDefinition } from 'web-game-dsl';

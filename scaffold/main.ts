@@ -1,7 +1,11 @@
 import { game as definition } from '#game-definition';
 import { createBest, createLevels } from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
-import { createPilot, createStick, createSticks } from '../src/gamespec/pilot.js';
+import {
+    createPilot,
+    createStick,
+    createSticks,
+} from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar } from '../src/gamespec/radar.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -46,7 +50,11 @@ canvas.style.aspectRatio = `${width} / ${height}`;
 const stage = find<HTMLElement>('#stage');
 if (game.floor) stage.style.background = game.floor;
 document.body.style.setProperty('--shape', String(width / height));
-const autoplay = new URLSearchParams(location.search).has('autoplay');
+const asked = new URLSearchParams(location.search);
+/** With `?demo` the bot plays until someone touches the game, and then it is theirs. */
+let watching = asked.has('demo') && game.bot !== undefined;
+document.body.classList.toggle('watching', watching);
+let autoplay = watching || asked.has('autoplay');
 const newBot = () => (autoplay ? game.bot?.() : undefined);
 let bot = newBot();
 
@@ -155,6 +163,8 @@ let phase: Phase = 'ready';
 
 /** How long the last moment of a level stays up before the next one. */
 const BETWEEN_MS = 1500;
+/** How long a lost game stays up before the bot plays the next one. */
+const AGAIN_MS = 2500;
 /** Taps this soon after the button changed were meant for what it said before. */
 const TOO_SOON_MS = 350;
 let changedAt = Number.NEGATIVE_INFINITY;
@@ -489,20 +499,24 @@ const run = play(game.spec, {
             start.textContent = levels ? 'Pause' : 'Restart';
         else if (phase === 'over') start.textContent = 'Play again';
         if (phase === 'over') finishLevel();
+        if (watching) {
+            start.textContent = 'Play';
+            // A lost level or a finished game would wait for a person.
+            if (
+                phase === 'over' &&
+                (!levels || run.snapshot().status === 'lost')
+            )
+                setTimeout(() => watching && beginAgain(), AGAIN_MS);
+        }
         if (phase !== 'ready') showStatus();
     },
 });
-start.addEventListener('click', () => {
-    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
-    if (phase === 'paused' || (levels && phase === 'playing'))
-        run.togglePause();
-    else if (game.levels) {
-        // Between two levels it only skips the wait.
-        if (phase === 'over' && run.snapshot().status === 'lost') {
-            levels = newGame();
-            mind = game.mind?.();
-            thumbs?.forget();
-        }
+/** Starts a new game from its beginning. */
+function beginAgain() {
+    mind = game.mind?.();
+    if (game.levels) {
+        levels = newGame();
+        thumbs?.forget();
         enterLevel();
     } else {
         bursts?.clear();
@@ -510,9 +524,41 @@ start.addEventListener('click', () => {
         pilot?.reset();
         view?.reset();
         trails?.clear();
-        mind = game.mind?.();
         run.start();
     }
+}
+/** Hands the game from the bot to whoever touched it. */
+function takeOver() {
+    watching = false;
+    autoplay = false;
+    bot = undefined;
+    document.body.classList.remove('watching');
+    beginAgain();
+}
+if (watching)
+    window.addEventListener(
+        'pointerdown',
+        ({ target }) => {
+            const button =
+                target instanceof Element && target.closest('button');
+            // The Start button takes over when it is clicked, and others keep working.
+            if (watching && !button) takeOver();
+        },
+        true,
+    );
+start.addEventListener('click', () => {
+    if (watching) {
+        takeOver();
+        return;
+    }
+    if (levels && performance.now() - changedAt < TOO_SOON_MS) return;
+    if (phase === 'paused' || (levels && phase === 'playing'))
+        run.togglePause();
+    else if (game.levels) {
+        // Between two levels it only skips the wait.
+        if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
+        else enterLevel();
+    } else beginAgain();
 });
 if (sounds) {
     const label = () => {
@@ -526,4 +572,5 @@ if (sounds) {
     label();
 }
 showStatus();
-if (bot) start.click();
+if (watching) beginAgain();
+else if (bot) start.click();

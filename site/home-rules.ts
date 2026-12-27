@@ -17,11 +17,10 @@ export const TICKS_PER_SECOND = 20;
 export const COMMANDS = `git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run new -- ../my-game
+npm run new -- ../my-game --from lantern-dragon
 cd ../my-game
 npm install
-npm run build
-# Now open dist/index.html`;
+npm run dev`;
 
 /** What to say to a coding agent. */
 export const PROMPT =

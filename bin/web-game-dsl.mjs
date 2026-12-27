@@ -7,6 +7,7 @@ import {
     mkdirSync,
     readFileSync,
     readdirSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
@@ -23,6 +24,8 @@ const HELP = `web-game-dsl ${version}
   web-game-dsl new <folder>                Start a game in a new folder
   web-game-dsl new <folder> --from pond    Start from a copy of an example
   web-game-dsl examples                    List the examples
+  web-game-dsl dev [game.ts]               Show the game in a browser, and again after every change
+                                           --phone lets phones on this Wi-Fi open it, --no-open opens nothing
   web-game-dsl build [game.ts] [out.html]  Check the rules and make one HTML file (dist/index.html)
   web-game-dsl fps [page.html]             Play the page and measure its frame rate (needs Chrome)
   web-game-dsl trials [bot.ts] [runs]      Play the game many times with its bots
@@ -68,6 +71,8 @@ function addSkill(target) {
 function create(folder, from) {
     if (!folder) fail('Pass a folder for the new game');
     const target = resolve(folder);
+    if (existsSync(target) && !statSync(target).isDirectory())
+        fail(`${target} is a file. Pass a new folder`);
     if (existsSync(target) && readdirSync(target).length)
         fail(`${target} already has files in it. Pass a new folder`);
     if (from !== undefined && !examples.includes(from))
@@ -88,7 +93,10 @@ function create(folder, from) {
     else
         for (const name of readdirSync(join(root, 'demos', from))) {
             if (/\.test\.ts$|\.md$/.test(name)) continue;
-            const text = readFileSync(join(root, 'demos', from, name), 'utf8');
+            const text = readFileSync(
+                join(root, 'demos', from, name),
+                'utf8',
+            ).replace(`npm run trials -- ${from}`, 'npm run trials -- bot.ts');
             writeFileSync(
                 join(target, name),
                 text
@@ -115,6 +123,7 @@ function create(folder, from) {
         private: true,
         type: 'module',
         scripts: {
+            dev: 'web-game-dsl dev',
             build: 'web-game-dsl build',
             'check:types': 'tsc',
             'check:fps': 'web-game-dsl fps',
@@ -132,9 +141,9 @@ function create(folder, from) {
     );
     console.log(`Made a game in ${target}. Next:
 
-  cd ${folder}
+  cd "${folder}"
   npm install
-  npm run build     # then open dist/index.html
+  npm run dev     # shows the game in your browser
 
 AGENTS.md there tells a coding agent how to go on.`);
 }
@@ -149,13 +158,23 @@ function script(name, ...values) {
     process.exitCode = status ?? 1;
 }
 
-const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: {
-        from: { type: 'string' },
-        help: { type: 'boolean', short: 'h' },
-    },
-});
+/** Reads the command line, and explains a flag that doesn't exist in one line. */
+function read() {
+    try {
+        return parseArgs({
+            allowPositionals: true,
+            options: {
+                from: { type: 'string' },
+                help: { type: 'boolean', short: 'h' },
+                phone: { type: 'boolean' },
+                'no-open': { type: 'boolean' },
+            },
+        });
+    } catch (error) {
+        return fail(`${error.message}\n\n${HELP}`);
+    }
+}
+const { values, positionals } = read();
 const [command, ...rest] = positionals;
 const existing = (path) => {
     const file = resolve(path);
@@ -172,6 +191,12 @@ else if (command === 'build') {
     mkdirSync(dirname(output), { recursive: true });
     writeFileSync(output, html);
     console.log(`Made ${output}. Open it in a browser`);
+} else if (command === 'dev') {
+    const { serve } = await import('../scripts/dev-server.mjs');
+    await serve(existing(rest[0] ?? 'game.ts'), {
+        phone: values.phone,
+        open: !values['no-open'],
+    });
 } else if (command === 'fps')
     script('check-frame-rate.mjs', existing(rest[0] ?? 'dist/index.html'));
 else if (command === 'trials')

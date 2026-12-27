@@ -4,28 +4,42 @@
 
 These are instructions for a coding agent that is setting up the library for someone who wants to make a game.
 
+The person should have a game on their screen within a few minutes, see it change while they watch, and then get their own. Take these steps in order, and tell them in a sentence what happens at each.
+
+## 1. Put a game on their screen
+
 You need Git and Node.js 20 or newer. The library isn't on npm yet, so clone it beside the game:
 
 ```sh
 git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run new -- ../my-game
+npm run new -- ../my-game --from lantern-dragon
 cd ../my-game
 npm install
-npm run build
-# Now open dist/index.html
+npm run dev
 ```
 
-npm may say that it blocked install scripts. Nothing here needs them, so don't approve any.
+Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a paper dragon that plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
-Use the name of the person's game in place of `my-game`. If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again.
+- npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
+- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. If there is already a `my-game` folder, use another name.
+- If their browser can't reach this machine, as in a cloud session, run `npm run build` and give them `dist/index.html`. It is the whole game in one file. Add `?demo` to its address to let it play itself.
 
-Then:
+## 2. Change it while they watch
 
-1. Work in the new folder and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
-2. If the person hasn't said what game they want, build the starter, tell them where `dist/index.html` is and ask.
-3. If an example is close to what they want, start from a copy of it. In the clone, run `npm run new -- ../my-game --from sheepdog`. These are good ones to copy:
+Ask them to look at the game, then make this change in `my-game/spec.ts`:
+
+- Give the kind `head` one more line: `emitter: { kind: 'spark', cooldown: 2 },`
+- In the kind `spark`, change `lifetime: 24` to `lifetime: 90`
+
+Save, and the dragon trails a ribbon of fire that burns ink. Once it carries a green wind lantern, the fire behind it flares up. Tell them that no rule was written for that: the game already had a rule that wind fans sparks, and the new fire is made of sparks. That is how this library works, and why a new power is often one line.
+
+## 3. Make their game
+
+If they already said what they want, start now, and let them play the dragon meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
+
+1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
    - `hen-weather`: a small arcade game with levels and a best score
    - `chain-reaction`: explosions that set off more, with pictures and sounds as data
    - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
@@ -36,10 +50,14 @@ Then:
    - `wrong-foot`: two thumbs, one to move and one to aim
    - `far-orchard`: flying over a world larger than the screen
    - `huddle`: merging two things into one, and seeded luck
-   - `npx web-game-dsl examples` in the game's folder lists them all.
-4. Change `game.ts`, then run `npm run check`. It checks the types and the rules, and measures the frame rate in Chrome.
+   - `lantern-dragon`: a line that grows, where each piece has a power
+2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
+3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
+4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `lantern-dragon` or `hen-weather` shows how to draw a background.
+5. Give it a `bot`, so that it plays itself like the dragon does.
+6. Run `npm run check` before you call it done. It checks the types and the rules, and measures the frame rate in Chrome.
 
-The smallest useful change is one more entry in a list: a kind of thing, where it appears, and what happens when it touches something. The starter's `game.ts` shows each of these.
+Then tell them how to share it: `npm run build` makes `dist/index.html`, one file that works on any phone or computer without a server. `npm run dev -- --phone` lets a phone on the same Wi-Fi open it now.
 
 ## Guides
 
