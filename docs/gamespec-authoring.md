@@ -242,7 +242,8 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   than a picture for each. Hunters that keep to the same lanes `prowl`.
 - **Walking with one thumb and aiming with the other** is a `pilot` and a `gun`, which
   don't need a `view`. The gun's command has a `spawn` with a `speed`, and a `cost` that a
-  timer fills up for how fast it shoots. [Wrong Foot](../demos/wrong-foot/spec.ts) shows it.
+  timer fills up for how fast it shoots. Thumbs can stay in the space under the game, so make
+  the arena nearly as wide as it is tall to leave some. [Wrong Foot](../demos/wrong-foot/spec.ts) shows it.
 - **An opponent that learns** is a `mind`. It gets every snapshot, points a kind that has
   `pointer` movement, and can give orders. [createForesight](gamespec-reference.md#createforesight)
   is a small neural network that learns one player's habits and says where they will be.

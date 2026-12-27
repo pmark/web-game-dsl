@@ -4,7 +4,8 @@ The dancing machines at this ball share one mind, and it learns how you move. Ge
 guests out, inspired by the 1982 arcade game Robotron: 2084.
 
 - Slide a thumb to walk. The bottle pops at machines that come close. Put a second thumb
-  down to aim it yourself, faster and farther. With keys, WASD walks and the arrows aim.
+  down to aim it yourself, faster and farther. Both work anywhere on the page, also in the
+  space under the floor, and once you have used both, each side keeps its part. With keys, WASD walks and the arrows aim.
 - The spotlight is where the machine thinks you will be in 0.8 seconds. Everyone dances
   there, and the music boxes play their notes at it.
 - At first it only knows where you are. It learns while you play, and remembers from level

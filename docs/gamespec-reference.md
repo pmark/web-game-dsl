@@ -27,6 +27,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
+| big thumbs | [createSticks](#createsticks) |
 | black hole | [Field](#field) |
 | black holes | [Push](#push) |
 | blast waves | [Push](#push) |
@@ -428,7 +429,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | turret | [Emitter](#emitter) |
 | twin of arrow keys | [createStick](#createstick) |
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
-| twin-stick shooter | [createStick](#createstick) |
+| twin-stick shooter | [createSticks](#createsticks) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
@@ -439,7 +440,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk over a coin | [Contact](#contact) |
-| walk with one thumb and aim with the other | [createStick](#createstick) |
+| walk with one thumb and aim with the other | [createSticks](#createsticks) |
 | wall | [Box](#box) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
 | walls | [Push](#push) |
@@ -1920,26 +1921,40 @@ Turns a stick into orders. The stick says how fast to go, and the pilot pushes a
 
 ### StickOptions
 
-Shares the screen and the keys between two sticks. The first finger down moves and the next one aims, and each keeps its part until it lifts. WASD moves and the arrow keys aim.
+What a stick listens to, for a page that shares its screen between several.
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `part` | `'moves' \| 'aims'` | no | Which of the two sticks this is: `moves` takes the first finger and WASD, and `aims` the next finger and the arrow keys. Leave it out for a stick of its own. |
-| `beside` | `object` | no | For the one that `aims`: the one that `moves`. Make that one first. |
-| `beside.holds` | `(finger: number) => boolean` | yes | Whether a finger is on it, by its `pointerId`. |
+| `slide` | `number` | no | How far a finger slides for full speed, in CSS pixels. A longer slide is steadier for big thumbs. Defaults to 52. |
+| `keys` | `'wasd' \| 'arrows'` | no | Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. |
+| `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes the newest one. |
 
 ### createStick
 
 ```ts
-createStick(area: HTMLElement, { part, beside }: StickOptions = {})
+createStick(area: HTMLElement, { slide = SLIDE, keys: reads, takes }: StickOptions = {})
 ```
 
-A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too. Two of them share the screen with `part`.
+A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
 
 - `read: () => Point | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
-- `holds: (id: number) => boolean` Whether this finger is on it, by its `pointerId`.
+- `finger: () => { id: number; from: Point; to: Point; } | undefined` The finger on it, from where it slides and where it is, in CSS pixels on `area`.
+- `typing: () => boolean` Whether one of its keys is down.
 - `release: () => void` Lets go, such as when the game pauses.
 - `draw: (g: CanvasRenderingContext2D, ratio: number) => void` Draws it under the finger. `ratio` is canvas pixels for a CSS pixel.
+
+### createSticks
+
+```ts
+createSticks(area: HTMLElement, slide = SLIDE)
+```
+
+Two sticks on one screen: one thumb moves and the other aims. The first finger down moves, on whichever side, and the next one aims. Once both have been down on different sides, each side keeps its part, so lifting both never swaps them. WASD moves and the arrow keys aim. With a hand on WASD, the mouse aims.
+
+- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
+- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
+- `release: () => void` Lets go of both, such as when the game pauses.
+- `forget: () => void` Forgets which side moves, as for a new game.
 
 ## play.ts
 

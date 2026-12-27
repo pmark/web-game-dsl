@@ -8,7 +8,7 @@ import { createMind } from './mind';
 import { GROUP_TICKS, HEARTS, guestsIn, levels, pilot, rules } from './spec';
 
 const start = { level: 1, seed: 1, carried: {} };
-const hero = { x: 13, y: 18 };
+const hero = { x: 16, y: 18 };
 /** The first level's rules with only the hero, the light and these. */
 function floor(extra: readonly Spawn[], level = 1): GameSpec {
     return {
@@ -79,10 +79,10 @@ test('the light runs ahead of a habit, and a broken one makes the floor stumble'
 
 test('a feint reaches every machine once, in all four corners', () => {
     const corners = [
-        put('waltzer', -12, -17),
-        put('waltzer', 12, -17),
-        put('waltzer', -12, 17),
-        put('doorman', 11, 16),
+        put('waltzer', -15, -17),
+        put('waltzer', 15, -17),
+        put('waltzer', -15, 17),
+        put('doorman', 14, 16),
     ];
     const fools: Player = ({ tick, entities }, order) => {
         const light = entities.find(({ kind }) => kind === 'light');
@@ -125,7 +125,7 @@ test('machines go where the light is, not where you are', () => {
     const spec = floor([put('waltzer', 0, -10)]);
     const sim = createSimulation(spec);
     for (let i = 0; i < 40; i++) sim.step({ x: 3, y: 8 });
-    expect(all(sim.snapshot(), 'waltzer')[0].at.x).toBeLessThan(11);
+    expect(all(sim.snapshot(), 'waltzer')[0].at.x).toBeLessThan(14);
 });
 
 test('fire spreads from a candle through a crowd', () => {

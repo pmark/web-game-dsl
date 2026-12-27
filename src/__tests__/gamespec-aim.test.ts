@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { createStick } from '../gamespec/pilot';
+import { createStick, createSticks } from '../gamespec/pilot';
 import { createSimulation } from '../gamespec/simulation';
 import { type GameSpec, parseGameSpec } from '../gamespec/spec';
 
@@ -79,64 +79,110 @@ test('a timer has nowhere to send it', () => {
 });
 
 describe('two sticks on one screen', () => {
-    const touch = (area: HTMLElement, type: string, id: number, x: number) => {
-        const event = new MouseEvent(type, { clientX: x, clientY: 0 });
+    const touch = (area: Element, type: string, id: number, x: number) => {
+        const event = new MouseEvent(type, { clientX: x, bubbles: true });
         area.dispatchEvent(Object.assign(event, { pointerId: id }));
     };
     const press = (type: string, key: string) =>
         dispatchEvent(new KeyboardEvent(type, { key }));
-    const pair = () => {
+    /** A screen 400 wide. */
+    const screen = () => {
         const area = document.createElement('div');
-        const moves = createStick(area, { part: 'moves' });
-        const aims = createStick(area, { part: 'aims', beside: moves });
-        return { area, moves, aims };
+        area.getBoundingClientRect = () => new DOMRect(0, 0, 400, 800);
+        return area;
     };
+    /** A thumb lands and slides 60 to the right. */
+    const slide = (area: Element, id: number, x: number) => {
+        touch(area, 'pointerdown', id, x);
+        touch(area, 'pointermove', id, x + 60);
+    };
+    const pair = () => {
+        const area = screen();
+        const sticks = createSticks(area, 60);
+        const now = () => [sticks.moves.read()?.x, sticks.aims.read()?.x];
+        return { area, sticks, now };
+    };
+    beforeAll(() => {
+        // The pretend browser has no rectangles.
+        globalThis.DOMRect ??= class {
+            constructor(
+                readonly left: number,
+                readonly top: number,
+                readonly width: number,
+                readonly height: number,
+            ) {}
+        } as unknown as typeof DOMRect;
+    });
 
-    test('the first finger moves and the next aims, until each lifts', () => {
-        const { area, moves, aims } = pair();
-        touch(area, 'pointerdown', 1, 0);
-        touch(area, 'pointermove', 1, -52);
-        expect(moves.read()?.x).toBe(-1);
-        expect(aims.read()).toBeUndefined();
-        touch(area, 'pointerdown', 2, 200);
-        touch(area, 'pointermove', 2, 252);
-        expect([moves.read()?.x, aims.read()?.x]).toEqual([-1, 1]);
-        // The aiming thumb goes on aiming, and a new one moves again.
-        touch(area, 'pointerup', 1, -52);
-        expect([moves.read(), aims.read()?.x]).toEqual([undefined, 1]);
-        touch(area, 'pointerdown', 3, 0);
-        touch(area, 'pointermove', 3, 52);
-        expect([moves.read()?.x, aims.read()?.x]).toEqual([1, 1]);
+    test.each([
+        [50, 300],
+        [300, 50],
+    ])('the first thumb moves on either side, from %i', (first, second) => {
+        const { area, now } = pair();
+        slide(area, 1, first);
+        expect(now()).toEqual([1, undefined]);
+        slide(area, 2, second);
+        expect(now()).toEqual([1, 1]);
+        touch(area, 'pointerup', 1, first);
+        expect(now()).toEqual([undefined, 1]);
+        slide(area, 3, first);
+        expect(now()).toEqual([1, 1]);
+    });
+
+    test('once both were down, lifting both never swaps them', () => {
+        const { area, sticks, now } = pair();
+        slide(area, 1, 50);
+        slide(area, 2, 300);
+        touch(area, 'pointerup', 1, 50);
+        touch(area, 'pointerup', 2, 300);
+        // The aiming thumb lands first this time.
+        slide(area, 3, 300);
+        expect(now()).toEqual([undefined, 1]);
+        slide(area, 4, 50);
+        expect(now()).toEqual([1, 1]);
+        sticks.release();
+        expect(now()).toEqual([undefined, undefined]);
+        // A new game doesn't know the sides yet.
+        sticks.forget();
+        slide(area, 5, 300);
+        expect(now()).toEqual([1, undefined]);
+    });
+
+    test('a button on the screen stays a button', () => {
+        const { area, now } = pair();
+        const button = document.createElement('button');
+        area.append(button);
+        slide(button, 1, 50);
+        expect(now()).toEqual([undefined, undefined]);
     });
 
     test('WASD moves, and the arrow keys and the mouse then aim', () => {
-        const { area, moves, aims } = pair();
+        const { area, sticks, now } = pair();
         press('keydown', 'd');
         press('keydown', 'ArrowUp');
-        expect(moves.read()).toEqual({ x: 1, y: 0 });
-        expect(aims.read()).toEqual({ x: 0, y: -1 });
-        touch(area, 'pointerdown', 1, 0);
-        touch(area, 'pointermove', 1, 52);
-        expect(aims.read()?.x).toBe(1);
+        expect(sticks.moves.read()).toEqual({ x: 1, y: 0 });
+        expect(sticks.aims.read()).toEqual({ x: 0, y: -1 });
+        slide(area, 1, 50);
+        expect(now()).toEqual([1, 1]);
         for (const key of ['d', 'ArrowUp']) press('keyup', key);
-        expect(moves.read()).toBeUndefined();
-        touch(area, 'pointerup', 1, 52);
-        // Also when the mouse came first.
-        touch(area, 'pointerdown', 2, 0);
-        press('keydown', 'd');
-        expect(moves.read()).toEqual({ x: 1, y: 0 });
-        press('keyup', 'd');
+        expect(sticks.moves.read()).toBeUndefined();
     });
 
-    test('a stick of its own still takes every key and the newest finger', () => {
-        const area = document.createElement('div');
+    test('a longer slide takes a longer thumb', () => {
+        const area = screen();
+        const stick = createStick(area, { slide: 120 });
+        slide(area, 1, 50);
+        expect(stick.read()?.x).toBe(0.5);
+    });
+
+    test('a stick of its own takes every key and the newest finger', () => {
+        const area = screen();
         const stick = createStick(area);
         press('keydown', 'ArrowLeft');
         expect(stick.read()?.x).toBe(-1);
         touch(area, 'pointerdown', 1, 0);
-        touch(area, 'pointerdown', 2, 100);
-        touch(area, 'pointermove', 2, 152);
-        expect(stick.read()?.x).toBe(1);
+        slide(area, 2, 100);
+        expect(stick.read()?.x).toBeCloseTo(1);
         press('keyup', 'ArrowLeft');
     });
 });

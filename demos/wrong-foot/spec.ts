@@ -16,7 +16,7 @@ import type {
 } from '../../src/gamespec/spec';
 
 export const TICKS_PER_SECOND = 30;
-export const WIDTH = 26;
+export const WIDTH = 32;
 export const HEIGHT = 36;
 export const HEARTS = 3;
 /** How sure the machine has to be before a feint counts. */
@@ -59,7 +59,7 @@ export const GROUP_TICKS = 8 * TICKS_PER_SECOND;
 const FIGURES: readonly ((part: number, i: number) => Point)[] = [
     // A ring.
     (part) => ({
-        x: MIDDLE.x + 11 * Math.cos(part * Math.PI * 2),
+        x: MIDDLE.x + 13.5 * Math.cos(part * Math.PI * 2),
         y: MIDDLE.y + 14 * Math.sin(part * Math.PI * 2),
     }),
     // Two lines, one along each short wall.

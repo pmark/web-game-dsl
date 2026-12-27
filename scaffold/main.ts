@@ -1,7 +1,7 @@
 import { game as definition } from '#game-definition';
 import { createBest, createLevels } from '../src/gamespec/arcade';
 import { createBursts } from '../src/gamespec/bursts';
-import { createPilot, createStick } from '../src/gamespec/pilot';
+import { createPilot, createStick, createSticks } from '../src/gamespec/pilot';
 import { type Frame, type Phase, play } from '../src/gamespec/play';
 import { drawRadar } from '../src/gamespec/radar';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation';
@@ -13,6 +13,7 @@ import {
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites';
+import { touchLikeApp } from '../src/gamespec/touch';
 import { createTally } from '../src/gamespec/tally';
 import { createView } from '../src/gamespec/view';
 import { createTrails } from '../src/gamespec/trails';
@@ -81,10 +82,12 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-const stick =
-    game.pilot && createStick(canvas, game.gun ? { part: 'moves' } : {});
-const trigger =
-    game.gun && createStick(canvas, { part: 'aims', beside: stick });
+/** Two thumbs may land anywhere on the page, so that they needn't cover the game. */
+const thumbs = game.gun && createSticks(document.body, 64);
+const stick = thumbs?.moves ?? (game.pilot && createStick(canvas));
+const trigger = thumbs?.aims;
+document.body.classList.toggle('twin', thumbs !== undefined);
+if (thumbs) touchLikeApp(find<HTMLElement>('#pad'));
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
@@ -96,6 +99,27 @@ function order(given: Order) {
     if (given.command === game.pilot?.command)
         pushed = given.aim ?? { x: 0, y: 0 };
     run.order(given);
+}
+
+/** The sticks of a game with two, which can lie outside the canvas. */
+const rings = [stick, trigger].map((held) => {
+    const ring = document.createElement('div');
+    ring.className = 'thumb';
+    ring.append(document.createElement('i'));
+    if (thumbs) document.body.append(ring);
+    return { held, ring, knob: ring.firstElementChild as HTMLElement };
+});
+function showThumbs() {
+    for (const { held, ring, knob } of rings) {
+        const finger = held?.finger();
+        ring.style.visibility = finger ? 'visible' : 'hidden';
+        if (!finger) continue;
+        const { from, to } = finger;
+        ring.style.transform = `translate(${from.x}px, ${from.y}px)`;
+        knob.style.transform = `translate(${to.x - from.x}px, ${
+            to.y - from.y
+        }px)`;
+    }
 }
 
 /** Aims where the second stick points, if it is held. */
@@ -345,7 +369,7 @@ const run = play(game.spec, {
         pushed = { x: 0, y: 0 };
         if (bot) {
             const to = bot(now, order, run.can);
-            return mind ? mind(now, order, run.can) : to;
+            return mind?.(now, order, run.can) ?? to;
         }
         // The orders go into the same tick. Nothing follows the finger itself.
         pilot?.steer(now, stick?.read(), order);
@@ -399,8 +423,8 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        for (const held of [stick, trigger])
-            held?.draw(context, canvas.width / canvas.clientWidth);
+        if (thumbs) showThumbs();
+        else stick?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },
     ticked(before, after) {
@@ -445,7 +469,8 @@ const run = play(game.spec, {
         }
         if (phase !== 'playing') {
             stick?.release();
-            trigger?.release();
+            thumbs?.release();
+            showThumbs();
         }
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing')
@@ -464,6 +489,7 @@ start.addEventListener('click', () => {
         if (phase === 'over' && run.snapshot().status === 'lost') {
             levels = newGame();
             mind = game.mind?.();
+            thumbs?.forget();
         }
         enterLevel();
     } else {

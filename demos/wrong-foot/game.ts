@@ -104,7 +104,7 @@ function floor(g: CanvasRenderingContext2D, unit: number, spec: GameSpec) {
 export const game: GameDefinition = {
     title: 'Wrong Foot',
     instructions:
-        'The dancing machines share one mind, and it learns how you move. The spotlight is where it thinks you will be next, and they all dance there. When the light has a gold ring it is sure of you. Turn the other way: the whole floor stumbles, and everything is worth more until you are hit. Slide a thumb to walk. Put a second thumb down to aim, or use WASD and the arrow keys. Lead machines through the candles, and get the guests in lilac out.',
+        'The dancing machines share one mind, and it learns how you move. The spotlight is where it thinks you will be next, and they all dance there. When the light has a gold ring it is sure of you. Turn the other way: they all stumble, and everything scores more until you are hit. Slide one thumb to walk and the other to aim, anywhere, also under the floor. Or use WASD and the arrow keys. Lead machines through the candles, and get the guests in lilac out.',
     page: '#0b2526',
     floor: '#17494a',
     ticksPerSecond: TICKS_PER_SECOND,

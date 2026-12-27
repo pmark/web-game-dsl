@@ -86,7 +86,8 @@ export type GameDefinition = Readonly<{
     pilot?: PilotOptions;
     /**
      * A second stick, for the next thumb down or the arrow keys, which leaves WASD
-     * to the `pilot`. While it is held, `command` goes to the first of `kind` in
+     * to the `pilot`. Both sticks work anywhere on the page, which leaves a space
+     * under the game for them. While it is held, `command` goes to the first of `kind` in
      * every tick, aimed that way, always at full strength. Give the command a
      * `spawn` with a `speed`, and a `cost` that a timer fills up again for how fast
      * it shoots. An entity takes one order a tick, so the pilot's kind should carry
