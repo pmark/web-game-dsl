@@ -3,7 +3,14 @@
  * again. A mistake appears over the game, which stays as it was.
  */
 import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, watch } from 'node:fs';
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    watch,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -161,15 +168,46 @@ export async function serve(game, { phone = false, open = true } = {}) {
     );
 
     let timer;
-    const changed = (_, name) => {
-        const parts = String(name ?? '').split(/[\\/]/);
-        if (parts.some((part) => IGNORED.test(part))) return;
-        clearTimeout(timer);
-        timer = setTimeout(rebuild, SETTLE_MS);
-    };
-    watch(dirname(game), { recursive: true }, changed).on('error', (error) =>
-        console.error(`Can't see changes any more: ${error.message}`),
-    );
+    /**
+     * A watcher for each folder. One for the whole tree would lose a file on
+     * Linux once an editor saves it by putting a new file in its place.
+     */
+    const watchers = new Map();
+    function look(folder) {
+        if (!watchers.has(folder)) {
+            const forget = () => {
+                watchers.get(folder)?.close();
+                watchers.delete(folder);
+            };
+            const watcher = watch(folder, (_, name) => {
+                if (name && IGNORED.test(name)) return;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    lookAgain();
+                    rebuild();
+                }, SETTLE_MS);
+            }).on('error', forget);
+            watchers.set(folder, watcher);
+        }
+        for (const entry of readdirSync(folder, { withFileTypes: true }))
+            if (entry.isDirectory() && !IGNORED.test(entry.name))
+                look(join(folder, entry.name));
+    }
+    /** Finds folders that are new, and lets go of those that are gone. */
+    function lookAgain() {
+        for (const [folder, watcher] of watchers)
+            if (!existsSync(folder)) {
+                watcher.close();
+                watchers.delete(folder);
+            }
+        try {
+            look(dirname(game));
+        } catch (error) {
+            // A folder can go away while it is being read. The next save looks again.
+            if (error.code !== 'ENOENT') throw error;
+        }
+    }
+    lookAgain();
 
     const address = `http://localhost:${port}/?demo`;
     console.log(`\nThe game is live at ${address}`);
