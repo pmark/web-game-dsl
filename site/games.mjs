@@ -109,6 +109,12 @@ export const games = [
         about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
     },
     {
+        id: 'wrong-foot',
+        about: 'The robots at this ball learn how you move and dance to where you will be next. Teach them a habit, then break it.',
+        inspiredBy: 'the 1982 arcade game Robotron: 2084',
+        picture: { open: '?autoplay', seconds: 1.6 },
+    },
+    {
         id: 'freight-line',
         about: 'A toy train winds down through an autumn garden. Hit a wagon and the line breaks in two, and its cargo spills.',
         inspiredBy: 'the 1981 arcade game Centipede',

@@ -98,6 +98,7 @@ handles drawing, input and frame rate.
 | A snake that grows, where every piece of its body does something | [Lantern Dragon](../demos/lantern-dragon/README.md) |
 | A world that goes on in every direction, whirlpools, and things that split | [Polar Eddy](../demos/polar-eddy/README.md) |
 | Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](../demos/crater-post/README.md) |
+| Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](../demos/wrong-foot/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -124,7 +125,7 @@ them and show how to write each one.
 | Missing | What to do instead |
 | --- | --- |
 | Generated levels | Before you call `createSimulation`, use [`randomFrom`](gamespec-reference.md#randomfrom) to make the `spawns` or rows of letters for [readMap](#draw-a-map). For random spawns during play, set an [emitter's](gamespec-reference.md#emitter) `place` to `edge` or `anywhere`. [Chance](gamespec-reference.md#chance) covers drops, shots and effects. |
-| Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
+| Keys or a second pointer in the rules | `step` takes one point at a time. A key or a button on the page can give a [command](gamespec-reference.md#command) with `order`. For a second thumb that aims, give the scaffold a [`gun`](#a-world-larger-than-the-screen). For a button inside the arena, give an unseen `finger` kind `pointer` movement at a speed that crosses the arena in one tick. Let the hero `seek` it within a `range`, and place a `button` kind farther away with a `proximity` rule for the finger. |
 | Editing the spec during a run | An upgrade can be a status, which can add a weapon, equipment, a new way to move, speed or tags. It lasts for good without a `duration`. Or turn the hero into a stronger kind with `become`, which keeps its statuses and wounds. Bigger changes go into the next run's spec. |
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | A drop that sets a counter, or an amount that divides | Drops only add. To lose a combo when a coin is missed, let the coin drop an unseen kind with a `lifetime` of 2 on `expire`. Give the hero a `proximity` rule for that kind, with a `range` of the arena's width plus its height and [`set`](gamespec-reference.md#contacteffect-set) in its `enter`. |
@@ -239,6 +240,14 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   of at least its speed, to stand still at a wall. [Moth Hour](../demos/moth-hour/spec.ts)
   shows it, and its `scene` draws the walls from the level's `spawns`, which is much faster
   than a picture for each. Hunters that keep to the same lanes `prowl`.
+- **Walking with one thumb and aiming with the other** is a `pilot` and a `gun`, which
+  don't need a `view`. The gun's command has a `spawn` with a `speed`, and a `cost` that a
+  timer fills up for how fast it shoots. [Wrong Foot](../demos/wrong-foot/spec.ts) shows it.
+- **An opponent that learns** is a `mind`. It gets every snapshot, points a kind that has
+  `pointer` movement, and can give orders. [createForesight](gamespec-reference.md#createforesight)
+  is a small neural network that learns one player's habits and says where they will be.
+  Let enemies `seek` or `aim` at the kind it points, and draw that kind, so that the
+  player can see the guess and fool it.
 - **`exhaust`** sprays sparks behind the pilot. They feel the wells in the rules. With
   `wake` it is the wake of a boat, which comes from the back however the engine pushes.
 - **A gun that only shoots ahead** has a `within` in its emitter's `aim` or `near`, the

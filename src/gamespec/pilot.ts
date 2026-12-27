@@ -209,21 +209,47 @@ const KEYS: Readonly<Record<string, Point>> = {
 };
 
 /**
+ * Shares the screen and the keys between two sticks. The first finger down moves
+ * and the next one aims, and each keeps its part until it lifts. WASD moves and
+ * the arrow keys aim.
+ *
+ * @plain
+ */
+export type StickOptions = Readonly<{
+    /** Which of the two sticks this is: `moves` takes the first finger and WASD, and `aims` the next finger and the arrow keys. Leave it out for a stick of its own. */
+    part?: 'moves' | 'aims';
+    /** For the one that `aims`: the one that `moves`. Make that one first. */
+    beside?: Readonly<{
+        /** Whether a finger is on it, by its `pointerId`. */
+        holds: (finger: number) => boolean;
+    }>;
+}>;
+
+/**
  * A stick for a thumb. It appears wherever a finger lands on `area`, and
  * follows a finger that slides too far, so that turning back is quick. The
- * arrow keys and WASD work too.
+ * arrow keys and WASD work too. Two of them share the screen with `part`.
  *
- * @ideas floating joystick; one-thumb flying; twin of arrow keys
+ * @ideas floating joystick; one-thumb flying; twin of arrow keys; twin-stick shooter; walk with one thumb and aim with the other
  */
-export function createStick(area: HTMLElement) {
+export function createStick(
+    area: HTMLElement,
+    { part, beside }: StickOptions = {},
+) {
     let finger: { id: number; from: Point; to: Point } | undefined;
     const keys = new Set<string>();
+    const mine = (key: string) =>
+        Object.hasOwn(KEYS, key) &&
+        (!part || key.startsWith('arrow') === (part === 'aims'));
     const place = (event: PointerEvent): Point => {
         const box = area.getBoundingClientRect();
         return { x: event.clientX - box.left, y: event.clientY - box.top };
     };
     area.addEventListener('pointerdown', (event) => {
-        if (event.button) return;
+        if (event.button || beside?.holds(event.pointerId)) return;
+        // One that shares the screen leaves the next finger, or the mouse of
+        // someone who moves with the keys, to the other.
+        if (part && (finger || (part === 'moves' && keys.size > 0))) return;
         // The newest thumb steers, so swapping hands leaves no gap.
         const from = place(event);
         finger = { id: event.pointerId, from, to: from };
@@ -251,7 +277,7 @@ export function createStick(area: HTMLElement) {
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         const key = event.key.toLowerCase();
-        if (!Object.hasOwn(KEYS, key)) return;
+        if (!mine(key)) return;
         if (key.startsWith('arrow')) event.preventDefault();
         keys.add(key);
     });
@@ -281,6 +307,8 @@ export function createStick(area: HTMLElement) {
             const long = Math.max(1, Math.hypot(x, y));
             return { x: x / long, y: y / long };
         },
+        /** Whether this finger is on it, by its `pointerId`. */
+        holds: (id: number) => finger?.id === id,
         /** Lets go, such as when the game pauses. */
         release: () => release(),
         /** Draws it under the finger. `ratio` is canvas pixels for a CSS pixel. */

@@ -4,7 +4,7 @@ import { createBursts } from '../src/gamespec/bursts';
 import { createPilot, createStick } from '../src/gamespec/pilot';
 import { type Frame, type Phase, play } from '../src/gamespec/play';
 import { drawRadar } from '../src/gamespec/radar';
-import type { Order } from '../src/gamespec/simulation';
+import type { GameSnapshot, Order } from '../src/gamespec/simulation';
 import { createSounds } from '../src/gamespec/sound';
 import { createScanner } from '../src/gamespec/scanner';
 import { createSparks, forcesOn } from '../src/gamespec/sparks';
@@ -81,7 +81,11 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-const stick = game.pilot && createStick(canvas);
+const stick =
+    game.pilot && createStick(canvas, game.gun ? { part: 'moves' } : {});
+const trigger =
+    game.gun && createStick(canvas, { part: 'aims', beside: stick });
+let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
 const feel =
@@ -92,6 +96,18 @@ function order(given: Order) {
     if (given.command === game.pilot?.command)
         pushed = given.aim ?? { x: 0, y: 0 };
     run.order(given);
+}
+
+/** Aims where the second stick points, if it is held. */
+function shoot({ entities }: Pick<GameSnapshot, 'entities'>) {
+    const aim = trigger?.read();
+    const long = aim ? Math.hypot(aim.x, aim.y) : 0;
+    // A thumb that only rests there doesn't point anywhere yet.
+    if (!game.gun || !aim || long < 0.25) return;
+    const { kind, command } = game.gun;
+    const target = entities.find((entity) => entity.kind === kind)?.id;
+    if (target === undefined) return;
+    order({ command, target, aim: { x: aim.x / long, y: aim.y / long } });
 }
 
 const bursts = game.bursts && createBursts(game.spec, game.bursts);
@@ -327,10 +343,14 @@ const run = play(game.spec, {
     },
     bot(now) {
         pushed = { x: 0, y: 0 };
-        if (bot) return bot(now, order, run.can);
+        if (bot) {
+            const to = bot(now, order, run.can);
+            return mind ? mind(now, order, run.can) : to;
+        }
         // The orders go into the same tick. Nothing follows the finger itself.
         pilot?.steer(now, stick?.read(), order);
-        return undefined;
+        shoot(now);
+        return mind?.(now, order, run.can);
     },
     resize(unit) {
         sprites.resize(unit * closest);
@@ -379,7 +399,8 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        stick?.draw(context, canvas.width / canvas.clientWidth);
+        for (const held of [stick, trigger])
+            held?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },
     ticked(before, after) {
@@ -422,7 +443,10 @@ const run = play(game.spec, {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
         }
-        if (phase !== 'playing') stick?.release();
+        if (phase !== 'playing') {
+            stick?.release();
+            trigger?.release();
+        }
         if (phase === 'paused') start.textContent = 'Resume';
         else if (phase === 'playing')
             start.textContent = levels ? 'Pause' : 'Restart';
@@ -437,8 +461,10 @@ start.addEventListener('click', () => {
         run.togglePause();
     else if (game.levels) {
         // Between two levels it only skips the wait.
-        if (phase === 'over' && run.snapshot().status === 'lost')
+        if (phase === 'over' && run.snapshot().status === 'lost') {
             levels = newGame();
+            mind = game.mind?.();
+        }
         enterLevel();
     } else {
         bursts?.clear();
@@ -446,6 +472,7 @@ start.addEventListener('click', () => {
         pilot?.reset();
         view?.reset();
         trails?.clear();
+        mind = game.mind?.();
         run.start();
     }
 });

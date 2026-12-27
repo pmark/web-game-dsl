@@ -91,8 +91,8 @@ export type Played = Readonly<{
  */
 export function playLevels(
     levels: Levels,
-    /** Makes a new player for each level. */
-    player: () => Player,
+    /** Makes a new player for each level, which it gets the number of. One that learns can start afresh at 1. */
+    player: (level: number) => Player,
     /** Games to play. */
     seeds: number,
     /** Where to stop a player that never loses. */
@@ -102,7 +102,7 @@ export function playLevels(
         // Far apart, because each level adds one to it.
         const game = createLevels(levels, (i + 1) * 1000);
         for (;;) {
-            const { result, end } = playOut(game.spec(), player());
+            const { result, end } = playOut(game.spec(), player(game.level()));
             const score = end.counters[levels.score];
             const level = game.level();
             if (result !== 'won' || level >= most)

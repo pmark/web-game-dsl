@@ -291,6 +291,9 @@ describe('the game uses every GameSpec option', () => {
             fields(effects.filter(({ type }) => type === 'bounce')),
             { type: true, side: true, axis: true, share: true, keep: true },
         );
+        expect(
+            effects.some((effect) => effect.type === 'spawn' && effect.speed),
+        ).toBeTruthy();
         expectAll<Exclude<keyof Launch, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'launch')),
             { type: true, side: true, speed: true, adds: true, around: true },

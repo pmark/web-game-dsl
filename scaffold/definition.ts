@@ -84,6 +84,22 @@ export type GameDefinition = Readonly<{
     }>;
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
+    /**
+     * A second stick, for the next thumb down or the arrow keys, which leaves WASD
+     * to the `pilot`. While it is held, `command` goes to the first of `kind` in
+     * every tick, aimed that way, always at full strength. Give the command a
+     * `spawn` with a `speed`, and a `cost` that a timer fills up again for how fast
+     * it shoots. An entity takes one order a tick, so the pilot's kind should carry
+     * another one to do the shooting.
+     */
+    gun?: Readonly<{ kind: string; command: string }>;
+    /**
+     * An opponent that thinks outside the rules, made once for each game, so it
+     * remembers from level to level. It plays beside the person: where it points
+     * is where the kind with `pointer` movement goes, and it can give orders.
+     * `createForesight` makes one that learns.
+     */
+    mind?: () => Player;
     /** Sparks behind the pilot's engine. `spray` goes each second, against the way it pushes. */
     exhaust?: Readonly<{
         styles: Readonly<Record<string, SparkStyle>>;
