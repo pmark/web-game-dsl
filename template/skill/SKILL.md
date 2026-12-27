@@ -9,8 +9,8 @@ description: Make or change a game in this folder with Web Game DSL, from the fi
 hold. This is the order to work in. For a small change to a game that already works, do
 steps 4 to 9 for what you changed.
 
-Start by reading `NOTES.md` and `TASTE.md`, and run `npm run taste`. The rules in `TASTE.md`
-are your defaults. What the person asks for now always comes first.
+Start by reading `NOTES.md` and `../GAME-TASTE.md`. The rules in `GAME-TASTE.md` are your
+defaults. What the person asks for now always comes first.
 
 ## 1. Find out what makes this kind of game work
 
@@ -24,7 +24,8 @@ without, and which options make them.
 
 ## 2. Choose a concept
 
-Skip this when the person already has a clear one. Otherwise think of three that differ in
+Skip this when the person already has a clear one. Otherwise look at what they love in
+`GAME-TASTE.md`, and think of three that differ in
 what the player does, not only in how they look:
 
 - the kind of game played straight, done well
@@ -117,6 +118,9 @@ only as what inspired it.
 
 ## 6. Check it
 
+Go through the rules in `GAME-TASTE.md` and fix whatever breaks one. The aim is that the
+person never has to say the same thing twice.
+
 Run `npm run check` and keep the number it measures. Then look at the built page at the size
 of a phone, if you have a browser: the start, the middle of a run, a win and a loss.
 
@@ -143,30 +147,31 @@ Tell the person, in a few lines:
 - the frame rate you measured, and how each bot did
 - what you haven't checked, such as a real phone or how it sounds
 
-Before you do, go through the rules in `TASTE.md` and fix whatever breaks one. The aim is
-that they never have to say the same thing twice.
-
 Ask them to play on their phone and say what they liked and what felt wrong. Then change one
 thing at a time, so that you both know what helped.
 
 ## 9. Learn from what they said
 
-Do this after every playtest, before you change the game. It should take a few lines.
+Do this after every playtest. It should take a few lines.
 
-1. **Write it down.** Put what they said in `NOTES.md`, in their own words, with what you
-   changed. If they gave no reason, write your guess and mark it as a guess.
-2. **Ask whether it is about this game or about them.** "The bats are too fast" is about this
-   game. "I hate it when guns never stop" is about them, so add it to "Heard once" in
-   `TASTE.md`, with the game's name. Things they liked count as much as complaints.
-3. **Promote what repeats.** It becomes a rule when the same reason comes up in a second game,
-   or when they say always or never. Write the reason, not the one case: "sounds are short and
-   low", not "lower the gun in Firefly Jar".
+1. **Write it down.** Put what they said in `NOTES.md`, in their own words, and add what you
+   changed once you have. If they gave no reason, write your guess and mark it as a guess.
+2. **Ask yourself whether it is about this game or about them.** "The bats are too fast" is
+   about this game. "I hate it when guns never stop" is about them, so add it to "Heard once"
+   in `../GAME-TASTE.md`, with the game's name. What they like counts as much as complaints.
+   A mechanic, theme or game they love goes under "Loves" instead. It is something to choose
+   from, not something that every game needs.
+3. **Promote what repeats.** It becomes a rule when they want the same thing in a second game,
+   or when they say always or never. Write it so that it helps with a different kind of game:
+   "sounds are short and low", not "lower the gun in Firefly Jar".
 4. **Prune.** Merge rules that say the same. When they change their mind, the newest wins and
-   the old one goes. Drop what was heard once and hasn't come up in three more games. Keep to
-   the limits in the file.
+   the old one goes. Keep to the limits in the file, and drop the oldest first.
 5. **Look at how you work, when they are happy with the game.** Add its line to "Rounds". If a
    step caught something real, or found nothing in three games running, say so in "How we
    work", and give it more or less time. The bots and `npm run check` always stay.
+
+If you aren't allowed to write outside the game's folder, ask the person. If they can't allow
+it, keep those lines at the end of `NOTES.md` and say that other games won't know them.
 
 Fewer rounds from game to game means that this works. If the count doesn't fall, the rules are
 too vague or about the wrong things, so rewrite them.

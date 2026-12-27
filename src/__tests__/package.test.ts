@@ -12,7 +12,6 @@ import {
     readdirSync,
     rmSync,
     symlinkSync,
-    utimesSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -201,7 +200,7 @@ describe('the make-game skill', () => {
             at('.agents') +
             read('template/AGENTS.md') +
             read('template/NOTES.md') +
-            read('template/TASTE.md');
+            read('template/GAME-TASTE.md');
         expect(told).not.toMatch(/arcadia|tailnet|scaffold:stage/i);
     });
 
@@ -229,32 +228,26 @@ test('a new game never overwrites a folder with files in it', () => {
     expect(readdirSync(folder)).toEqual(['notes.txt']);
 });
 
-test('what one game learns about the person goes on to the next', () => {
+test('all games in a folder share one file about the person, which is never replaced', () => {
     const games = join(scratch, 'games');
-    mkdirSync(join(games, 'notes'), { recursive: true });
-    const taste = (id: string) => join(games, id, 'TASTE.md');
-    const learn = (id: string, text: string, minute: number) => {
-        writeFileSync(taste(id), `# Taste in games\n\n${text}\n`);
-        utimesSync(taste(id), minute * 60, minute * 60);
-    };
-    // Someone else's file of that name is left out.
-    writeFileSync(taste('notes'), '# Wine\n');
-    cli(games, 'new', 'one');
-    expect(readFileSync(taste('one'), 'utf8')).toBe(read('template/TASTE.md'));
-    expect(cli(join(games, 'one'), 'taste').stdout).toMatch(/is the latest/);
-
-    learn('one', 'Short, low sounds', 1);
-    const { stdout } = cli(games, 'new', 'two', '--from', 'pond');
-    expect(stdout).toContain(taste('one'));
-    expect(readFileSync(taste('two'), 'utf8')).toContain('Short, low sounds');
-    expect(existsSync(join(games, 'two/NOTES.md'))).toBe(true);
-
-    learn('two', 'Quiet guns', 2);
-    const shown = cli(join(games, 'one'), 'taste').stdout;
-    expect(shown).toContain(taste('two'));
-    expect(shown).toContain('Quiet guns');
-    expect(readFileSync(taste('one'), 'utf8')).toContain('Short, low sounds');
-    expect(cli(join(games, 'two'), 'taste').stdout).toMatch(/is the latest/);
+    mkdirSync(games);
+    const taste = join(games, 'GAME-TASTE.md');
+    expect(cli(games, 'new', 'one').status).toBe(0);
+    expect(readFileSync(taste, 'utf8')).toBe(read('template/GAME-TASTE.md'));
+    writeFileSync(taste, 'Short, low sounds');
+    const { status, stdout } = cli(games, 'new', 'two', '--from', 'pond');
+    expect(status).toBe(0);
+    expect(stdout).toContain(taste);
+    expect(readFileSync(taste, 'utf8')).toBe('Short, low sounds');
+    for (const id of ['one', 'two'])
+        expect(readFileSync(join(games, id, 'NOTES.md'), 'utf8')).toBe(
+            read('template/NOTES.md'),
+        );
+    // The path that the game's guide and skill give leads to it.
+    for (const file of ['AGENTS.md', '.agents/skills/make-game/SKILL.md'])
+        expect(readFileSync(join(games, 'two', file), 'utf8')).toContain(
+            '`../GAME-TASTE.md`',
+        );
 });
 
 test('a wrong flag or a file in the way is explained in one line', () => {
@@ -355,7 +348,7 @@ test('the npm package has everything a game needs and no tests', () => {
             'src/gamespec/simulation.ts',
             'template/AGENTS.md',
             'template/NOTES.md',
-            'template/TASTE.md',
+            'template/GAME-TASTE.md',
             'template/game.ts',
             'template/skill/SKILL.md',
         ]),

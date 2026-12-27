@@ -29,7 +29,6 @@ const HELP = `web-game-dsl ${version}
   web-game-dsl build [game.ts] [out.html]  Check the rules and make one HTML file (dist/index.html)
   web-game-dsl fps [page.html]             Play the page and measure its frame rate (needs Chrome)
   web-game-dsl trials [bot.ts] [runs]      Play the game many times with its bots
-  web-game-dsl taste                       Show what a game next to this one has learned since
 
 Guides: ${join(root, 'docs')}`;
 
@@ -69,38 +68,6 @@ function addSkill(target) {
     }
 }
 
-/** The taste file that changed last among the games next to `folder`, if there is one. */
-function latestTaste(folder) {
-    const [latest] = readdirSync(dirname(folder))
-        .map((name) => join(dirname(folder), name, 'TASTE.md'))
-        .filter(
-            (file) =>
-                dirname(file) !== folder &&
-                existsSync(file) &&
-                readFileSync(file, 'utf8').startsWith('# Taste in games'),
-        )
-        .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-    return latest;
-}
-
-/** Shows what a game nearby has learned since this one last did. */
-function taste() {
-    const mine = resolve('TASTE.md');
-    const latest = latestTaste(process.cwd());
-    if (
-        !latest ||
-        (existsSync(mine) && statSync(mine).mtimeMs >= statSync(latest).mtimeMs)
-    )
-        console.log('TASTE.md here is the latest.');
-    else
-        console.log(
-            `${latest} is newer. Bring what it adds into TASTE.md here:\n\n${readFileSync(
-                latest,
-                'utf8',
-            )}`,
-        );
-}
-
 function create(folder, from) {
     if (!folder) fail('Pass a folder for the new game');
     const target = resolve(folder);
@@ -120,8 +87,9 @@ function create(folder, from) {
         cpSync(join(root, 'template', name), join(target, name));
     addSkill(target);
     cpSync(join(root, 'template/NOTES.md'), join(target, 'NOTES.md'));
-    const known = latestTaste(target);
-    cpSync(known ?? join(root, 'template/TASTE.md'), join(target, 'TASTE.md'));
+    // One file for all of the person's games, so it is never replaced.
+    const taste = join(dirname(target), 'GAME-TASTE.md');
+    if (!existsSync(taste)) cpSync(join(root, 'template/GAME-TASTE.md'), taste);
     // npm leaves out a file with this name when it publishes a package.
     writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n');
     if (from === undefined)
@@ -165,7 +133,6 @@ function create(folder, from) {
             'check:fps': 'web-game-dsl fps',
             check: 'npm run check:types && npm run build && npm run check:fps',
             trials: 'web-game-dsl trials',
-            taste: 'web-game-dsl taste',
         },
         dependencies: {
             'web-game-dsl': clone ? `file:${path}` : `^${version}`,
@@ -182,9 +149,8 @@ function create(folder, from) {
   npm install
   npm run dev     # shows the game in your browser
 
-AGENTS.md there tells a coding agent how to go on.${
-        known ? `\nTASTE.md there came from ${known}.` : ''
-    }`);
+AGENTS.md there tells a coding agent how to go on.
+${taste} is for what you like in any game.`);
 }
 
 /** Runs a script of this package on files of the game. */
@@ -222,7 +188,6 @@ const existing = (path) => {
 
 if (values.help || !command) console.log(HELP);
 else if (command === 'new') create(rest[0], values.from);
-else if (command === 'taste') taste();
 else if (command === 'examples') console.log(examples.join('\n'));
 else if (command === 'build') {
     const { buildPage } = await import('../scaffold/page.mjs');
