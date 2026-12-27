@@ -24,7 +24,7 @@ replaces any changes you made to those. To take the crew out, delete them.
 | Agent | Finds the skill | Starts other agents |
 | --- | --- | --- |
 | Claude Code | `.claude/skills` | Tried with an earlier crew, which had other roles |
-| Codex | `.agents/skills` | Tried once in `codex exec`: it started a maker, then a playtester. On the web, only when you ask |
+| Codex | `.agents/skills` | Tried twice in `codex exec`, with all three briefs. On the web, only when you ask |
 | Antigravity | `.agents/skills` | From its documentation, not tried |
 | Others | If they read `AGENTS.md` | If they can't, one agent does the jobs in turn |
 
@@ -42,6 +42,9 @@ which the person noticed at once. So the playtester now plays before it reads th
 person still decides what is fun.
 
 **Tried so far:** one new game made by a lead, a maker and a playtester in Codex, from "Make me a
-game with bees." The lead handed it over before it had read the whole playtest, so it is now told
-to wait, and Codex's sandbox kept all three from opening a browser. **Not tried yet:** whether the
-investigator helps when a game grows.
+game with bees." Then a queen bee to rescue was added to it, with an investigator too. In the
+second, each agent waited for the one before. But the playtester's findings never reached the
+maker, because the lead used a message that doesn't wake an agent that has finished. The lead is
+now told what to use, which hasn't been tried. In both, nobody could open a browser: allow your
+agent one, or play the game yourself. **Not tried yet:** whether a game comes out better with an
+investigator than without.

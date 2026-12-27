@@ -52,7 +52,8 @@ More agents also cost more, since each has to read the guides again.
 ## Give out the work
 
 1. Read `NOTES.md` in the game's folder, and `GAME-TASTE.md` in the folder that holds it, if
-   there is one. Write what the person asked for in `NOTES.md`, word for word.
+   there is one. Add what the person asked for to `NOTES.md`, word for word, and leave their
+   earlier requests there.
 2. Start a fresh agent for each job. This skill asks you to, so you needn't ask the person
    first. A general agent will do, with none of your conversation:
    - **Claude Code:** the `Agent` tool, with the general-purpose agent
@@ -97,13 +98,20 @@ More agents also cost more, since each has to read the guides again.
    which it picked and name the others, then go on without waiting.
 7. After the playtester, check each finding, and check that what the investigator said must stay
    is still there. Send the real findings, and what it said about the fun, to the maker.
-   Afterwards run `npm run check` and `npm run trials -- bot.ts 40`. If the fixes changed how the
-   game plays, have a new playtester look once more. Then stop, and tell the person what is left.
-8. Hand it over. Name what the playtester found that isn't fixed, the small things too. Only the
-   person can say whether it is fun, so ask them to play before you add anything more.
+   Afterwards run `npm run check` and `npm run trials -- bot.ts 40`, if there is a `bot.ts`. If
+   the fixes changed how the game plays, have a new playtester look once more. Then stop, and
+   tell the person what is left.
+8. Hand it over. Say where the built page is, and say plainly if nobody in the crew has played
+   it. Name what the playtester found that isn't fixed, the small things too. Only the person can
+   say whether it is fun, so ask them to play before you add anything more.
 
-Send work back to the same maker if your tool can still reach it. If not, start a new one with
-the same text, and add what has to change.
+Send work back to the same maker if your tool can still reach it, and wait for its new answer:
+
+- **Claude Code:** `SendMessage`, with the agent's id
+- **Codex:** `followup_task`. `send_message` doesn't wake an agent that has finished.
+
+If you can't reach it, or it doesn't start again, start a new maker with the same text, and add
+what has to change.
 
 ## If you can't start agents
 

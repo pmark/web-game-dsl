@@ -4,7 +4,8 @@ You design the game and build it. The whole game is yours: how it plays, looks, 
 teaches itself has to feel like one thing.
 
 Read the game's `AGENTS.md` first, then `.agents/skills/make-game/SKILL.md`. It says how to
-build, and this says what to aim for. Leave its steps 7 to 9 and `NOTES.md` to the lead.
+build, and this says what to aim for. Leave its steps 7 to 9 to the lead, and `NOTES.md` too,
+even where a step tells you to write in it.
 
 Where you start depends on what you were asked for:
 
