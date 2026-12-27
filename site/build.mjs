@@ -275,7 +275,12 @@ async function writeHome(browser, origin, published) {
         REPOSITORY: repository,
         DOCS: `${repository}/blob/main/docs/`,
         WALL: WALL.filter((id) => published.some((game) => game.id === id))
-            .map((id) => `\n<img src="${id}/picture.jpg" alt="">`)
+            .map(
+                // Not a stop for the Tab key, as those that don't fit are out of
+                // sight. The list of games has them all.
+                (id) =>
+                    `\n<a href="${id}/" tabindex="-1"><img src="${id}/picture.jpg" alt=""></a>`,
+            )
             .join(''),
         STEPS: rules.steps
             .map(
