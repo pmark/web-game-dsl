@@ -12,6 +12,7 @@ import {
     readdirSync,
     rmSync,
     symlinkSync,
+    utimesSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -196,7 +197,11 @@ describe('the make-game skill', () => {
     });
 
     test('sends nobody to tools that only this repository has', () => {
-        const told = at('.agents') + read('template/AGENTS.md');
+        const told =
+            at('.agents') +
+            read('template/AGENTS.md') +
+            read('template/NOTES.md') +
+            read('template/TASTE.md');
         expect(told).not.toMatch(/arcadia|tailnet|scaffold:stage/i);
     });
 
@@ -222,6 +227,34 @@ test('a new game never overwrites a folder with files in it', () => {
     writeFileSync(join(folder, 'notes.txt'), 'mine');
     expect(cli(scratch, 'new', 'taken').status).toBe(1);
     expect(readdirSync(folder)).toEqual(['notes.txt']);
+});
+
+test('what one game learns about the person goes on to the next', () => {
+    const games = join(scratch, 'games');
+    mkdirSync(join(games, 'notes'), { recursive: true });
+    const taste = (id: string) => join(games, id, 'TASTE.md');
+    const learn = (id: string, text: string, minute: number) => {
+        writeFileSync(taste(id), `# Taste in games\n\n${text}\n`);
+        utimesSync(taste(id), minute * 60, minute * 60);
+    };
+    // Someone else's file of that name is left out.
+    writeFileSync(taste('notes'), '# Wine\n');
+    cli(games, 'new', 'one');
+    expect(readFileSync(taste('one'), 'utf8')).toBe(read('template/TASTE.md'));
+    expect(cli(join(games, 'one'), 'taste').stdout).toMatch(/is the latest/);
+
+    learn('one', 'Short, low sounds', 1);
+    const { stdout } = cli(games, 'new', 'two', '--from', 'pond');
+    expect(stdout).toContain(taste('one'));
+    expect(readFileSync(taste('two'), 'utf8')).toContain('Short, low sounds');
+    expect(existsSync(join(games, 'two/NOTES.md'))).toBe(true);
+
+    learn('two', 'Quiet guns', 2);
+    const shown = cli(join(games, 'one'), 'taste').stdout;
+    expect(shown).toContain(taste('two'));
+    expect(shown).toContain('Quiet guns');
+    expect(readFileSync(taste('one'), 'utf8')).toContain('Short, low sounds');
+    expect(cli(join(games, 'two'), 'taste').stdout).toMatch(/is the latest/);
 });
 
 test('a wrong flag or a file in the way is explained in one line', () => {
@@ -321,6 +354,8 @@ test('the npm package has everything a game needs and no tests', () => {
             'scripts/trials.mjs',
             'src/gamespec/simulation.ts',
             'template/AGENTS.md',
+            'template/NOTES.md',
+            'template/TASTE.md',
             'template/game.ts',
             'template/skill/SKILL.md',
         ]),

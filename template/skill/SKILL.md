@@ -7,7 +7,10 @@ description: Make or change a game in this folder with Web Game DSL, from the fi
 
 `AGENTS.md` says where the guides are, which commands there are and which rules always
 hold. This is the order to work in. For a small change to a game that already works, do
-steps 4 to 8 for what you changed.
+steps 4 to 9 for what you changed.
+
+Start by reading `NOTES.md` and `TASTE.md`, and run `npm run taste`. The rules in `TASTE.md`
+are your defaults. What the person asks for now always comes first.
 
 ## 1. Find out what makes this kind of game work
 
@@ -36,7 +39,8 @@ which you picked and name the other two, then go on without waiting.
 ## 3. Start small, and let rules meet
 
 Read the source and `README.md` of the closest example in the guide's "Examples to copy".
-Then build the smallest version: one goal, one input and a few kinds.
+Then build the smallest version: one goal, one input and a few kinds. Write the goal in
+`NOTES.md`.
 
 Give things tags, such as `flammable`, and write rules about tags instead of pairs of
 kinds. Then a new enemy or power joins the rules that are there. If two powers need a rule
@@ -139,6 +143,33 @@ Tell the person, in a few lines:
 - the frame rate you measured, and how each bot did
 - what you haven't checked, such as a real phone or how it sounds
 
-Ask them to play on their phone and say what felt wrong. Then change one thing at a time,
-so that you both know what helped. When they tell you something that would hold for their
-next game too, add it to `AGENTS.md` in their own words.
+Before you do, go through the rules in `TASTE.md` and fix whatever breaks one. The aim is
+that they never have to say the same thing twice.
+
+Ask them to play on their phone and say what they liked and what felt wrong. Then change one
+thing at a time, so that you both know what helped.
+
+## 9. Learn from what they said
+
+Do this after every playtest, before you change the game. It should take a few lines.
+
+1. **Write it down.** Put what they said in `NOTES.md`, in their own words, with what you
+   changed. If they gave no reason, write your guess and mark it as a guess.
+2. **Ask whether it is about this game or about them.** "The bats are too fast" is about this
+   game. "I hate it when guns never stop" is about them, so add it to "Heard once" in
+   `TASTE.md`, with the game's name. Things they liked count as much as complaints.
+3. **Promote what repeats.** It becomes a rule when the same reason comes up in a second game,
+   or when they say always or never. Write the reason, not the one case: "sounds are short and
+   low", not "lower the gun in Firefly Jar".
+4. **Prune.** Merge rules that say the same. When they change their mind, the newest wins and
+   the old one goes. Drop what was heard once and hasn't come up in three more games. Keep to
+   the limits in the file.
+5. **Look at how you work, when they are happy with the game.** Add its line to "Rounds". If a
+   step caught something real, or found nothing in three games running, say so in "How we
+   work", and give it more or less time. The bots and `npm run check` always stay.
+
+Fewer rounds from game to game means that this works. If the count doesn't fall, the rules are
+too vague or about the wrong things, so rewrite them.
+
+Taste is a starting point, not a recipe. Give each new game one thing they haven't asked for,
+or every game will come out the same.

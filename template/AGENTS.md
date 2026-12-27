@@ -6,6 +6,12 @@ it, draws it and handles touch. Don't write an engine, a game loop or a renderer
 To make or change a game, follow [the make-game skill](.agents/skills/make-game/SKILL.md).
 It says what order to work in, and how to find out whether the game is any good.
 
+Read these first in every session, and keep them short:
+
+- `NOTES.md`: this game's goal, what playtests taught and what is next.
+- `TASTE.md`: what the person likes in any game. `npm run taste` says whether another of
+  their games has learned something newer.
+
 ## Before you design
 
 Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.
@@ -30,6 +36,7 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 | `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
 | `npm run check` | All three |
 | `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |
+| `npm run taste` | Shows what a game in a folder next to this one has learned about the person since |
 
 `check:fps` needs Chrome. If it isn't in the usual place, put its path in `CHROME_PATH`.
 
@@ -48,7 +55,3 @@ there is no browser.
   Keep it that way, and keep buttons at least 44 pixels high.
 - Don't edit anything in `node_modules`. If the library is missing something, tell the
   person, and offer to report it at https://github.com/pmark/web-game-dsl/issues.
-
-## What the person likes
-
-Add what they tell you about their games here, so that the next session knows it.
