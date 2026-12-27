@@ -7,18 +7,36 @@ description: Make or change a game in this folder with Web Game DSL, from the fi
 
 `AGENTS.md` says where the guides are, which commands there are and which rules always
 hold. This is the order to work in. For a small change to a game that already works, do
-steps 3 to 7 for what you changed.
+steps 4 to 8 for what you changed.
 
-## 1. Choose the smallest version that could be fun
+## 1. Find out what makes this kind of game work
 
-Say it in one sentence: what the player does, what gets in the way, and what they choose
-between. Use one goal and one input. If the person was vague, choose for them and say what
-you chose.
+Skip this when the person has described their rules, or wants a small change.
 
-Find the closest example in the guide's "Examples to copy" and read its `spec.ts` and
-`README.md`. Check "What GameSpec can't do yet" before you promise anything.
+Name two or three games of the kind they asked for. For each, write one line on what the
+player keeps deciding and one on what makes it tense. Search the web if you can, because
+memory gets rules wrong. Then look up each idea in the reference's "Find a feature by idea",
+and read "What GameSpec can't do yet". Stop when you can say which rules the game can't do
+without, and which options make them.
 
-## 2. Let rules meet
+## 2. Choose a concept
+
+Skip this when the person already has a clear one. Otherwise think of three that differ in
+what the player does, not only in how they look:
+
+- the kind of game played straight, done well
+- the same game with one rule turned round, such as enemies you lead instead of shoot
+- that kind of game crossed with a mechanic from another kind
+
+For each, say in one sentence what the player does, what gets in the way and what they
+choose between. Add its twist, and what happens in the first minute. Pick the one whose
+twist changes what the player decides, and whose first minute shows it. Tell the person
+which you picked and name the other two, then go on without waiting.
+
+Build the smallest version of it: one goal, one input and a few kinds. Read `spec.ts` and
+`README.md` of the closest example in the guide's "Examples to copy" first.
+
+## 3. Let rules meet
 
 Give things tags, such as `flammable`, and write rules about tags instead of pairs of
 kinds. Then a new enemy or power joins the rules that are there. If two powers need a rule
@@ -26,7 +44,7 @@ of their own to work together, look for the tag that is missing.
 
 Build and look at the game before you add pictures, sounds or a second enemy.
 
-## 3. Let bots play before you polish
+## 4. Let bots play before you polish
 
 Write `bot.ts` with three players: one that does nothing, one that acts without thinking,
 and one that plays as you hope a person will. This one fits the starter:
@@ -70,7 +88,7 @@ If every run comes out the same, make `specFor` move the starting places a littl
 seed. For a game with `levels`, also use `playLevels`, which the guide describes.
 Bots can't tell you that a game is fun. Only the person can.
 
-## 4. Avoid what players complained about before
+## 5. Avoid what players complained about before
 
 These came from people playing the example games on phones:
 
@@ -90,12 +108,12 @@ These came from people playing the example games on phones:
 A tribute to an existing game gets its own title, art, sounds and levels. Name the original
 only as what inspired it.
 
-## 5. Check it
+## 6. Check it
 
 Run `npm run check` and keep the number it measures. Then look at the built page at the size
 of a phone, if you have a browser: the start, the middle of a run, a win and a loss.
 
-## 6. Get a second pair of eyes
+## 7. Get a second pair of eyes
 
 Tests pass on games whose main rule does nothing, so have someone who didn't write the game
 look at it. Start a separate agent if you can. If you can't, tell the person that nobody
@@ -107,10 +125,10 @@ else has reviewed it, and offer them this to paste into a new session:
 > never end, hits that count twice, and rules the instructions don't mention. Run the
 > trials and the checks yourself. List what must be fixed first, with how to see it happen.
 
-Check each finding yourself, fix the ones that are real, and run step 5 again. One round is
+Check each finding yourself, fix the ones that are real, and run step 6 again. One round is
 enough unless it found something serious.
 
-## 7. Hand it over to be played
+## 8. Hand it over to be played
 
 Tell the person, in a few lines:
 
