@@ -30,8 +30,8 @@ guides again.
 
 ## Give out the work
 
-1. Read `NOTES.md` in the game's folder, and `GAME-TASTE.md` in the folder that holds it. Write
-   what the person asked for in `NOTES.md`, word for word.
+1. Read `NOTES.md` in the game's folder, and `GAME-TASTE.md` in the folder that holds it, if
+   there is one. Write what the person asked for in `NOTES.md`, word for word.
 2. Start a fresh agent for each job. This skill asks you to, so you needn't ask the person
    first. A general agent will do, with none of your conversation:
    - **Claude Code:** the `Agent` tool, with the general-purpose agent

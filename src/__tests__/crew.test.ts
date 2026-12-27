@@ -71,7 +71,7 @@ test('a folder that is not a game is left alone', () => {
     const { status, stderr } = run('crew/bin/add.mjs', games);
     expect(status).toBe(1);
     expect(stderr).toContain("isn't a game");
-    expect(readdirSync(games).sort()).toEqual(['GAME-TASTE.md', 'bee']);
+    expect(readdirSync(games).sort()).toEqual(['bee']);
 });
 
 test('the briefs name things that the library has', () => {
