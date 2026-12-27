@@ -1,6 +1,6 @@
 /**
- * Builds the public site: every game under demos/, a page that lists them, a
- * page for the tributes to retro games and one that announces them.
+ * Builds the public site: the library's homepage, every game under demos/, a page
+ * that lists them, one for the tributes to retro games and one that announces them.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -21,12 +21,14 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { games as listed } from './games.mjs';
 
 /** Where the site is served. Link previews need whole addresses. */
 const address = 'https://pmark.github.io/web-game-dsl/';
+const repository = 'https://github.com/pmark/web-game-dsl';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = process.argv[2] && resolve(process.argv[2]);
@@ -182,19 +184,150 @@ function writePage(template, path, parts) {
     );
 }
 
-function writeIndex([first, ...rest]) {
-    writePage('index.html', '', {
+function writePlay([first, ...rest]) {
+    mkdirSync(join(destination, 'play'));
+    writePage('play.html', 'play', {
         PREVIEW: linkPreview({
-            title: 'Web Game DSL: play the games',
+            title: 'Play the games: Web Game DSL',
             about: 'Small games for phones and the web. Each one is mostly a short list of rules.',
-            path: '',
+            path: 'play/',
             picture: `${first.id}/picture.jpg`,
         }),
         FIRST_ID: first.id,
         FIRST_TITLE: escapeHtml(first.title),
         FIRST_ABOUT: escapeHtml(first.about),
-        CARDS: rest.map((game) => card(game)).join(''),
+        CARDS: rest.map((game) => card(game, '../')).join(''),
     });
+}
+
+/** The screens at the top of the homepage. One that isn't published is left out. */
+const WALL = [
+    'polar-eddy',
+    'fathom',
+    'moth-hour',
+    'crater-post',
+    'pocket-comet',
+    'lantern-dragon',
+    'yeti-airlift',
+    'ember-road',
+    'rose-window',
+    'undertow',
+    'lambs-away',
+];
+
+/** Prints code for a page, with its text values colored. */
+const code = (text) =>
+    escapeHtml(text).replace(/'[^'\n]*'/g, (value) => `<i>${value}</i>`);
+
+/** Bundles a file of the site, and returns the code. */
+async function bundle(file, options) {
+    const { outputFiles } = await build({
+        absWorkingDir: root,
+        entryPoints: [file],
+        bundle: true,
+        write: false,
+        target: 'es2020',
+        ...options,
+    });
+    return outputFiles[0].text;
+}
+
+/**
+ * Writes the library's homepage. Its rules come from the code that runs them, in
+ * site/home-rules.ts. People share this page, so its picture is a file someone
+ * has looked at: the page at 1200 by 630, saved as site/home.jpg.
+ */
+async function writeHome(browser, origin, published) {
+    const rules = await import(
+        `data:text/javascript;base64,${Buffer.from(
+            await bundle('site/home-rules.ts', {
+                format: 'esm',
+                platform: 'node',
+            }),
+        ).toString('base64')}`
+    );
+    const script = await bundle('site/home.ts', {
+        format: 'iife',
+        minify: true,
+    });
+    const title = 'Web Game DSL';
+    const about =
+        'Describe a game as a short list of rules. The engine plays it, on a phone or a computer.';
+    const { rule, message } = rules.mistake();
+    const titleOf = (id) => {
+        const game = published.find((one) => one.id === id);
+        if (!game) throw new Error(`The homepage shows ${id}, which is gone`);
+        return game.title;
+    };
+    cpSync(join(root, 'site/home.jpg'), join(destination, 'picture.jpg'));
+    writePage('home.html', '', {
+        TITLE: `${title}: games from a short list of rules`,
+        ABOUT: about,
+        PREVIEW: `${linkPreview({
+            title,
+            about,
+            path: '',
+            picture: 'picture.jpg',
+        })}
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Web Game DSL, in colored bricks under a row of game screens">`,
+        REPOSITORY: repository,
+        DOCS: `${repository}/blob/main/docs/`,
+        WALL: WALL.filter((id) => published.some((game) => game.id === id))
+            .map((id) => `\n<img src="${id}/picture.jpg" alt="">`)
+            .join(''),
+        STEPS: rules.steps
+            .map(
+                (step, i) => `
+<li${
+                    i ? '' : ' class="in"'
+                }><button type="button" aria-expanded="${!i}">${escapeHtml(
+                    step.title,
+                )}</button>
+<div><p>${escapeHtml(step.about)}</p>
+<pre tabindex="0"><code>${code(
+                    rules.printInside(step.adds),
+                )}</code></pre></div></li>`,
+            )
+            .join(''),
+        RULES: rules
+            .fromGames()
+            .map(
+                (one) => `
+<li><a href="${one.id}/"><img src="${
+                    one.id
+                }/picture.jpg" alt="Play ${escapeHtml(titleOf(one.id))}" loading="lazy"></a>
+<div><h3>${escapeHtml(one.title)}</h3>
+<p>${escapeHtml(one.about)}</p>
+<p class="credit"><a href="${one.id}/">Play ${escapeHtml(titleOf(one.id))}</a></p></div>
+<pre tabindex="0"><code>${code(rules.print(one.rule, 36))}</code></pre></li>`,
+            )
+            .join(''),
+        WRONG: code(rules.print(rule, 50)),
+        MESSAGE: escapeHtml(message),
+        COMMANDS: escapeHtml(rules.COMMANDS),
+        PROMPT: escapeHtml(rules.PROMPT),
+        COUNT: String(published.length),
+        TRIBUTES: String(
+            published.filter(({ inspiredBy }) => inspiredBy).length,
+        ),
+        SCRIPT: script.replace(/<\/script/gi, '<\\/script'),
+    });
+    // Open every step, so one whose game doesn't run is never published.
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(origin);
+    for (const button of await page.locator('.steps button').all()) {
+        const before = await page.locator('#game').screenshot();
+        await button.click();
+        await page.waitForTimeout(500);
+        if (before.equals(await page.locator('#game').screenshot()))
+            errors.push(`Nothing moves in "${await button.textContent()}"`);
+    }
+    await page.close();
+    if (errors.length) throw new Error(`homepage: ${errors.join('\n')}`);
 }
 
 /** Writes the page of tributes, then takes its own picture for link previews. */
@@ -214,7 +347,7 @@ async function writeRetro(browser, origin, tributes) {
             ? `<ul>${tributes.map((game) => card(game, '../')).join('')}\n</ul>`
             : `<div class="empty">
 <p>The first tribute isn’t ready yet. There are other games to play until then.</p>
-<a class="play" href="../">See all games</a>
+<a class="play" href="../play/">See all games</a>
 </div>`,
     });
     const page = await browser.newPage({
@@ -284,7 +417,7 @@ function writeArcade(tributes, others) {
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
-for (const page of ['retro', 'arcade'])
+for (const page of ['play', 'retro', 'arcade'])
     if (demos.includes(page))
         throw new Error(`demos/${page} would replace the page at ${page}/`);
 const games = [
@@ -320,7 +453,8 @@ try {
     }
     const tributes = published.filter(({ inspiredBy }) => inspiredBy);
     const others = published.filter(({ inspiredBy }) => !inspiredBy);
-    writeIndex(others);
+    writePlay(others);
+    await writeHome(browser, origin, published);
     await writeRetro(browser, origin, tributes);
     if (tributes.length) writeArcade(tributes, others.length);
     // GitHub Pages would otherwise run the files through Jekyll.

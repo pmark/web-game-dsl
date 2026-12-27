@@ -1,0 +1,270 @@
+/**
+ * The examples on the homepage. The page runs exactly the rules that it shows,
+ * and the README shows the same ones, so neither can say something untrue.
+ */
+import { rules as henWeather } from '../demos/hen-weather/spec';
+import { rules as mothHour } from '../demos/moth-hour/spec';
+import { rules as yetiAirlift } from '../demos/yeti-airlift/spec';
+import {
+    type Contact,
+    type GameSpec,
+    parseGameSpec,
+} from '../src/gamespec/spec';
+
+export const TICKS_PER_SECOND = 20;
+
+/** How to get from nothing to a game in a browser. */
+export const COMMANDS = `git clone https://github.com/pmark/web-game-dsl.git
+cd web-game-dsl
+npm ci
+npm run scaffold:stage -- ../my-game
+# Now open ../my-game/index.html`;
+
+/** What to say to a coding agent. */
+export const PROMPT =
+    'Read AGENTS.md and docs/gamespec-authoring.md. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.';
+
+/** A whole game: walk to five coins. */
+export const first: GameSpec = {
+    version: 1,
+    arena: { width: 24, height: 24 },
+    counters: { coins: 0 },
+    kinds: [
+        {
+            id: 'hero',
+            radius: 1,
+            movement: [{ type: 'pointer', speed: 0.35 }],
+        },
+        { id: 'coin', radius: 0.7 },
+    ],
+    spawns: [
+        { kind: 'hero', tick: 0, at: { x: 12, y: 12 } },
+        { kind: 'coin', tick: 0, at: { x: 4, y: 5 } },
+        { kind: 'coin', tick: 0, at: { x: 20, y: 5 } },
+        { kind: 'coin', tick: 0, at: { x: 21, y: 13 } },
+        { kind: 'coin', tick: 0, at: { x: 18, y: 21 } },
+        { kind: 'coin', tick: 0, at: { x: 4, y: 20 } },
+    ],
+    contacts: [
+        {
+            first: 'hero',
+            second: 'coin',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'add', counter: 'coins', amount: 1 },
+            ],
+        },
+    ],
+    outcomes: [
+        {
+            result: 'won',
+            when: {
+                type: 'counter',
+                counter: 'coins',
+                comparison: 'at-least',
+                value: 5,
+            },
+        },
+    ],
+};
+
+const slimes: Partial<GameSpec> = {
+    kinds: [
+        {
+            id: 'slime',
+            radius: 0.9,
+            health: 2,
+            tags: ['flammable'],
+            movement: [{ type: 'seek', target: 'hero', range: 40, speed: 0.1 }],
+        },
+    ],
+    spawns: [
+        { kind: 'slime', tick: 30, at: { x: 1, y: 1 } },
+        { kind: 'slime', tick: 70, at: { x: 23, y: 1 } },
+        { kind: 'slime', tick: 110, at: { x: 1, y: 23 } },
+        { kind: 'slime', tick: 150, at: { x: 23, y: 23 } },
+    ],
+    contacts: [
+        {
+            first: 'slime',
+            second: 'hero',
+            effects: [{ type: 'remove', side: 'second' }],
+        },
+    ],
+    outcomes: [
+        {
+            result: 'lost',
+            when: {
+                type: 'count',
+                of: 'hero',
+                comparison: 'at-most',
+                value: 0,
+            },
+        },
+    ],
+};
+
+const fire: Partial<GameSpec> = {
+    statuses: [
+        {
+            id: 'burning',
+            duration: 80,
+            tags: ['hot'],
+            damage: { amount: 1, every: 20 },
+        },
+    ],
+    kinds: [{ id: 'torch', radius: 1, tags: ['hot'] }],
+    spawns: [
+        { kind: 'torch', tick: 0, at: { x: 8, y: 8 } },
+        { kind: 'torch', tick: 0, at: { x: 16, y: 17 } },
+    ],
+    contacts: [
+        {
+            first: 'hot',
+            second: 'flammable',
+            effects: [{ type: 'apply', side: 'second', status: 'burning' }],
+        },
+    ],
+};
+
+const fox: Partial<GameSpec> = {
+    kinds: [
+        {
+            id: 'fox',
+            radius: 0.8,
+            tags: ['flammable'],
+            movement: [
+                {
+                    type: 'seek',
+                    target: 'slime',
+                    range: 7,
+                    speed: 0.3,
+                    around: 'owner',
+                },
+                { type: 'follow', distance: 2, speed: 0.4 },
+            ],
+        },
+    ],
+    spawns: [{ kind: 'fox', tick: 0, at: { x: 12, y: 7 } }],
+    contacts: [
+        {
+            first: 'hero',
+            second: 'fox',
+            effects: [{ type: 'join', side: 'second' }],
+        },
+    ],
+};
+
+/** Each one goes on top of those before it. */
+export const steps: readonly Readonly<{
+    title: string;
+    about: string;
+    adds: Partial<GameSpec>;
+}>[] = [
+    {
+        title: 'A hero and five coins',
+        about: 'This is a whole game. The hero walks to your finger, and touching all five coins wins.',
+        adds: first,
+    },
+    {
+        title: 'Add slimes',
+        about: 'Four slimes come out of the corners, one after another. One touch loses the game.',
+        adds: slimes,
+    },
+    {
+        title: 'Add fire',
+        about: 'Hot things light flammable ones, and whatever burns is hot too. So lead a slime past a torch, and it can light the next slime.',
+        adds: fire,
+    },
+    {
+        title: 'Add a fox',
+        about: 'Touch the fox and it follows you. No rule is about foxes and fire, but the fox is flammable. Walk it past a torch and it carries the fire to the slimes.',
+        adds: fox,
+    },
+];
+
+/** The game with everything up to this step, counting from 0. */
+export function gameAt(step: number): GameSpec {
+    const spec: Record<string, unknown> = {};
+    for (const { adds } of steps.slice(0, step + 1))
+        for (const [key, value] of Object.entries(adds)) {
+            const before = spec[key];
+            spec[key] = Array.isArray(before) ? before.concat(value) : value;
+        }
+    return parseGameSpec(spec);
+}
+
+/** Writes data the way a person would type it, breaking only what is too long. */
+export function print(value: unknown, wide = 62, indent = ''): string {
+    if (typeof value === 'string') return `'${value.replace(/'/g, "\\'")}'`;
+    if (typeof value !== 'object' || value === null) return String(value);
+    const list = Array.isArray(value);
+    const parts = Object.entries(value).map(
+        ([key, part]) => [list ? '' : `${key}: `, part] as const,
+    );
+    const [open, close] = list ? ['[', ']'] : ['{ ', ' }'];
+    const line = `${open}${parts
+        .map(([key, part]) => key + print(part, Number.POSITIVE_INFINITY))
+        .join(', ')}${close}`;
+    if (line.length + indent.length <= wide) return line;
+    const deeper = `${indent}    `;
+    return `${open.trim()}\n${parts
+        .map(([key, part]) => `${deeper}${key}${print(part, wide, deeper)},\n`)
+        .join('')}${indent}${close.trim()}`;
+}
+
+/** The lines inside the outer braces of a printed object. */
+export const printInside = (value: object, wide?: number) =>
+    Object.entries(value)
+        .map(([key, part]) => `${key}: ${print(part, wide)},`)
+        .join('\n');
+
+function contactIn(spec: GameSpec, one: string, other: string): Contact {
+    const found = spec.contacts.find(
+        ({ first, second }) => first === one && second === other,
+    );
+    if (!found) throw new Error(`No contact of ${one} and ${other} any more`);
+    return found;
+}
+const start = { level: 1, seed: 1, carried: {} };
+
+/** Rules of published games, read out of the games themselves. */
+export function fromGames() {
+    const thaw = henWeather(1).proximity?.find(({ first }) => first === 'heat');
+    if (!thaw) throw new Error('Hen Weather has no heat any more');
+    return [
+        {
+            id: 'moth-hour',
+            title: 'Lamplight makes spiders helpless',
+            about: 'The glow of a lamp dazzles any spider inside it. Other rules say what dazzled means: it slows down, runs about at random and can be caught.',
+            rule: contactIn(mothHour(start), 'glow', 'spider'),
+        },
+        {
+            id: 'yeti-airlift',
+            title: 'Your rotor blows snowballs back',
+            about: 'The wind under the helicopter is a stream of unseen puffs. A snowball that meets one turns to slush, and another rule buries the yeti that slush lands on.',
+            rule: contactIn(yetiAirlift(start), 'draft', 'snowball'),
+        },
+        {
+            id: 'hen-weather',
+            title: 'Warmth turns icy eggs to gold',
+            about: 'Anything tagged as heat will do: a hot egg falling past, or your nest once it has caught one.',
+            rule: thaw,
+        },
+    ];
+}
+
+/** What the engine says about a slip that is easy to make. */
+export function mistake() {
+    const rule = {
+        first: 'hero',
+        second: 'coins',
+        effects: [{ type: 'remove', side: 'second' }],
+    };
+    try {
+        parseGameSpec({ ...first, contacts: [rule] });
+    } catch (error) {
+        return { rule, message: String((error as Error).message) };
+    }
+    throw new Error('The engine should refuse a kind that does not exist');
+}

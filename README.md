@@ -1,229 +1,263 @@
-# :construction: Web Game DSL :construction:
+# Web Game DSL
 
-__WORK IN PROGRESS__
+[![Web Game DSL, in colored bricks under a row of game screens](site/home.jpg)](https://pmark.github.io/web-game-dsl/)
 
-**Play the demo games:** <https://pmark.github.io/web-game-dsl/>
+Describe a game as a short list of rules. The engine plays it, on a phone or a
+computer.
 
-**Building a game? Use GameSpec**, the current engine in [`src/gamespec`](src/gamespec/README.md).
-Start with the [authoring guide](docs/gamespec-authoring.md), and look up every
-mechanic in the [reference](docs/gamespec-reference.md). Copy rules from the
-[trigger recipes](docs/gamespec-triggers.md). The rest of this page
-describes an earlier JSX prototype, now in [`src/deprecated`](src/deprecated/README.md),
-that GameSpec doesn't use. Many of its examples don't run.
+**[Homepage](https://pmark.github.io/web-game-dsl/)** ·
+**[Play the games](https://pmark.github.io/web-game-dsl/play/)** ·
+**[Guide](docs/gamespec-authoring.md)** ·
+**[Reference](docs/gamespec-reference.md)** ·
+**[Trigger recipes](docs/gamespec-triggers.md)**
 
-Web Game DSL is a domain-specific language (DSL) implemented in TypeScript for building interactive web-based games. This project abstracts complex functionalities into simple, reusable JSX components. These components interface with underlying game engines like Phaser 3, allowing developers to focus on crafting game logic and design rather than boilerplate code. The DSL is designed to be engine-agnostic, with the initial implementation targeting Phaser 3, and can be adapted to other engines to meet various development needs.
+The rules are plain data, called a GameSpec. The engine moves things, finds hits,
+runs waves and decides who won. Each new enemy, power or item is a few more lines,
+and rules that share a tag combine without a rule for the pair.
 
-## Features
+This is a work in progress. It isn't on npm yet, so you build games inside a copy
+of this repository.
 
-- **Component-Based Structure**: Uses JSX to define game elements, making the codebase declarative and readable.
-- **Engine-Agnostic Design**: Built to support Phaser 3 with possibilities to adapt to other game engines.
-- **Type-Safe Event Handling**: Utilizes TypeScript to ensure that event names and parameters are consistent throughout the application.
-- **Streamlined Audio Management**: Simplifies audio integration with components for sound registration, event-based playback, and dynamic loading.
+## Make a game
 
-## Getting Started
+You need Git and Node.js 20 or newer.
 
-### Prerequisites
+```sh
+git clone https://github.com/pmark/web-game-dsl.git
+cd web-game-dsl
+npm ci
+npm run scaffold:stage -- ../my-game
+# Now open ../my-game/index.html
+```
 
-- Node.js (LTS version recommended)
-- A package manager like npm or Yarn
+That puts the starter game in one HTML file that needs no server. To make your own,
+replace `scaffold/game.ts` with this and run the `scaffold:stage` command again with
+a new folder:
 
-### Installation
+```ts
+import type { GameDefinition } from './definition';
 
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/pmark/web-game-dsl.git
-   cd web-game-dsl
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Build the project (if applicable):
-   ```bash
-   npm run build
-   ```
-
-### Usage
-
-Define your game declaratively, separating concerns explicitly.
-
-```typescript
-import { Game } from "web-game-dsl";
-
-const MyGame = () => {
-  return (
-    <Game>
-      <Assets />
-      <Scenes />
-      <States />
-      <HUD />
-      <UserInput />
-      <Achievements />
-      <Localization />
-    </Game>
-  );
+export const game: GameDefinition = {
+    title: 'Fox and Fire',
+    instructions: 'Drag to walk. Touch all five coins.',
+    ticksPerSecond: 20,
+    colors: {
+        hero: '#4f7cc4',
+        coin: '#ffc83d',
+        slime: '#7ac74f',
+        torch: '#f0531d',
+        fox: '#f08a3c',
+    },
+    spec: {
+        version: 1,
+        arena: { width: 24, height: 24 },
+        counters: { coins: 0 },
+        kinds: [
+            {
+                id: 'hero',
+                radius: 1,
+                movement: [{ type: 'pointer', speed: 0.35 }],
+            },
+            { id: 'coin', radius: 0.7 },
+        ],
+        spawns: [
+            { kind: 'hero', tick: 0, at: { x: 12, y: 12 } },
+            { kind: 'coin', tick: 0, at: { x: 4, y: 5 } },
+            { kind: 'coin', tick: 0, at: { x: 20, y: 5 } },
+            { kind: 'coin', tick: 0, at: { x: 21, y: 13 } },
+            { kind: 'coin', tick: 0, at: { x: 18, y: 21 } },
+            { kind: 'coin', tick: 0, at: { x: 4, y: 20 } },
+        ],
+        contacts: [
+            {
+                first: 'hero',
+                second: 'coin',
+                effects: [
+                    { type: 'remove', side: 'second' },
+                    { type: 'add', counter: 'coins', amount: 1 },
+                ],
+            },
+        ],
+        outcomes: [
+            {
+                result: 'won',
+                when: {
+                    type: 'counter',
+                    counter: 'coins',
+                    comparison: 'at-least',
+                    value: 5,
+                },
+            },
+        ],
+    },
 };
 ```
 
-#### Assets
+The starter page draws plain discs in those colors.
+[Pictures and sound](docs/gamespec-authoring.md#pictures-and-sound) are data too.
 
-To use the DSL in your game projects, import the necessary components from the built package and integrate them into your game scenes:
+## Add to it
 
-```typescript
-import {
-  SoundRegistry,
-  EventSoundMap,
-  PreloadSounds,
-} from "web-game-dsl";
+Add each of these to the end of the `spec` lists with the same names. You can play
+every step on the [homepage](https://pmark.github.io/web-game-dsl/).
 
-const Assets = () => {
-  return (
-    <Asset type="image" src="player.png" key="playerSprite" />
+<details>
+<summary>Four slimes that chase the hero, and a way to lose</summary>
 
-    <SoundRegistry
-        basePath="audio/"
-        extension=".mp3"
-        keys={["bg_music", "collect"]}
-        volume={1.0}
-    />
-
-    <EventSoundMap
-        mappings={{
-            [GameEvents.GameStart]: "bg_music",
-            [GameEvents.PowerupCollected]: "collect",
-        }}
-    />
-
-    <PreloadSounds keys={["bg_music", "collect"]} />
-  );
-}
+```ts
+kinds: [
+    {
+        id: 'slime',
+        radius: 0.9,
+        health: 2,
+        tags: ['flammable'],
+        movement: [
+            {
+                type: 'seek',
+                target: 'hero',
+                range: 40,
+                speed: 0.1,
+            },
+        ],
+    },
+],
+spawns: [
+    { kind: 'slime', tick: 30, at: { x: 1, y: 1 } },
+    { kind: 'slime', tick: 70, at: { x: 23, y: 1 } },
+    { kind: 'slime', tick: 110, at: { x: 1, y: 23 } },
+    { kind: 'slime', tick: 150, at: { x: 23, y: 23 } },
+],
+contacts: [
+    {
+        first: 'slime',
+        second: 'hero',
+        effects: [{ type: 'remove', side: 'second' }],
+    },
+],
+outcomes: [
+    {
+        result: 'lost',
+        when: {
+            type: 'count',
+            of: 'hero',
+            comparison: 'at-most',
+            value: 0,
+        },
+    },
+],
 ```
 
-#### Scenes
+</details>
 
-Define scenes using ECS constructs.
+**Fire that spreads.** Hot things light flammable ones, and whatever burns is hot too.
+So a burning slime lights the next.
 
-```typescript
-const Scenes = () => {
-  return (
-    <Scene name="Gameplay">
-      <Entity
-        name="player"
-        onCollision={handlePlayerCollision}
-        onPowerUp={handlePlayerPowerUp}
-      >
-        <PositionComponent x={100} y={200} />
-        <VelocityComponent x={5} y={0} />
-        <HealthComponent value={100} />
-        <RenderableComponent spriteId="playerSprite" />
-
-        <PlayerEntityStateMachine />
-      </Entity>
-
-      <Entity name="enemy" onCollision={handleEnemyCollision}>
-        <PositionComponent x={150} y={200} />
-        <VelocityComponent x={-5} y={0} />
-        <HealthComponent value={50} />
-        <RenderableComponent spriteId="enemySprite" />
-        <State name="isAlive" value={true} />
-      </Entity>
-
-      <Entity name="powerUp" onCollect={handleCollectPowerUp}>
-        <PositionComponent x={300} y={150} />
-        <RenderableComponent spriteId="powerUpSprite" />
-        <State name="isActive" value={true} />
-      </Entity>
-
-      <MovementSystem />
-      <CollisionSystem />
-      <RenderSystem />
-      <HealthSystem />
-    </Scene>
-  );
-};
+```ts
+statuses: [
+    {
+        id: 'burning',
+        duration: 80,
+        tags: ['hot'],
+        damage: { amount: 1, every: 20 },
+    },
+],
+kinds: [{ id: 'torch', radius: 1, tags: ['hot'] }],
+spawns: [
+    { kind: 'torch', tick: 0, at: { x: 8, y: 8 } },
+    { kind: 'torch', tick: 0, at: { x: 16, y: 17 } },
+],
+contacts: [
+    {
+        first: 'hot',
+        second: 'flammable',
+        effects: [{ type: 'apply', side: 'second', status: 'burning' }],
+    },
+],
 ```
 
-#### States
+**A fox that follows you.** No rule is about foxes and fire, but the fox is flammable.
+Walk it past a torch and it carries the fire to the slimes.
 
-State Machines are ideal for managing complex state transitions and behaviors in games. They provide a structured way to handle changes in game state, scene state, and entity state, which is particularly useful for:
-
-**Game State:** Managing overall game progress, such as transitioning between different game modes (menu, in-game, pause, game over).
-
-**Scene State:** Controlling scene-specific conditions and transitions, like shifting from a calm to a hostile environment depending on player actions.
-
-**Entity State:** Handling entity behaviors, such as an enemy switching between alert, chase, and attack modes depending on the player's proximity.
-
-State Machines help in defining clear state transitions and can trigger side effects (using entry/exit actions), making them a powerful tool for game logic encapsulation. They ensure that all possible states and transitions are well thought out and that the game reacts predictably to a range of inputs.
-
-```typescript
-const PlayerEntityStateMachine = () => {
-    <StateMachine
-        id="playerStateMachine"
-        onWillEnterState={(currentState, nextState) => console.log("Preparing to switch player states")}
-        onDidEnterState={(currentState, previousState) => console.log("Player state activated")}
-        onWillExitState={(currentState, nextState) => console.log("Preparing to leave player state")}
-        onDidExitState={(currentState, previousState) => console.log("Player state deactivated")}
-    >
-        <State name="idle" />
-        <State name="running" />
-        <State name="jumping" />
-    </StateMachine>
+```ts
+kinds: [
+    {
+        id: 'fox',
+        radius: 0.8,
+        tags: ['flammable'],
+        movement: [
+            {
+                type: 'seek',
+                target: 'slime',
+                range: 7,
+                speed: 0.3,
+                around: 'owner',
+            },
+            { type: 'follow', distance: 2, speed: 0.4 },
+        ],
+    },
+],
+spawns: [{ kind: 'fox', tick: 0, at: { x: 12, y: 7 } }],
+contacts: [
+    {
+        first: 'hero',
+        second: 'fox',
+        effects: [{ type: 'join', side: 'second' }],
+    },
+],
 ```
 
-#### HUD
+## Work with a coding agent
 
-Any game state or scene can have an overlaid web based view. Using a reactive rendering solution like React, Preact, Vue or Lit is recommended. Bidirectional, reactive data changes are efficiently communicted via the `useSignal` hook.
+Open the repository in your agent and say what you want, such as:
 
-#### UserInput
+> Read AGENTS.md and docs/gamespec-authoring.md. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.
 
-Easily configure how the user controls your game via touch gestures, keyboard, mouse, etc.
+These help it get a game right:
 
-```typescript
-const UserInput = () => {
-  return (
-    <UserInput>
-      <KeyBinding key="space" action={() => console.log("Jump")} />
-      <KeyBinding key="p" event={GameEvents.GamePaused} />
-    </UserInput>
-  );
-};
-```
+- **Mistakes explain themselves.** Write `'coins'` for `'coin'` and the engine says:
+  `Invalid GameSpec at contacts[0].second: expected a declared kind or tag (hero or coin), but got "coins"`
+- **Options can be looked up.** The [reference](docs/gamespec-reference.md#find-a-feature-by-idea)
+  finds them by game idea. It is generated from the engine's code, and a test fails
+  when it is out of date.
+- **Runs repeat exactly.** The same rules and input always give the same run.
+- **Bots play first.** `npm run trials` counts a game's wins, losses and runs that
+  never end.
+- **Slow games are caught.** `npm run check:fps` measures each game on a slowed-down
+  processor.
 
-#### Config
+## Learn from the games
 
-A default game configuration object will be loaded automatically from this package unless your project has a file named `web-game-dsl-config.ts` in the root folder, or if the Game element specifies the config e.g. `<Game config={yourGameConfig}>`. Take a look at the [default configuration](./src/deprecated/core/default-config.ts) to see what's possible.
+Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
+[`demos/`](demos). These are good ones to read first:
 
-#### Achievements
+| Game | What it shows |
+| --- | --- |
+| [Chain Reaction](demos/chain-reaction/README.md) | Explosions that set off more, with pictures and sounds as data |
+| [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine through tags and statuses |
+| [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |
+| [Map Sketch](demos/map-sketch/README.md) | A map drawn in letters |
+| [Cinder Keep](demos/cinder-keep/README.md) | A roguelite with rooms, upgrades and a boss |
 
-TODO
+The guide has [a table of what each one is good for](docs/gamespec-authoring.md#examples-to-copy),
+and [what the engine can't do yet](docs/gamespec-authoring.md#what-gamespec-cant-do-yet).
 
-#### Localization
+## Work on the engine
 
-TODO
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the tests |
+| `npm run check:fps` | Plays every game and measures its frame rate |
+| `npm run trials -- sheepdog 40` | Plays a game 40 times with each of its bots |
+| `npm run docs:reference` | Rewrites the reference from the comments in the code |
+| `npm run site:build -- /tmp/site` | Builds the whole site into a new folder |
 
-## Documentation
+The engine is in [`src/gamespec`](src/gamespec/README.md), which explains the order
+things happen in. [Add an option to the engine](docs/gamespec-authoring.md#add-an-option-to-the-engine)
+lists the steps for a change. Send it as a pull request to `main`.
 
-For more detailed documentation, including a complete API reference and examples, please refer to the `docs/` directory in this repository.
-
-## Contributing
-
-We welcome contributions from the community! Whether you're fixing a bug, improving the documentation, or proposing a new feature, your help is appreciated.
-
-To contribute:
-
-1. Fork the repository.
-2. Create a new branch for each feature or improvement.
-3. Send a pull request from each feature branch to the main branch for review.
+The first version of this project, from 2024, used JSX and Phaser. It is kept in
+[`src/deprecated`](src/deprecated/README.md), and nothing here builds on it.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
-
-### Optional GameSpec Lab starter
-
-See the [authoring guide and staging instructions](docs/gamespec-authoring.md).
-Run `npm run scaffold:validate` to check deterministic replay.
+MIT

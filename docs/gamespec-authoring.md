@@ -366,8 +366,14 @@ a line about the game to [the site's list](../site/games.mjs), which also sets
 the order and the moment its picture is taken. A tribute to a retro game also
 credits the original in `inspiredBy`, which puts it on the
 [retro games page](https://pmark.github.io/web-game-dsl/retro/) instead of the
-front page, and on [the page that announces them](https://pmark.github.io/web-game-dsl/arcade/)
-under the first year in that credit. To see the site first:
+[page of all games](https://pmark.github.io/web-game-dsl/play/), and on [the page that announces them](https://pmark.github.io/web-game-dsl/arcade/)
+under the first year in that credit.
+
+The library's [homepage](https://pmark.github.io/web-game-dsl/) runs the rules in
+[`site/home-rules.ts`](../site/home-rules.ts), and the README shows the same ones.
+After changing them, change the README too: a test compares the two.
+
+To see the site first:
 
 ```sh
 npm run site:build -- /tmp/site   # a new directory; CHROME_PATH works as above
