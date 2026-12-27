@@ -1,16 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="retro home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Web Game DSL: play the games</title>
-<meta name="description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<title>Web Game DSL: games from a short list of rules</title>
+<meta name="description" content="Describe a game as a short list of rules. The engine plays it, on a phone or a computer.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Web Game DSL: play the games">
-<meta property="og:description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<meta property="og:title" content="Web Game DSL">
+<meta property="og:description" content="Describe a game as a short list of rules. The engine plays it, on a phone or a computer.">
 <meta property="og:url" content="https://pmark.github.io/web-game-dsl/">
-<meta property="og:image" content="https://pmark.github.io/web-game-dsl/fathom/picture.jpg">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/picture.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Web Game DSL, in colored bricks under a row of game screens">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
 <style>
 /* Shared by every page of the site. The build puts it inside each page. */
@@ -74,123 +77,362 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
     .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
-@media (prefers-reduced-motion: reduce) { li img { transition: none; } }
+/* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
+.home { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; touch-action: auto; overscroll-behavior: auto; scroll-behavior: smooth; }
+.home .opening .bricks { max-width: 640px; }
+.home nav { flex-wrap: wrap; gap: 8px 26px; font-weight: 800; }
+.home section { margin-top: 84px; }
+.home section > h2 { font-size: clamp(38px, 6.4vw, 76px); color: #ff7c56; }
+.home .note { margin: 16px 0 28px; }
+.home h3 { font-size: 24px; }
+code, pre { font: 500 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 18px; background: #150f24; color: #cfc4e6; }
+pre i { font-style: normal; color: #ffd166; }
+pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
+.bench { display: grid; gap: 26px; }
+.screen { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--page); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen canvas { display: block; width: min(100%, 40vh); margin: 0 auto; border-radius: 22px; background: #3a2f52; }
+.screen p { display: flex; justify-content: space-between; align-items: center; width: min(100%, 40vh); margin: 8px auto 0; font-weight: 800; }
+.screen button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); font: inherit; cursor: pointer; }
+.steps { list-style: none; margin: 0; padding: 0; min-width: 0; counter-reset: step; overflow-anchor: none; }
+.steps li { min-width: 0; border-top: 4px solid #4a3f66; counter-increment: step; }
+.steps li.in { border-color: var(--ink); }
+.steps button, .steps pre { scroll-margin-top: calc(40vh + 90px); }
+.steps button { display: flex; gap: 16px; width: 100%; padding: 16px 0; border: 0; background: none; color: #a99cc7; font: 800 24px/1.15 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.steps button::before { content: counter(step); min-width: 1ch; }
+.steps .in button, .steps button:hover { color: var(--ink); }
+.steps button + div { display: none; padding-bottom: 24px; }
+.steps [aria-expanded=true] + div { display: grid; gap: 16px; }
+.steps div > * { min-width: 0; }
+.home .rules { grid-template-columns: 1fr; gap: 44px; }
+.rules li { display: grid; gap: 18px; align-content: start; }
+.rules li > * { min-width: 0; }
+.rules img { aspect-ratio: 3 / 2; }
+.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.reasons { display: grid; gap: 34px 48px; }
+.reasons > * { min-width: 0; }
+.reasons p { margin: 8px 0 0; max-width: 58ch; }
+.reasons pre { margin-top: 16px; }
+blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+@media (min-width: 760px) {
+    .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+    .steps button, .steps pre { scroll-margin-top: 0; }
+    .screen { order: 2; top: 24px; padding: 0; }
+    .screen canvas, .screen p { width: min(100%, 78vh); }
+    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
+    .rules img { aspect-ratio: 1; }
+    .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
 </style>
 </head>
-<body>
-<header><span>Web Game DSL</span><nav><a href="retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
-<main>
-<a class="first" href="fathom/">
+<body class="arcade">
+<div class="wall" aria-hidden="true">
+<img src="polar-eddy/picture.jpg" alt="">
 <img src="fathom/picture.jpg" alt="">
-<div>
-<h1>Fathom</h1>
-<p>Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.</p>
-<span class="play">Play</span>
+<img src="moth-hour/picture.jpg" alt="">
+<img src="crater-post/picture.jpg" alt="">
+<img src="pocket-comet/picture.jpg" alt="">
+<img src="lantern-dragon/picture.jpg" alt="">
+<img src="yeti-airlift/picture.jpg" alt="">
+<img src="ember-road/picture.jpg" alt="">
+<img src="rose-window/picture.jpg" alt="">
+<img src="undertow/picture.jpg" alt="">
+<img src="lambs-away/picture.jpg" alt="">
 </div>
-</a>
-<ul>
-<li><a href="cinder-keep/">
-<img src="cinder-keep/picture.jpg" alt="" loading="lazy">
-<h2>Cinder Keep</h2>
-<p>A short roguelite. Clear five rooms, choose an upgrade after each and beat the boss.</p>
-</a></li>
-<li><a href="undertow/">
-<img src="undertow/picture.jpg" alt="" loading="lazy">
-<h2>Undertow</h2>
-<p>A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.</p>
-</a></li>
-<li><a href="ember-road/">
-<img src="ember-road/picture.jpg" alt="" loading="lazy">
-<h2>Ember Road</h2>
-<p>Build four kinds of tower beside a road and hold it for ten waves. Oil, fire and frost change each other.</p>
-</a></li>
-<li><a href="corner-coach/">
-<img src="corner-coach/picture.jpg" alt="" loading="lazy">
-<h2>Corner Coach</h2>
-<p>You don’t fight. Tell an agent how to, in your own words, and call one timeout when the plan falls apart.</p>
-</a></li>
-<li><a href="pond/">
-<img src="pond/picture.jpg" alt="" loading="lazy">
-<h2>Pond</h2>
-<p>A fish tank that runs itself into the ground. Keep algae, minnows and pike alive together for three minutes.</p>
-</a></li>
-<li><a href="sheepdog/">
-<img src="sheepdog/picture.jpg" alt="" loading="lazy">
-<h2>Sheepdog</h2>
-<p>Get behind twelve sheep, squeeze them through the gate and keep the wolves off the stragglers.</p>
-</a></li>
-<li><a href="paint-tag/">
-<img src="paint-tag/picture.jpg" alt="" loading="lazy">
-<h2>Paint Tag</h2>
-<p>Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.</p>
-</a></li>
-<li><a href="tinderbox/">
-<img src="tinderbox/picture.jpg" alt="" loading="lazy">
-<h2>Tinderbox</h2>
-<p>Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.</p>
-</a></li>
-<li><a href="pocket-comet/">
-<img src="pocket-comet/picture.jpg" alt="" loading="lazy">
-<h2>Pocket Comet</h2>
-<p>Pull back, let go and knock every moon into a black hole, on four tables with sand, ice and giants. Sink several in one flick to score more.</p>
-</a></li>
-<li><a href="star-tug/">
-<img src="star-tug/picture.jpg" alt="" loading="lazy">
-<h2>Star Tug</h2>
-<p>Flick a tug, tow drifting crates home in one long line, and keep the line clear of the saws.</p>
-</a></li>
-<li><a href="ducks-in-a-row/">
-<img src="ducks-in-a-row/picture.jpg" alt="" loading="lazy">
-<h2>Ducks in a Row</h2>
-<p>Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.</p>
-</a></li>
-<li><a href="huddle/">
-<img src="huddle/picture.jpg" alt="" loading="lazy">
-<h2>Huddle</h2>
-<p>Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.</p>
-</a></li>
-<li><a href="ring-out/">
-<img src="ring-out/picture.jpg" alt="" loading="lazy">
-<h2>Ring Out</h2>
-<p>Shove 35 foes into the whirlpools before the crowd shoves you in.</p>
-</a></li>
-<li><a href="kitchen-sink/">
-<img src="kitchen-sink/picture.jpg" alt="" loading="lazy">
-<h2>Kitchen Sink</h2>
-<p>You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.</p>
-</a></li>
-<li><a href="chain-reaction/">
-<img src="chain-reaction/picture.jpg" alt="" loading="lazy">
-<h2>Chain Reaction</h2>
-<p>Set off kegs that set off more kegs, then collect the gems they leave behind.</p>
-</a></li>
-<li><a href="ghost-lure/">
-<img src="ghost-lure/picture.jpg" alt="" loading="lazy">
-<h2>Ghost Lure</h2>
-<p>You are a wisp that ghosts drift toward. Lead them across the salt without being touched.</p>
-</a></li>
-<li><a href="beacon-campaign/">
-<img src="beacon-campaign/picture.jpg" alt="" loading="lazy">
-<h2>Beacon Defense · The Outer Light</h2>
-<p>Defend the harbor, choose a coast and carry the light out to the lighthouse.</p>
-</a></li>
-<li><a href="three-loop-roguelite/">
-<img src="three-loop-roguelite/picture.jpg" alt="" loading="lazy">
-<h2>Core Salvage</h2>
-<p>Steer a salvage ship to both gold cores before the window closes.</p>
-</a></li>
-<li><a href="map-sketch/">
-<img src="map-sketch/picture.jpg" alt="" loading="lazy">
-<h2>Map Sketch</h2>
-<p>A map drawn in letters. Change a letter and the game changes with it.</p>
-</a></li>
-<li><a href="courier/">
-<img src="courier/picture.jpg" alt="" loading="lazy">
-<h2>Courier Run</h2>
-<p>Grab both parcels, dodge the patrols and reach the exit in 10 seconds.</p>
-</a></li>
+<main>
+<div class="opening">
+<h1>
+<!-- The words are bricks, made the same way as on the retro games page. -->
+<svg class="bricks" viewBox="0 0 449 149" role="img" aria-label="Web Game DSL" fill="none" stroke-width="9">
+<path stroke="#ffe3a1" d="M0 5h9M40 5h9M60 5h49M120 5h39M230 5h29M290 5h29M340 5h9M380 5h9M400 5h49"/>
+<path stroke="#ffd166" d="M0 15h9M40 15h9M60 15h9M120 15h9M160 15h9M220 15h9M260 15h9M280 15h9M320 15h9M340 15h19M370 15h19M400 15h9"/>
+<path stroke="#ffb84d" d="M0 25h9M40 25h9M60 25h9M120 25h9M160 25h9M220 25h9M280 25h9M320 25h9M340 25h9M360 25h9M380 25h9M400 25h9M0 35h9M20 35h9M40 35h9M60 35h39M120 35h39M220 35h9M240 35h29M280 35h49M340 35h9M360 35h9M380 35h9M400 35h39"/>
+<path stroke="#ff9950" d="M0 45h9M20 45h9M40 45h9M60 45h9M120 45h9M160 45h9M220 45h9M260 45h9M280 45h9M320 45h9M340 45h9M380 45h9M400 45h9M0 55h19M30 55h19M60 55h9M120 55h9M160 55h9M220 55h9M260 55h9M280 55h9M320 55h9M340 55h9M380 55h9M400 55h9"/>
+<path stroke="#ff7c56" d="M0 65h9M40 65h9M60 65h49M120 65h39M230 65h29M280 65h9M320 65h9M340 65h9M380 65h9M400 65h49"/>
+<path stroke="#f4645f" d="M0 85h39M70 85h39M120 85h9"/>
+<path stroke="#e2536c" d="M0 95h9M40 95h9M60 95h9M120 95h9M0 105h9M40 105h9M60 105h9M120 105h9"/>
+<path stroke="#c94a79" d="M0 115h9M40 115h9M70 115h29M120 115h9M0 125h9M40 125h9M100 125h9M120 125h9"/>
+<path stroke="#b34d8c" d="M0 135h9M40 135h9M100 135h9M120 135h9"/>
+<path stroke="#a75fb0" d="M0 145h39M60 145h39M120 145h49"/>
+<path stroke="var(--page)" stroke-width="149" stroke-dasharray="1 9" d="M9 74.5H449"/>
+</svg>
+</h1>
+<div>
+<p>Describe a game as a short list of rules. The engine plays it, on a phone or a computer.</p>
+<a class="play" href="play/">Play the games</a>
+</div>
+</div>
+<nav><a href="#start">Get started</a><a href="retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">Guide</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md">Reference</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav>
+
+<section class="build">
+<h2>Build one here</h2>
+<p class="note">This game runs exactly the rules you see here. Drag on it to take over from the bot, then add more rules.</p>
+<div class="bench">
+<div class="screen">
+<canvas id="game" tabindex="0" role="application" aria-label="The example game. Steer with the arrow keys."></canvas>
+<p><output aria-live="off"></output><button type="button" id="pause">Pause</button></p>
+</div>
+<ol class="steps">
+<li class="in"><button type="button" aria-expanded="true">A hero and five coins</button>
+<div><p>This is a whole game. The hero walks to your finger, and touching all five coins wins.</p>
+<pre tabindex="0"><code>version: 1,
+arena: { width: 24, height: 24 },
+counters: { coins: 0 },
+kinds: [
+    {
+        id: <i>'hero'</i>,
+        radius: 1,
+        movement: [{ type: <i>'pointer'</i>, speed: 0.35 }],
+    },
+    { id: <i>'coin'</i>, radius: 0.7 },
+],
+spawns: [
+    { kind: <i>'hero'</i>, tick: 0, at: { x: 12, y: 12 } },
+    { kind: <i>'coin'</i>, tick: 0, at: { x: 4, y: 5 } },
+    { kind: <i>'coin'</i>, tick: 0, at: { x: 20, y: 5 } },
+    { kind: <i>'coin'</i>, tick: 0, at: { x: 21, y: 13 } },
+    { kind: <i>'coin'</i>, tick: 0, at: { x: 18, y: 21 } },
+    { kind: <i>'coin'</i>, tick: 0, at: { x: 4, y: 20 } },
+],
+contacts: [
+    {
+        first: <i>'hero'</i>,
+        second: <i>'coin'</i>,
+        effects: [
+            { type: <i>'remove'</i>, side: <i>'second'</i> },
+            { type: <i>'add'</i>, counter: <i>'coins'</i>, amount: 1 },
+        ],
+    },
+],
+outcomes: [
+    {
+        result: <i>'won'</i>,
+        when: {
+            type: <i>'counter'</i>,
+            counter: <i>'coins'</i>,
+            comparison: <i>'at-least'</i>,
+            value: 5,
+        },
+    },
+],</code></pre></div></li>
+<li><button type="button" aria-expanded="false">Add slimes</button>
+<div><p>Four slimes come out of the corners, one after another. One touch loses the game.</p>
+<pre tabindex="0"><code>kinds: [
+    {
+        id: <i>'slime'</i>,
+        radius: 0.9,
+        health: 2,
+        tags: [<i>'flammable'</i>],
+        movement: [
+            {
+                type: <i>'seek'</i>,
+                target: <i>'hero'</i>,
+                range: 40,
+                speed: 0.1,
+            },
+        ],
+    },
+],
+spawns: [
+    { kind: <i>'slime'</i>, tick: 30, at: { x: 1, y: 1 } },
+    { kind: <i>'slime'</i>, tick: 70, at: { x: 23, y: 1 } },
+    { kind: <i>'slime'</i>, tick: 110, at: { x: 1, y: 23 } },
+    { kind: <i>'slime'</i>, tick: 150, at: { x: 23, y: 23 } },
+],
+contacts: [
+    {
+        first: <i>'slime'</i>,
+        second: <i>'hero'</i>,
+        effects: [{ type: <i>'remove'</i>, side: <i>'second'</i> }],
+    },
+],
+outcomes: [
+    {
+        result: <i>'lost'</i>,
+        when: {
+            type: <i>'count'</i>,
+            of: <i>'hero'</i>,
+            comparison: <i>'at-most'</i>,
+            value: 0,
+        },
+    },
+],</code></pre></div></li>
+<li><button type="button" aria-expanded="false">Add fire</button>
+<div><p>Hot things light flammable ones, and whatever burns is hot too. So lead a slime past a torch, and it can light the next slime.</p>
+<pre tabindex="0"><code>statuses: [
+    {
+        id: <i>'burning'</i>,
+        duration: 80,
+        tags: [<i>'hot'</i>],
+        damage: { amount: 1, every: 20 },
+    },
+],
+kinds: [{ id: <i>'torch'</i>, radius: 1, tags: [<i>'hot'</i>] }],
+spawns: [
+    { kind: <i>'torch'</i>, tick: 0, at: { x: 8, y: 8 } },
+    { kind: <i>'torch'</i>, tick: 0, at: { x: 16, y: 17 } },
+],
+contacts: [
+    {
+        first: <i>'hot'</i>,
+        second: <i>'flammable'</i>,
+        effects: [{ type: <i>'apply'</i>, side: <i>'second'</i>, status: <i>'burning'</i> }],
+    },
+],</code></pre></div></li>
+<li><button type="button" aria-expanded="false">Add a fox</button>
+<div><p>Touch the fox and it follows you. No rule is about foxes and fire, but the fox is flammable. Walk it past a torch and it carries the fire to the slimes.</p>
+<pre tabindex="0"><code>kinds: [
+    {
+        id: <i>'fox'</i>,
+        radius: 0.8,
+        tags: [<i>'flammable'</i>],
+        movement: [
+            {
+                type: <i>'seek'</i>,
+                target: <i>'slime'</i>,
+                range: 7,
+                speed: 0.3,
+                around: <i>'owner'</i>,
+            },
+            { type: <i>'follow'</i>, distance: 2, speed: 0.4 },
+        ],
+    },
+],
+spawns: [{ kind: <i>'fox'</i>, tick: 0, at: { x: 12, y: 7 } }],
+contacts: [
+    {
+        first: <i>'hero'</i>,
+        second: <i>'fox'</i>,
+        effects: [{ type: <i>'join'</i>, side: <i>'second'</i> }],
+    },
+],</code></pre></div></li>
+</ol>
+</div>
+</section>
+
+<section>
+<h2>Small rules, real games</h2>
+<p class="note">Each of these is one rule from a game you can play now. It says what happens when two things meet, and the other rules take it from there.</p>
+<ul class="rules">
+<li><a href="moth-hour/"><img src="moth-hour/picture.jpg" alt="Play Moth Hour" loading="lazy"></a>
+<div><h3>Lamplight makes spiders helpless</h3>
+<p>The glow of a lamp dazzles any spider inside it. Other rules say what dazzled means: it slows down, runs about at random and can be caught.</p>
+<p class="credit"><a href="moth-hour/">Play Moth Hour</a></p></div>
+<pre tabindex="0"><code>{
+    first: <i>'glow'</i>,
+    second: <i>'spider'</i>,
+    effects: [
+        {
+            type: <i>'apply'</i>,
+            side: <i>'second'</i>,
+            status: <i>'dazzled'</i>,
+        },
+    ],
+}</code></pre></li>
+<li><a href="yeti-airlift/"><img src="yeti-airlift/picture.jpg" alt="Play Yeti Airlift" loading="lazy"></a>
+<div><h3>Your rotor blows snowballs back</h3>
+<p>The wind under the helicopter is a stream of unseen puffs. A snowball that meets one turns to slush, and another rule buries the yeti that slush lands on.</p>
+<p class="credit"><a href="yeti-airlift/">Play Yeti Airlift</a></p></div>
+<pre tabindex="0"><code>{
+    first: <i>'draft'</i>,
+    second: <i>'snowball'</i>,
+    effects: [
+        {
+            type: <i>'become'</i>,
+            side: <i>'second'</i>,
+            kind: <i>'slush'</i>,
+        },
+        {
+            type: <i>'bounce'</i>,
+            side: <i>'second'</i>,
+            keep: 0.2,
+        },
+    ],
+}</code></pre></li>
+<li><a href="hen-weather/"><img src="hen-weather/picture.jpg" alt="Play Hen Weather" loading="lazy"></a>
+<div><h3>Warmth turns icy eggs to gold</h3>
+<p>Anything tagged as heat will do: a hot egg falling past, or your nest once it has caught one.</p>
+<p class="credit"><a href="hen-weather/">Play Hen Weather</a></p></div>
+<pre tabindex="0"><code>{
+    first: <i>'heat'</i>,
+    second: <i>'cold'</i>,
+    range: 3.2,
+    enter: [
+        {
+            type: <i>'become'</i>,
+            side: <i>'second'</i>,
+            kind: <i>'gold'</i>,
+        },
+    ],
+}</code></pre></li>
 </ul>
+</section>
+
+<section>
+<h2>Made for coding agents</h2>
+<p class="note">An agent writes down what is in the game and what happens. The engine already moves things, finds hits, runs waves and draws every frame.</p>
+<div class="reasons">
+<div>
+<h3>Mistakes explain themselves</h3>
+<p>A name that doesn’t exist is refused before the game starts, with the ones that do.</p>
+<pre><code>{
+    first: <i>'hero'</i>,
+    second: <i>'coins'</i>,
+    effects: [{ type: <i>'remove'</i>, side: <i>'second'</i> }],
+}
+
+<b>Invalid GameSpec at contacts[0].second: expected a declared kind or tag (hero or coin), but got &quot;coins&quot;</b></code></pre>
+</div>
+<div>
+<h3>Every option can be looked up</h3>
+<p>The <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md#find-a-feature-by-idea">reference</a> finds options by game idea, such as “critical hits” or “whirlpool”. It is written from the engine’s own code, and a test fails when it falls behind.</p>
+</div>
+<div>
+<h3>A run can be repeated</h3>
+<p>The same rules and the same input always play out the same way, so a bug can be played again, tick for tick.</p>
+</div>
+<div>
+<h3>Bots can try it first</h3>
+<p>They play a game many times and count wins, losses and runs that never end. Another check measures the frame rate on a slowed-down computer. Whether it’s fun is still up to you.</p>
+</div>
+</div>
+</section>
+
+<section id="start">
+<h2>Make your own</h2>
+<p class="note">You need Git and Node.js 20 or newer. This puts a small game in one HTML file, which you can open in any browser.</p>
+<pre><code>git clone https://github.com/pmark/web-game-dsl.git
+cd web-game-dsl
+npm ci
+npm run scaffold:stage -- ../my-game
+# Now open ../my-game/index.html</code></pre>
+<p class="note">Then change <code>scaffold/game.ts</code> and build again into a new folder. Or open the folder in a coding agent and say what you want:</p>
+<blockquote>Read AGENTS.md and docs/gamespec-authoring.md. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.</blockquote>
+<a class="play" href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">Read the guide</a>
+</section>
 </main>
-<footer>Every game here is mostly a short list of rules. <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">See how to write one</a>.</footer>
+<footer>There are <a href="play/">21 games</a> and <a href="retro/">13 tributes to retro games</a> to play. The <a href="https://github.com/pmark/web-game-dsl">source</a> of every one is public.</footer>
+<script>"use strict";(()=>{var Ve="#1d1522";function X(e,n,r,l=0,p=0){e.beginPath(),e.arc(l,p,n,0,Math.PI*2),e.fillStyle=r,e.fill()}function se(e,n=.1,r=Ve){e.lineWidth=n,e.strokeStyle=r,e.stroke()}function mt(e,n,r,l=1){for(let p of[-1,1])X(e,.21*l,"#fff",p*r,n),X(e,.11*l,Ve,p*r,n+.04)}function He(e,n,r,l,p=0){e.beginPath();for(let h=0;h<=72;h++){let g=h/72*Math.PI*2,w=1-r+r*Math.cos(g*n+p);e.lineTo(Math.cos(g)*w,Math.sin(g)*w)}e.closePath(),e.fillStyle=l,e.fill()}var hn=e=>{He(e,5,.07,"#7ac74f"),se(e,.12),X(e,.16,"#b9ec94",-.42,-.5),mt(e,-.08,.32,1.2),e.beginPath(),e.arc(0,.32,.2,.1*Math.PI,.9*Math.PI),se(e,.09)};function lt(e,n,r){e.beginPath(),e.moveTo(0,-1.15*n),e.bezierCurveTo(.2*n,-.5*n,.75*n,-.2*n,.55*n,.35*n),e.bezierCurveTo(.4*n,.75*n,-.4*n,.75*n,-.55*n,.35*n),e.bezierCurveTo(-.7*n,-.1*n,-.2*n,-.4*n,0,-1.15*n),e.fillStyle=r,e.fill()}function kt(e,n){X(e,1,"#fffaf0"),se(e,.14),e.beginPath(),e.arc(0,0,.84,0,Math.PI*2),se(e,.14,n)}function xn(e,n){e.beginPath();for(let r=0;r<10;r++){let l=r/10*Math.PI*2-Math.PI/2,p=r%2?n*.45:n;e.lineTo(Math.cos(l)*p,Math.sin(l)*p)}e.closePath(),e.fillStyle="#ffc21f",e.fill(),se(e,.12*n)}function gn(e,n,r,l){for(let p=0;p<3;p++)e.save(),e.rotate(p*Math.PI/3),e.beginPath(),e.moveTo(-n,0),e.lineTo(n,0),se(e,r,l),e.restore()}function _t(e){let n=e.createRadialGradient(0,0,0,0,0,1);n.addColorStop(0,"rgba(255, 150, 50, 0.42)"),n.addColorStop(1,"rgba(255, 110, 30, 0)"),e.fillStyle=n,e.fillRect(-1,-1,2,2)}var Vo={slime:hn,slimelet:hn,hero(e){X(e,1,"#4f7cc4"),se(e,.13),X(e,.66,"#f3cfa2",0,.08),se(e,.09),e.beginPath(),e.arc(0,.02,.72,Math.PI,0),e.closePath(),e.fillStyle="#35588f",e.fill(),se(e,.09),mt(e,.2,.25,.85),X(e,.27,"#ffcf5c",.86,.3),se(e,.09)},fox(e){e.beginPath(),e.ellipse(.75,.55,.5,.26,-.7,0,Math.PI*2),e.fillStyle="#f08a3c",e.fill(),se(e,.1),X(e,.17,"#fff3e0",1.02,.3);for(let n of[-1,1])e.beginPath(),e.moveTo(n*.2,-.6),e.lineTo(n*.68,-1.12),e.lineTo(n*.8,-.35),e.closePath(),e.fillStyle="#f08a3c",e.fill(),se(e,.1);X(e,.82,"#f08a3c"),se(e,.12),e.beginPath(),e.ellipse(0,.36,.5,.36,0,0,Math.PI*2),e.fillStyle="#fff3e0",e.fill(),mt(e,-.1,.32,1.1),X(e,.13,Ve,0,.3)},bite(e){for(let n of[-.35,0,.35])e.beginPath(),e.moveTo(n-.25,-.7),e.quadraticCurveTo(n+.3,0,n-.25,.7),se(e,.15,"#fffbe6")},fireball(e){X(e,1,"#f0531d"),X(e,.7,"#ff9d2e"),X(e,.38,"#ffe58a")},iceball(e){He(e,6,.09,"#8fd8ff"),se(e,.14,"#e8f9ff"),X(e,.5,"#c6eeff"),X(e,.18,"#ffffff",-.35,-.35)},flameCharm(e){kt(e,"#ff9d2e"),e.translate(0,.12),lt(e,.62,"#f0531d"),e.translate(0,.12),lt(e,.34,"#ffd45e")},frostCharm(e){kt(e,"#6cc4ee"),gn(e,.55,.16,"#2f8fc4")},star(e){kt(e,"#ffd23f"),xn(e,.66)},bell(e){kt(e,"#c79bff"),e.beginPath(),e.moveTo(-.5,.32),e.quadraticCurveTo(-.32,.1,-.32,-.15),e.arc(0,-.15,.32,Math.PI,0),e.quadraticCurveTo(.32,.1,.5,.32),e.closePath(),e.fillStyle="#ffcf5c",e.fill(),se(e,.1),X(e,.12,Ve,0,.44)},spit(e){X(e,1,Ve),X(e,.75,"#d6f23c"),X(e,.25,"#fbffd9",-.25,-.25)},toll(e){for(let n of[1,.75,.5])e.beginPath(),e.arc(0,0,n,0,Math.PI*2),se(e,.02,"rgba(214, 180, 255, 0.8)")},armed(e){xn(e,1)},scared(e){X(e,1,"#f4ecff"),se(e,.2),e.beginPath(),e.moveTo(0,-.55),e.lineTo(0,.12),se(e,.28),X(e,.17,Ve,0,.5)},moth(e){for(let n of[-1,1])e.save(),e.scale(n,1),e.beginPath(),e.ellipse(.62,-.2,.62,.48,-.5,0,Math.PI*2),e.fillStyle="#cdb7dc",e.fill(),se(e,.1),X(e,.18,"#7d5c94",.68,-.25),e.beginPath(),e.ellipse(.45,.45,.4,.32,.5,0,Math.PI*2),e.fillStyle="#b296c6",e.fill(),se(e,.1),e.restore();e.beginPath(),e.ellipse(0,.05,.24,.72,0,0,Math.PI*2),e.fillStyle="#6d5180",e.fill(),se(e,.1),mt(e,-.45,.2)},beetle(e){X(e,.42,"#40424f",0,.72),se(e,.1),X(e,.9,"#5d7488"),se(e,.13),e.beginPath(),e.moveTo(0,-.88),e.lineTo(0,.6),se(e,.09);for(let[n,r]of[[-.42,-.3],[.42,-.3],[-.42,.25],[.42,.25]])X(e,.15,"#93abc0",n,r);mt(e,.78,.22,.9)},brazier(e){X(e,1,"#5b4a42"),se(e,.14),X(e,.72,"#2b1a14");for(let[n,r]of[[-.3,.1],[.28,.2],[0,-.28]])X(e,.3,"#e8541f",n,r);X(e,.25,"#ffb648",0,.05)},barrel(e){X(e,1,"#9a6233"),se(e,.14),X(e,.74,"#b87a44"),se(e,.08,"#5e3818");for(let n of[-.36,0,.36])e.beginPath(),e.moveTo(n,-.62+Math.abs(n)*.4),e.lineTo(n,.62-Math.abs(n)*.4),se(e,.07,"#5e3818");X(e,.17,Ve,0,.15)},oil(e){He(e,5,.04,"rgba(19, 12, 30, 0.82)",1),e.save(),e.scale(.62,.5),e.translate(-.25,-.35),He(e,3,.05,"rgba(140, 104, 196, 0.45)"),e.scale(.55,.5),He(e,3,.05,"rgba(98, 190, 186, 0.45)"),e.restore()},bolt(e){X(e,1,"rgba(255, 236, 170, 0.45)"),X(e,.6,"#fff6d8")},hotBolt(e){X(e,1,"rgba(255, 110, 40, 0.55)"),X(e,.6,"#ffd45e")},coldBolt(e){X(e,1,"rgba(120, 210, 255, 0.5)"),X(e,.6,"#eefaff")},blast(e){He(e,9,.1,"rgba(255, 120, 40, 0.75)"),e.scale(.7,.7),He(e,7,.12,"rgba(255, 206, 92, 0.9)",2),e.scale(.5,.5),He(e,5,.12,"#fffbe6",1)},flame(e){e.translate(0,.2),lt(e,1,"#f0531d"),e.translate(0,.14),lt(e,.7,"#ff9d2e"),e.translate(0,.12),lt(e,.4,"#ffe58a")},glow:_t,smallGlow:_t,frost(e){X(e,1,"rgba(150, 220, 255, 0.4)"),se(e,.1,"#d9f4ff"),gn(e,.7,.08,"rgba(240, 252, 255, 0.85)")},slick(e){e.beginPath(),e.arc(0,0,.92,0,Math.PI*2),se(e,.16,"rgba(96, 66, 150, 0.9)");for(let n of[-.6,.1,.7])X(e,.15,"#2b1a45",n,.75-Math.abs(n)*.4)}},Xo={flame:1,glow:2.6,smallGlow:1.7,frost:1,slick:1,armed:.42,scared:.36};function bn(e,n,r={}){let l=new Map;for(let[p,h]of Object.entries({...Vo,...r})){let g=Xo[p]??e.get(p.endsWith("Bolt")?"bolt":p)??1,w=h===_t?1:1.22,k=Math.ceil(g*n*w),P=document.createElement("canvas");P.width=k*2,P.height=k*2;let R=P.getContext("2d");R&&(R.translate(k,k),R.scale(g*n,g*n),h(R),l.set(p,P))}return l}function wn(e,n,r,l={width:Number.POSITIVE_INFINITY,height:Number.POSITIVE_INFINITY}){if(r>=1)return n.entities;let p=Math.max(0,r),h=new Map(e.entities.map(w=>[w.id,w])),g=n.entities.map(w=>{let k=h.get(w.id);if(h.delete(w.id),!k||Math.abs(w.at.x-k.at.x)>l.width/2||Math.abs(w.at.y-k.at.y)>l.height/2)return w;let P=k.at;return{...w,radius:k.radius+(w.radius-k.radius)*p,at:{x:P.x+(w.at.x-P.x)*p,y:P.y+(w.at.y-P.y)*p}}});return[...h.values(),...g]}function Mt(e,n){return e&&{x:e.width/2-n,y:e.height/2-n}}function Ie(e,n){return e?n?{x:e.x+n.x,y:e.y+n.y}:e:n}function Ae(e,n){let r=Math.sign(e.x)*Math.max(0,Math.abs(e.x)-n.x),l=Math.sign(e.y)*Math.max(0,Math.abs(e.y)-n.y),p=Math.sqrt(r*r+l*l);if(p>0)return{gap:p,x:r/p,y:l/p};let h=n.x-Math.abs(e.x),g=n.y-Math.abs(e.y);return h<=g?{gap:-h,x:e.x<0?-1:1,y:0}:{gap:-g,x:0,y:e.y<0?-1:1}}function kn(e,n,r,l){let p=Number.NEGATIVE_INFINITY,h=Number.POSITIVE_INFINITY;for(let[g,w,k]of[[e.x,n.x,r],[e.y,n.y,l]]){if(w===0){if(Math.abs(g)>=k)return;continue}let P=(g-k)/w,R=(g+k)/w;p=Math.max(p,Math.min(P,R)),h=Math.min(h,Math.max(P,R))}return p<h&&h>0?p:void 0}function Jo(e,n,r){let l=e.x*n.x+e.y*n.y,p=e.x*e.x+e.y*e.y-l*l;if(p>=r*r)return;let h=Math.sqrt(r*r-p);return l+h>0?l-h:void 0}function Fe(e,n,r,l){let p=[kn(e,n,r.x+l,r.y),kn(e,n,r.x,r.y+l),...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([h,g])=>Jo({x:e.x+h*r.x,y:e.y+g*r.y},n,l))].filter(h=>h!==void 0);return p.length>0?Math.min(...p):void 0}function Yt(e,n){let r=Math.atan2(e.y,e.x)-n;return Math.atan2(Math.sin(r),Math.cos(r))}function Mn(e,n,r,l){let p=Math.sqrt(e.x*e.x+e.y*e.y);if(p<=r)return!0;let h=Math.asin(r/p);return Math.abs(Yt(e,n))-h<=l*Math.PI/180}var Zo=8,vn={x:0,y:0};function $n(e,n,r,l,p,h){let g=e.map(({radius:I,core:N=vn})=>({x:N.x+I,y:N.y+I})),w=(I,N,J)=>{let L=I==="x"?h.width:h.height;return e.reduce((ne,{at:le},F)=>{let me=le[I]+J,ie=g[F][I];return Math.min(ne,N>0?L-ie-me:me-ie)},Number.POSITIVE_INFINITY)},k=I=>{let N=Number.POSITIVE_INFINITY;for(let{at:J,radius:L,core:ne}of e)for(let le of n){let F={x:le.at.x-J.x-I.x,y:le.at.y-J.y-I.y};if(F.x*r.way<=0)continue;let me=Fe(F,{x:r.way,y:0},Ie(ne,le.core)??vn,L+le.radius);me!==void 0&&(N=Math.min(N,me))}return N},P={x:0,y:0},R=l;for(let I=0;R>0&&I<Zo;){if(r.sinks>0){let L=Math.min(R,r.sinks);P.y+=r.down*L,r.sinks-=L,R-=L;continue}let N=Math.max(0,Math.min(w("x",r.way,P.x),k(P))),J=Math.min(R,N);P.x+=r.way*J,R-=J,!(J<N)&&(I++,r.way=r.way>0?-1:1,w("y",r.down,P.y)<p-1e-9&&(r.down=r.down>0?-1:1),r.sinks=Math.min(p,Math.max(0,w("y",r.down,P.y))))}return P}function yt(e,...n){let r=2166136261;for(let g of[e,...n].join("/"))r=Math.imul(r^g.charCodeAt(0),16777619);function l(){r=r+1831565813|0;let g=Math.imul(r^r>>>15,r|1);return g^=g+Math.imul(g^g>>>7,g|61),((g^g>>>14)>>>0)/4294967296}let p=g=>g[Math.floor(l()*g.length)];function h(g,w){let k=[...g],P=[];for(;P.length<w&&k.length>0;)P.push(...k.splice(Math.floor(l()*k.length),1));return P}return{next:l,pick:p,some:h}}var pt=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}],vt=1e-6,Qo=16;function Xe({x:e,y:n},r){return{x:Math.floor(e/r),y:Math.floor(n/r)}}function En(e,n,r){let l={x:Math.round(Math.cos(n)),y:Math.round(Math.sin(n))},p=l.y<0&&l.x===0;return{x:e.x+r*(p?-1:l.x),y:e.y+r*l.y}}function Pn(e,n,r,l,p){let h=pt.map(({x:k,y:P})=>!(n&&k===-n.x&&P===-n.y)&&r({x:e.x+k,y:e.y+P}));if(!h.includes(!0)){let k=n&&{x:0-n.x,y:0-n.y};return k&&r({x:e.x+k.x,y:e.y+k.y})?k:void 0}if(!l){let k=Math.floor(p()*pt.length);for(;!h[k];)k=(k+1)%pt.length;return pt[k]}let g,w=Number.POSITIVE_INFINITY;return pt.forEach((k,P)=>{if(!h[P])return;let R=e.x+k.x-l.x,I=e.y+k.y-l.y,N=R*R+I*I;N>=w||(w=N,g=k)}),g}function Sn(e,n,r,l,p,h){let{x:g,y:w}=e,k=r;for(let P=0;k>vt&&P<Qo;P++){let R=Xe({x:g,y:w},l),I={x:(R.x+.5)*l,y:(R.y+.5)*l},N={x:I.x-g,y:I.y-w},J=Math.sqrt(N.x*N.x+N.y*N.y),{way:L}=n,ne=L.x===0&&L.y===0,le=Math.abs(N.x*L.y)+Math.abs(N.y*L.x),F=N.x*L.x+N.y*L.y;if(J>vt&&(ne||le>vt||F>0)){if(J>k)return{x:g+N.x/J*k,y:w+N.y/J*k};({x:g,y:w}=I),k-=J;continue}let me=l-J;if(J<=vt){let C=n.back?{x:0-L.x,y:0-L.y}:n.next;n.back=!1;let j={x:R.x+C.x,y:R.y+C.y},K=C.x===0&&C.y===0||!p(j)?h(R,ne?void 0:L):C;if(!K)return n.way=n.next={x:0,y:0},I;n.way=K,n.next=h({x:R.x+K.x,y:R.y+K.y},K)??K,{x:g,y:w}=I,me=l}let ie=Math.min(k,me);g+=n.way.x*ie,w+=n.way.y*ie,k-=ie}return{x:g,y:w}}var Tn=5e3,er=14,Je=.999,tr=128,nr=8,or=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]],ht=(e,n)=>Math.sqrt((e.x-n.x)*(e.x-n.x)+(e.y-n.y)*(e.y-n.y));function zt(e,n,r,l){let p=n.x-e.x,h=n.y-e.y,g=p*p+h*h;if(g===0)return!0;for(let{at:w,radius:k,core:P}of l){if(w.x===n.x&&w.y===n.y)continue;if(P){let J={x:w.x-e.x,y:w.y-e.y},L=Ae(J,P);if(L.x*p+L.y*h<=0)continue;let ne=Math.sqrt(g),le={x:p/ne,y:h/ne},F=(r+k)*Je;if((Fe(J,le,P,F)??ne)<ne)return!1;continue}let R=(w.x-e.x)*p+(w.y-e.y)*h;if(R<=0)continue;let I=Math.min(1,R/g);if(ht(w,{x:e.x+p*I,y:e.y+h*I})<(r+k)*Je)return!1}return!0}function Rn(e,n){let r=e.push(n)-1;for(;r>0;){let l=r-1>>1;if(e[l].cost<=e[r].cost)return;[e[l],e[r]]=[e[r],e[l]],r=l}}function rr(e){let n=e[0],r=e.pop();if(e.length===0||!r)return n;e[0]=r;for(let l=0;;){let p=2*l+1,h=p+1,g=l;if(p<e.length&&e[p].cost<e[g].cost&&(g=p),h<e.length&&e[h].cost<e[g].cost&&(g=h),g===l)return n;[e[g],e[l]]=[e[l],e[g]],l=g}}function Cn({width:e,height:n}){let r=1,l=C=>C<1?0:C/2,p=(C,j)=>Math.max(0,Math.floor((C-l(j))/j))+1,h=C=>p(e,C)*p(n,C);for(;h(r)>Tn;)r*=2;for(;h(r/2)<=Tn;)r/=2;let g=l(r),w=p(e,r),k=p(n,r),P=[],R=new WeakMap,I=C=>({x:g+C%w*r,y:g+Math.floor(C/w)*r}),N=(C,j)=>Math.max(0,Math.min(j,C)),J=({x:C,y:j})=>N(Math.round((j-g)/r),k-1)*w+N(Math.round((C-g)/r),w-1);function L(C,j){let K=new Uint8Array(w*k);for(let G=0;G<K.length;G++){let{x:V,y:H}=I(G);(V<j*Je||H<j*Je||V>e-j*Je||H>n-j*Je)&&(K[G]=1)}for(let{at:G,radius:V,core:H}of C){let _=(j+V)*Je,ae=(ye,te=0)=>Math.max(0,Math.ceil((ye-te-_-g)/r)),oe=(ye,te,Q=0)=>Math.min(te,Math.floor((ye+Q+_-g)/r)),Me=oe(G.y,k-1,H?.y);for(let ye=ae(G.y,H?.y);ye<=Me;ye++)for(let te=ae(G.x,H?.x);te<=oe(G.x,w-1,H?.x);te++){let Q=ye*w+te,{x:pe,y:fe}=I(Q);(H?Ae({x:G.x-pe,y:G.y-fe},H).gap:ht({x:pe,y:fe},G))<_&&(K[Q]=1)}}let O=C.map(({at:G,radius:V,core:H})=>({at:G,radius:V,core:H}));return{radius:j,then:O,blocked:K,fields:new Map}}function ne(C,j){let K=R.get(j);if(K)return K;let O=({radius:V,then:H})=>V===C&&H.length===j.length&&j.every((_,ae)=>_.at.x===H[ae].at.x&&_.at.y===H[ae].at.y&&_.radius===H[ae].radius&&_.core?.x===H[ae].core?.x&&_.core?.y===H[ae].core?.y),G=P.find(O);return G||(G=L(j,C),P=[...P.slice(1-nr),G]),R.set(j,G),G}function le(C,j){if(!C[j])return[j];let K=j%w,O=Math.floor(j/w),G=Math.max(w,k);for(let V=1;V<G;V++){let H=[];for(let _=O-V;_<=O+V;_++){if(_<0||_>=k)continue;let ae=_===O-V||_===O+V;for(let oe=K-V;oe<=K+V;oe+=ae?1:2*V)oe>=0&&oe<w&&!C[_*w+oe]&&H.push(_*w+oe)}if(H.length>0){let _=H.map(oe=>ht(I(oe),I(j))),ae=Math.min(..._);return H.filter((oe,Me)=>_[Me]<=ae+r*.1)}}return[]}function F(C,j){let K=C.fields.get(j);if(K)return K;let O={cost:new Float32Array(w*k).fill(Number.POSITIVE_INFINITY),next:new Int32Array(w*k).fill(-1),done:new Uint8Array(w*k),open:[]};for(let G of le(C.blocked,j))O.cost[G]=0,Rn(O.open,{point:G,cost:0});if(C.fields.size>=tr)for(let[G]of C.fields){C.fields.delete(G);break}return C.fields.set(j,O),O}function me(C,j,K){let{cost:O,next:G,done:V,open:H}=C;for(;!V[K]&&H.length>0;){let{point:_,cost:ae}=rr(H);if(V[_])continue;V[_]=1;let oe=_%w,Me=(_-oe)/w;for(let[ye,te]of or){let Q=oe+ye,pe=Me+te;if(Q<0||pe<0||Q>=w||pe>=k)continue;let fe=pe*w+Q;if(j[fe]||V[fe]||ye!==0&&te!==0&&(j[Me*w+Q]||j[pe*w+oe]))continue;let Se=Math.fround(ae+(ye!==0&&te!==0?Math.SQRT2:1));Se>=O[fe]||(O[fe]=Se,G[fe]=_,Rn(H,{point:fe,cost:Se}))}}return V[K]===1}function ie(C,j,K,O){if(zt(C,j,K,O))return j;let G=ne(K,O),{blocked:V}=G,H=F(G,J(j)),_=-1,ae=Number.POSITIVE_INFINITY,oe=Math.floor((C.x-g)/r),Me=Math.floor((C.y-g)/r);for(let te=Me-1;te<=Me+2;te++)for(let Q=oe-1;Q<=oe+2;Q++){if(Q<0||te<0||Q>=w||te>=k)continue;let pe=te*w+Q;if(V[pe]||!me(H,V,pe))continue;let fe=I(pe),Se=H.cost[pe]*r+ht(C,fe)+(zt(C,fe,K,O)?0:4*r);Se>=ae||(ae=Se,_=pe)}if(_<0)return j;let ye=I(_);ht(C,ye)<r/2&&H.next[_]>=0&&(ye=I(H.next[_]));for(let te=0,Q=_;te<er&&(Q=H.next[Q],!(Q<0));te++){let pe=I(Q);zt(C,pe,K,O)&&(ye=pe)}return ye}return{toward:ie}}var sr=["nearest","first","furthest-along","strongest","weakest"];function E(e,n,...r){let l=r.length?`, but ${ir(r[0])}`:"";throw new TypeError(`Invalid GameSpec at ${e}: expected ${n}${l}`)}function ir(e){return e===void 0?"it is missing":typeof e=="string"?`got ${JSON.stringify(jn(e))}`:Array.isArray(e)?"got an array":e!==null&&typeof e=="object"?"got an object":typeof e=="function"?"got a function":typeof e=="bigint"?`got ${e}n`:`got ${String(e)}`}function jn(e){return e.length>40?`${e.slice(0,40)}\u2026`:e}function Ze(e,n){let r=[...n].map(jn);if(r.length===0)return`${e}, and none are declared`;let l=r.length>20?`, or ${r.length-20} more`:"";return`${e} (${l?r.slice(0,20).join(", ")+l:Fn(r)})`}function Fn(e){let[n,...r]=[...e].reverse();return r.length?`${r.reverse().join(", ")} or ${n}`:n}function q(e,n,r){(e===null||typeof e!="object")&&E(n,"a plain object",e);let l=Object.getPrototypeOf(e);l!==Object.prototype&&l!==null&&E(n,"a plain object");for(let p of Reflect.ownKeys(e)){let h=Object.getOwnPropertyDescriptor(e,p);(typeof p!="string"||!h?.enumerable||!("value"in h))&&E(n,"plain data properties"),r&&!r.includes(p)&&E(`${n}.${p}`,Ze("a known field",r))}return Object.assign(Object.create(null),e)}function Pe(e,n,r){return(!Array.isArray(e)||Object.getPrototypeOf(e)!==Array.prototype)&&E(n,e===void 0?"a plain array, which may be empty":"a plain array",e),Reflect.ownKeys(e).length!==e.length+1&&E(n,"a dense array with only indexed entries"),Array.from({length:e.length},(l,p)=>{let h=`${n}[${p}]`,g=Object.getOwnPropertyDescriptor(e,p);return(!g?.enumerable||!("value"in g))&&E(h,"a plain data entry"),r(g.value,h)})}function Re(e,n,r){return e===void 0?[]:Pe(e,n,r)}function z(e,n,r=!1){return(typeof e!="number"||!Number.isFinite(e)||r&&e<=0)&&E(n,r?"a positive finite number":"a finite number",e),Math.abs(e)>Number.MAX_SAFE_INTEGER&&E(n,"a number within the safe integer range"),e}function Te(e,n,r){return(typeof e!="number"||!Number.isSafeInteger(e)||e<r)&&E(n,`an integer >= ${r}`,e),e}function ue(e,n){return(typeof e!="string"||e.trim()==="")&&E(n,"a nonempty name",e),e}function Ce(e,n,r){return r.find(l=>l===e)??E(n,Fn(r),e)}function Be(e,n){let{x:r,y:l}=q(e,n,["x","y"]);return{x:z(r,`${n}.x`),y:z(l,`${n}.y`)}}function Bt(e,n,r){let l=z(e,n);return l===0&&E(n,r),l}function ar(e,n,r){let l={distance:z(e,`${r}.distance`,!0),period:z(n,`${r}.period`)};return l.distance>1e6&&E(`${r}.distance`,"at most 1000000"),Math.abs(l.period)<1&&E(`${r}.period`,"at least 1 tick, or at most -1"),l}function Dn(e,n){return e===void 0?{}:{select:Ce(e,n,sr)}}function In(e,n){return e!==void 0&&e!==!0&&E(`${n}.route`,"true, or nothing",e),e?{route:e}:{}}function On(e,n,r){return e===void 0?{}:(n&&E(`${r}.axis`,"nothing, next to route",e),{axis:Ce(e,`${r}.axis`,["x","y"])})}function Nn(e,n){let{type:r}=q(e,n);switch(r){case"pointer":{let{speed:l,route:p,axis:h}=q(e,n,["type","speed","route","axis"]);return{type:r,speed:z(l,`${n}.speed`,!0),...In(p,n),...On(h,p,n)}}case"patrol":{let{axis:l,speed:p}=q(e,n,["type","axis","speed"]);return{type:r,axis:Ce(l,`${n}.axis`,["x","y"]),speed:Bt(p,`${n}.speed`,"a nonzero speed")}}case"march":{let{speed:l,drops:p,together:h,turns:g,hurry:w}=q(e,n,["type","speed","drops","together","turns","hurry"]);w!==void 0&&h===void 0&&E(`${n}.together`,"a tag, because hurry needs it");let k=w===void 0?1:z(w,`${n}.hurry`,!0);return k<1&&E(`${n}.hurry`,"at least 1",w),{type:r,speed:Bt(l,`${n}.speed`,"a nonzero speed"),drops:z(p,`${n}.drops`,!0),...h!==void 0&&{together:ue(h,`${n}.together`)},...g!==void 0&&{turns:ue(g,`${n}.turns`)},...w!==void 0&&{hurry:k}}}case"prowl":{let l=q(e,n,["type","speed","cell","walls","target","ahead","mirror","beyond","corners"]),{target:p,ahead:h,mirror:g,beyond:w,corners:k}=l;if(p===void 0)for(let R of["ahead","mirror","beyond"])l[R]!==void 0&&E(`${n}.target`,`whom to chase, because ${R} needs it`);p!==void 0&&k!==void 0&&E(`${n}.corners`,"nothing, next to target",k);let P=k===void 0?void 0:Pe(k,`${n}.corners`,Be);return P?.length===0&&E(`${n}.corners`,"at least one place"),h!==void 0&&!(Number.isInteger(h)&&Number(h)>=0)&&E(`${n}.ahead`,"a whole number from 0",h),{type:r,speed:z(l.speed,`${n}.speed`,!0),cell:z(l.cell,`${n}.cell`,!0),walls:ue(l.walls,`${n}.walls`),...p!==void 0&&{target:ue(p,`${n}.target`)},...h!==void 0&&{ahead:Number(h)},...g!==void 0&&{mirror:ue(g,`${n}.mirror`)},...w!==void 0&&{beyond:z(w,`${n}.beyond`,!0)},...P&&{corners:P}}}case"path":{let l=q(e,n,["type","path","speed"]);return{type:r,path:ue(l.path,`${n}.path`),speed:z(l.speed,`${n}.speed`,!0)}}case"flee":case"seek":{let{target:l,range:p,speed:h,select:g,around:w,route:k,axis:P,rolls:R}=q(e,n,["type","target","range","speed","select","around","axis",...r==="seek"?["route","rolls"]:[]]);return R!==void 0&&P!=="x"&&E(`${n}.axis`,"x, because rolls needs it",P),{type:r,target:ue(l,`${n}.target`),range:z(p,`${n}.range`,!0),speed:z(h,`${n}.speed`,!0),...Dn(g,`${n}.select`),...w===void 0?{}:{around:Ce(w,`${n}.around`,["owner"])},...In(k,n),...On(P,k,n),...R!==void 0&&{rolls:z(R,`${n}.rolls`,!0)}}}case"follow":{let{distance:l,speed:p,trail:h}=q(e,n,["type","distance","speed","trail"]);return h!==void 0&&h!==!0&&E(`${n}.trail`,"true, or nothing",h),{type:r,distance:z(l,`${n}.distance`,!0),speed:z(p,`${n}.speed`,!0),...h&&{trail:h}}}case"orbit":{let{distance:l,period:p}=q(e,n,["type","distance","period"]);return{type:r,...ar(l,p,n)}}default:return E(`${n}.type`,"pointer, patrol, march, prowl, path, flee, seek, follow or orbit",r)}}function $t(e,n){if(e===void 0)return{};let r=z(e,n);return(r<0||r>1)&&E(n,"a chance from 0 to 1"),{chance:r}}function An(e,n){let r=Object.hasOwn(q(e,n),"counter"),{on:l,kind:p,offset:h,velocity:g,counter:w,amount:k,times:P,chance:R}=q(e,n,r?["on","counter","amount","times","chance"]:["on","kind","offset","velocity","chance"]),I=Ce(l,`${n}.on`,["defeat","expire","remove"]);return r?{on:I,counter:ue(w,`${n}.counter`),amount:z(k,`${n}.amount`),...P===void 0?{}:{times:ue(P,`${n}.times`)},...$t(R,`${n}.chance`)}:{on:I,kind:ue(p,`${n}.kind`),...h===void 0?{}:{offset:Be(h,`${n}.offset`)},...g===void 0?{}:{velocity:Be(g,`${n}.velocity`)},...$t(R,`${n}.chance`)}}function Ln(e,n){let r=q(e,n,["kind","count","return"]);return typeof r.count=="number"&&r.count>100&&E(`${n}.count`,"at most 100"),{kind:ue(r.kind,`${n}.kind`),...r.count===void 0?{}:{count:Te(r.count,`${n}.count`,1)},...r.return===void 0?{}:{return:Te(r.return,`${n}.return`,1)}}}function cr(e,n){return e===void 0?{}:(e!==!0&&E(`${n}.turns`,"true, or nothing",e),{turns:!0})}function dr(e,n){let{target:r,range:l,within:p}=q(e,n,["target","range","within"]);return{target:ue(r,`${n}.target`),range:z(l,`${n}.range`,!0),..._n(p,n)}}function _n(e,n){if(e===void 0)return{};let r=z(e,`${n}.within`,!0);return r>180&&E(`${n}.within`,"at most 180, which is all around",r),{within:r}}function Gn(e,n){let{kind:r,cooldown:l,chance:p,place:h,velocity:g,turns:w,near:k,aim:P}=q(e,n,["kind","cooldown","chance","place","velocity","turns","near","aim"]),R={kind:ue(r,`${n}.kind`),cooldown:Te(l,`${n}.cooldown`,1),...$t(p,`${n}.chance`),...h===void 0?{}:{place:Ce(h,`${n}.place`,["edge","anywhere"])},...g!==void 0&&{velocity:Be(g,`${n}.velocity`)},...cr(w,n),...k!==void 0&&{near:dr(k,`${n}.near`)}};if(w&&g===void 0&&E(`${n}.velocity`,"a velocity, because turns needs one"),P===void 0)return R;g!==void 0&&E(`${n}.velocity`,"nothing, next to aim",g),k!==void 0&&E(`${n}.near`,"nothing, next to aim",k);let{target:I,range:N,speed:J,select:L,within:ne}=q(P,`${n}.aim`,["target","range","speed","select","within"]);return{...R,aim:{target:ue(I,`${n}.aim.target`),range:z(N,`${n}.aim.range`,!0),speed:z(J,`${n}.aim.speed`,!0),...Dn(L,`${n}.aim.select`),..._n(ne,`${n}.aim`)}}}var Et="launched";function Ht(e,n){return e===Et&&E(n,"a name other than launched, which the engine gives"),ue(e,n)}function ur(e,n,r){let l=p=>{if(e[p]===void 0)return{};e.axis!==void 0&&E(`${r}.${p}`,"a bounce without an axis");let h=z(e[p],`${r}.${p}`);return(h<0||h>1)&&E(`${r}.${p}`,"from 0 to 1"),{[p]:h}};return{type:"bounce",side:n,...e.axis===void 0?{}:{axis:Ce(e.axis,`${r}.axis`,["x","y"])},...l("share"),...l("keep")}}function fr({share:e=1,distance:n=0},r,l){let p={type:"push",side:r,share:z(e,`${l}.share`),distance:z(n,`${l}.distance`)};return(p.share<0||p.share>1)&&E(`${l}.share`,"a share of the overlap from 0 to 1"),Math.abs(p.distance)>1e6&&E(`${l}.distance`,"at most 1000000 either way"),p.share===0&&p.distance===0&&E(l,"a push that moves something"),p}function lr(e,n){let r=Be(e,n);return r.x===0&&r.y===0&&E(n,"a pull along at least one axis"),Math.max(Math.abs(r.x),Math.abs(r.y))>1e3&&E(n,"at most 1000 either way"),r}function mr(e,n,r){let{speed:l,adds:p,around:h}=e;h!==void 0&&h!==!0&&E(`${r}.around`,"true, or nothing",h);let g=h?{around:!0}:{};return p===void 0?{type:"launch",side:n,speed:z(l,`${r}.speed`,!0),...g}:(p!==!0&&E(`${r}.adds`,"true, or nothing",p),{type:"launch",side:n,speed:Bt(l,`${r}.speed`,"a nonzero speed"),adds:p,...g})}function yr(e,n){let r=q(e,n,["above","atMost"]),l=g=>{if(r[g]===void 0)return;let w=z(r[g],`${n}.${g}`);return w<0&&E(`${n}.${g}`,"a speed of 0 or more",w),w},p=l("above"),h=l("atMost");return p===void 0&&h===void 0&&E(n,"`above`, `atMost` or both"),p!==void 0&&h!==void 0&&p>=h&&E(`${n}.atMost`,"more than `above`",h),{...p!==void 0&&{above:p},...h!==void 0&&{atMost:h}}}function Pt(e){let n=q(e,"spec",["version","seed","arena","counters","states","limits","statuses","paths","kinds","spawns","contacts","proximity","commands","timers","transitions","outcomes"]);n.version!==1&&E("version","1",n.version);let r=n.seed===void 0?{}:{seed:Te(n.seed,"seed",0)},l=q(n.arena,"arena",["width","height","loops","loopsY"]),p=z(l.width,"arena.width",!0),h=z(l.height,"arena.height",!0),g=l.loops===void 0?void 0:ue(l.loops,"arena.loops");l.loopsY!==void 0&&l.loopsY!==!0&&E("arena.loopsY","true, or nothing",l.loopsY),l.loopsY&&g===void 0&&E("arena.loops","the kind of the player, because loopsY needs it");let w=Object.fromEntries(Object.entries(q(n.counters,"counters")).map(([u,a])=>[ue(u,"counters"),z(a,`counters.${u}`)])),k=n.states===void 0?void 0:Pe(n.states,"states",(u,a)=>ue(u,a));k?.length===0&&E("states","at least one state"),k?.forEach((u,a)=>{k.indexOf(u)!==a&&E(`states[${a}]`,"a unique state name")});let P=n.limits===void 0?void 0:q(n.limits,"limits",["entities","chain"]),R={...P?.entities===void 0?{}:{entities:Te(P.entities,"limits.entities",1)},...P?.chain===void 0?{}:{chain:Te(P.chain,"limits.chain",1)}},I=new Set,N=Re(n.statuses,"statuses",(u,a)=>{let f=q(u,a,["id","duration","tags","speed","friction","size","damage","clears","drops","movement","reverses","emitter","carries"]);f.reverses!==void 0&&f.reverses!==!0&&E(`${a}.reverses`,"true, or nothing",f.reverses);let M=ue(f.id,`${a}.id`);I.has(M)&&E(`${a}.id`,"a unique status name"),I.add(M);let $=f.speed===void 0?1:z(f.speed,`${a}.speed`);($<0||$>10)&&E(`${a}.speed`,"a multiplier from 0 to 10");let S=f.friction===void 0?void 0:z(f.friction,`${a}.friction`,!0);S!==void 0&&(S<.01||S>100)&&E(`${a}.friction`,"a multiplier from 0.01 to 100");let ee=f.size===void 0?void 0:z(f.size,`${a}.size`,!0);ee!==void 0&&(ee<.1||ee>10)&&E(`${a}.size`,"a multiplier from 0.1 to 10");let Z=f.damage===void 0?void 0:q(f.damage,`${a}.damage`,["amount","every"]);return{id:M,...f.reverses===!0&&{reverses:!0},...f.duration===void 0?{}:{duration:Te(f.duration,`${a}.duration`,1)},tags:Re(f.tags,`${a}.tags`,Ht),speed:$,...S!==void 0&&{friction:S},...ee!==void 0&&{size:ee},...Z&&{damage:{amount:z(Z.amount,`${a}.damage.amount`,!0),every:Te(Z.every,`${a}.damage.every`,1)}},clears:Re(f.clears,`${a}.clears`,ue),drops:Re(f.drops,`${a}.drops`,An),...f.movement===void 0?{}:{movement:Pe(f.movement,`${a}.movement`,Nn)},...f.emitter===void 0?{}:{emitter:Gn(f.emitter,`${a}.emitter`)},...f.carries===void 0?{}:{carries:Pe(f.carries,`${a}.carries`,Ln)}}});function J(u,a,f){let M=q(u,a,["width","height"]),$=(S,ee)=>{let Z=z(M[S],`${a}.${S}`,!0);return(Z<2*f||Z>=ee)&&E(`${a}.${S}`,`from ${2*f}, twice the radius that rounds its corners, to less than the arena's ${ee}`,Z),Z};return{width:$("width",p),height:$("height",h)}}let L=new Map,ne=Pe(n.kinds,"kinds",(u,a)=>{let f=q(u,a,["id","radius","box","tags","movement","lifetime","health","emitter","drops","carries","friction","edge","gravity"]),M=Ht(f.id,`${a}.id`);L.has(M)&&E(`${a}.id`,"a unique kind name"),f.friction!==void 0&&f.edge===void 0&&E(`${a}.edge`,"an edge, because friction needs one");let $=z(f.radius,`${a}.radius`,!0);$*2>=Math.min(p,h)&&E(`${a}.radius`,`less than ${Math.min(p,h)/2}, half the arena's shorter side (to act across a wider area, use a proximity range)`,$);let S=f.box===void 0?{}:{box:J(f.box,`${a}.box`,$)},ee=Re(f.movement,`${a}.movement`,Nn),Z=f.lifetime===void 0?{}:{lifetime:Te(f.lifetime,`${a}.lifetime`,1)},ge=f.health===void 0?{}:{health:z(f.health,`${a}.health`,!0)},be=Re(f.tags,`${a}.tags`,Ht),ce={id:M,radius:$,...S,tags:be,movement:ee,...Z,...ge};return f.friction!==void 0&&(ce={...ce,friction:z(f.friction,`${a}.friction`,!0)}),f.edge!==void 0&&(ce={...ce,edge:Ce(f.edge,`${a}.edge`,["bounce"])}),f.gravity!==void 0&&(ce={...ce,gravity:lr(f.gravity,`${a}.gravity`)}),f.emitter!==void 0&&(ce={...ce,emitter:Gn(f.emitter,`${a}.emitter`)}),f.drops!==void 0&&(ce={...ce,drops:Pe(f.drops,`${a}.drops`,An)}),f.carries!==void 0&&(ce={...ce,carries:Pe(f.carries,`${a}.carries`,Ln)}),L.set(M,ce),ce});function le(u,a){let f=ue(u,a);return L.has(f)||E(a,Ze("a declared kind",L.keys()),f),f}let F=new Set(N.flatMap(({tags:u})=>u??[]));function me(u,a){u?.forEach((f,M)=>{L.has(f)&&E(`${a}[${M}]`,"a tag that is not a kind name")})}function ie(u,a){let f=ue(u,a),M=L.get(f);if(M)return[M];let $=F.has(f)||f===Et?ne:ne.filter(({tags:S})=>S?.includes(f));if($.length===0){let S=ne.flatMap(({tags:Z})=>Z??[]),ee=new Set([...L.keys(),...S,...F]);E(a,Ze("a declared kind or tag",ee),f)}return $}function C(u,a){return ie(u,a),ue(u,a)}function j(u,a){let f=ue(u,a);return I.has(f)||E(a,Ze("a declared status",I),f),f}function K(u,a){"kind"in u?le(u.kind,`${a}.kind`):(O(u.counter,`${a}.counter`),u.times!==void 0&&O(u.times,`${a}.times`))}N.forEach((u,a)=>{let f=`statuses[${a}]`;me(u.tags,`${f}.tags`),u.clears?.forEach((M,$)=>j(M,`${f}.clears[${$}]`)),u.drops?.forEach((M,$)=>K(M,`${f}.drops[${$}]`))});function O(u,a){let f=ue(u,a);return Object.hasOwn(w,f)||E(a,Ze("a declared counter",Object.keys(w)),f),f}function G(u,a){let f=ue(u,a);return k?.includes(f)||E(a,Ze("a declared state",k??[]),f),f}let V=Re(n.paths,"paths",(u,a)=>{let{id:f,points:M}=q(u,a,["id","points"]),$=Pe(M,`${a}.points`,(S,ee)=>{let Z=Be(S,ee);return Math.max(Math.abs(Z.x),Math.abs(Z.y))>Number.MAX_SAFE_INTEGER&&E(ee,"a point within the safe integer range"),Z});return $.length===0&&E(`${a}.points`,"at least one point"),{id:ue(f,`${a}.id`),points:$}}),H=new Set;V.forEach(({id:u},a)=>{H.has(u)&&E(`paths[${a}].id`,"a unique ID",u),H.add(u)});let _=new Set([...ne,...N].flatMap(({carries:u})=>u?.map(({kind:a})=>a)??[])),ae=new Set;function oe(u,a,f){if(f.includes(u)&&E(a,"a kind that does not carry itself"),!ae.has(u)){for(let{kind:M}of L.get(u)?.carries??[])oe(M,a,[...f,u]);ae.add(u)}}g!==void 0&&C(g,"arena.loops");function Me({movement:u,emitter:a},f){u?.forEach((M,$)=>{if(g!==void 0&&"route"in M&&M.route&&E(`${f}.movement[${$}].route`,"no route in an arena that loops"),M.type==="march"){let S=`${f}.movement[${$}]`;g!==void 0&&E(S,"no march in an arena that loops",M.type),M.together!==void 0&&C(M.together,`${S}.together`),M.turns!==void 0&&C(M.turns,`${S}.turns`)}if(M.type==="prowl"){let S=`${f}.movement[${$}]`;g!==void 0&&E(S,"no prowl in an arena that loops",M.type),C(M.walls,`${S}.walls`),M.target!==void 0&&C(M.target,`${S}.target`),M.mirror!==void 0&&C(M.mirror,`${S}.mirror`)}g!==void 0&&M.type==="path"&&E(`${f}.movement[${$}].type`,"no path in an arena that loops"),M.type==="path"&&!H.has(M.path)&&E(`${f}.movement[${$}].path`,Ze("a declared path",H),M.path),(M.type==="seek"||M.type==="flee")&&C(M.target,`${f}.movement[${$}].target`)}),a&&(le(a.kind,`${f}.emitter.kind`),a.near&&C(a.near.target,`${f}.emitter.near.target`),a.aim&&C(a.aim.target,`${f}.emitter.aim.target`))}N.forEach((u,a)=>{Me(u,`statuses[${a}]`),u.carries?.forEach(({kind:f},M)=>le(f,`statuses[${a}].carries[${M}].kind`))}),ne.forEach((u,a)=>{u.carries?.forEach((f,M)=>{let $=`kinds[${a}].carries[${M}].kind`;le(f.kind,$),oe(f.kind,$,[u.id])}),me(u.tags,`kinds[${a}].tags`),Me(u,`kinds[${a}]`),u.drops?.forEach((f,M)=>{let $=`kinds[${a}].drops[${M}]`;K(f,$),f.on==="defeat"&&u.health===void 0&&E(`${$}.on`,`a cause other than defeat, unless ${u.id} gets \`health\``),f.on==="expire"&&u.lifetime===void 0&&E(`${$}.on`,`a cause other than expire, unless ${u.id} gets a \`lifetime\``)})});let ye=Pe(n.spawns,"spawns",(u,a)=>{let f=q(u,a,["kind","tick","at","velocity","state","health"]),M=ue(f.kind,`${a}.kind`),{radius:$,box:S,health:ee}=L.get(le(M,`${a}.kind`))??E(`${a}.kind`,"a declared kind"),{x:Z,y:ge}=Be(f.at,`${a}.at`),be=S?S.width/2:$,ce=S?S.height/2:$;(Z<(g===void 0?be:0)||Z>(g===void 0?p-be:p)||ge<(l.loopsY?0:ce)||ge>(l.loopsY?h:h-ce))&&E(`${a}.at`,`a whole ${S?"box":"circle"} inside the arena (x from ${be} to ${p-be}, y from ${ce} to ${h-ce})`);let ve=f.health===void 0?void 0:z(f.health,`${a}.health`,!0);return ve!==void 0&&ve>(ee??0)&&E(`${a}.health`,"at most the kind's own health"),{kind:M,tick:Te(f.tick,`${a}.tick`,0),at:{x:Z,y:ge},...f.velocity===void 0?{}:{velocity:Be(f.velocity,`${a}.velocity`)},...f.state===void 0?{}:{state:G(f.state,`${a}.state`)},...ve===void 0?{}:{health:ve}}});function te(u,a){let f=q(u,a).type==="set",{counter:M,amount:$,times:S,to:ee}=q(u,a,["type","counter",...f?["to"]:["amount","times"],"chance"]),Z=O(M,`${a}.counter`);return f?{type:"set",counter:Z,to:z(ee,`${a}.to`)}:{type:"add",counter:Z,amount:z($,`${a}.amount`),...S===void 0?{}:{times:O(S,`${a}.times`)}}}let Q=new Set,pe=new Set;function fe(u,a,f=!1){let M=Se(u,a,f);return($,S)=>{let{chance:ee}=q($,S);return{...M($,S),...$t(ee,`${S}.chance`)}}}function Se(u,a,f=!1){return(M,$)=>{let{type:S}=q(M,$);if(S==="add"||S==="set")return te(M,$);let ee=["add","set","remove","damage","heal",...a===void 0?[]:["bounce"],...a===void 0&&!f?[]:["launch"],"apply","clear","spawn","become",...a===void 0?[]:["join","push"]];if(u===void 0)return E(`${$}.type`,ee.some(ve=>ve===S)?"add or set, or a `target` kind or tag on the timer for this effect to act on":"add or set",S);Ce(S,`${$}.type`,ee);let Z=["type","side"];(S==="damage"||S==="heal")&&Z.push("amount"),S==="bounce"&&Z.push("axis","share","keep"),S==="launch"&&Z.push("speed","adds","around"),(S==="apply"||S==="clear")&&Z.push("status"),(S==="spawn"||S==="become")&&Z.push("kind"),S==="push"&&Z.push("share","distance");let ge=q(M,$,[...Z,"chance"]);a===void 0&&ge.side!=="first"&&E(`${$}.side`,"first, the `target`",ge.side);let be=Ce(ge.side,`${$}.side`,["first","second"]),ce=be==="first"?u:a??u;switch(S){case"remove":return{type:S,side:be};case"damage":case"heal":return ie(ce,`${$}.side`).every(({health:ve})=>ve===void 0)&&E(`${$}.side`,`a kind with \`health\`, which ${ce} doesn't have`),{type:S,side:be,amount:z(ge.amount,`${$}.amount`,!0)};case"bounce":return ur(ge,be,$);case"launch":return mr(ge,be,$);case"apply":case"clear":return{type:S,side:be,status:j(ge.status,`${$}.status`)};case"spawn":return{type:S,side:be,kind:le(ge.kind,`${$}.kind`)};case"become":{let ve=le(ge.kind,`${$}.kind`);return Q.add(ve),{type:S,side:be,kind:ve}}case"join":for(let{id:ve}of ie(ce,`${$}.side`))pe.add(ve);return{type:S,side:be};case"push":return fr(ge,be,$);default:return E(`${$}.type`,"add, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join or push")}}}let et=Pe(n.contacts,"contacts",(u,a)=>{let f=q(u,a,["first","second","state","speed","effects"]),M=C(f.first,`${a}.first`),$=C(f.second,`${a}.second`);return{first:M,second:$,...f.state===void 0?{}:{state:G(f.state,`${a}.state`)},...f.speed!==void 0&&{speed:yr(f.speed,`${a}.speed`)},effects:Pe(f.effects,`${a}.effects`,fe(M,$))}}),je=Re(n.proximity,"proximity",(u,a)=>{"state"in q(u,a)&&E(`${a}.state`,"no `state`, because proximity runs in every state");let f=q(u,a,["first","second","range","enter","leave"]),M=C(f.first,`${a}.first`),$=C(f.second,`${a}.second`),S=fe(M,$);return{first:M,second:$,range:z(f.range,`${a}.range`,!0),enter:Re(f.enter,`${a}.enter`,S),leave:Re(f.leave,`${a}.leave`,S)}}),qe=new Set,Ye=Re(n.commands,"commands",(u,a)=>{let f=q(u,a,["id","target","state","cost","effects"]),M=ue(f.id,`${a}.id`);qe.has(M)&&E(`${a}.id`,"a unique command name"),qe.add(M);let $=C(f.target,`${a}.target`),S=f.cost===void 0?void 0:q(f.cost,`${a}.cost`,["counter","amount"]),ee=Pe(f.effects,`${a}.effects`,fe($,void 0,!0));return{id:M,target:$,...f.state===void 0?{}:{state:G(f.state,`${a}.state`)},...S&&{cost:{counter:O(S.counter,`${a}.cost.counter`),amount:z(S.amount,`${a}.cost.amount`,!0)}},effects:ee}}),We=Re(n.timers,"timers",(u,a)=>{let f=q(u,a,["at","every","state","target","effects"]),M=f.target===void 0?void 0:C(f.target,`${a}.target`);return{at:Te(f.at,`${a}.at`,1),...f.every===void 0?{}:{every:Te(f.every,`${a}.every`,1)},...f.state===void 0?{}:{state:G(f.state,`${a}.state`)},...M===void 0?{}:{target:M},effects:Pe(f.effects,`${a}.effects`,fe(M))}});ne.forEach(({id:u,movement:a},f)=>{a?.forEach((M,$)=>{let S=M.type==="follow"||M.type==="orbit"||"around"in M&&M.around!==void 0,ee=_.has(u)||pe.has(u)||_.size+pe.size>0&&Q.has(u);S&&!ee&&E(`kinds[${f}].movement[${$}]`,"a rule without an owner, because nothing carries this kind or turns into it, and it never joins")})});function Ke(u,a,f){let{type:M}=q(u,a);if(M==="tick"){let{atLeast:$}=q(u,a,["type","atLeast"]);return{type:M,atLeast:Te($,`${a}.atLeast`,1)}}if(M==="counter"){let{counter:$,comparison:S,value:ee}=q(u,a,["type","counter","comparison","value"]);return{type:M,counter:O($,`${a}.counter`),comparison:Ce(S,`${a}.comparison`,["at-least","at-most"]),value:z(ee,`${a}.value`)}}if(M==="count"){let $=q(u,a,["type","of","comparison","value"]);return{type:M,of:C($.of,`${a}.of`),comparison:Ce($.comparison,`${a}.comparison`,["at-least","at-most"]),value:Te($.value,`${a}.value`,0)}}if(M==="state"&&f){let{state:$}=q(u,a,["type","state"]);return{type:M,state:G($,`${a}.state`)}}return E(`${a}.type`,f?"tick, counter, count or state":"tick, counter or count",M)}let Oe=Re(n.transitions,"transitions",(u,a)=>{let f=q(u,a,["from","to","when"]),M=Ke(f.when,`${a}.when`,!1);return M.type==="state"?E(a,"a condition"):{...f.from===void 0?{}:{from:G(f.from,`${a}.from`)},to:G(f.to,`${a}.to`),when:M}}),Ue=Pe(n.outcomes,"outcomes",(u,a)=>{let f=q(u,a,["result","when"]);return{result:Ce(f.result,`${a}.result`,["won","lost"]),when:Ke(f.when,`${a}.when`,!0)}});return{version:1,...r,arena:{width:p,height:h,...g!==void 0&&{loops:g},...l.loopsY===!0&&{loopsY:!0}},counters:w,...k?{states:k}:{},limits:R,statuses:N,paths:V,kinds:ne,spawns:ye,contacts:et,proximity:je,commands:Ye,timers:We,transitions:Oe,outcomes:Ue}}var pr=.09,Yn=4,zn=8,Hn=.98,hr=1e3,he=1e-9;function ke(e,n){let r=n.x-e.x,l=n.y-e.y;return Math.sqrt(r*r+l*l)}function Qe(e,n,r){return Math.min(r,Math.max(n,e))}function Bn(e,n,r){return{x:e.x+Math.cos(n)*r,y:e.y+Math.sin(n)*r}}function St(e,n,r){let l=ke(e,n);return l<=r?n:{x:e.x+(n.x-e.x)/l*r,y:e.y+(n.y-e.y)/l*r}}var qn=(e,n,r,l)=>e[r]+Math.max(-l,Math.min(l,n[r]-e[r]));function Wn(e,n){let r=e.radius+n.radius;if(e.core||n.core)return xr(e,n,r);let l=n.was.x-e.was.x,p=n.was.y-e.was.y,h=n.at.x-e.at.x-l,g=n.at.y-e.at.y-p,w=h*h+g*g,k=-(l*h+p*g),P=l*l+p*p-r*r;if(k<=0||P<-1e-6*r)return;let R=k*k-w*P;if(R<0)return;let I=(k-Math.sqrt(R))/w;if(!(I>1))return Qe(I+he/Math.sqrt(w),0,1)}function xr(e,n,r){let l=Ie(e.core,n.core)??{x:0,y:0},p=De(e.was,n.was),h=De(De(n.was,n.at),De(e.was,e.at)),g=ke({x:0,y:0},h),{gap:w,x:k,y:P}=Ae(p,l);if(h.x*k+h.y*P<=0||w<r-1e-6)return;let I={x:h.x/g,y:h.y/g},N=Fe(p,I,l,r);if(!(N===void 0||N>g))return Qe((N+he)/g,0,1)}function De(e,n){return{x:n.x-e.x,y:n.y-e.y}}function gr(e,n){let r=Ie(e.core,n.core);return r?Ae(De(e.at,n.at),r).gap:ke(e.at,n.at)}function Le({radius:e,core:n}){return n?{x:e+n.x,y:e+n.y}:{x:e,y:e}}function br(e,n){let r=e.radius+n.radius,l=n.at.x-n.was.x-(e.at.x-e.was.x),p=n.at.y-n.was.y-(e.at.y-e.was.y);if(!(l*l+p*p<=r*r))return Wn(e,n)}function qt({was:e,at:n},r){return{x:e.x+(n.x-e.x)*r,y:e.y+(n.y-e.y)*r}}function Wt(e){let n=Pt(e),r=n.limits?.entities??hr,l=n.limits?.chain??Number.POSITIVE_INFINITY,p=Object.fromEntries(n.kinds.map(t=>[t.id,t])),h=Object.fromEntries(n.kinds.map(({id:t,box:o,radius:s})=>[t,Mt(o,s)])),g=new Map(n.statuses?.map(t=>[t.id,t])),w=new Map(n.kinds.map(t=>[t.id,new Set([t.id,...t.tags??[]])])),k=new Map(n.paths?.map(({id:t,points:o})=>{let s=o.map(()=>0);for(let i=o.length-2;i>=0;i--)s[i]=s[i+1]+ke(o[i],o[i+1]);return[t,{points:o,left:s}]})),P=new Map([...w].map(([t,o])=>[t,new Set([...o,Et])])),R=new Map(n.commands?.map(t=>[t.id,t])),I=new Map,N=new Map;for(let t of n.spawns){if(t.state!==void 0){let s=N.get(t.state);s?s.push(t):N.set(t.state,[t]);continue}let o=I.get(t.tick);o?o.push(t):I.set(t.tick,[t])}let J=new Map([...n.contacts.flatMap(({effects:t})=>t),...(n.proximity??[]).flatMap(({enter:t=[],leave:o=[]})=>[...t,...o]),...[...n.kinds,...n.statuses??[]].flatMap(({drops:t=[],emitter:o})=>[...t,...o?[o]:[]]),...(n.commands??[]).flatMap(({effects:t})=>t),...(n.timers??[]).flatMap(({effects:t})=>t)].filter(t=>"chance"in t||"place"in t).map((t,o)=>[t,o]));function L(t,o,...s){let i=J.get(o)??"none";return yt(n.seed??0,t,i,F,...s)}function ne(t,...o){let{chance:s=1}=t;return s===1||L("chance",t,...o).next()<s}let le=n.contacts.flatMap(({first:t,second:o,state:s,speed:i,effects:c})=>{if(i)return[];let d=y=>c.reduce((x,b)=>b.type==="push"&&b.side===y&&(b.chance??1)===1?x+(b.share??1):x,0),m={first:d("first"),second:d("second")};return m.first+m.second>=1?[{first:t,second:o,state:s,shares:m}]:[]}),F,me,ie,C,j,K={x:0,y:0},O,G,V,H,_,ae,oe,Me,ye,te,Q,pe=new Map,fe=new Map,Se,et=Cn(n.arena),je=new Map;function qe(t,o){let{at:s,traits:i}=t,{x:c,y:d}=Le(t),m=Math.max(c,d),y=`${m} ${[...i].join(" ")}`,x=je.get(y);return x||(x=O.filter(b=>b!==t&&gt(b,t)),je.set(y,x)),et.toward(s,o,m,x)}function Ye(t){let{flight:o}=t,i=(o&&(o.x!==0||o.y!==0)?P:w).get(t.kind.id)??new Set([t.kind.id]);return t.statuses.size===0?i:new Set([...i,...[...t.statuses.values()].flatMap(({status:c})=>c.tags??[])])}function We(t){let{kind:o,at:s,circling:i}=t;t.traits=Ye(t);let c=1;for(let{status:U}of t.statuses.values())c*=U.size??1;let{width:d,height:m,loops:y,loopsY:x}=n.arena,b=Le({radius:o.radius,core:h[o.id]}),T=Math.min(d/b.x,m/b.y),v=o.box?o.radius*Math.max(1,.49*T):Math.max(o.radius,.49*Math.min(d,m)),A=Math.min(v,o.radius*c),Y=A>t.radius;t.radius=A;let D=h[o.id],re=A/o.radius;t.core=D&&{x:D.x*re,y:D.y*re};let W=(y!==void 0||s.x>=0&&s.x<=d)&&(x||s.y>=0&&s.y<=m);Y&&W&&!i&&Ke(t)}function Ke(t){let{x:o,y:s}=$e(t.at,t),i={x:o-t.at.x,y:s-t.at.y};if(i.x===0&&i.y===0)return;let c=d=>{d.at={x:d.at.x+i.x,y:d.at.y+i.y};for(let m of O)m.circling&&m.owner===d&&c(m)};c(t),t.at={x:o,y:s}}function Oe(t,o){let s=o&&ke({x:0,y:0},o)>he;t.flight=s?o:void 0,t.arrived=void 0,t.traits=Ye(t)}function Ue(t,o,s,i=0,c){let d=p[t],m=h[t],y=c?o:$e(o,{radius:d.radius,core:m}),x={id:j++,kind:d,radius:d.radius,core:m,at:y,was:y,went:0,to:y,health:d.health,flight:s&&{...s},shooter:u(d.emitter),expiresAt:d.lifetime&&F+d.lifetime,generation:i,statuses:new Map,traits:new Set,owner:c?.owner,angle:c?.angle??0,circling:c!==void 0&&(d.movement??[]).some(({type:b})=>b==="orbit"),steered:!1,facing:1,heading:0,roll:1,slots:[],corners:new Map,headings:new Map};return x.traits=Ye(x),O.push(x),a(x,d.carries),x}function u(t){return t&&{emitter:t,due:F+t.cooldown}}function a(t,o=[],s){for(let i of o){let c=i.count??1;for(let d=0;d<c;d++){let m=d/c*2*Math.PI,y={carry:i,status:s,angle:m};t.slots.push(y),f(t,y)}}}function f(t,o){let s=t.slots.find(({carry:x,held:b})=>x===o.carry&&b!==void 0&&!b.removed&&b.kind.id===x.kind),i=o.angle+(s?.held?s.held.angle-s.angle:0),{id:c,movement:d,radius:m}=p[o.carry.kind],y=d?.find(x=>x.type==="orbit");o.held=S(o.carry.kind,y?.type==="orbit"?Bn(t.at,i,y.distance):$e(t.at,{radius:m,core:h[c]}),void 0,t,t.generation,{owner:t,angle:i})}function M(){for(let t of O.slice())for(let o of t.slots){if(o.held&&!o.held.removed)continue;let s=o.carry.return??(o.held?void 0:0);s!==void 0&&(o.due??(o.due=F+s),!(o.due>F||$())&&(f(t,o),o.held&&!o.held.removed&&(o.due=void 0)))}}function $(){return O.length>=r&&O.filter(({removed:t})=>!t).length>=r}function S(t,o,s,i,c,d){if(c>l||$())return;let m=Ue(t,o,s,c,d);return m.corners=new Map(i.corners),m.path=i.path,m}function ee(){for(let t of I.get(F)??[])ge(t);Z()}function Z(){for(let t of N.get(ie??"")??[])C+t.tick===F&&ge(t)}function ge({kind:t,at:o,velocity:s,health:i}){let c=Ue(t,o,s);i!==void 0&&(c.health=i)}function be(t){let o=0;for(let{traits:s}of O)s.has(t)&&o++;for(let s of n.spawns)(s.state===void 0?s.tick:C+s.tick)>F&&(s.state===void 0||s.state===ie)&&w.get(s.kind)?.has(t)&&o++;return o}function ce(t){let{id:o,kind:s,radius:i,core:c,at:d,health:m,statuses:y}=t,{x,y:b}=Le(t);return{id:o,kind:s.id,radius:i,...c&&{box:{width:2*x,height:2*b}},at:{...d},...m===void 0?{}:{health:m},...y.size===0?{}:{statuses:[...y.keys()]}}}function ve(){return{tick:F,status:me,...ie===void 0?{}:{state:ie},counters:{...G},entities:O.map(ce),...oe.length===0?{}:{left:oe.map(t=>({...ce(t),cause:t.removed??"remove"}))}}}function tt(){return F=0,me="running",ie=n.states?.[0],C=0,j=1,K={x:n.arena.width/2,y:n.arena.height/2},O=[],G={...n.counters},V=void 0,H=new Map(n.proximity?.map(t=>[t,new Map])),_=[],ae=[],te=[],oe=[],ye=[],Me=[],Q=[],pe.clear(),Nt.clear(),ee(),nt(),ve()}function nt(){let{width:t,height:o,loops:s,loopsY:i}=n.arena;if(s===void 0)return;let c=O.find(({traits:d})=>d.has(s));c&&(K=c.at);for(let d of O){let{at:m}=d,y=Math.round((K.x-m.x)/t)*t,x=i?Math.round((K.y-m.y)/o)*o:0;if(y===0&&x===0)continue;let b=({x:T,y:v})=>({x:T+y,y:v+x});d.at=b(d.at),d.was=b(d.was),d.to=b(d.to)}}function $e(t,o){let{width:s,height:i,loops:c,loopsY:d}=n.arena,{x:m,y}=Le(o);return{x:c===void 0?Qe(t.x,m,s-m):t.x,y:d?t.y:Qe(t.y,y,i-y)}}function ct({at:t,path:o,corners:s}){let i=k.get(o??"");if(!i)return Number.MAX_VALUE;let c=s.get(o??"")??0;return c>=i.points.length?0:ke(t,i.points[c])+i.left[c]}function ro(t,o){switch(o){case"furthest-along":return ct(t);case"strongest":return-(t.health??0);case"weakest":return t.health??Number.MAX_VALUE;default:return 0}}function so(t,o,s){let i=k.get(o)?.points??[],c=t.corners.get(o)??0;if(c>=i.length)return;let{at:d}=t,m=s;for(;c<i.length;){let y=ke(d,i[c]);if(y>m){d=St(d,i[c],m);break}d=i[c],m-=y,c++}return t.path=o,t.corners.set(o,c),d}function ot(t,o,s,i="nearest",c=t.at,d){let m,y=Number.POSITIVE_INFINITY,x=Number.POSITIVE_INFINITY;for(let b of O){if(t===b||b.removed||!b.traits.has(o))continue;let T=ke(c,b.at);if(T>s||d!==void 0&&!ao(t,b,d))continue;if(i==="first")return b;let v=ro(b,i);v>y||v===y&&T>=x||(m=b,y=v,x=T)}return m}let io=({at:t,heading:o},s)=>Yt(De(t,s),o);function ao(t,o,s){let{x:i,y:c}=Le(o);return Mn(De(t.at,o.at),t.heading,Math.min(i,c),s)}function co(t,o,s){let i=ke(t,o);return i===0?{x:0,y:0}:{x:(o.x-t.x)/i*s,y:(o.y-t.y)/i*s}}function uo(){for(let t of O.slice())if(!t.removed){tn(t,t.shooter);for(let{shooter:o}of t.statuses.values())tn(t,o)}}function tn(t,o){if(!o||o.due>F||$())return;let{emitter:s}=o,{near:i}=s;if(i&&!ot(t,i.target,i.range,void 0,void 0,i.within))return;let c=fo(t,s),d;if(s.aim){let{aim:m}=s,y=ot(t,m.target,m.range,m.select,void 0,m.within);if(!y)return;d=co(c,y.at,m.speed);let x=(m.within??180)*Math.PI/180,b=io(t,y.at);if(Math.abs(b)>x){let T=t.heading+Math.sign(b)*x;d={x:Math.cos(T)*m.speed,y:Math.sin(T)*m.speed}}}else if(s.velocity){let{x:m,y}=s.velocity;d={x:s.turns?m*t.facing:m,y}}o.due=F+s.cooldown,ne(s,t.id)&&S(s.kind,c,d,t,t.generation)}function fo({id:t,at:o},s){let{kind:i,place:c}=s;if(!c)return o;let{x:d,y:m}=Le({radius:p[i].radius,core:h[i]}),y=n.arena.width-2*d,x=n.arena.height-2*m,b=L("place",s,t);if(c==="anywhere")return{x:d+b.next()*y,y:m+b.next()*x};let T=b.next()*(y+x),v=b.next()<.5?0:1;return T<y?{x:d+T,y:m+v*x}:{x:d+v*y,y:m+T-y}}function dt({kind:t,statuses:o}){let s=t.movement??[];return o.size===0?s:[...[...o.values()].reverse().flatMap(({status:c})=>c.movement??[]),...s]}function ut(t,o,s){let{at:i,flight:c,kind:d}=t;if(!d.gravity)return{...$e(i,t),[o]:s};if(t.steered=!1,!c)return{...i,[o]:s};let m={...c,[o]:s-i[o]};t.flight=m;let y={x:i.x+m.x,y:i.y+m.y,[o]:s};return d.edge?$e(y,t):y}function Ot({statuses:t}){let o=1;for(let{status:s}of t.values())o*=s.speed??1;return o}function lo(t,o,s){let{x:i,y:c}=De(s,t.at);if(F-(t.held??Number.NEGATIVE_INFINITY)<=3&&Math.abs(i)>he){let m=1+o*c/Math.abs(i);t.roll+=(Math.max(.5,Math.min(2,m))-t.roll)*pr}return t.roll}function mo(t,o){let{together:s,turns:i,speed:c,drops:d,hurry:m=1}=o,y=()=>({way:c>0?1:-1,down:1,sinks:0,most:0}),x=(re,W,U)=>$n(re,i===void 0?[]:O.filter(B=>B.traits.has(i)&&!re.includes(B)),W,U*Math.abs(c),d,n.arena);if(s===void 0)return t.march??(t.march=y()),x([t],t.march,Ot(t));let b=pe.get(s);if(b?.tick===F)return b.by;let T=b?.march??y(),v=O.filter(re=>re.traits.has(s)&&dt(re).some(W=>W.type==="march"&&W.together===s));T.most=Math.max(T.most,v.length);let A=(T.most-v.length)/Math.max(1,T.most-1),Y=v.reduce((re,W)=>re+Ot(W),0)/Math.max(1,v.length),D=x(v,T,Y*(1+(m-1)*A));return pe.set(s,{tick:F,march:T,by:D}),D}let Nt=new Map;function yo(t,o,s){let{cell:i,walls:c,ahead:d=0,mirror:m,beyond:y,corners:x}=o,b=Xe(t.at,i),T=o.target===void 0?void 0:ot(t,o.target,Number.MAX_VALUE);if(o.target!==void 0&&!T)return;let v=t.prowl??{way:{x:0,y:0},next:{x:0,y:0}},A=T&&Xe(T.at,i);if(A&&y!==void 0){let{way:de}=v,xe={x:b.x+de.x,y:b.y+de.y};if(ke(xe,A)<y)return}t.prowl=v;let Y=`${i}:${c}`,D=Nt.get(Y);if(D?.tick!==F){let de=O.filter(({traits:xe})=>xe.has(c));D={tick:F,filled:new Set(de.map(({at:xe})=>{let{x:Ne,y:it}=Xe(xe,i);return`${Ne},${it}`}))},Nt.set(Y,D)}let{filled:re}=D,{width:W,height:U}=n.arena,B=({x:de,y:xe})=>de>=0&&xe>=0&&(de+1)*i<=W+he&&(xe+1)*i<=U+he&&!re.has(`${de},${xe}`),we=yt(n.seed??0,"prowl",F,t.id),Ee=()=>{if(x)return Xe(we.pick(x),i);if(!T||!A)return;let de=En(A,T.heading,d),xe=m&&ot(t,m,Number.MAX_VALUE);if(!xe)return de;let Ne=Xe(xe.at,i);return{x:2*de.x-Ne.x,y:2*de.y-Ne.y}};return Sn(t.at,v,s,i,B,(de,xe)=>Pn(de,xe,B,Ee(),()=>we.next()))}function po(t,o,s){let{at:i,kind:c,owner:d}=t;t.circling=!1,t.steered=!0;let m=t.was;t.was=i;let y=Ot(t),x;for(let v of dt(t)){if(v.type==="pointer"){if(!V)continue;let U=$e(V,t),{axis:B}=v,we=v.speed*y;return B?ut(t,B,qn(i,U,B,we)):St(i,v.route?qe(t,U):U,we)}if(v.type==="patrol"&&(v.axis==="x"?n.arena.loops!==void 0:n.arena.loopsY))return ut(t,v.axis,i[v.axis]+v.speed*y);if(v.type==="patrol"){let U=v.axis==="x"?n.arena.width:n.arena.height,B=Le(t)[v.axis],we=U-2*B,Ee=2*we,de=$e(i,t);t.was=de;let xe=de[v.axis]-B,ze=(((t.headings.get(v)??Math.sign(v.speed))>0?xe:Ee-xe)+Math.abs(v.speed)*y%Ee)%Ee;return t.headings.set(v,ze<we?1:-1),ut(t,v.axis,B+Math.min(ze,Ee-ze))}if(v.type==="march"){let U=mo(t,v),B=$e({x:i.x+U.x,y:i.y+U.y},t);return c.gravity?ut(t,"x",B.x):B}if(v.type==="prowl"){let U=yo(t,v,v.speed*y);if(!U)continue;return U}if(v.type==="path"){let U=so(t,v.path,v.speed*y);if(!U)continue;return U}if(v.type==="orbit"){if(!d)continue;return t.circling=!0,t.angle+=2*Math.PI/v.period*y,t.was=Bn(o.get(d)??d.at,t.angle,v.distance),t.was}if(v.type==="follow"){if(!d)continue;let U=d.at;v.trail&&(x??(x=s.get(d)??d),s.set(d,t),U=o.get(x)??x.at);let B=ke(i,U)-v.distance;if(B<=0)continue;return $e(St(i,U,Math.min(v.speed*y,B)),t)}if(v.around&&!d)continue;let A=ot(t,v.target,v.range,v.select,v.around&&d?.at);if(!A)continue;let{axis:Y}=v;if(Y){let U=v.type==="seek"?v.rolls:void 0,B=v.speed*y*(U?lo(t,U,m):1),we=$e(i,t)[Y],Ee=v.type==="seek"?qn(i,$e(A.at,t),Y,B):we+(we<A.at[Y]?-B:B);return ut(t,Y,$e({x:Ee,y:Ee},t)[Y])}let D=ke(i,A.at);if(v.type==="seek")return $e(St(i,v.route?qe(t,A.at):A.at,v.speed*y),t);let re=D===0?1:(i.x-A.at.x)/D,W=D===0?0:(i.y-A.at.y)/D;return $e({x:i.x+re*v.speed*y,y:i.y+W*v.speed*y},t)}t.steered=!1;let b=t.flight;if(!b)return i;let T={x:i.x+b.x,y:i.y+b.y};return c.edge?$e(T,t):T}function ho(t){let{at:o,flight:s,kind:i}=t;t.arrived=void 0;let c=t.steered?void 0:i.gravity;if(!c&&(!s||!i.edge))return;let{x:d,y:m}=s??{x:0,y:0},y=i.friction??0;for(let{status:D}of t.statuses.values())y*=D.friction??1;let x=ke({x:0,y:0},{x:d,y:m}),b=x>y?1-y/x:0,T={x:d*b+(c?.x??0),y:m*b+(c?.y??0)},{x:v,y:A}=T;if(i.edge){let{width:D,height:re,loops:W,loopsY:U}=n.arena,B=Le(t);W===void 0&&(d<0?o.x<=B.x:o.x>=D-B.x)&&(v-=2*d*b),!U&&(m<0?o.y<=B.y:o.y>=re-B.y)&&(A-=2*m*b)}let Y=c?1:x*b;s&&Y>he?t.flight={x:v,y:A}:Oe(t,Y>he?{x:v,y:A}:void 0),t.arrived=T}function xo(t){let{was:o,flight:s,kind:i,expiresAt:c,shooter:d,slots:m,statuses:y}=t;if(!s||c!==void 0||d||m.length>0||y.size>0)return!1;let{width:x,height:b,loops:T,loopsY:v}=n.arena,A=T===void 0,Y=!v,D=i.gravity??{x:0,y:0};return(A&&s.x<0&&D.x<=0&&o.x<-x||A&&s.x>0&&D.x>=0&&o.x>2*x||Y&&s.y<0&&D.y<=0&&o.y<-b||Y&&s.y>0&&D.y>=0&&o.y>2*b)&&!O.some(({owner:W})=>W===t)&&dt(t).every(W=>(W.type==="seek"||W.type==="flee")&&!ot(t,W.target,W.range))}function At(t){let o=Number.MAX_SAFE_INTEGER,s="to"in t?t.to:G[t.counter]+t.amount*(t.times===void 0?1:G[t.times]);G[t.counter]=Math.max(-o,Math.min(o,s))}function nn(t,o){t.health!==void 0&&(t.health-=o,t.health<=he&&(t.removed="defeat"))}function rt(t,o,s,{facing:i,aim:c}={}){let d=[],m=[];for(let y of t){if(!ne(y,o.id,s.id))continue;if(y.type==="add"||y.type==="set"){At(y);continue}let[x,b]=y.side==="first"?[o,s]:[s,o];if(!(x.removed&&y.type!=="spawn"))switch(y.type){case"remove":x.removed="remove";break;case"damage":nn(x,y.amount);break;case"apply":case"clear":_.push({type:y.type,entity:x,status:y.status});break;case"push":d.push(y);break;case"spawn":ae.push({kind:y.kind,from:x});break;case"become":ye.push({entity:x,kind:y.kind});break;case"join":x.owner||te.push({entity:x,to:b});break;case"heal":if(x.health===void 0)break;x.health=Math.min(x.kind.health??0,x.health+y.amount);break;case"launch":{if(x.circling)break;let{x:T,y:v}=i??st(o,s),{speed:A,side:Y,adds:D,around:re}=y,W=Y==="first"?-A:A,U=c?{x:c.x*A,y:c.y*A}:{x:T*W,y:v*W},B=re?{x:-U.y,y:U.x}:U,we=D&&x.flight||{x:0,y:0};Oe(x,{x:we.x+B.x,y:we.y+B.y});break}case"bounce":{let{axis:T}=y;if(!T){m.push(y);break}let v=x.flight?.[T]??0,A=b.at[T]-x.at[T];x.flight&&v*A>0&&Oe(x,{...x.flight,[T]:-v});break}}}d.length>0&&Q.push(wo(d,o,s)),m.length>0&&bo(m,o,s,i??go(o,s))}function go(t,o){let s=Wn(t,o);return s===void 0?st(t,o):bt(qt(t,s),qt(o,s),Ie(t.core,o.core))}function on(t){let{arrived:o,flight:s,was:i,to:c}=t;return rn(t)?o??s??{x:0,y:0}:{x:c.x-i.x,y:c.y-i.y}}function rn(t){return t.circling?!1:dt(t).length===0||t.kind.gravity!==void 0&&!t.steered}function bo(t,o,s,{x:i,y:c}){let d=on(o),m=on(s),y=(d.x-m.x)*i+(d.y-m.y)*c;if(y<=he)return;let x=t.reduce((b,{share:T=1})=>b+T,0);for(let{side:b,share:T=1,keep:v=1}of t){let A=b==="first"?o:s;if(A.removed||!rn(A))continue;let Y=(1+v)*T*y/Math.max(1,x),D=b==="first"?-Y:Y,{x:re,y:W}=b==="first"?d:m;Oe(A,{x:re+i*D,y:W+c*D})}}function wo(t,o,s){let i=t.reduce((d,{share:m=1})=>d+m,0),c=1-Math.sqrt(Math.sqrt(Math.max(0,1-i)));return{first:o,second:s,pushes:t,total:i,close:c}}function ko(){if(Q.length===0)return;let t=new Map,o=(c,d,m)=>{let{at:y}=c;t.has(c)||t.set(c,y),c.at=ft(c,{x:y.x+d,y:y.y+m})},s=new Map;for(let{first:c,second:d}of Q)for(let[m,y]of[[c,d],[d,c]])gt(y,m)&&s.set(m,[...s.get(m)??[],y]);let i=Mo(Q);for(let c=0;c<Yn;c++)for(let{first:d,second:m,pushes:y,total:x,close:b}of i){let{gap:T,x:v,y:A}=st(d,m),Y=d.radius+m.radius-T;if(!(Y<=0||x===0))for(let{side:D,share:re=1}of y){let W=D==="first"?d:m;if(!re||W.removed||W.circling)continue;let U=Y*b*re/x,B=D==="first"?-U:U,we=D==="first"?m:d,Ee=s.get(W)??[],de=Ee.includes(we)?{x:v*B,y:A*B}:vo(W,{x:v*B,y:A*B},Ee);o(W,de.x,de.y),de.y<0&&(W.held=F)}}Eo(o),Q=[];for(let c of O){let{owner:d,circling:m,at:y}=c,x=d&&t.get(d);!x||!m||(t.set(c,y),c.at={x:y.x+d.at.x-x.x,y:y.y+d.at.y-x.y})}}function Mo(t){let o=new Set(t.flatMap(({first:i,second:c,pushes:d})=>d.map(({side:m})=>m==="first"?i:c))),s=({first:i,second:c})=>!o.has(i)||!o.has(c);return[...t.filter(i=>!s(i)),...t.filter(s)]}function gt(t,o){return!t.flight&&dt(t).length===0&&Lt(o,t)===o.radius+t.radius}function vo(t,o,s){let i=o;for(let d of s){let{gap:m,x:y,y:x}=st(t,d),b=i.x*y+i.y*x;b<=0||m>=t.radius+d.radius||(i={x:i.x-y*b,y:i.y-x*b})}let c=sn(t,i,s);return{x:i.x*c,y:i.y*c}}function st(t,o){return bt(t.at,o.at,Ie(t.core,o.core))}function bt(t,o,s){if(s)return Ae(De(t,o),s);let i=ke(t,o);return i===0?{gap:i,x:1,y:0}:{gap:i,x:(o.x-t.x)/i,y:(o.y-t.y)/i}}function $o(t){let o=new Map;for(let{first:s,second:i,pushes:c,facing:d}of t)for(let{side:m,distance:y=0}of c){let x=m==="first"?s:i;if(!y||x.removed||x.circling)continue;let{gap:b,x:T,y:v}=d??st(s,i),A=Math.max(Math.min(0,-b),y)*(m==="first"?-1:1),Y=o.get(x)??{out:{x:0,y:0},in:{x:0,y:0},most:0},D=y>0?"out":"in";Y[D]={x:Y[D].x+T*A,y:Y[D].y+v*A},y<0&&(Y.most=Math.max(Y.most,b)),o.set(x,Y)}return new Map([...o].map(([s,{out:i,in:c,most:d}])=>{let m=Math.sqrt(c.x*c.x+c.y*c.y),y=m>d?d/m:1;return[s,{x:i.x+c.x*y,y:i.y+c.y*y}]}))}function Lt(t,o){let{radius:s}=t,i=s+o.radius,c=0;for(let{first:d,second:m,state:y,shares:x}of le)if(!(y!==void 0&&y!==ie))for(let[b,T,v,A]of[["first","second",d,m],["second","first",m,d]]){if(!t.traits.has(v)||!o.traits.has(A))continue;let Y=x[T]>0&&!o.circling,D=Math.min(s,o.radius)/2;if(Y)c=Math.max(c,i-D);else if(x[b]>0)return i}return c}function Eo(t){let o=$o(Q);for(let s=0;s<Yn&&o.size>0;s++)for(let[i,c]of o){let{part:d,edge:m}=Po(i,c),y={x:c.x*d,y:c.y*d},x=sn(i,y,O);t(i,y.x*x,y.y*x);let b=1-d*x,T={x:c.x*b,y:c.y*b};m&&x===1&&(T[m]=0),T.x===0&&T.y===0?o.delete(i):o.set(i,T)}}function Po(t,o){let{at:s}=t,i=ft(t,{x:s.x+o.x,y:s.y+o.y}),c=1,d;for(let m of["x","y"]){if(i[m]===s[m]+o[m])continue;let y=(i[m]-s[m])/o[m];d&&y>=c||(c=y,d=m)}return{part:c,edge:d}}function So(t,o){let s=t;for(;s?.circling;)if(s=s.owner,s===o)return!0;return!1}function sn(t,o,s){let i=Math.sqrt(o.x*o.x+o.y*o.y);if(i===0)return 1;let c=i;for(let d of s){if(d===t||d.removed||So(d,t))continue;let m=d.at.x-t.at.x,y=d.at.y-t.at.y,x=(m*o.x+y*o.y)/i,b=t.radius+d.radius,T=Ie(t.core,d.core);if(T){let Y=Lt(t,d)-1e-9,D=Ae({x:m,y},T);if(Y<=0||D.x*o.x+D.y*o.y<=0)continue;let re={x:o.x/i,y:o.y/i},W=Fe({x:m,y},re,T,Y);W!==void 0&&(c=Math.min(c,W));continue}if(x<=0||x-b>=c)continue;let v=m*m+y*y-x*x;if(v>=b*b)continue;let A=Lt(t,d)-1e-9;A<=0||v>=A*A||(c=Math.min(c,x-Math.sqrt(A*A-v)))}return Math.max(0,c)/i}function ft(t,o){let{width:s,height:i,loops:c,loopsY:d}=n.arena,{at:m}=t,y=Le(t);return{x:c===void 0?Qe(o.x,Math.min(y.x,m.x),Math.max(s-y.x,m.x)):o.x,y:d?o.y:Qe(o.y,Math.min(y.y,m.y),Math.max(i-y.y,m.y))}}function an(t,o,s){let i=O.filter(({traits:c})=>c.has(o));for(let c of O)if(!(c.removed||!c.traits.has(t)))for(let d of i){if(c.removed)break;d.removed||c===d||t===o&&c.id>d.id||s(c,d)}}function To(t){let{was:o,at:s,went:i}=t,{radius:c}=t,d=new Set;fe.set(t,d);let m=Se.filter(T=>cn(t,T)&&gt(T,t)),y=Ro(t,m,d);if(y&&Co(t,y,m)){i>c&&(t.at=y);return}d.clear();let x=o,b={x:s.x-o.x,y:s.y-o.y};for(let T=0;T<zn;T++){let v=ke({x:0,y:0},b);if(v<he)break;let A=v,Y;for(let de of m){let xe=de.at.x-x.x,Ne=de.at.y-x.y,it=Ie(t.core,de.core);if(it){let pn=Ae({x:xe,y:Ne},it);if(pn.x*b.x+pn.y*b.y<=he)continue;let Dt=Fe({x:xe,y:Ne},{x:b.x/v,y:b.y/v},it,c+de.radius-he);if(Dt===void 0||Dt>=A)continue;A=Math.max(0,Dt),Y=de;continue}let ze=(xe*b.x+Ne*b.y)/v;if(ze<=he)continue;let wt=c+de.radius-he,mn=xe*xe+Ne*Ne-ze*ze;if(mn>=wt*wt)continue;let yn=Math.max(0,ze-Math.sqrt(wt*wt-mn));yn>=A||(A=yn,Y=de)}let D=A/v;if(x={x:x.x+b.x*D,y:x.y+b.y*D},!Y)break;d.add(Y);let{gap:re,x:W,y:U}=bt(x,Y.at,Ie(t.core,Y.core));if(re===0)break;let B={x:b.x*(1-D),y:b.y*(1-D)},we=B.x*W+B.y*U,Ee=ft(t,{x:x.x+B.x-W*we,y:x.y+B.y-U*we});b={x:Ee.x-x.x,y:Ee.y-x.y}}d.size>0&&(t.at=x)}function Ro(t,o,s){let{radius:i}=t,c=t.at;for(let d=0;d<zn;d++){let m=!1;for(let y of o){let x=i+y.radius,b=Ie(t.core,y.core);if(b){let v=bt(c,y.at,b),A=x-v.gap;if(A<=he)continue;if(v.gap<=0)return;s.add(y),m=!0,c=ft(t,{x:c.x-v.x*A,y:c.y-v.y*A});continue}let T=ke(c,y.at);if(!(T>=x-he)){if(T===0)return;s.add(y),m=!0,c=ft(t,{x:y.at.x+(c.x-y.at.x)/T*x,y:y.at.y+(c.y-y.at.y)/T*x})}}if(!m)return c}}function Co({was:t,radius:o,core:s},i,c){let d=i.x-t.x,m=i.y-t.y,y=d*d+m*m,x=new Set;for(let{at:b,radius:T,core:v}of c){let A=Ie(s,v);if(A&&y>0){let W=Math.sqrt(y),U={x:d/W,y:m/W},B={x:b.x-t.x,y:b.y-t.y},we=Ee=>(Fe(B,U,A,Ee)??W)<W;if(we(T))return!1;we((o+T)*Hn)&&x.add(Math.sign(d*B.y-m*B.x));continue}let Y=(b.x-t.x)*d+(b.y-t.y)*m,D=y===0?0:Qe(Y/y,0,1),re=ke(b,{x:t.x+d*D,y:t.y+m*D});if(re<=T)return!1;re<(o+T)*Hn&&x.add(Math.sign(d*(b.y-t.y)-m*(b.x-t.x)))}return x.size<2}function cn(t,o){let{was:s,went:i}=t,c=Le(t),d=Le(o);return!o.removed&&Math.abs(o.at.x-s.x)<=i+c.x+d.x&&Math.abs(o.at.y-s.y)<=i+c.y+d.y}function Io(t,o){let s=t.went>0?t:o,i=s===t?o:t;if(!(s.went===0||i.went>0||!cn(s,i))&&gt(i,s))return fe.has(s)||To(s),fe.get(s)?.has(i)}function Oo(t,o,s){let i=br(o,s);if(i===void 0)return!1;let c=[o,s].map(x=>{let{at:b,flight:T}=x;return{entity:x,at:b,flight:T,met:qt(x,i)}});for(let{entity:x,met:b}of c)x.at=b;let d=st(o,s),m=Q.length;rt(t,o,s,{facing:d});let y=new Set;for(let x of Q.slice(m)){x.facing=d;for(let{side:b,share:T=1}of x.pushes)T&&y.add(b==="first"?o:s)}for(let{entity:x,at:b,flight:T}of c)!x.removed&&!y.has(x)&&x.flight===T&&(x.at=b);return!0}function No(t,o){return ke({x:t.to.x-t.was.x,y:t.to.y-t.was.y},{x:o.to.x-o.was.x,y:o.to.y-o.was.y})}function Ao(){fe.clear(),Se=O.filter(({went:t})=>t===0);for(let t of n.contacts){if(t.state!==void 0&&t.state!==ie)continue;let o=t.effects.some(({type:c})=>c==="push"),{above:s=-1,atMost:i=Number.POSITIVE_INFINITY}=t.speed??{};an(t.first,t.second,(c,d)=>{if(t.speed){let b=No(c,d);if(b<=s||b>i)return}let m=o?Io(c,d):fe.get(c)?.has(d)||fe.get(d)?.has(c)||void 0,y=c.radius+d.radius;!(m===void 0&&c.went+d.went>y&&Oo(t.effects,c,d))&&(m||gr(c,d)<=y)&&rt(t.effects,c,d)})}}function Lo(){for(let[t,o]of H)an(t.first,t.second,(s,i)=>{let c=ke(s.at,i.at)<=t.range,d=o.get(s);c!==(d?.has(i)??!1)&&(c?(d?d.add(i):o.set(s,new Set([i])),rt(t.enter??[],s,i)):(d?.delete(i),rt(t.leave??[],s,i)))})}function Go(){for(let[t,o]of H)for(let[s,i]of o){for(let c of i)(c.removed||!c.traits.has(t.second))&&i.delete(c);(s.removed||!s.traits.has(t.first)||i.size===0)&&o.delete(s)}}function jo(){for(let t of O)for(let{status:o,since:s}of t.statuses.values()){if(t.removed)break;let{damage:i}=o;i&&(F-s)%i.every===0&&nn(t,i.amount)}}function Fo(){for(let{kind:t,from:o}of ae)if(!(o.generation>=l)){if($())break;S(t,o.at,void 0,o,o.generation+1)}ae=[],dn()}function dn(){for(let t of O)t.owner?.removed&&(t.removed??(t.removed="remove"));for(let t of O.slice()){let{at:o,kind:s,removed:i,generation:c}=t;if(!i)continue;oe.push(t);let d=[...t.statuses.values()].flatMap(({status:m})=>m.drops??[]);for(let m of[...s.drops??[],...d]){if(m.on!==i||!ne(m,t.id))continue;if("counter"in m){At(m);continue}let{x:y,y:x}=m.offset??{x:0,y:0};S(m.kind,{x:o.x+y,y:o.y+x},m.velocity,t,c+1)}}O=O.filter(t=>!t.removed)}function Gt(t){if(!t)return;if(!Number.isFinite(t.x)||!Number.isFinite(t.y))throw new TypeError("An aim must be finite");let o=Math.max(1,Math.abs(t.x),Math.abs(t.y)),{x:s,y:i}={x:t.x/o,y:t.y/o},c=ke({x:0,y:0},{x:s,y:i});if(!(c<=he))return{x:s/Math.max(1,c),y:i/Math.max(1,c)}}function jt(t){let o=R.get(t.command);if(!o)throw new TypeError(`Unknown command ${String(t.command)}`);let s=O.find(({id:i})=>i===t.target);if(!(me!=="running"||!s||s.removed||!s.traits.has(o.target)||o.state!==void 0&&o.state!==ie||o.cost&&G[o.cost.counter]<o.cost.amount-he||o.effects.some(({type:i})=>i==="launch")&&(s.circling||!Gt(t.aim))))return{command:o,target:s}}function Do(t){return jt(t)!==void 0}function _o(){let t=new Set;for(let o of Me){let s=jt(o);if(!s||t.has(s.target))continue;let{command:i,target:c}=s;t.add(c),i.cost&&(G[i.cost.counter]-=i.cost.amount),rt(i.effects,c,c,{aim:Gt(o.aim)})}Me=[]}function Yo(t){jt(t);let{command:o,target:s,aim:i}=t;Gt(i),Me.push({command:o,target:s,...i&&{aim:{...i}}})}function zo(){let t=new Map(ye.map(({entity:o,kind:s})=>[o,s]));for(let[o,s]of t){if(o.removed||o.kind.id===s)continue;let i=p[s];for(let m of o.kind.movement??[])o.headings.delete(m);let{health:c}=o,d=c===void 0?0:(o.kind.health??0)-c;o.kind=i,We(o),o.owner||Ke(o),o.health=i.health&&Math.min(i.health,Math.max(Math.min(1,c??1),i.health-d)),o.shooter=u(i.emitter),o.expiresAt=i.lifetime&&F+i.lifetime,un(o,void 0),a(o,i.carries)}ye=[]}function Ho(){for(let{entity:t,to:o}of te){let s=Bo(o);if(t.removed||t.owner||s.removed||s===t)continue;t.owner=s,t.angle=Math.atan2(t.at.y-s.at.y,t.at.x-s.at.x),Oe(t,void 0);let i=new Set(O.filter(c=>qo(c,t)));O=[...O.filter(c=>!i.has(c)),...i]}te=[]}function Bo(t){let o=t;for(;o.owner;)o=o.owner;return o}function qo(t,o){let s=t;for(;s&&s!==o;)s=s.owner;return s===o}function un(t,o){for(let{status:s,held:i}of t.slots)s===o&&i&&fn(i);t.slots=t.slots.filter(({status:s})=>s!==o)}function fn(t){t.removed??(t.removed="remove");for(let{held:o}of t.slots)o&&fn(o)}function Ft(t,o){for(let s of g.get(o)?.movement??[])t.headings.delete(s);t.statuses.delete(o),un(t,o)}function Wo(){let t=new Set;for(let{type:o,entity:s,status:i}of _){let c=g.get(i);if(!c||s.removed)continue;if(o==="clear"){Ft(s,i),t.add(s);continue}for(let m of c.clears??[])Ft(s,m);let d=s.statuses.get(i);s.statuses.set(i,{status:c,since:d?.since??F,until:c.duration&&F+c.duration,shooter:d?d.shooter:u(c.emitter)}),d||a(s,c.carries,i),!d&&c.reverses&&s.prowl&&(s.prowl.back=!0),t.add(s)}_=[];for(let o of O)for(let[s,{until:i}]of o.statuses)i===void 0||i>F||(Ft(o,s),t.add(o));for(let o of t)We(o)}function Ko(){for(let t of n.timers??[]){if(t.state!==void 0&&t.state!==ie)continue;let o=t.state===void 0?0:C,s=F-o-t.at;if(!(s===0||t.every!==void 0&&s>0&&s%t.every===0))continue;let{target:c,effects:d}=t;if(c===void 0){for(let m of d)(m.type==="add"||m.type==="set")&&ne(m)&&At(m);continue}for(let m of O)!m.removed&&m.traits.has(c)&&rt(d,m,m)}}function ln(t){if(t.type==="tick")return F>=t.atLeast;if(t.type==="state")return ie===t.state;let o=t.type==="count"?be(t.of):G[t.counter];return t.comparison==="at-least"?o>=t.value-he:o<=t.value+he}function Uo(t){if(me!=="running")return ve();if(t===null)V=void 0;else if(t!==void 0){if(!Number.isFinite(t.x)||!Number.isFinite(t.y))throw new TypeError("Pointer coordinates must be finite");V={x:t.x,y:t.y}}F++,oe=[],ee();let o=new Map,s=new Map;je.clear();for(let d of O)o.set(d,po(d,o,s));for(let[d,m]of o){d.at=m,d.went=ke(d.was,m),d.to=m;let y=m.x-d.was.x;Math.abs(y)>he&&(d.facing=y>0?1:-1);let x=m.y-d.was.y;(Math.abs(y)>he||Math.abs(x)>he)&&(d.heading=Math.atan2(x,y))}for(let d of O)ho(d);nt();for(let d of O)(d.expiresAt===F||xo(d))&&(d.removed="expire");uo(),_o(),Ao(),Lo(),jo(),Ko(),ko(),zo(),Ho(),Fo(),Wo(),dn(),M(),Go();let i=n.transitions?.find(({from:d,to:m,when:y})=>(d===void 0||d===ie)&&m!==ie&&ln(y));i&&(ie=i.to,C=F,Z());let c=n.outcomes.find(({when:d})=>ln(d));return c&&(me=c.result),ve()}return tt(),{step:Uo,reset:tt,snapshot:ve,order:Yo,can:Do}}var wr=`
+html {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+}
+img, a { -webkit-user-drag: none; }
+input, textarea, [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+@media (pointer: fine) {
+    pre { -webkit-user-select: text; user-select: text; }
+}`;function Kn(e){let n=document.createElement("style");n.textContent=wr,document.head.prepend(n),e.style.touchAction="none";let r=l=>l.preventDefault();e.addEventListener("touchstart",r,{passive:!1}),e.addEventListener("contextmenu",r),document.addEventListener("gesturestart",r,{passive:!1})}var kr=250,Un=1e3,Vn=.1,Kt={ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1}};function Xn(e,n){let{canvas:r,player:l,bot:p,flick:h}=n,g=1e3/n.ticksPerSecond,w=e,k=e.arena,P=Wt(e),R=P.snapshot(),I=R,N="ready",J,L,ne,le=[],F,me=0,ie=0,C=0,j=0,K,O=r.getBoundingClientRect(),G=new Set,V=new Set;function H(){for(let u of[...V])u()}function _(u){N=u,u==="over"&&(L=void 0,le=[]),n.changed?.(u),H(),te()}function ae(u){if(!K)return;let a=K;try{return u(a)}catch(f){console.warn("No backdrop:",f),K=void 0;try{a.hide()}catch{}return}}function oe(){I=R;let u=le.shift();u&&P.order(u.order),R=P.step(p?.(R)??u?.at??J),u?.at||(J=void 0),n.ticked?.(I,R),ae(a=>a.ticked(I,R)),R.status!=="running"?_("over"):H()}function Me(u){let a=N==="over"?1:me/g,f=Math.min(1,a),M={entities:wn(I,R,a,k.loops===void 0?void 0:k),...R.state!==void 0&&{state:R.state},tick:I.tick+(R.tick-I.tick)*f,unit:j,seconds:u,...L&&{flick:{target:L.target,aim:L.aim}}},$=ae(S=>S.draw(M,N==="playing"));return n.draw(M)===!0||$===!0}function ye(u){C=0;let a=Math.max(0,Math.min(u-ie,kr));for(ie=u,N==="playing"&&(me+=a);N==="playing"&&me>=g;)me-=g,oe();let f=j>0&&Me(a/1e3);(N==="playing"||f)&&!C&&(C=requestAnimationFrame(ye))}function te(){C||(ie=performance.now(),C=requestAnimationFrame(ye))}function Q(u){if(u){let{width:a,height:f}=k;P=Wt(u),w=u,k=u.arena,(k.width!==a||k.height!==f)&&(j=0)}R=P.reset(),I=R,J=void 0,L=void 0,le=[],me=0,ae(a=>a.load(w,r,te)),u&&et(),_("ready")}function pe(u){(u||R.tick>0)&&Q(u),_("playing")}function fe(){N==="playing"?_("paused"):N==="paused"&&_("playing")}function Se(){N==="paused"&&(oe(),me=g,te())}function et(){O=r.getBoundingClientRect();let u=Math.min(devicePixelRatio||1,2),a=Math.round(r.clientWidth*u);if(!a||j>0&&a===r.width)return;let f=n.view??k;j=a/f.width,r.width=a,r.height=Math.round(f.height*j),n.resize?.(j),Me(0)&&te()}function je(u){let a=(u.clientX-O.left)/O.width,f=(u.clientY-O.top)/O.height;return n.view?.place(a,f)??{x:a*k.width,y:f*k.height}}function qe({x:u,y:a}){if(!h||N!=="playing")return;let f=({at:$})=>($.x-u)**2+($.y-a)**2,{command:M}=h;return R.entities.filter(({id:$})=>P.can({command:M,target:$,aim:{x:1,y:0}})).sort(($,S)=>f($)-f(S))[0]}function Ye(u){let a=N==="playing"?n.tap?.():void 0;if(!a)return;let{command:f,reach:M=Number.POSITIVE_INFINITY,holds:$}=a,S,ee=Number.POSITIVE_INFINITY;for(let{id:ge,at:be,radius:ce,box:ve}of R.entities){let tt=be.x-u.x,nt=be.y-u.y,$e=Mt(ve,ce),ct=$e?Ae({x:tt,y:nt},$e).gap-ce:Math.sqrt(tt*tt+nt*nt)-ce;ct>M||ct>=ee||P.can({command:f,target:ge})&&(S=ge,ee=ct)}if(S===void 0)return;let Z={command:f,target:S};return le.push({order:Z,...!$&&{at:u}}),n.tapped?.(Z),a}function We(u){if(!L||!h)return;let{x:a,y:f}=je(u),M={x:L.from.x-a,y:L.from.y-f},$=Math.max(h.reach,Math.sqrt(M.x*M.x+M.y*M.y));L.aim={x:M.x/$,y:M.y/$}}function Ke(){let{target:u,aim:a}=L??{};L=void 0,!(!h||u===void 0||!a||N!=="playing")&&(a.x*a.x+a.y*a.y<Vn*Vn||P.order({command:h.command,target:u,aim:a}))}function Oe(){let u=R.entities.find(({kind:M})=>M===l);if(!u)return;let{x:a,y:f}=u.at;for(let M of G)a+=Kt[M].x*Un,f+=Kt[M].y*Un;J={x:a,y:f}}Kn(r),r.addEventListener("pointerdown",u=>{if(L&&u.pointerId!==ne)return;L=void 0,r.setPointerCapture(u.pointerId),O=r.getBoundingClientRect();let a=je(u),f=u.button?void 0:qe(a);if(f){L={target:f.id,from:a,aim:{x:0,y:0}},ne=u.pointerId;return}let M=u.button?void 0:Ye(a);M?.holds?F=u.pointerId:M||(J=a)}),r.addEventListener("pointermove",u=>{F!==void 0&&u.pointerId===F||(L?u.pointerId===ne&&We(u):(u.buttons>0||u.pointerType==="mouse")&&(J=je(u)))}),r.addEventListener("pointerup",u=>{u.pointerId===F&&(F=void 0),!(!L||u.pointerId!==ne)&&(We(u),Ke())});for(let u of["pointercancel","lostpointercapture"])r.addEventListener(u,a=>{a.pointerId===ne&&(L=void 0),a.pointerId===F&&(F=void 0)});let Ue=()=>{O=r.getBoundingClientRect()};return r.addEventListener("pointerenter",Ue),addEventListener("scroll",Ue,{passive:!0}),addEventListener("keydown",u=>{u.ctrlKey||u.metaKey||u.altKey||(l&&Kt[u.key]&&N==="playing"&&(u.preventDefault(),G.add(u.key),Oe()),u.key===" "&&N==="playing"&&n.tap?.()?.holds&&(u.preventDefault(),u.repeat||Ye(n.view?.place(.5,.5)??{x:k.width/2,y:k.height/2})),!u.repeat&&u.key.toLowerCase()==="p"&&fe())}),addEventListener("keyup",u=>{u.key===" "&&N==="playing"&&n.tap?.()?.holds&&u.preventDefault(),G.delete(u.key)&&Oe()}),addEventListener("blur",()=>{G.size!==0&&(G.clear(),Oe())}),document.addEventListener("visibilitychange",()=>{document.hidden&&N==="playing"&&fe()}),Promise.resolve(n.backdrop).then(u=>{u&&(K=u,ae(a=>{a.load(w,r,te),a.ticked(I,R)}),te())}).catch(u=>console.warn("No backdrop:",u)),new ResizeObserver(et).observe(r),{load:Q,start:pe,togglePause:fe,stepOnce:Se,wake:te,order:u=>P.order(u),can:u=>P.can(u),snapshot:()=>R,phase:()=>N,subscribe(u){return V.add(u),()=>{V.delete(u)}}}}var at=(e,n)=>Math.hypot(e.x-n.x,e.y-n.y),Mr=Array.from({length:24},(e,n)=>n/24*Math.PI*2),vr=5;function Jn({entities:e,tick:n}){let r=I=>e.filter(N=>N.kind===I),[l]=r("hero");if(!l)return;let p=I=>r(I).sort((N,J)=>at(N.at,l.at)-at(J.at,l.at))[0],[h]=r("fox"),g=r("slime"),w=h&&n>20&&at(h.at,l.at)<9,k=h&&!w?h:h&&g.length>0&&!h.statuses?.includes("burning")?p("torch"):p("coin");if(!k)return;let P=I=>g.reduce((N,J)=>N+Math.max(0,vr-at(J.at,I))**2,at(k.at,I)),R=Math.min(3,at(k.at,l.at));return Mr.map(I=>({x:Math.min(23,Math.max(1,l.at.x+Math.cos(I)*R)),y:Math.min(23,Math.max(1,l.at.y+Math.sin(I)*R))})).sort((I,N)=>P(I)-P(N))[0]}var Zn=20;var $r={version:1,arena:{width:24,height:24},counters:{coins:0},kinds:[{id:"hero",radius:1,movement:[{type:"pointer",speed:.35}]},{id:"coin",radius:.7}],spawns:[{kind:"hero",tick:0,at:{x:12,y:12}},{kind:"coin",tick:0,at:{x:4,y:5}},{kind:"coin",tick:0,at:{x:20,y:5}},{kind:"coin",tick:0,at:{x:21,y:13}},{kind:"coin",tick:0,at:{x:18,y:21}},{kind:"coin",tick:0,at:{x:4,y:20}}],contacts:[{first:"hero",second:"coin",effects:[{type:"remove",side:"second"},{type:"add",counter:"coins",amount:1}]}],outcomes:[{result:"won",when:{type:"counter",counter:"coins",comparison:"at-least",value:5}}]},Er={kinds:[{id:"slime",radius:.9,health:2,tags:["flammable"],movement:[{type:"seek",target:"hero",range:40,speed:.1}]}],spawns:[{kind:"slime",tick:30,at:{x:1,y:1}},{kind:"slime",tick:70,at:{x:23,y:1}},{kind:"slime",tick:110,at:{x:1,y:23}},{kind:"slime",tick:150,at:{x:23,y:23}}],contacts:[{first:"slime",second:"hero",effects:[{type:"remove",side:"second"}]}],outcomes:[{result:"lost",when:{type:"count",of:"hero",comparison:"at-most",value:0}}]},Pr={statuses:[{id:"burning",duration:80,tags:["hot"],damage:{amount:1,every:20}}],kinds:[{id:"torch",radius:1,tags:["hot"]}],spawns:[{kind:"torch",tick:0,at:{x:8,y:8}},{kind:"torch",tick:0,at:{x:16,y:17}}],contacts:[{first:"hot",second:"flammable",effects:[{type:"apply",side:"second",status:"burning"}]}]},Sr={kinds:[{id:"fox",radius:.8,tags:["flammable"],movement:[{type:"seek",target:"slime",range:7,speed:.3,around:"owner"},{type:"follow",distance:2,speed:.4}]}],spawns:[{kind:"fox",tick:0,at:{x:12,y:7}}],contacts:[{first:"hero",second:"fox",effects:[{type:"join",side:"second"}]}]},Ut=[{title:"A hero and five coins",about:"This is a whole game. The hero walks to your finger, and touching all five coins wins.",adds:$r},{title:"Add slimes",about:"Four slimes come out of the corners, one after another. One touch loses the game.",adds:Er},{title:"Add fire",about:"Hot things light flammable ones, and whatever burns is hot too. So lead a slime past a torch, and it can light the next slime.",adds:Pr},{title:"Add a fox",about:"Touch the fox and it follows you. No rule is about foxes and fire, but the fox is flammable. Walk it past a torch and it carries the fire to the slimes.",adds:Sr}];function Tt(e){let n={};for(let{adds:r}of Ut.slice(0,e+1))for(let[l,p]of Object.entries(r)){let h=n[l];n[l]=Array.isArray(h)?h.concat(p):p}return Pt(n)}function Xt(e){let n=document.querySelector(e);if(!n)throw new Error(`The page has no ${e}`);return n}var Ge=Xt("#game"),Tr=Xt("output"),Qn=Xt("#pause"),Jt=[...document.querySelectorAll(".steps button")],Rt=Ge.getContext("2d");if(!Rt)throw new Error("No canvas");var{width:Rr,height:Cr}=Tt(0).arena;Ge.style.aspectRatio=`${Rr} / ${Cr}`;var Ir=1400,Or=[["torch","brazier"],["coin","gold"],["slime","slime"],["fox","fox"],["hero","hero"]],eo=new Map,to=0,Nr=4e3,Ct=Number.NEGATIVE_INFINITY,Zt=!1,Ar=()=>Zt||performance.now()-Ct<Nr,It=matchMedia("(prefers-reduced-motion: reduce)").matches,no=!1,Vt=!1,oo;function Lr({entities:e,unit:n,tick:r}){if(!Rt)return;Rt.clearRect(0,0,Ge.width,Ge.height);let l=(p,{x:h,y:g},w=1)=>{let k=eo.get(p);if(!k)return;let P=k.width*w,R=k.height*w;Rt.drawImage(k,h*n-P/2,g*n-R/2,P,R)};for(let[p,h]of Or)for(let g of e){if(g.kind!==p)continue;let{at:w,id:k,statuses:P}=g;if(l(h,w),p!=="torch"&&!P?.includes("burning"))continue;let R=1+.12*Math.sin(r*1.1+k);l("smallGlow",w,1.5),l("flame",{x:w.x,y:w.y-.6},R)}}function Qt(){let{counters:e,status:n}=_e.snapshot(),r={won:"You win!",lost:"Caught!",running:""};Tr.textContent=r[n]||`${e.coins} of 5 coins`,Qn.textContent=_e.phase()==="playing"?"Pause":"Play"}addEventListener("keydown",e=>{e.key.startsWith("Arrow")&&(document.activeElement===Ge?Ct=performance.now():e.stopPropagation())},{capture:!0});addEventListener("gesturestart",e=>{e.target!==Ge&&e.stopPropagation()},{capture:!0});var _e=Xn(Tt(0),{canvas:Ge,ticksPerSecond:Zn,player:"hero",bot:e=>Ar()?void 0:Jn(e),resize(e){eo=bn(new Map([["hero",1],["slime",.9],["fox",.8],["brazier",1],["gold",.7]]),e,{gold(n){n.beginPath(),n.arc(0,0,.92,0,Math.PI*2),n.fillStyle="#ffc83d",n.fill(),n.lineWidth=.18,n.strokeStyle="#8a4b12",n.stroke(),n.fillStyle="#ffe9a8",n.fillRect(-.16,-.5,.32,1)}})},draw:Lr,ticked:()=>Qt(),changed(e){e==="over"?oo=setTimeout(en,Ir):!Vt&&!document.hidden&&e!=="ready"&&(It=e==="paused",queueMicrotask(xt))}});_e.subscribe(Qt);function en(){clearTimeout(oo),_e.load(Tt(to)),xt()}function xt(){let e=no&&!document.hidden&&!It,n=_e.phase();Vt=!0,e&&n==="ready"?_e.start():(e?n==="paused":n==="playing")&&_e.togglePause(),Vt=!1,Qt()}Ge.addEventListener("pointerdown",()=>{Zt=!0,Ct=performance.now()});Ge.addEventListener("pointermove",()=>{Ct=performance.now()});for(let e of["pointerup","pointercancel","lostpointercapture"])Ge.addEventListener(e,()=>{Zt=!1});Qn.addEventListener("click",()=>{It=_e.phase()==="playing",_e.phase()==="over"?en():xt()});document.addEventListener("visibilitychange",xt);new IntersectionObserver(([e])=>{no=e.isIntersecting,xt()}).observe(Ge);function Gr(e){to=e,Jt.forEach((n,r)=>{n.setAttribute("aria-expanded",String(r===e)),n.closest("li")?.classList.toggle("in",r<=e)}),It=!1,en()}Jt.forEach((e,n)=>{e.addEventListener("click",()=>{let{top:r}=e.getBoundingClientRect();Gr(n),scrollBy({top:e.getBoundingClientRect().top-r,behavior:"instant"})})});if(Jt.length!==Ut.length)throw new Error("A step has no button");})();
+</script>
 </body>
 </html>

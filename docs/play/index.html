@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play the games: Web Game DSL</title>
+<meta name="description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Play the games: Web Game DSL">
+<meta property="og:description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/play/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/fathom/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+.arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
+.arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
+.wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
+.wall img { height: 100%; min-height: 0; border: 0; border-radius: 0 0 14px 14px; }
+.opening { display: grid; gap: 24px; margin: 34px 0 56px; }
+.opening .bricks { width: 100%; margin: 0; }
+.opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
+.year { margin-top: 64px; }
+.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
+.more { margin-top: 84px; }
+.more h2 { font-size: clamp(32px, 5vw, 52px); }
+.more p { margin: 14px 0 22px; max-width: 58ch; }
+@media (min-width: 760px) {
+    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
+    .opening p { font-size: 25px; }
+    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
+    .year ul { grid-template-columns: repeat(3, 1fr); }
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+/* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
+.home { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; touch-action: auto; overscroll-behavior: auto; scroll-behavior: smooth; }
+.home .opening .bricks { max-width: 640px; }
+.home nav { flex-wrap: wrap; gap: 8px 26px; font-weight: 800; }
+.home section { margin-top: 84px; }
+.home section > h2 { font-size: clamp(38px, 6.4vw, 76px); color: #ff7c56; }
+.home .note { margin: 16px 0 28px; }
+.home h3 { font-size: 24px; }
+code, pre { font: 500 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 18px; background: #150f24; color: #cfc4e6; }
+pre i { font-style: normal; color: #ffd166; }
+pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
+.bench { display: grid; gap: 26px; }
+.screen { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--page); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen canvas { display: block; width: min(100%, 40vh); margin: 0 auto; border-radius: 22px; background: #3a2f52; }
+.screen p { display: flex; justify-content: space-between; align-items: center; width: min(100%, 40vh); margin: 8px auto 0; font-weight: 800; }
+.screen button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); font: inherit; cursor: pointer; }
+.steps { list-style: none; margin: 0; padding: 0; min-width: 0; counter-reset: step; overflow-anchor: none; }
+.steps li { min-width: 0; border-top: 4px solid #4a3f66; counter-increment: step; }
+.steps li.in { border-color: var(--ink); }
+.steps button, .steps pre { scroll-margin-top: calc(40vh + 90px); }
+.steps button { display: flex; gap: 16px; width: 100%; padding: 16px 0; border: 0; background: none; color: #a99cc7; font: 800 24px/1.15 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.steps button::before { content: counter(step); min-width: 1ch; }
+.steps .in button, .steps button:hover { color: var(--ink); }
+.steps button + div { display: none; padding-bottom: 24px; }
+.steps [aria-expanded=true] + div { display: grid; gap: 16px; }
+.steps div > * { min-width: 0; }
+.home .rules { grid-template-columns: 1fr; gap: 44px; }
+.rules li { display: grid; gap: 18px; align-content: start; }
+.rules li > * { min-width: 0; }
+.rules img { aspect-ratio: 3 / 2; }
+.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.reasons { display: grid; gap: 34px 48px; }
+.reasons > * { min-width: 0; }
+.reasons p { margin: 8px 0 0; max-width: 58ch; }
+.reasons pre { margin-top: 16px; }
+blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+@media (min-width: 760px) {
+    .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+    .steps button, .steps pre { scroll-margin-top: 0; }
+    .screen { order: 2; top: 24px; padding: 0; }
+    .screen canvas, .screen p { width: min(100%, 78vh); }
+    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
+    .rules img { aspect-ratio: 1; }
+    .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><a href="../">Web Game DSL</a><nav><a href="../retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
+<main>
+<a class="first" href="../fathom/">
+<img src="../fathom/picture.jpg" alt="">
+<div>
+<h1>Fathom</h1>
+<p>Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.</p>
+<span class="play">Play</span>
+</div>
+</a>
+<ul>
+<li><a href="../cinder-keep/">
+<img src="../cinder-keep/picture.jpg" alt="" loading="lazy">
+<h2>Cinder Keep</h2>
+<p>A short roguelite. Clear five rooms, choose an upgrade after each and beat the boss.</p>
+</a></li>
+<li><a href="../undertow/">
+<img src="../undertow/picture.jpg" alt="" loading="lazy">
+<h2>Undertow</h2>
+<p>A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.</p>
+</a></li>
+<li><a href="../ember-road/">
+<img src="../ember-road/picture.jpg" alt="" loading="lazy">
+<h2>Ember Road</h2>
+<p>Build four kinds of tower beside a road and hold it for ten waves. Oil, fire and frost change each other.</p>
+</a></li>
+<li><a href="../corner-coach/">
+<img src="../corner-coach/picture.jpg" alt="" loading="lazy">
+<h2>Corner Coach</h2>
+<p>You don’t fight. Tell an agent how to, in your own words, and call one timeout when the plan falls apart.</p>
+</a></li>
+<li><a href="../pond/">
+<img src="../pond/picture.jpg" alt="" loading="lazy">
+<h2>Pond</h2>
+<p>A fish tank that runs itself into the ground. Keep algae, minnows and pike alive together for three minutes.</p>
+</a></li>
+<li><a href="../sheepdog/">
+<img src="../sheepdog/picture.jpg" alt="" loading="lazy">
+<h2>Sheepdog</h2>
+<p>Get behind twelve sheep, squeeze them through the gate and keep the wolves off the stragglers.</p>
+</a></li>
+<li><a href="../paint-tag/">
+<img src="../paint-tag/picture.jpg" alt="" loading="lazy">
+<h2>Paint Tag</h2>
+<p>Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.</p>
+</a></li>
+<li><a href="../tinderbox/">
+<img src="../tinderbox/picture.jpg" alt="" loading="lazy">
+<h2>Tinderbox</h2>
+<p>Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.</p>
+</a></li>
+<li><a href="../pocket-comet/">
+<img src="../pocket-comet/picture.jpg" alt="" loading="lazy">
+<h2>Pocket Comet</h2>
+<p>Pull back, let go and knock every moon into a black hole, on four tables with sand, ice and giants. Sink several in one flick to score more.</p>
+</a></li>
+<li><a href="../star-tug/">
+<img src="../star-tug/picture.jpg" alt="" loading="lazy">
+<h2>Star Tug</h2>
+<p>Flick a tug, tow drifting crates home in one long line, and keep the line clear of the saws.</p>
+</a></li>
+<li><a href="../ducks-in-a-row/">
+<img src="../ducks-in-a-row/picture.jpg" alt="" loading="lazy">
+<h2>Ducks in a Row</h2>
+<p>Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.</p>
+</a></li>
+<li><a href="../huddle/">
+<img src="../huddle/picture.jpg" alt="" loading="lazy">
+<h2>Huddle</h2>
+<p>Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.</p>
+</a></li>
+<li><a href="../ring-out/">
+<img src="../ring-out/picture.jpg" alt="" loading="lazy">
+<h2>Ring Out</h2>
+<p>Shove 35 foes into the whirlpools before the crowd shoves you in.</p>
+</a></li>
+<li><a href="../kitchen-sink/">
+<img src="../kitchen-sink/picture.jpg" alt="" loading="lazy">
+<h2>Kitchen Sink</h2>
+<p>You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.</p>
+</a></li>
+<li><a href="../chain-reaction/">
+<img src="../chain-reaction/picture.jpg" alt="" loading="lazy">
+<h2>Chain Reaction</h2>
+<p>Set off kegs that set off more kegs, then collect the gems they leave behind.</p>
+</a></li>
+<li><a href="../ghost-lure/">
+<img src="../ghost-lure/picture.jpg" alt="" loading="lazy">
+<h2>Ghost Lure</h2>
+<p>You are a wisp that ghosts drift toward. Lead them across the salt without being touched.</p>
+</a></li>
+<li><a href="../beacon-campaign/">
+<img src="../beacon-campaign/picture.jpg" alt="" loading="lazy">
+<h2>Beacon Defense · The Outer Light</h2>
+<p>Defend the harbor, choose a coast and carry the light out to the lighthouse.</p>
+</a></li>
+<li><a href="../three-loop-roguelite/">
+<img src="../three-loop-roguelite/picture.jpg" alt="" loading="lazy">
+<h2>Core Salvage</h2>
+<p>Steer a salvage ship to both gold cores before the window closes.</p>
+</a></li>
+<li><a href="../map-sketch/">
+<img src="../map-sketch/picture.jpg" alt="" loading="lazy">
+<h2>Map Sketch</h2>
+<p>A map drawn in letters. Change a letter and the game changes with it.</p>
+</a></li>
+<li><a href="../courier/">
+<img src="../courier/picture.jpg" alt="" loading="lazy">
+<h2>Courier Run</h2>
+<p>Grab both parcels, dodge the patrols and reach the exit in 10 seconds.</p>
+</a></li>
+</ul>
+</main>
+<footer>Every game here is mostly a short list of rules. <a href="../#start">See how to write one</a>.</footer>
+</body>
+</html>
