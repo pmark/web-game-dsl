@@ -141,11 +141,13 @@ of the game's folder, what the person asked for, and this:
 > Review the game in this folder. Don't change its files. Read AGENTS.md, game.ts and the
 > files it uses. For each rule, say what the player would notice if it were removed, and
 > name any that do nothing. Look for ways to win without playing, runs that can't be won or
-> never end, hits that count twice, and rules the instructions don't mention. Copy bot.ts,
-> add players that each repeat one simple habit, such as always turning back at three coins,
-> and run them for every level. If a habit does as well as the thoughtful bot, the main
-> choice isn't there, and that comes first. Delete the copy. Run the trials and the checks
-> yourself. List what must be fixed first, with how to see it happen.
+> never end, hits that count twice, and rules the instructions don't mention. Copy bot.ts to
+> review.bot.ts in the same folder, and add players that each repeat one simple habit, such
+> as always turning back at three coins. Run `npm run trials -- review.bot.ts 40`. If the game
+> has levels, change the level that specFor uses in the copy and run it again, for levels 3
+> and 6. If a habit does as well as the thoughtful bot, the main choice isn't there, and that
+> comes first. Delete the copy. Run `npm run check` yourself. List what must be fixed first,
+> with how to see it happen.
 
 If you have no such tool, tell the person that nobody else has reviewed it, and offer them that
 text to paste into a new session.
