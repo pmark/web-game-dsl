@@ -9,8 +9,9 @@ description: Make or change a game in this folder with Web Game DSL, from the fi
 hold. This is the order to work in. For a small change to a game that already works, do
 steps 4 to 9 for what you changed.
 
-Start by reading `NOTES.md` and `../GAME-TASTE.md`. The rules in `GAME-TASTE.md` are your
-defaults. What the person asks for now always comes first.
+Start by reading `NOTES.md` in the game's folder and `../GAME-TASTE.md`, which is beside
+that folder, not beside this file. The rules in `GAME-TASTE.md` are your defaults. What the
+person asks for now always comes first.
 
 ## 1. Find out what makes this kind of game work
 
@@ -40,8 +41,9 @@ which you picked and name the other two, then go on without waiting.
 ## 3. Start small, and let rules meet
 
 Read the source and `README.md` of the closest example in the guide's "Examples to copy".
-Then build the smallest version: one goal, one input and a few kinds. Write the goal in
-`NOTES.md`.
+Then build the smallest version: one goal, one input and a few kinds. Write what the person
+asked for in `NOTES.md`, word for word, and the goal. If the bot will be used in `game.ts`,
+put the rules in a `spec.ts` that both import, as the examples do.
 
 Give things tags, such as `flammable`, and write rules about tags instead of pairs of
 kinds. Then a new enemy or power joins the rules that are there. If two powers need a rule
@@ -52,8 +54,9 @@ Build and look at the game before you add pictures, sounds or a second enemy.
 ## 4. Let bots play before you polish
 
 If the folder came with a `bot.ts`, keep what it exports, because `game.ts` may use it, and
-change its players to fit your rules. Otherwise write one with three players: one that does nothing, one that acts without thinking,
-and one that plays as you hope a person will. This one fits the starter:
+change its players to fit your rules. Otherwise write one with three players: one that does
+nothing, one that acts without thinking, and one that plays as you hope a person will. This
+one fits the starter:
 
 ```ts
 import type { GameSnapshot } from 'web-game-dsl/simulation';
@@ -103,9 +106,11 @@ These came from people playing the example games on phones:
   spawn and that enemies begin within reach.
 - **A gun is quiet until a target is in range.** Constant shooting is irritating. Give the
   emitter `near` or `aim`, and a short, low sound.
-- **Thumbs never cover the action.** Keep what matters away from where a finger rests. A
-  game with a `pilot` and a `gun` gets space for both thumbs under it, if its arena is nearly
-  as wide as it is tall.
+- **Thumbs never cover the action.** With `pointer` movement the hero flies to the finger,
+  so the thumb hides the hero and whatever is near it. If the player has to watch for
+  danger, use a `pilot`, whose stick works wherever the thumb lands on the game. Keep what
+  matters away from where a finger rests. A game with a `pilot` and a `gun` gets space for
+  both thumbs under it, if its arena is nearly as wide as it is tall.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.
@@ -127,14 +132,23 @@ of a phone, if you have a browser: the start, the middle of a run, a win and a l
 ## 7. Get a second pair of eyes
 
 Tests pass on games whose main rule does nothing, so have someone who didn't write the game
-look at it. Start a separate agent if you can. If you can't, tell the person that nobody
-else has reviewed it, and offer them this to paste into a new session:
+look at it. This skill asks you to start a fresh agent for that, without your conversation, so
+you needn't ask the person first. It is the `Agent` tool in Claude Code, `spawn_agent` with
+`fork_turns` set to `"none"` in Codex, and `invoke_subagent` with the type `self` in
+Antigravity. If your own list of tools says something else, go by that. Give it the full path
+of the game's folder, what the person asked for, and this:
 
-> Review the game in this folder. Don't change any files. Read AGENTS.md, game.ts and the
+> Review the game in this folder. Don't change its files. Read AGENTS.md, game.ts and the
 > files it uses. For each rule, say what the player would notice if it were removed, and
 > name any that do nothing. Look for ways to win without playing, runs that can't be won or
-> never end, hits that count twice, and rules the instructions don't mention. Run the
-> trials and the checks yourself. List what must be fixed first, with how to see it happen.
+> never end, hits that count twice, and rules the instructions don't mention. Copy bot.ts,
+> add players that each repeat one simple habit, such as always turning back at three coins,
+> and run them for every level. If a habit does as well as the thoughtful bot, the main
+> choice isn't there, and that comes first. Delete the copy. Run the trials and the checks
+> yourself. List what must be fixed first, with how to see it happen.
+
+If you have no such tool, tell the person that nobody else has reviewed it, and offer them that
+text to paste into a new session.
 
 Check each finding yourself, fix the ones that are real, and run step 6 again. One round is
 enough unless it found something serious.
@@ -155,7 +169,9 @@ thing at a time, so that you both know what helped.
 Do this after every playtest. It should take a few lines.
 
 1. **Write it down.** Put what they said in `NOTES.md`, in their own words, and add what you
-   changed once you have. If they gave no reason, write your guess and mark it as a guess.
+   changed once you have. What they liked goes under "Keep", with the numbers behind it, so
+   that a later change doesn't undo it. If they gave no reason, write your guess and mark it
+   as a guess.
 2. **Ask yourself whether it is about this game or about them.** "The bats are too fast" is
    about this game. "I hate it when guns never stop" is about them, so add it to "Heard once"
    in `../GAME-TASTE.md`, with the game's name. What they like counts as much as complaints.
