@@ -10,6 +10,7 @@ import {
     mkdtempSync,
     readFileSync,
     readdirSync,
+    renameSync,
     rmSync,
     symlinkSync,
     writeFileSync,
@@ -310,6 +311,15 @@ test('the live server shows each save, and keeps the game when one is wrong', as
         expect(right.problem).toBeUndefined();
         expect(right.version).not.toBe(first.version);
         expect(await page()).toContain('Wolf and Fire');
+        // Many editors save by putting a new file in the place of the old one.
+        for (const name of ['Otter', 'Heron', 'Badger']) {
+            writeFileSync(`${game}.new`, good.replace('Fox', name));
+            renameSync(`${game}.new`, game);
+            let shown = await next();
+            while (!(await page()).includes(`${name} and Fire`))
+                shown = await next();
+            expect(shown.problem).toBeUndefined();
+        }
         await events?.cancel();
     } finally {
         live.server.kill();
