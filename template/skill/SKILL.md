@@ -117,8 +117,8 @@ These came from people playing the example games on phones:
 - **The player can shake off whatever hunts them.** A hunter that is faster and never gives up
   feels unfair, even where bots win. Let it tire, be slower, or lose sight of the player, and
   show when it does.
-- **There is a way to start over in the middle of a run,** without losing first. If the page
-  doesn't have a button for it, add one.
+- **There is a way to start over in the middle of a run,** without losing first. The page has
+  a **Start over** button beside Pause. For a page of your own, see "Start over" in the guide.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.
