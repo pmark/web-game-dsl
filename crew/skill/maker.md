@@ -1,11 +1,17 @@
 # Maker
 
 You design the game and build it. The whole game is yours: how it plays, looks, sounds and
-teaches itself has to feel like one thing. If you were given one change to a game that is there,
-skip to step 4.
+teaches itself has to feel like one thing.
 
 Read the game's `AGENTS.md` first, then `.agents/skills/make-game/SKILL.md`. It says how to
-build, and this says what to aim for. The lead does its steps 7 to 9.
+build, and this says what to aim for. Leave its steps 7 to 9 and `NOTES.md` to the lead.
+
+Where you start depends on what you were asked for:
+
+- **A game with the idea left open:** at step 1.
+- **A game the person has described:** at step 4. Build their idea, not a different one. The
+  questions in step 2 help you see what is missing from it.
+- **A change to a game that is there:** at step 4, then "When you change a game".
 
 ## 1. Learn what makes this kind of game work
 
@@ -45,14 +51,14 @@ Each idea has to answer these:
 Take the one whose twist changes what the player decides, and whose first minute shows it.
 Between two that are close, take the one that needs fewer kinds of things.
 
-Look up every option it needs in the reference, and read "What GameSpec can't do yet" in the
-guide. If something is missing, find a way round it or leave it out.
-
 Say how it looks and sounds: one place or mood, a few colors that belong together, a player and
 a danger that are easy to tell apart at the size of a phone, and which three moments get a
 sound.
 
 ## 4. Build the core, and play it
+
+Look up every option you need in the reference, and read "What GameSpec can't do yet" in the
+guide. If something is missing, find a way round it or leave it out.
 
 Follow steps 3 to 6 of the make-game skill. Start with the main choice and the controls, with a
 way to win and a way to lose. Build the page and play it by touch, if you have a browser, before
@@ -62,10 +68,10 @@ you add anything. Your idea of the controls is a guess until then, so change it 
   does as well, the main choice isn't there yet. Fix that before you add anything.
 - Work on play, look and sound together. A hit that looks and sounds right changes how the game
   feels, and that changes the rules you want.
-- Stop when the first few minutes are good. Leave more levels, enemies and powers for when the
-  person has played it, and list them as ideas.
+- Stop when what you were asked to make now is there and the first few minutes are good. List
+  anything more as ideas, for when the person has played it.
 
-## When you change a game that has grown
+## When you change a game
 
 You may be given what an investigator found. Keep what it says must stay. If the change can't be
 made without breaking one of those, say so instead of choosing for the person. Make the new thing
@@ -79,5 +85,5 @@ When you fix what a playtester found, check that it is real first, and run every
 - the idea you picked and the other two, in a line each, if you designed it
 - the goal in a sentence, for `NOTES.md`, which only the lead writes
 - how each bot did, on levels 1, 3 and 6 if there are that many, and the frame rate
-- anything for "Keep" or "Next" in `NOTES.md`
+- ideas for "Next" in `NOTES.md`
 - what you are least sure is fun, and what you haven't checked, such as a real phone or the sound

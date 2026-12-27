@@ -17,13 +17,13 @@ make-game skill. The path is that of your clone of this repository. The crew isn
 
 It adds `.agents/skills/game-crew/`, a pointer to it in `.claude/skills/` for Claude Code, and a
 few lines at the end of the game's `AGENTS.md`. Run it again to update the crew, which
-replaces any changes you made to its briefs. To take it out, delete those.
+replaces any changes you made to those. To take the crew out, delete them.
 
 ## Which agents can use it
 
 | Agent | Finds the skill | Starts other agents |
 | --- | --- | --- |
-| Claude Code | `.claude/skills` | Tried with an earlier version of these briefs |
+| Claude Code | `.claude/skills` | Tried with an earlier crew, which had other roles |
 | Codex | `.agents/skills` | From its documentation, not tried. On the web, only when you ask |
 | Antigravity | `.agents/skills` | From its documentation, not tried |
 | Others | If they read `AGENTS.md` | If they can't, one agent does the jobs in turn |
@@ -32,13 +32,14 @@ replaces any changes you made to its briefs. To take it out, delete those.
 
 We made one small game twice from the same sentence: once with one agent and a fresh tester, and
 once with a researcher, designer, planner, builder and tester. Two judges who weren't told which
-was which preferred the first, and so did the person it was made for, in design, play and
-everything else. So one maker does both the design and the building. It is one game, so it proves
-little.
+was which preferred the first, though they were only 65% and 70% sure and liked the crew's main
+choice as much or more. The person it was made for found the crew's game much worse, in design,
+play and everything else. So here one maker does both the design and the building. It was one
+game, so it proves little.
 
 The fresh tester found the worst faults in both. But it missed that nobody could shake off a wasp,
 which the person noticed at once. So the playtester now plays before it reads the rules, and the
 person still decides what is fun.
 
-**Not tried yet:** these briefs as they are now, and whether the investigator helps when a game
-grows. That part is a guess.
+**Tried so far:** the investigator and the playtester, once each on a finished game. **Not tried
+yet:** a whole game made with this crew, and whether the investigator helps when a game grows.

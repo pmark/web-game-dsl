@@ -24,7 +24,7 @@ const at = (path: string) => readFileSync(join(game, path), 'utf8');
 beforeEach(() => {
     games = mkdtempSync(join(tmpdir(), 'crew-'));
     game = join(games, 'bee');
-    run('bin/web-game-dsl.mjs', 'new', game);
+    expect(run('bin/web-game-dsl.mjs', 'new', game).status).toBe(0);
 });
 afterEach(() => rmSync(games, { recursive: true, force: true }));
 
@@ -55,6 +55,21 @@ test('adding it again updates the briefs and says it once', () => {
     expect(at('.agents/skills/game-crew/playtester.md')).toBe(
         read('crew/skill/playtester.md'),
     );
+});
+
+test('updating an older crew takes its old briefs and advice out', () => {
+    const before = at('AGENTS.md');
+    run('crew/bin/add.mjs', game);
+    const guide = at('AGENTS.md');
+    const old = join(game, '.agents/skills/game-crew/designer.md');
+    writeFileSync(old, 'old');
+    writeFileSync(
+        join(game, 'AGENTS.md'),
+        `${before}\n## The crew\n\nCall the designer.\n\n## My own rules\n\nNo wasps.\n`,
+    );
+    run('crew/bin/add.mjs', game);
+    expect(existsSync(old)).toBe(false);
+    expect(at('AGENTS.md')).toBe(`${guide}\n## My own rules\n\nNo wasps.\n`);
 });
 
 test('a guide with Windows line endings keeps them', () => {

@@ -15,13 +15,13 @@ with a short brief from this folder:
 | [investigator](investigator.md) | What a change to a grown game touches, and what must stay |
 
 The make-game skill, in `.agents/skills/make-game/SKILL.md`, has what they need to know about
-games. You use its steps 8 and 9 yourself: hand the game over, and learn from what the person
-says.
+games. The playtester does its step 7. You do steps 8 and 9 yourself: hand the game over, and
+learn from what the person says.
 
 ## Size up the work
 
-Can one agent hold the whole job in its head and finish it in one session? Choose the first of
-these that fits:
+Can one agent hold the whole job in its head and finish it in one session? For a game that is
+there, read its rules before you decide. Choose the first of these that fits:
 
 - **A small fix:** no crew. Follow the make-game skill yourself.
 - **A new game, however big it will be:** one maker, then a playtester. If the idea is big, give
@@ -30,18 +30,24 @@ these that fits:
 - **A change to a game that is still small:** one maker, then a playtester.
 - **A change to a game that has grown:** an investigator, then one maker, then a playtester.
 
-A game has grown when you can't say from memory what a change would affect. Signs of it are rules
-spread over several files, a change that touches three or more tags or counters that other rules
-use, or a change to something under "Keep" in `NOTES.md`.
+A game has grown when one agent can no longer keep all its rules in mind. No number says when, but
+these are signs:
 
-If the change is too big for one session, cut it into parts that can each be played, and take
-them one after another. Only split work between two makers at once when their parts share no
-rules, such as a picture set and a level. Two agents that change the same rules undo each other's
-work.
+- you can't list what the change would affect after reading the rules once
+- the change alters something that many other rules depend on, such as how the player moves, gets
+  hurt or scores
+- it touches something under "Keep" in `NOTES.md`, or an earlier change broke something nobody
+  expected
 
-Never give the design to one agent and the building to another. In our trial that made a worse
-game, because nobody shaped the whole. More agents also cost more, since each has to read the
-guides again.
+A small game split into `spec.ts` and `game.ts` hasn't grown. If you aren't sure, leave the
+investigator out.
+
+If the job is too big for one session, cut it into parts that can each be played, and take them
+one after another. Only have two makers at once when their parts share no rules, such as drawing
+the pictures and adding a level. Two agents that change the same rules undo each other's work.
+
+Let the same maker design and build. In our one trial, a crew that split those made a worse game.
+More agents also cost more, since each has to read the guides again.
 
 ## Give out the work
 
@@ -54,33 +60,48 @@ guides again.
    - **Antigravity:** `invoke_subagent`, with the type `self`
 
    If your own list of tools says something else, go by that.
-3. Give it this, filled in:
+3. Give the maker this, filled in:
 
    > You are the maker for the game in (the full path of the game's folder). Work there. Read
    > its `AGENTS.md`, then follow `.agents/skills/game-crew/maker.md`. Don't start agents of
    > your own, and don't change `NOTES.md` or `GAME-TASTE.md`.
    > The person asked for: (their own words)
+   > Make now: (all of it, or the core or part you chose)
+   > Leave for later: (the rest, or "nothing")
    > What they like in games: (from `GAME-TASTE.md`, or "nothing yet")
-   > What we know so far: (what the investigator found, in full, or "nothing yet")
+   > What the investigator found: (its whole answer, or "none was needed")
 
-   For the playtester, leave the last two lines out and add the goal in one sentence. It
-   shouldn't hear what the maker says about the game, so that it looks with fresh eyes.
+   Give an investigator the same, with its own name and brief, and without the last line.
 
-4. Read what comes back before you pass it on, and look at the game yourself. If it isn't fun to
-   watch yet, say what is missing and send the same maker back before you call a playtester.
-5. Tell the person which idea was picked and name the other two, then go on without waiting.
-   Write the goal in `NOTES.md`, and what is left under "Next".
-6. After the playtester, check each finding. Send the real ones, and what it said about the fun,
-   to the same maker if you can still reach it. A new one would have to read everything again.
-   Then run `npm run check` and the bots once more. Stop after two rounds, and tell the person
-   what is left.
+   Give the playtester only this. It should look with fresh eyes, so don't pass on the goal or
+   what the maker said:
+
+   > You are the playtester for the game in (the full path of the game's folder). Work there.
+   > Open `.agents/skills/game-crew/playtester.md` first and follow it. Read nothing else about
+   > the game, `AGENTS.md` and `NOTES.md` included, until it tells you to. Don't start agents of
+   > your own, and don't change `NOTES.md` or `GAME-TASTE.md`.
+
+4. If the investigator or the maker says that the change doesn't fit, or would break something
+   under "Keep", ask the person before you go on. Ask them the investigator's question too, if
+   it has one.
+5. When the maker is done, look at the game yourself. If the main thing isn't there or doesn't
+   work, say what is missing and send it back before you call a playtester. Write the goal in
+   `NOTES.md`, and what is left under "Next". If the maker chose between ideas, tell the person
+   which it picked and name the others, then go on without waiting.
+6. After the playtester, check each finding, and check that what the investigator said must stay
+   is still there. Send the real findings, and what it said about the fun, to the maker.
+   Afterwards run `npm run check` and `npm run trials -- bot.ts 40`. If the fixes changed how the
+   game plays, have a new playtester look once more. Then stop, and tell the person what is left.
 7. Hand it over. Only the person can say whether it is fun, so ask them to play before you add
    anything more.
+
+Send work back to the same maker if your tool can still reach it. If not, start a new one with
+the same text, and add what has to change.
 
 ## If you can't start agents
 
 Some tools start agents only when the person asks for them, such as Codex on the web. Then
-offer the person this sentence to say: "Use one agent to make the game and a fresh one to
+offer the person this sentence to say: "Use one agent to do the work and a fresh one to
 playtest it."
 
 With no such tool at all, do the jobs yourself, one after another. Write down what each brief

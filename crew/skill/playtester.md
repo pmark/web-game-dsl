@@ -10,8 +10,9 @@ If you built this game yourself, you will miss things. Say so in what you return
    `dist/index.html` at the size of a phone. Play three runs by touch, and write down as you go:
    what you thought you had to do, what you couldn't see or control, what killed you and whether
    you saw it coming, whether you could get away, and the best and dullest moments. If you can't
-   play it, say so.
-2. Read the game's `AGENTS.md`, then `game.ts` and the files it uses.
+   play it, say so and go on.
+2. Now read `AGENTS.md`, `NOTES.md`, `game.ts` and the files it uses. Compare the goal in the
+   notes with what you thought you had to do.
 3. Run `npm run check`, and `npm run trials -- bot.ts 40` if there is a `bot.ts`. Note the frame
    rate.
 4. For each rule, say what the player would notice if it were removed. Name any that do nothing.
@@ -33,7 +34,7 @@ If you built this game yourself, you will miss things. Say so in what you return
    page on its side, start again in the middle of a run, and keep a finger down from one level
    into the next.
 
-Take about ten minutes, and keep each script under one.
+Take about ten minutes, and keep each script under one minute.
 
 ## Return
 
