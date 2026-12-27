@@ -23,7 +23,7 @@ npm run dev
 Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a paper dragon that plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
 - npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
-- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. If there is already a `my-game` folder, use another name. Each live server gets its own address.
+- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. A game keeps the copy of the library it was installed with. To update one, run `npm uninstall web-game-dsl` and then `npm install ../web-game-dsl` in its folder. If there is already a `my-game` folder, use another name. Each live server gets its own address.
 - If their browser can't reach this machine, as in a cloud session, run `npm run build` and give them `dist/index.html`. It is the whole game in one file. Add `?demo` to its address to let it play itself.
 
 ## 2. Change it while they watch

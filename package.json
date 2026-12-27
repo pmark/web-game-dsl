@@ -34,6 +34,7 @@
     "lib",
     "src/gamespec",
     "scaffold",
+    "!scaffold/AGENTS.md",
     "template",
     "demos",
     "!demos/**/*.test.ts",
