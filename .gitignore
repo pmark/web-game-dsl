@@ -131,3 +131,6 @@ out
 
 # The npm package's compiled code, made by npm ci
 /lib/
+
+# What someone likes in games, from `npm run new` with a folder in this one
+/GAME-TASTE.md

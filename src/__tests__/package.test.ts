@@ -234,6 +234,12 @@ test('all games in a folder share one file about the person, which is never repl
     const taste = join(games, 'GAME-TASTE.md');
     expect(cli(games, 'new', 'one').status).toBe(0);
     expect(readFileSync(taste, 'utf8')).toBe(read('template/GAME-TASTE.md'));
+    rmSync(taste);
+    // A link to a drive that isn't there now is theirs too.
+    symlinkSync(join(games, 'elsewhere/taste.md'), taste);
+    expect(cli(games, 'new', 'linked').status).toBe(0);
+    expect(existsSync(taste)).toBe(false);
+    rmSync(taste);
     writeFileSync(taste, 'Short, low sounds');
     const { status, stdout } = cli(games, 'new', 'two', '--from', 'pond');
     expect(status).toBe(0);

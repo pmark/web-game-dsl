@@ -165,13 +165,15 @@ Do this after every playtest. It should take a few lines.
    or when they say always or never. Write it so that it helps with a different kind of game:
    "sounds are short and low", not "lower the gun in Firefly Jar".
 4. **Prune.** Merge rules that say the same. When they change their mind, the newest wins and
-   the old one goes. Keep to the limits in the file, and drop the oldest first.
+   the old one goes. Keep to the limits in the file. In "Heard once", the
+   oldest goes first.
 5. **Look at how you work, when they are happy with the game.** Add its line to "Rounds". If a
    step caught something real, or found nothing in three games running, say so in "How we
    work", and give it more or less time. The bots and `npm run check` always stay.
 
 If you aren't allowed to write outside the game's folder, ask the person. If they can't allow
-it, keep those lines at the end of `NOTES.md` and say that other games won't know them.
+it, keep those lines under "Taste" at the end of `NOTES.md`, and say that other games won't
+know them. Move them to `../GAME-TASTE.md` as soon as you can.
 
 Fewer rounds from game to game means that this works. If the count doesn't fall, the rules are
 too vague or about the wrong things, so rewrite them.
