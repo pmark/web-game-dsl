@@ -148,6 +148,28 @@ describe('two sticks on one screen', () => {
         expect(now()).toEqual([1, undefined]);
     });
 
+    test('a thumb that crosses the middle keeps its part', () => {
+        const { area, now } = pair();
+        slide(area, 1, 50);
+        slide(area, 2, 300);
+        touch(area, 'pointerup', 1, 50);
+        slide(area, 3, 250);
+        touch(area, 'pointerup', 2, 300);
+        slide(area, 4, 150);
+        touch(area, 'pointerup', 3, 250);
+        touch(area, 'pointerup', 4, 150);
+        slide(area, 5, 50);
+        expect(now()).toEqual([1, undefined]);
+    });
+
+    test('a mouse pressed before WASD does not hold it back', () => {
+        const { area, sticks } = pair();
+        touch(area, 'pointerdown', 1, 300);
+        press('keydown', 'd');
+        expect(sticks.moves.read()).toEqual({ x: 1, y: 0 });
+        press('keyup', 'd');
+    });
+
     test('a button on the screen stays a button', () => {
         const { area, now } = pair();
         const button = document.createElement('button');

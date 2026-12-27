@@ -284,7 +284,8 @@ export function createStick(
     return {
         /** Where it points, at most 1 long, or nothing while nobody holds it. */
         read(): Point | undefined {
-            if (finger) {
+            // With a hand on WASD, a mouse pressed earlier doesn't hold it back.
+            if (finger && !(reads === 'wasd' && keys.size > 0)) {
                 const { from, to } = finger;
                 return {
                     x: (to.x - from.x) / slide,
@@ -373,7 +374,7 @@ export function createSticks(
             if (presses(event) || aims.finger()) return false;
             // The other one has just taken it.
             if (moves.finger()?.id === event.pointerId) return false;
-            if (moves.finger() && landed !== sideOf(event)) side = landed;
+            if (moves.finger() && landed !== sideOf(event)) side ??= landed;
             return true;
         },
     });

@@ -13,7 +13,6 @@ import {
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites';
-import { touchLikeApp } from '../src/gamespec/touch';
 import { createTally } from '../src/gamespec/tally';
 import { createView } from '../src/gamespec/view';
 import { createTrails } from '../src/gamespec/trails';
@@ -87,7 +86,20 @@ const thumbs = game.gun && createSticks(document.body, 64);
 const stick = thumbs?.moves ?? (game.pilot && createStick(canvas));
 const trigger = thumbs?.aims;
 document.body.classList.toggle('twin', thumbs !== undefined);
-if (thumbs) touchLikeApp(find<HTMLElement>('#pad'));
+// While playing, a slide beside the game is a thumb's and never scrolls. Safari
+// also has to be told so when the touch starts.
+if (thumbs)
+    document.body.addEventListener(
+        'touchstart',
+        (event) => {
+            const { target } = event;
+            if (!document.body.classList.contains('playing')) return;
+            if (target instanceof Element && target.closest('button, a'))
+                return;
+            event.preventDefault();
+        },
+        { passive: false },
+    );
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
