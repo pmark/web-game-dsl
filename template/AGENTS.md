@@ -21,6 +21,7 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | Opens the game in the browser and shows every change when a file is saved. Leave it running in the background |
 | `npm run build` | Checks the rules and makes `dist/index.html`, one file that needs no server |
 | `npm run check:types` | Checks the types |
 | `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
@@ -28,6 +29,11 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 | `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |
 
 `check:fps` needs Chrome. If it isn't in the usual place, put its path in `CHROME_PATH`.
+
+`npm run dev` opens the game with `?demo`, so a game with a `bot` plays itself until
+someone touches it. A mistake in the rules appears over the game and in the terminal.
+Add `-- --phone` to let a phone on the same Wi-Fi open it, and `-- --no-open` where
+there is no browser.
 
 ## Rules
 

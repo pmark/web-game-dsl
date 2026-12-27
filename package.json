@@ -39,6 +39,7 @@
     "!demos/**/*.test.ts",
     "docs/gamespec-*.md",
     "scripts/check-frame-rate.mjs",
+    "scripts/dev-server.mjs",
     "scripts/trials.mjs",
     "llms.txt"
   ],

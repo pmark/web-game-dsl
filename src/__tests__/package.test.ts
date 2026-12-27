@@ -2,7 +2,7 @@
  * Keeps the path of someone new true: what llms.txt says works, each example it
  * offers can be copied out of the repository, and the npm package is complete.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
     existsSync,
     mkdirSync,
@@ -15,7 +15,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { players, specFor } from '../../demos/lantern-dragon/bot';
 import { COMMANDS } from '../../site/home-rules';
+import { createSimulation } from '../gamespec/simulation';
 
 const root = resolve(__dirname, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -42,6 +44,43 @@ describe('llms.txt', () => {
 
     test('has the same commands as the homepage', () => {
         expect(text).toContain(COMMANDS);
+    });
+
+    test('has a first change that does what it says', () => {
+        const [, line] = text.match(/one more line: `(emitter: .*),`/) ?? [];
+        expect(line).toBe("emitter: { kind: 'spark', cooldown: 2 }");
+        const rules = read('demos/lantern-dragon/spec.ts');
+        expect(rules).toContain("id: 'spark', radius: 0.3, lifetime: 24 ");
+        const spec = specFor(1);
+        const kinds = spec.kinds.map((kind) =>
+            kind.id === 'head'
+                ? { ...kind, emitter: { kind: 'spark', cooldown: 2 } }
+                : kind.id === 'spark'
+                  ? { ...kind, lifetime: 90 }
+                  : kind,
+        );
+        /** The most fire there is at once, and the most that wind fans, in ten seconds. */
+        const fire = (played: typeof spec) => {
+            const sim = createSimulation(played);
+            const player = players.keeper();
+            let [sparks, fanned] = [0, 0];
+            for (let tick = 0; tick < 300; tick++) {
+                const { entities } = sim.step(
+                    player(sim.snapshot(), sim.order, sim.can),
+                );
+                const lit = entities.filter(({ kind }) => kind === 'spark');
+                sparks = Math.max(sparks, lit.length);
+                fanned = Math.max(
+                    fanned,
+                    lit.filter(({ statuses }) => statuses?.includes('fanned'))
+                        .length,
+                );
+            }
+            return { sparks, fanned };
+        };
+        expect(fire(spec).sparks).toBeLessThan(5);
+        expect(fire({ ...spec, kinds }).sparks).toBeGreaterThan(30);
+        expect(fire({ ...spec, kinds }).fanned).toBeGreaterThan(15);
     });
 
     test('links to files that exist', () => {
@@ -100,6 +139,57 @@ test('a new game never overwrites a folder with files in it', () => {
     expect(readdirSync(folder)).toEqual(['notes.txt']);
 });
 
+test('a wrong flag or a file in the way is explained in one line', () => {
+    expect(cli(scratch, 'new', 'x', '--form', 'pond').stderr).toMatch(
+        /^Unknown option '--form'/,
+    );
+    writeFileSync(join(scratch, 'file'), '');
+    expect(cli(scratch, 'new', 'file').stderr).toMatch(/is a file/);
+});
+
+test('the live server shows each save, and keeps the game when one is wrong', async () => {
+    cli(scratch, 'new', 'live');
+    const game = join(scratch, 'live/game.ts');
+    const good = readFileSync(game, 'utf8');
+    const server = spawn(
+        process.execPath,
+        [join(root, 'bin/web-game-dsl.mjs'), 'dev', '--no-open'],
+        { cwd: join(scratch, 'live') },
+    );
+    try {
+        const address = await new Promise<string>((done) => {
+            let said = '';
+            server.stdout.on('data', (text) => {
+                said += text;
+                const [, found] = said.match(/live at (\S+)\n/) ?? [];
+                if (found) done(found);
+            });
+        });
+        const page = async () => (await fetch(address)).text();
+        expect(await page()).toContain('Fox and Fire');
+        const { body } = await fetch(new URL('/events', address));
+        const events = body?.getReader();
+        const next = async () => {
+            const { value } = (await events?.read()) ?? {};
+            return JSON.parse(new TextDecoder().decode(value).slice(6));
+        };
+        const first = await next();
+        writeFileSync(game, good.replace("second: 'coin'", "second: 'coins'"));
+        const wrong = await next();
+        expect(wrong.problem).toContain('but got "coins"');
+        expect(wrong.version).toBe(first.version);
+        expect(await page()).toContain('Fox and Fire');
+        writeFileSync(game, good.replace('Fox and Fire', 'Wolf and Fire'));
+        const right = await next();
+        expect(right.problem).toBeUndefined();
+        expect(right.version).not.toBe(first.version);
+        expect(await page()).toContain('Wolf and Fire');
+        await events?.cancel();
+    } finally {
+        server.kill();
+    }
+}, 30_000);
+
 test('a mistake in the rules is explained, and nothing is built', () => {
     cli(scratch, 'new', 'mistaken');
     const game = join(scratch, 'mistaken/game.ts');
@@ -142,6 +232,7 @@ test('the npm package has everything a game needs and no tests', () => {
             'scaffold/index.html',
             'scaffold/page.mjs',
             'scripts/check-frame-rate.mjs',
+            'scripts/dev-server.mjs',
             'scripts/trials.mjs',
             'src/gamespec/simulation.ts',
             'template/AGENTS.md',
