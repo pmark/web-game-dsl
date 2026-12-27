@@ -60,7 +60,14 @@ More agents also cost more, since each has to read the guides again.
    - **Antigravity:** `invoke_subagent`, with the type `self`
 
    If your own list of tools says something else, go by that.
-3. Give the maker this, filled in:
+
+   **Wait for each agent's final answer before you do anything else.** A message on the way isn't
+   the answer. Start the playtester only after the maker has finished, and don't hand the game
+   over until you have read the playtester's whole report.
+3. Find out if the agents can play. Run `npm run build` and try to open `dist/index.html` in a
+   browser. If your tool blocks that, ask the person to allow it. If it stays blocked, go on, and
+   say at the end that nobody in the crew has played the game.
+4. Give the maker this, filled in:
 
    > You are the maker for the game in (the full path of the game's folder). Work there. Read
    > its `AGENTS.md`, then follow `.agents/skills/game-crew/maker.md`. Don't start agents of
@@ -81,19 +88,19 @@ More agents also cost more, since each has to read the guides again.
    > the game, `AGENTS.md` and `NOTES.md` included, until it tells you to. Don't start agents of
    > your own, and don't change `NOTES.md` or `GAME-TASTE.md`.
 
-4. If the investigator or the maker says that the change doesn't fit, or would break something
+5. If the investigator or the maker says that the change doesn't fit, or would break something
    under "Keep", ask the person before you go on. Ask them the investigator's question too, if
    it has one.
-5. When the maker is done, look at the game yourself. If the main thing isn't there or doesn't
+6. When the maker is done, look at the game yourself. If the main thing isn't there or doesn't
    work, say what is missing and send it back before you call a playtester. Write the goal in
    `NOTES.md`, and what is left under "Next". If the maker chose between ideas, tell the person
    which it picked and name the others, then go on without waiting.
-6. After the playtester, check each finding, and check that what the investigator said must stay
+7. After the playtester, check each finding, and check that what the investigator said must stay
    is still there. Send the real findings, and what it said about the fun, to the maker.
    Afterwards run `npm run check` and `npm run trials -- bot.ts 40`. If the fixes changed how the
    game plays, have a new playtester look once more. Then stop, and tell the person what is left.
-7. Hand it over. Only the person can say whether it is fun, so ask them to play before you add
-   anything more.
+8. Hand it over. Name what the playtester found that isn't fixed, the small things too. Only the
+   person can say whether it is fun, so ask them to play before you add anything more.
 
 Send work back to the same maker if your tool can still reach it. If not, start a new one with
 the same text, and add what has to change.

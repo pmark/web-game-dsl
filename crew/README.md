@@ -24,7 +24,7 @@ replaces any changes you made to those. To take the crew out, delete them.
 | Agent | Finds the skill | Starts other agents |
 | --- | --- | --- |
 | Claude Code | `.claude/skills` | Tried with an earlier crew, which had other roles |
-| Codex | `.agents/skills` | From its documentation, not tried. On the web, only when you ask |
+| Codex | `.agents/skills` | Tried once in `codex exec`: it started a maker, then a playtester. On the web, only when you ask |
 | Antigravity | `.agents/skills` | From its documentation, not tried |
 | Others | If they read `AGENTS.md` | If they can't, one agent does the jobs in turn |
 
@@ -41,5 +41,7 @@ The fresh tester found the worst faults in both. But it missed that nobody could
 which the person noticed at once. So the playtester now plays before it reads the rules, and the
 person still decides what is fun.
 
-**Tried so far:** the investigator and the playtester, once each on a finished game. **Not tried
-yet:** a whole game made with this crew, and whether the investigator helps when a game grows.
+**Tried so far:** one new game made by a lead, a maker and a playtester in Codex, from "Make me a
+game with bees." The lead handed it over before it had read the whole playtest, so it is now told
+to wait, and Codex's sandbox kept all three from opening a browser. **Not tried yet:** whether the
+investigator helps when a game grows.
