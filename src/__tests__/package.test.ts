@@ -92,6 +92,50 @@ test('the starter and every example build and have right types in a folder of th
     expect(types.stdout).toBe('');
 }, 120_000);
 
+describe('the make-game skill', () => {
+    const at = (place: string) =>
+        readFileSync(
+            join(scratch, 'skilled', place, 'skills/make-game/SKILL.md'),
+            'utf8',
+        );
+    beforeAll(() => {
+        cli(scratch, 'new', 'skilled');
+    });
+
+    test('is where agents look, with one name and description', () => {
+        const heading = /^---\nname: make-game\ndescription: .+\n---\n/;
+        expect(at('.agents')).toBe(read('template/skill/SKILL.md'));
+        expect(at('.agents').match(heading)?.[0]).toBeDefined();
+        expect(at('.claude').match(heading)?.[0]).toBe(
+            at('.agents').match(heading)?.[0],
+        );
+        expect(at('.claude')).toContain('.agents/skills/make-game/SKILL.md');
+        expect(
+            readFileSync(join(scratch, 'skilled/AGENTS.md'), 'utf8'),
+        ).toContain('(.agents/skills/make-game/SKILL.md)');
+    });
+
+    test('sends nobody to tools that only this repository has', () => {
+        const told = at('.agents') + read('template/AGENTS.md');
+        expect(told).not.toMatch(/arcadia|tailnet|scaffold:stage/i);
+    });
+
+    test('has bots that fit the starter, and says rightly how they do', () => {
+        const folder = join(scratch, 'skilled');
+        const [, code] = at('.agents').match(/```ts\n([\s\S]*?)```/) ?? [];
+        writeFileSync(join(folder, 'bot.ts'), code);
+        const { stdout } = cli(folder, 'trials', 'bot.ts', '3');
+        expect(stdout).toMatch(/idle +won 0, lost 0, stuck 3/);
+        expect(stdout).toMatch(/collector +won 3, lost 0, stuck 0/);
+        const types = spawnSync(
+            process.execPath,
+            [join(root, 'node_modules/typescript/bin/tsc'), '-p', folder],
+            { encoding: 'utf8' },
+        );
+        expect(types.stdout).toBe('');
+    });
+});
+
 test('a new game never overwrites a folder with files in it', () => {
     const folder = join(scratch, 'taken');
     mkdirSync(folder);
@@ -146,6 +190,7 @@ test('the npm package has everything a game needs and no tests', () => {
             'src/gamespec/simulation.ts',
             'template/AGENTS.md',
             'template/game.ts',
+            'template/skill/SKILL.md',
         ]),
     );
     expect(paths.filter((path) => /\.test\.|deprecated/.test(path))).toEqual(

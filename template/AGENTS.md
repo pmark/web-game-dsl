@@ -3,6 +3,9 @@
 The game is a short list of rules, written as data in `game.ts`. The library plays
 it, draws it and handles touch. Don't write an engine, a game loop or a renderer.
 
+To make or change a game, follow [the make-game skill](.agents/skills/make-game/SKILL.md).
+It says what order to work in, and how to find out whether the game is any good.
+
 ## Before you design
 
 Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.
@@ -31,7 +34,6 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 
 ## Rules
 
-- Start with one goal, one input and a few kinds. Build and play it before you add more.
 - An unknown option is refused, with a message that names what is allowed. Read the
   message and look the option up. Don't guess.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
@@ -40,3 +42,7 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
   Keep it that way, and keep buttons at least 44 pixels high.
 - Don't edit anything in `node_modules`. If the library is missing something, tell the
   person, and offer to report it at https://github.com/pmark/web-game-dsl/issues.
+
+## What the person likes
+
+Add what they tell you about their games here, so that the next session knows it.
