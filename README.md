@@ -263,4 +263,4 @@ The first version of this project, from 2024, used JSX and Phaser. It is kept in
 
 ## License
 
-MIT
+[MIT](LICENSE)
