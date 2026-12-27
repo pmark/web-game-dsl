@@ -4,6 +4,7 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { touchLikeApp } from '../../src/gamespec/touch.js';
 import { createWorldMap } from '../../src/gamespec/worldMap.js';
 import { encounter, sites, tickRate, world } from './campaign.js';
@@ -40,6 +41,7 @@ let seconds = 0;
 let previous: GameSnapshot | null = null;
 let last = 0;
 let elapsed = 0;
+let request = 0;
 
 function showMap(text: string) {
     const { available, cleared, complete } = campaign.snapshot();
@@ -47,6 +49,8 @@ function showMap(text: string) {
     battle.hidden = true;
     message.textContent = text;
     reset.hidden = !complete;
+    defendAgain.show(false);
+    newCampaign.show(cleared.length > 0 && !complete);
     ports.replaceChildren(
         ...sites.map((site) => {
             const item = document.createElement('li');
@@ -73,8 +77,18 @@ function showMap(text: string) {
     );
 }
 
+let here = sites[0];
+/** Loses only this defense. What was won before stays. */
+const defendAgain = createStartOver(element('top'), () => defend(here));
+
 function start(site: (typeof sites)[number]) {
-    if (!campaign.enter(site.id)) return;
+    if (campaign.enter(site.id)) defend(site);
+}
+
+/** Starts the defense of a place, or starts it over. */
+function defend(site: (typeof sites)[number]) {
+    here = site;
+    defendAgain.show(true);
     mapPanel.hidden = true;
     battle.hidden = false;
     location.textContent = site.name;
@@ -85,7 +99,8 @@ function start(site: (typeof sites)[number]) {
     previous = null;
     destination = undefined;
     draw(sim.snapshot());
-    requestAnimationFrame(frame);
+    cancelAnimationFrame(request);
+    request = requestAnimationFrame(frame);
 }
 
 function draw(snapshot: GameSnapshot) {
@@ -135,7 +150,7 @@ function frame(now: number) {
             : state,
     );
     if (state.status === 'running') {
-        requestAnimationFrame(frame);
+        request = requestAnimationFrame(frame);
         return;
     }
     sim = null;
@@ -166,8 +181,10 @@ arena.addEventListener('pointerdown', (event) => {
 arena.addEventListener('pointermove', (event) => {
     if (arena.hasPointerCapture(event.pointerId)) aim(event);
 });
-reset.addEventListener('click', () => {
+function restart() {
     campaign.reset();
     showMap('Defend the harbor to open the coastal routes.');
-});
+}
+reset.addEventListener('click', restart);
+const newCampaign = createStartOver(element('again'), restart);
 showMap('Defend the harbor to open the coastal routes.');

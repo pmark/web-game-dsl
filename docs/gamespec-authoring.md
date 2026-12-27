@@ -428,7 +428,8 @@ renderer limited to snapshot drawing and input.
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
-instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Start to begin, or Restart to reset the run.
+instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Start to begin, and
+Start over to give up a run.
 The renderer reads arena dimensions and displays all snapshot counters.
 Rules advance 12 times a second. The renderer draws every display frame and
 glides entities between ticks with [interpolate](../src/gamespec/interpolate.ts),
@@ -715,6 +716,34 @@ test fails for any game under `demos/` that does neither. Before handoff, also:
   a real phone if you can.
 - Make buttons at least 44 pixels high.
 - Keep keys, focus outlines and labels working. An app has those too.
+
+## Start over
+
+Every game needs an easy way to start over without losing first. The scaffold has
+a **Start over** button beside Pause, so a game that uses the scaffold needs nothing
+more. A page of your own makes the same button with
+[createStartOver](../src/gamespec/startOver.ts):
+
+```ts
+import { createStartOver } from '../../src/gamespec/startOver.js';
+
+const again = createStartOver(find('buttons'), begin);
+// In `changed`, or wherever the page learns that a run starts or ends:
+again.show(phase === 'playing' || phase === 'paused');
+```
+
+It asks for a second tap, so a stray thumb can't end a good run, and it works while
+another finger steers. With [React](#add-a-hud-or-menus-with-react), put a Start over
+choice in the menu that Pause opens, as Cinder Keep does. A test fails for any game
+under `demos/` with neither. What is left to you:
+
+- **Place it outside the game**, beside Pause or the score, where no thumb plays and
+  no scrolling is needed.
+- **Start over means a new run**: the first level, a score of 0 and full lives. Where
+  each table or battle stands alone, start only that one over.
+- **Keep what was earned.** Best scores and unlocks stay, and a record set in the run
+  that was given up still counts.
+- **Stop timers**, such as one that would start the next level.
 
 ## Frame rate
 

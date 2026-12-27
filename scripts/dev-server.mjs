@@ -89,7 +89,7 @@ export async function serve(game, { phone = false, open = true } = {}) {
         builder?.kill('SIGKILL');
         rmSync(scratch, { recursive: true, force: true });
     });
-    for (const signal of ['SIGINT', 'SIGTERM'])
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
         process.on(signal, () => process.exit());
 
     let html =
@@ -204,7 +204,8 @@ export async function serve(game, { phone = false, open = true } = {}) {
             look(dirname(game));
         } catch (error) {
             // A folder can go away while it is being read. The next save looks again.
-            if (error.code !== 'ENOENT') throw error;
+            if (error.code !== 'ENOENT')
+                console.error(`Can't see every change: ${error.message}`);
         }
     }
     lookAgain();

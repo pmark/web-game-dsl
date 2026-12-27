@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { type Frame, type Phase, type Tap, play } from '../gamespec/play';
 import type { GameSnapshot } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
@@ -395,7 +396,8 @@ test('touches belong to the game, not to the browser', () => {
     }
 });
 
-test('every game page has touches like that', () => {
+/** Every page with code of its own. The other games use the scaffold's. */
+function gamePages() {
     const pages = [
         'scaffold/main.ts',
         ...readdirSync('demos')
@@ -404,9 +406,27 @@ test('every game page has touches like that', () => {
             .filter((file) => existsSync(file)),
     ];
     expect(pages.length).toBeGreaterThan(5);
-    const without = pages.filter(
+    return pages;
+}
+
+test('every game page has touches like that', () => {
+    const without = gamePages().filter(
         (file) => !/\b(play|touchLikeApp)\(/.test(readFileSync(file, 'utf8')),
     );
+    expect(without).toEqual([]);
+});
+
+test('every game can be started over without losing first', () => {
+    // Undertow has nothing to win or lose. Its X button takes everything away.
+    const toys = ['demos/undertow/main.ts'];
+    const without = gamePages().filter((file) => {
+        if (toys.includes(file)) return false;
+        // A HUD made with React has it in the menu that Pause opens.
+        const hud = join(dirname(file), 'hud.tsx');
+        return existsSync(hud)
+            ? !readFileSync(hud, 'utf8').includes("name='Start over'")
+            : !readFileSync(file, 'utf8').includes('createStartOver(');
+    });
     expect(without).toEqual([]);
 });
 

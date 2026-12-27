@@ -205,6 +205,6 @@ export const game: GameDefinition = {
             mother: { pictures: ['mother'], size: 1.3, faces: 'right' },
         },
     },
-    // A new run each time the page loads. Restart plays the same one again.
+    // A new run each time the page loads. Start over plays the same one again.
     spec: { ...ducks, seed: Date.now() % 100_000 },
 };

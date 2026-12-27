@@ -12,7 +12,7 @@ npm run scaffold:stage -- /tmp/huddle demos/huddle/game.ts
 ```
 
 Open `/tmp/huddle/index.html` and press Start. Each time the page loads you get
-a new run. Restart plays the same one again.
+a new run. Start over plays the same one again.
 
 ## What comes from what
 

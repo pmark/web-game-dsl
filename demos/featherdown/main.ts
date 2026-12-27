@@ -2,6 +2,7 @@ import { type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import { createSounds } from '../../src/gamespec/sound.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createArt } from './art.js';
 import { autopilot } from './bot.js';
 import { SAFE, TANK, TICKS_PER_SECOND, game } from './game.js';
@@ -141,8 +142,12 @@ const GREETING: Readonly<Record<string, string>> = {
     '21': 'Everything pulls or pushes here',
 };
 
+/** Goes on after a landing or a crash. */
+let next: ReturnType<typeof setTimeout> | undefined;
+
 /** Goes to the site that the trip has reached, or to the same one after a crash. */
 function enter() {
+    clearTimeout(next);
     site = survey(seed, trip.depth);
     bot = autopilot(site, WORTH[trip.depth % 3]);
     speed = 0;
@@ -169,6 +174,7 @@ function begin() {
 function changed(phase: Phase) {
     find('cover').hidden = phase === 'playing' || phase === 'over';
     find('pause').hidden = phase !== 'playing';
+    again.show(phase !== 'ready');
     if (phase === 'paused') {
         keys.clear();
         finger = undefined;
@@ -192,13 +198,14 @@ function changed(phase: Phase) {
                 : `Lost it. A new lander costs ${-fuel} fuel`,
             won ? LANDED_MS : 2200,
         );
-        setTimeout(enter, won ? LANDED_MS : CRASHED_MS);
+        next = setTimeout(enter, won ? LANDED_MS : CRASHED_MS);
         return;
     }
-    setTimeout(finish, CRASHED_MS);
+    next = setTimeout(finish, CRASHED_MS);
 }
 
-function finish() {
+/** Keeps the score if it beats the best, and returns whether it did. */
+function keepBest() {
     const record = trip.score > best && !watching;
     if (record) {
         best = trip.score;
@@ -208,6 +215,11 @@ function finish() {
             // The page still shows it until it closes.
         }
     }
+    return record;
+}
+
+function finish() {
+    const record = keepBest();
     const times = trip.landings === 1 ? 'landing' : 'landings';
     find('title').textContent = String(trip.score);
     find('story').textContent = `${
@@ -216,6 +228,7 @@ function finish() {
         record ? 'Your best yet.' : `Your best is ${best}.`
     }`;
     find('start').textContent = 'Fly again';
+    again.show(false);
     find('cover').hidden = false;
 }
 
@@ -267,6 +280,11 @@ find('start').addEventListener('click', () => {
     else begin();
 });
 find('pause').addEventListener('click', () => page.togglePause());
+const again = createStartOver(find('buttons'), () => {
+    keepBest();
+    say('', 0);
+    begin();
+});
 const mute = find<HTMLButtonElement>('mute');
 const label = () => {
     mute.textContent = sounds.muted() ? 'Sound: off' : 'Sound: on';

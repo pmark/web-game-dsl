@@ -66,6 +66,9 @@ button:focus-visible { outline: 2px solid #ffe3a1; outline-offset: 2px; }
 strong { color: #ffdf9e; }
 button small { color: #a6e9d4; }
 #reset { margin-top: 14px; padding: 10px 12px; }
+.start-over { min-height: 44px; padding: 8px 14px; }
+#top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+#again { margin-top: 14px; }
 #hud { display: block; margin-bottom: 7px; font-variant-numeric: tabular-nums; }
 canvas {
     display: block;
