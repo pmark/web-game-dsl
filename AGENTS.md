@@ -1,5 +1,7 @@
 # GameSpec work
 
+To make a game with this library, rather than change the library, follow [llms.txt](llms.txt). The game gets its own folder and `AGENTS.md`, and the rules below don't apply there.
+
 For game design or building a Lab experiment, read [the authoring guide](docs/gamespec-authoring.md) and [the GameSpec build skill](.agents/skills/gamespec-build/SKILL.md). Look up what the engine can do in [the reference](docs/gamespec-reference.md), which lists every option by game idea, and copy rules from [the trigger recipes](docs/gamespec-triggers.md). The same skill is discoverable by Claude Code through .claude/skills.
 
 Every game must pass `npm run check:fps` before handoff, with the measured number reported. See [Frame rate](docs/gamespec-authoring.md#frame-rate).

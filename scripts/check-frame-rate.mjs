@@ -14,7 +14,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import { createServer } from 'vite';
 
 const MINIMUM_FPS = 50;
 const SAMPLE_MS = 2000;
@@ -200,7 +199,7 @@ const scratch = mkdtempSync(join(tmpdir(), 'frame-rate-'));
 const pages = process.argv.slice(2);
 const server = pages.length
     ? undefined
-    : await createServer({ root, logLevel: 'error', server: { port: 0 } });
+    : await (await import('vite')).createServer({ root, logLevel: 'error', server: { port: 0 } });
 const browser = await chromium.launch(
     process.env.CHROME_PATH
         ? { executablePath: process.env.CHROME_PATH }

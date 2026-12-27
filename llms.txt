@@ -1,0 +1,53 @@
+# Web Game DSL
+
+> A TypeScript library for small 2D games on phones and the web. A game is a short list of rules, written as data. The library checks the rules, runs them, draws the game and handles touch.
+
+These are instructions for a coding agent that is setting up the library for someone who wants to make a game.
+
+You need Git and Node.js 20 or newer. The library isn't on npm yet, so clone it beside the game:
+
+```sh
+git clone https://github.com/pmark/web-game-dsl.git
+cd web-game-dsl
+npm ci
+npm run new -- ../my-game
+cd ../my-game
+npm install
+npm run build
+# Now open dist/index.html
+```
+
+Use the name of the person's game in place of `my-game`. If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again.
+
+Then:
+
+1. Work in the new folder and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
+2. If the person hasn't said what game they want, build the starter, tell them where `dist/index.html` is and ask.
+3. If an example is close to what they want, start from a copy of it. In the clone, run `npm run new -- ../my-game --from sheepdog`. These are good ones to copy:
+   - `hen-weather`: a small arcade game with levels and a best score
+   - `chain-reaction`: explosions that set off more, with pictures and sounds as data
+   - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
+   - `pond`: populations that rise and crash, with buttons and taps
+   - `star-tug`: flicks, like a slingshot
+   - `rose-window`: bricks, a ball and a paddle
+   - `moth-hour`: a maze with four hunters
+   - `wrong-foot`: two thumbs, one to move and one to aim
+   - `far-orchard`: flying over a world larger than the screen
+   - `huddle`: merging two things into one, and seeded luck
+   - `npx web-game-dsl examples` in the game's folder lists them all.
+4. Change `game.ts`, then run `npm run check`. It checks the types and the rules, and measures the frame rate in Chrome.
+
+The smallest useful change is one more entry in a list: a kind of thing, where it appears, and what happens when it touches something. The starter's `game.ts` shows each of these.
+
+## Guides
+
+- [Authoring guide](https://raw.githubusercontent.com/pmark/web-game-dsl/main/docs/gamespec-authoring.md): how to write a game, which example to copy, and what the library can't do yet
+- [Trigger recipes](https://raw.githubusercontent.com/pmark/web-game-dsl/main/docs/gamespec-triggers.md): tested rules of the form "when this happens, do that"
+- [Option reference](https://raw.githubusercontent.com/pmark/web-game-dsl/main/docs/gamespec-reference.md): every option, found by game idea. It is about 145 KB, so search it
+
+## Optional
+
+- [Engine README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/src/gamespec/README.md): the order in which things happen in a tick
+- [README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/README.md): a whole game in one listing, then three things added to it
+- [Play the games](https://pmark.github.io/web-game-dsl/play/): what the examples look like when they are done
+- [Source and issues](https://github.com/pmark/web-game-dsl)

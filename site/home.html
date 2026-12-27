@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="text/plain" href="llms.txt">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{ABOUT}}">
 {{PREVIEW}}
@@ -86,10 +87,10 @@
 
 <section id="start">
 <h2>Make your own</h2>
-<p class="note">You need Git and Node.js 20 or newer. This puts a small game in one HTML file, which you can open in any browser.</p>
-<pre><code>{{COMMANDS}}</code></pre>
-<p class="note">Then change <code>scaffold/game.ts</code> and build again into a new folder. Or open the folder in a coding agent and say what you want:</p>
+<p class="note">Give this to your coding agent. Change the middle to the game you want.</p>
 <blockquote>{{PROMPT}}</blockquote>
+<p class="note">Or set it up yourself. You need Git and Node.js 20 or newer. This puts a small game in one HTML file, which you can open in any browser. Then change <code>game.ts</code> and build again.</p>
+<pre><code>{{COMMANDS}}</code></pre>
 <a class="play" href="{{DOCS}}gamespec-authoring.md">Read the guide</a>
 </section>
 </main>

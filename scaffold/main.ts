@@ -1,22 +1,22 @@
 import { game as definition } from '#game-definition';
-import { createBest, createLevels } from '../src/gamespec/arcade';
-import { createBursts } from '../src/gamespec/bursts';
-import { createPilot, createStick, createSticks } from '../src/gamespec/pilot';
-import { type Frame, type Phase, play } from '../src/gamespec/play';
-import { drawRadar } from '../src/gamespec/radar';
-import type { GameSnapshot, Order } from '../src/gamespec/simulation';
-import { createSounds } from '../src/gamespec/sound';
-import { createScanner } from '../src/gamespec/scanner';
-import { createSparks, forcesOn } from '../src/gamespec/sparks';
+import { createBest, createLevels } from '../src/gamespec/arcade.js';
+import { createBursts } from '../src/gamespec/bursts.js';
+import { createPilot, createStick, createSticks } from '../src/gamespec/pilot.js';
+import { type Frame, type Phase, play } from '../src/gamespec/play.js';
+import { drawRadar } from '../src/gamespec/radar.js';
+import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
+import { createSounds } from '../src/gamespec/sound.js';
+import { createScanner } from '../src/gamespec/scanner.js';
+import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
 import {
     type SpriteTable,
     createSprites,
     drawAim,
-} from '../src/gamespec/sprites';
-import { createTally } from '../src/gamespec/tally';
-import { createView } from '../src/gamespec/view';
-import { createTrails } from '../src/gamespec/trails';
-import type { GameDefinition, Tool } from './definition';
+} from '../src/gamespec/sprites.js';
+import { createTally } from '../src/gamespec/tally.js';
+import { createView } from '../src/gamespec/view.js';
+import { createTrails } from '../src/gamespec/trails.js';
+import type { GameDefinition, Tool } from './definition.js';
 
 const game: GameDefinition = definition;
 

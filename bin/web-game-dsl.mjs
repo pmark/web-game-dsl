@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/** The command line that games in their own folder use. */
+import { spawnSync } from 'node:child_process';
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const { version } = JSON.parse(
+    readFileSync(join(root, 'package.json'), 'utf8'),
+);
+
+const HELP = `web-game-dsl ${version}
+
+  web-game-dsl new <folder>                Start a game in a new folder
+  web-game-dsl new <folder> --from pond    Start from a copy of an example
+  web-game-dsl examples                    List the examples
+  web-game-dsl build [game.ts] [out.html]  Check the rules and make one HTML file (dist/index.html)
+  web-game-dsl fps [page.html]             Play the page and measure its frame rate (needs Chrome)
+  web-game-dsl trials [bot.ts] [runs]      Play the game many times with its bots
+
+Guides: ${join(root, 'docs')}`;
+
+function fail(message) {
+    console.error(message);
+    process.exit(1);
+}
+
+/** The demos that are only a game definition, so that a copy works anywhere. */
+const examples = readdirSync(join(root, 'demos')).filter(
+    (id) =>
+        existsSync(join(root, 'demos', id, 'game.ts')) &&
+        !['build.mjs', 'index.html'].some((file) =>
+            existsSync(join(root, 'demos', id, file)),
+        ),
+);
+
+function create(folder, from) {
+    if (!folder) fail('Pass a folder for the new game');
+    const target = resolve(folder);
+    if (existsSync(target) && readdirSync(target).length)
+        fail(`${target} already has files in it. Pass a new folder`);
+    if (from !== undefined && !examples.includes(from))
+        fail(
+            `No example "${from}" can be copied. Use one of: ${examples.join(
+                ', ',
+            )}`,
+        );
+
+    mkdirSync(target, { recursive: true });
+    for (const name of ['AGENTS.md', 'CLAUDE.md', 'tsconfig.json'])
+        cpSync(join(root, 'template', name), join(target, name));
+    // npm leaves out a file with this name when it publishes a package.
+    writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n');
+    if (from === undefined)
+        cpSync(join(root, 'template/game.ts'), join(target, 'game.ts'));
+    else
+        for (const name of readdirSync(join(root, 'demos', from))) {
+            if (/\.test\.ts$|\.md$/.test(name)) continue;
+            const text = readFileSync(join(root, 'demos', from, name), 'utf8');
+            writeFileSync(
+                join(target, name),
+                text
+                    .replace(
+                        /'\.\.\/\.\.\/src\/gamespec\/(\w+)(\.js)?'/g,
+                        "'web-game-dsl/$1'",
+                    )
+                    .replace(
+                        /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
+                        "'web-game-dsl'",
+                    ),
+            );
+        }
+
+    // In a clone, the game uses that clone. npm links to it.
+    const clone = existsSync(join(root, '.git'));
+    const path = relative(target, root).split(sep).join('/');
+    const name = basename(target)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+    const about = {
+        name: name || 'my-game',
+        private: true,
+        type: 'module',
+        scripts: {
+            build: 'web-game-dsl build',
+            'check:types': 'tsc',
+            'check:fps': 'web-game-dsl fps',
+            check: 'npm run check:types && npm run build && npm run check:fps',
+            trials: 'web-game-dsl trials',
+        },
+        dependencies: {
+            'web-game-dsl': clone ? `file:${path}` : `^${version}`,
+        },
+        devDependencies: { typescript: '^5.4.2' },
+    };
+    writeFileSync(
+        join(target, 'package.json'),
+        `${JSON.stringify(about, null, 2)}\n`,
+    );
+    console.log(`Made a game in ${target}. Next:
+
+  cd ${folder}
+  npm install
+  npm run build     # then open dist/index.html
+
+AGENTS.md there tells a coding agent how to go on.`);
+}
+
+/** Runs a script of this package on files of the game. */
+function script(name, ...values) {
+    const { status } = spawnSync(
+        process.execPath,
+        [join(root, 'scripts', name), ...values],
+        { stdio: 'inherit' },
+    );
+    process.exitCode = status ?? 1;
+}
+
+const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+        from: { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+    },
+});
+const [command, ...rest] = positionals;
+const existing = (path) => {
+    const file = resolve(path);
+    return existsSync(file) ? file : fail(`There is no ${file}`);
+};
+
+if (values.help || !command) console.log(HELP);
+else if (command === 'new') create(rest[0], values.from);
+else if (command === 'examples') console.log(examples.join('\n'));
+else if (command === 'build') {
+    const { buildPage } = await import('../scaffold/page.mjs');
+    const { html } = await buildPage(existing(rest[0] ?? 'game.ts'));
+    const output = resolve(rest[1] ?? 'dist/index.html');
+    mkdirSync(dirname(output), { recursive: true });
+    writeFileSync(output, html);
+    console.log(`Made ${output}. Open it in a browser`);
+} else if (command === 'fps')
+    script('check-frame-rate.mjs', existing(rest[0] ?? 'dist/index.html'));
+else if (command === 'trials')
+    script('trials.mjs', existing(rest[0] ?? 'bot.ts'), rest[1] ?? '100');
+else fail(`There is no command "${command}".\n\n${HELP}`);

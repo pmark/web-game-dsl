@@ -128,3 +128,6 @@ out
 .yarn/install-state.gz
 .pnp.*
 .DS_Store
+
+# The npm package's compiled code, made by npm ci
+/lib/

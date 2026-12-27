@@ -19,6 +19,23 @@ Before you design anything, look at what the engine can do:
 Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
 `src/deprecated` is an earlier prototype that GameSpec doesn't use.
 
+## Work in your own folder
+
+A game doesn't have to live in this repository. `npm run new -- ../my-game` makes a
+folder for one, and `--from pond` fills it with a copy of an example. In that folder:
+
+| This guide says | Use |
+| --- | --- |
+| `'../src/gamespec/simulation'` in an import | `'web-game-dsl/simulation'`, and the same for every other file there |
+| `'./definition'`, for the type `GameDefinition` | `'web-game-dsl'` |
+| `scaffold/game.ts` | `game.ts` |
+| `npm run scaffold:stage` | `npm run build`, which makes `dist/index.html` |
+| `npm run check:fps -- <page>` | `npm run check:fps`, after a build |
+| `npm run trials -- sheepdog 40` | `npm run trials -- bot.ts 40` |
+
+The engine, these guides and the examples are in `node_modules/web-game-dsl`. The
+rest of this guide is written for a checkout of the repository.
+
 ## The smallest game
 
 ```ts

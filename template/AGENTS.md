@@ -1,0 +1,42 @@
+# A game made with Web Game DSL
+
+The game is a short list of rules, written as data in `game.ts`. The library plays
+it, draws it and handles touch. Don't write an engine, a game loop or a renderer.
+
+## Before you design
+
+Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.
+
+1. `docs/gamespec-authoring.md` is the guide. Start with "Work in your own folder",
+   which says how its commands and imports are written here. Then read "What
+   GameSpec can't do yet", so that you don't promise something that is missing.
+2. `docs/gamespec-reference.md` lists every option. It is long, so search "Find a
+   feature by idea" for each mechanic and read only the options it leads to.
+3. `docs/gamespec-triggers.md` has recipes for rules of the form "when this happens,
+   do that". Copy the nearest one.
+4. `demos/` has the source of finished games. The guide's "Examples to copy" says
+   what each one is good for. Read the closest before you write rules.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Checks the rules and makes `dist/index.html`, one file that needs no server |
+| `npm run check:types` | Checks the types |
+| `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
+| `npm run check` | All three |
+| `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |
+
+`check:fps` needs Chrome. If it isn't in the usual place, put its path in `CHROME_PATH`.
+
+## Rules
+
+- Start with one goal, one input and a few kinds. Build and play it before you add more.
+- An unknown option is refused, with a message that names what is allowed. Read the
+  message and look the option up. Don't guess.
+- Run `npm run check` before you show the game, and say what frame rate it measured.
+  Under 50 is a defect. If the check can't run, say so.
+- The page already turns off text selection, zoom and scrolling while someone plays.
+  Keep it that way, and keep buttons at least 44 pixels high.
+- Don't edit anything in `node_modules`. If the library is missing something, tell the
+  person, and offer to report it at https://github.com/pmark/web-game-dsl/issues.

@@ -8,6 +8,7 @@ on:
       - 'scaffold/**'
       - 'site/**'
       - 'src/gamespec/**'
+      - 'llms.txt'
       - 'package-lock.json'
       - '.github/workflows/site.yml'
   pull_request:

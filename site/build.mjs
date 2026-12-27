@@ -457,6 +457,7 @@ try {
     await writeHome(browser, origin, published);
     await writeRetro(browser, origin, tributes);
     if (tributes.length) writeArcade(tributes, others.length);
+    cpSync(join(root, 'llms.txt'), join(destination, 'llms.txt'));
     // GitHub Pages would otherwise run the files through Jekyll.
     writeFileSync(join(destination, '.nojekyll'), '');
 } finally {
