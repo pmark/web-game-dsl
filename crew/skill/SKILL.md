@@ -46,13 +46,18 @@ guides again.
    > your own, and don't change `NOTES.md` or `GAME-TASTE.md`.
    > The person asked for: (their own words)
    > What they like in games: (from `GAME-TASTE.md`, or "nothing yet")
-   > What we know so far: (what came back from the others, in full if it is a plan)
+   > What we know so far: (the designer's answer, in full, for the builder)
+
+   Tell the tester only what the person asked for and the goal, not what the builder says about
+   the game, so that it looks with fresh eyes.
 
 4. Read what comes back before you pass it on. Tell the person which idea you picked and name
    the other two, then go on without waiting.
-5. After the builder's first step, look at the game yourself. If the main idea isn't fun to
-   watch yet, change the idea instead of adding more.
-6. After the tester, check each finding and send the real ones to the same builder, if you can
+5. If there is a plan, the builder comes back after its first step. Look at the game yourself.
+   If the main idea isn't fun to watch yet, change the idea instead of adding more. Otherwise
+   send the same builder on to the rest of the plan.
+6. Write the goal in `NOTES.md`, and what is left of the plan under "Next".
+7. After the tester, check each finding and send the real ones to the same builder, if you can
    still reach it. A new one would have to read everything again. Then run `npm run check` and
    the bots once more. Stop after two rounds, and tell the person what is left.
 

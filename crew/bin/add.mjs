@@ -12,12 +12,14 @@ import { fileURLToPath } from 'node:url';
 
 const source = join(dirname(fileURLToPath(import.meta.url)), '../skill');
 const LINK = '.agents/skills/game-crew/SKILL.md';
+const HEADING = '## The crew';
 const POINTER = `
-## The crew
+${HEADING}
 
-For a new game, or a change that takes more than one step, follow
-[the game-crew skill](${LINK}).
-You lead, and fresh agents do the designing, building and testing.
+If someone gave you a brief as designer, builder, tester or reviewer, follow only that. If you
+talk with the person yourself, then for a new game, or a change that takes more than one step,
+follow [the game-crew skill](${LINK}) instead of make-game.
+It says when to use make-game.
 `;
 
 const game = resolve(process.argv[2] ?? '.');
@@ -48,7 +50,12 @@ put(
     `${heading}\nRead \`${LINK}\` in this game's folder, and follow it.\n`,
 );
 const text = readFileSync(guide, 'utf8');
-if (!text.includes(LINK)) writeFileSync(guide, `${text.trimEnd()}\n${POINTER}`);
+const end = text.includes('\r\n') ? '\r\n' : '\n';
+if (!text.split(/\r?\n/).includes(HEADING))
+    writeFileSync(
+        guide,
+        `${text.trimEnd()}\n${POINTER}`.replaceAll(/\r?\n/g, end),
+    );
 console.log(
     `Added the crew to ${game}. Ask your coding agent there for a game.`,
 );

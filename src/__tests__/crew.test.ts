@@ -57,6 +57,16 @@ test('adding it again updates the briefs and says it once', () => {
     );
 });
 
+test('a guide with Windows line endings keeps them', () => {
+    writeFileSync(
+        join(game, 'AGENTS.md'),
+        at('AGENTS.md').replaceAll('\n', '\r\n'),
+    );
+    run('crew/bin/add.mjs', game);
+    expect(at('AGENTS.md')).toContain('## The crew\r\n');
+    expect(at('AGENTS.md')).not.toMatch(/[^\r]\n/);
+});
+
 test('a folder that is not a game is left alone', () => {
     const { status, stderr } = run('crew/bin/add.mjs', games);
     expect(status).toBe(1);

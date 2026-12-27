@@ -10,14 +10,16 @@ If you built this game yourself, you will miss things. Say so in what you return
 2. Run `npm run check`, and `npm run trials -- bot.ts 40` if there is a `bot.ts`. Note the frame
    rate.
 3. For each rule, say what the player would notice if it were removed. Name any that do nothing.
-4. **Is the main choice real?** Copy `bot.ts` to `review.bot.ts` and add players that each
-   repeat one simple habit, such as always turning back at three coins. Run them with
-   `npm run trials -- review.bot.ts 40`, on later levels too if the game has them, and delete the
+4. **Is the main choice real?** Copy `bot.ts` to `review.bot.ts`, or write one from step 4 of
+   `.agents/skills/make-game/SKILL.md` if there is none. Add players that each repeat one
+   simple habit, such as always turning back at three coins, and run
+   `npm run trials -- review.bot.ts 40`. That plays one level. If the game has more, change the
+   level that `specFor` uses in the copy and run it again, for levels 3 and 6. Then delete the
    copy. If a habit does as well as the thoughtful player, that comes first on your list.
 5. Look for ways to win without playing, runs that can't be won or never end, hits that count
    twice, things that happen with no sound or sign, and rules the instructions don't mention.
 6. Go through the person's rules in `GAME-TASTE.md`, in the folder that holds the game's folder,
-   what is under "Keep" in `NOTES.md`, and step 5 of `.agents/skills/make-game/SKILL.md`. The aim
+   what is under "Keep" in `NOTES.md` if it has that, and step 5 of `.agents/skills/make-game/SKILL.md`. The aim
    is that the person never has to say the same thing twice.
 7. If you have a browser, look at the built page at the size of a phone: the start, the middle
    of a run, a win and a loss. Tap wildly, turn the page on its side, start again in the middle
