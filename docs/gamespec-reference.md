@@ -1648,7 +1648,7 @@ What to learn, and how. The page or a bot asks it before every tick and does som
 | `reach` | `number` | yes | The farthest that kind gets in that time, in arena units. A guess is never farther away. |
 | `fears` | `readonly string[]` | no | Kinds that it runs from. The nearest is something to learn from. |
 | `likes` | `readonly string[]` | no | Kinds that it goes to. The nearest is something to learn from. |
-| `rate` | `number` | no | How fast it learns, above 0. A small one takes longer to learn a habit and to drop it. Defaults to 0.06. |
+| `rate` | `number` | no | How fast it learns, above 0 and up to 0.25. A small one takes longer to learn a habit and to drop it. Defaults to 0.06. |
 
 ### Foresight
 

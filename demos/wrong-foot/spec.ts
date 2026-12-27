@@ -154,14 +154,12 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
         { type: 'seek', target: 'hero', range: 4, speed },
         { type: 'seek', target: 'light', range: 100, speed },
     ];
+    /** Keeps something on its owner. */
+    const stays = { type: 'orbit', distance: 0.01, period: 60 } as const;
     const caught = { type: 'apply', side: 'second', status: 'dizzy' } as const;
     const hurt = [
         { type: 'apply', side: 'second', status: 'bumped' },
         { type: 'set', counter: 'flair', to: 1 },
-    ] as const;
-    const bumped = [
-        ...hurt,
-        { type: 'push', side: 'first', distance: 3 },
     ] as const;
     return {
         version: 1,
@@ -178,9 +176,15 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
         },
         limits: { entities: 320 },
         statuses: [
-            // It brings one knock, however often it is renewed, so one bump costs
-            // one heart. The rest of it is safe.
-            { id: 'bumped', duration: 40, carries: [{ kind: 'knock' }] },
+            // Only someone who is open can be bumped. A bump takes that away, and it
+            // comes back when `bumped` ends, so a crowd can't keep you safe.
+            { id: 'open', tags: ['open'] },
+            {
+                id: 'bumped',
+                duration: 40,
+                carries: [{ kind: 'knock' }, { kind: 'rest' }],
+                clears: ['open'],
+            },
             {
                 id: 'burning',
                 duration: 40,
@@ -212,6 +216,13 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 lifetime: 1,
                 drops: [{ on: 'expire', counter: 'hearts', amount: -1 }],
             },
+            {
+                id: 'rest',
+                radius: 0.1,
+                movement: [stays],
+                drops: [{ on: 'remove', kind: 'ready' }],
+            },
+            { id: 'ready', radius: 1, lifetime: 2 },
             // The machine's guess. Everyone who dances goes there.
             {
                 id: 'light',
@@ -219,17 +230,13 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                 movement: [{ type: 'pointer', speed: 1.1 }],
             },
             // They all share one mind, so when it is wrong the whole floor stumbles.
-            {
-                id: 'missed',
-                radius: 12.9,
-                movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
-            },
+            { id: 'missed', radius: 0.1, movement: [stays] },
             { id: 'candle', radius: 0.55, tags: ['hot'] },
             {
                 id: 'flame',
                 radius: 1.05,
                 tags: ['hot'],
-                movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
+                movement: [stays],
             },
             {
                 id: 'guest',
@@ -336,7 +343,7 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
             {
                 id: 'bottle',
                 radius: 0.1,
-                movement: [{ type: 'orbit', distance: 0.01, period: 60 }],
+                movement: [stays],
                 emitter: {
                     kind: 'cork',
                     cooldown: 11,
@@ -354,6 +361,7 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
             ...several('musicbox', boxesIn(level), 11, 0.07),
             ...several('doorman', doormenIn(level), 10),
             { kind: 'hero', tick: 0, at: MIDDLE },
+            { kind: 'ready', tick: 0, at: MIDDLE },
         ],
         commands: [
             {
@@ -470,7 +478,6 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                     { type: 'remove', side: 'second' },
                 ],
             },
-            { first: 'missed', second: 'foe', effects: [caught] },
             // Dancers keep their distance.
             {
                 first: 'crowd',
@@ -480,19 +487,38 @@ export function rules({ level, seed, carried }: LevelStart): GameSpec {
                     { type: 'push', side: 'second', share: 0.4 },
                 ],
             },
-            { first: 'foe', second: 'hero', effects: bumped },
+            {
+                first: 'ready',
+                second: 'hero',
+                effects: [{ type: 'apply', side: 'second', status: 'open' }],
+            },
+            ...['foe', 'note', 'hot'].map((first) => ({
+                first,
+                second: 'open',
+                effects: hurt,
+            })),
+            {
+                first: 'foe',
+                second: 'hero',
+                effects: [{ type: 'push', side: 'first', distance: 3 }],
+            },
             {
                 first: 'note',
                 second: 'hero',
-                effects: [{ type: 'remove', side: 'first' }, ...hurt],
+                effects: [{ type: 'remove', side: 'first' }],
             },
             {
                 first: 'hot',
                 second: 'hero',
-                effects: [
-                    ...hurt,
-                    { type: 'launch', side: 'second', speed: 0.3 },
-                ],
+                effects: [{ type: 'launch', side: 'second', speed: 0.3 }],
+            },
+        ],
+        proximity: [
+            {
+                first: 'missed',
+                second: 'foe',
+                range: WIDTH + HEIGHT,
+                enter: [caught],
             },
         ],
         timers: [

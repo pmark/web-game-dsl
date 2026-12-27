@@ -1,7 +1,7 @@
 import { playLevels } from '../../src/gamespec/arcade';
 import { createSimulation } from '../../src/gamespec/simulation';
 import type { GameSpec, Point, Spawn } from '../../src/gamespec/spec';
-import type { Player } from '../../src/gamespec/trials';
+import { type Player, playOut } from '../../src/gamespec/trials';
 import { createPilot } from '../../src/gamespec/pilot';
 import { dancers, players, specFor, wholeGame } from './bot';
 import { createMind } from './mind';
@@ -19,6 +19,7 @@ function floor(extra: readonly Spawn[], level = 1): GameSpec {
             // Keeps the level going.
             { kind: 'curtain', tick: 9000, at: { x: 1, y: 1 } },
             { kind: 'hero', tick: 0, at: hero },
+            { kind: 'ready', tick: 0, at: hero },
         ],
     };
 }
@@ -76,6 +77,50 @@ test('the light runs ahead of a habit, and a broken one makes the floor stumble'
     ).toBe(true);
 });
 
+test('a feint reaches every machine once, in all four corners', () => {
+    const corners = [
+        put('waltzer', -12, -17),
+        put('waltzer', 12, -17),
+        put('waltzer', -12, 17),
+        put('doorman', 11, 16),
+    ];
+    const fools: Player = ({ tick, entities }, order) => {
+        const light = entities.find(({ kind }) => kind === 'light');
+        if (tick === 2 && light) order({ command: 'fooled', target: light.id });
+        return undefined;
+    };
+    const states = run(floor(corners), 100, fools);
+    const foes = (state: State) => [
+        ...all(state, 'waltzer'),
+        ...all(state, 'doorman'),
+    ];
+    expect(foes(states[10])).toHaveLength(4);
+    for (const { statuses } of foes(states[10]))
+        expect(statuses).toContain('dizzy');
+    // A second one would finish the waltzers.
+    expect(all(states[62], 'waltzer').map(({ health }) => health)).toEqual([
+        1, 1, 1,
+    ]);
+    for (const { statuses } of foes(states[70]))
+        expect(statuses ?? []).not.toContain('dizzy');
+});
+
+test('a crowd goes on taking hearts from someone who stays in it', () => {
+    const spec = floor([-1, 0, 1].map((x) => put('doorman', x, 1)));
+    const states = run(spec, 200);
+    expect(last(states).status).toBe('lost');
+    expect(
+        states.filter(({ status }) => status === 'running').length,
+    ).toBeGreaterThan(80);
+});
+
+test('standing still loses late levels too', () => {
+    for (const level of [8, 14, 20]) {
+        const spec = rules({ level, seed: level, carried: {} });
+        expect(playOut(spec, players.idle()).result).toBe('lost');
+    }
+});
+
 test('machines go where the light is, not where you are', () => {
     const spec = floor([put('waltzer', 0, -10)]);
     const sim = createSimulation(spec);
@@ -130,7 +175,7 @@ test('a doorman shows guests out, and a winder turns them', () => {
 });
 
 test('one bump costs one heart, and the multiplier', () => {
-    const spec = floor([put('doorman', 1, 0)]);
+    const spec = floor([put('doorman', 1, 0, 5)]);
     const states = run(
         { ...spec, counters: { ...spec.counters, flair: 4 } },
         35,

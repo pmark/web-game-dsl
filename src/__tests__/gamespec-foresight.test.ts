@@ -98,11 +98,12 @@ test('it waits for someone to watch, and keeps its guess in the arena', () => {
     }
 });
 
-test.each([{ ahead: 3 }, { ahead: 4.5 }, { reach: 0 }, { rate: 0 }])(
-    'it refuses %o',
-    (wrong) => {
-        expect(() => createForesight({ ...options, ...wrong })).toThrow(
-            TypeError,
-        );
-    },
-);
+test.each([
+    { ahead: 3 },
+    { ahead: 4.5 },
+    { reach: 0 },
+    { rate: 0 },
+    { rate: 1 },
+])('it refuses %o', (wrong) => {
+    expect(() => createForesight({ ...options, ...wrong })).toThrow(TypeError);
+});

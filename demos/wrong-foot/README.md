@@ -42,12 +42,12 @@ that say how sure the machine is. So a replay needs only the points and orders.
 | In the game | The rule |
 | --- | --- |
 | Machines that cut you off | They `seek` the light, and you only up close |
-| The whole floor stumbling | The light gets a status that carries a wide unseen circle, and what it touches is `dizzy` |
+| The whole floor stumbling | The light gets a status that carries an unseen `missed`. A `proximity` rule that reaches across the arena makes every machine `dizzy`, once |
 | Fool a waltzer twice and it falls | `dizzy` takes 1 of its 2 health |
 | Fire from candles, machines and corks | One rule: what is `hot` lights what is `flammable` |
 | Aiming with a second thumb | A `spawn` with a `speed`, in a command that costs a cork. A timer brings the next one |
 | Walking and shooting in one tick | The hero carries an unseen bottle that takes the second order |
-| One heart for a bump | A status that carries a one-tick `knock` |
+| One heart for a bump, and then a moment of safety | Only a hero with the status `open` can be bumped. A bump takes it away, and what the bump carries gives it back after 1.3 seconds |
 
 ## What the bots say
 

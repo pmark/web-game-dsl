@@ -290,7 +290,8 @@ export function createStick(
     return {
         /** Where it points, at most 1 long, or nothing while nobody holds it. */
         read(): Point | undefined {
-            if (finger) {
+            // Someone who holds the mouse and then walks with the keys means the keys.
+            if (finger && !(part === 'moves' && keys.size > 0)) {
                 const { from, to } = finger;
                 return {
                     x: (to.x - from.x) / SLIDE,

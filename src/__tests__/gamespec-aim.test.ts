@@ -120,6 +120,12 @@ describe('two sticks on one screen', () => {
         expect(aims.read()?.x).toBe(1);
         for (const key of ['d', 'ArrowUp']) press('keyup', key);
         expect(moves.read()).toBeUndefined();
+        touch(area, 'pointerup', 1, 52);
+        // Also when the mouse came first.
+        touch(area, 'pointerdown', 2, 0);
+        press('keydown', 'd');
+        expect(moves.read()).toEqual({ x: 1, y: 0 });
+        press('keyup', 'd');
     });
 
     test('a stick of its own still takes every key and the newest finger', () => {

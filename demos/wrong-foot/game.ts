@@ -192,6 +192,8 @@ export const game: GameDefinition = {
         kinds: {
             knock: null,
             missed: null,
+            rest: null,
+            ready: null,
             bottle: null,
             light: { pictures: ['light'], size: 1.25 },
             candle: { pictures: ['candle'], size: 2.6 },

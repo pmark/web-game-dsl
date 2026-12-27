@@ -21,7 +21,7 @@ export type ForesightOptions = Readonly<{
     fears?: readonly string[];
     /** Kinds that it goes to. The nearest is something to learn from. */
     likes?: readonly string[];
-    /** How fast it learns, above 0. A small one takes longer to learn a habit and to drop it. Defaults to 0.06. */
+    /** How fast it learns, above 0 and up to 0.25. A small one takes longer to learn a habit and to drop it. Defaults to 0.06. */
     rate?: number;
 }>;
 
@@ -70,7 +70,9 @@ export function createForesight({
     if (!Number.isInteger(ahead) || ahead < 4)
         throw new TypeError('`ahead` must be a whole number from 4');
     if (!(reach > 0)) throw new TypeError('`reach` must be above 0');
-    if (!(rate > 0)) throw new TypeError('`rate` must be above 0');
+    // Much faster, and it would swing farther each time instead of settling.
+    if (!(rate > 0 && rate <= 0.25))
+        throw new TypeError('`rate` must be above 0 and at most 0.25');
     const gap = Math.max(1, Math.round(ahead / STEPS / 1.5));
     const inputs = STEPS * 2 + 8 + 1;
     type Lesson = { sees: number[]; x: number; y: number };
