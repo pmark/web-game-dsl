@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" class="retro home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{ABOUT}}">
+{{PREVIEW}}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+{{STYLE}}</style>
+</head>
+<body class="arcade">
+<div class="wall" aria-hidden="true">{{WALL}}
+</div>
+<main>
+<div class="opening">
+<h1>
+<!-- The words are bricks, made the same way as on the retro games page. -->
+<svg class="bricks" viewBox="0 0 449 149" role="img" aria-label="Web Game DSL" fill="none" stroke-width="9">
+<path stroke="#ffe3a1" d="M0 5h9M40 5h9M60 5h49M120 5h39M230 5h29M290 5h29M340 5h9M380 5h9M400 5h49"/>
+<path stroke="#ffd166" d="M0 15h9M40 15h9M60 15h9M120 15h9M160 15h9M220 15h9M260 15h9M280 15h9M320 15h9M340 15h19M370 15h19M400 15h9"/>
+<path stroke="#ffb84d" d="M0 25h9M40 25h9M60 25h9M120 25h9M160 25h9M220 25h9M280 25h9M320 25h9M340 25h9M360 25h9M380 25h9M400 25h9M0 35h9M20 35h9M40 35h9M60 35h39M120 35h39M220 35h9M240 35h29M280 35h49M340 35h9M360 35h9M380 35h9M400 35h39"/>
+<path stroke="#ff9950" d="M0 45h9M20 45h9M40 45h9M60 45h9M120 45h9M160 45h9M220 45h9M260 45h9M280 45h9M320 45h9M340 45h9M380 45h9M400 45h9M0 55h19M30 55h19M60 55h9M120 55h9M160 55h9M220 55h9M260 55h9M280 55h9M320 55h9M340 55h9M380 55h9M400 55h9"/>
+<path stroke="#ff7c56" d="M0 65h9M40 65h9M60 65h49M120 65h39M230 65h29M280 65h9M320 65h9M340 65h9M380 65h9M400 65h49"/>
+<path stroke="#f4645f" d="M0 85h39M70 85h39M120 85h9"/>
+<path stroke="#e2536c" d="M0 95h9M40 95h9M60 95h9M120 95h9M0 105h9M40 105h9M60 105h9M120 105h9"/>
+<path stroke="#c94a79" d="M0 115h9M40 115h9M70 115h29M120 115h9M0 125h9M40 125h9M100 125h9M120 125h9"/>
+<path stroke="#b34d8c" d="M0 135h9M40 135h9M100 135h9M120 135h9"/>
+<path stroke="#a75fb0" d="M0 145h39M60 145h39M120 145h49"/>
+<path stroke="var(--page)" stroke-width="149" stroke-dasharray="1 9" d="M9 74.5H449"/>
+</svg>
+</h1>
+<div>
+<p>{{ABOUT}}</p>
+<a class="play" href="play/">Play the games</a>
+</div>
+</div>
+<nav><a href="#start">Get started</a><a href="retro/">Retro games</a><a href="{{DOCS}}gamespec-authoring.md">Guide</a><a href="{{DOCS}}gamespec-reference.md">Reference</a><a href="{{REPOSITORY}}">Source</a></nav>
+
+<section class="build">
+<h2>Build one here</h2>
+<p class="note">This game runs exactly the rules you see here. Drag on it to take over from the bot, then add more rules.</p>
+<div class="bench">
+<div class="screen">
+<canvas id="game" tabindex="0" role="application" aria-label="The example game. Steer with the arrow keys."></canvas>
+<p><output aria-live="off"></output><button type="button" id="pause">Pause</button></p>
+</div>
+<ol class="steps">{{STEPS}}
+</ol>
+</div>
+</section>
+
+<section>
+<h2>Small rules, real games</h2>
+<p class="note">Each of these is one rule from a game you can play now. It says what happens when two things meet, and the other rules take it from there.</p>
+<ul class="rules">{{RULES}}
+</ul>
+</section>
+
+<section>
+<h2>Made for coding agents</h2>
+<p class="note">An agent writes down what is in the game and what happens. The engine already moves things, finds hits, runs waves and draws every frame.</p>
+<div class="reasons">
+<div>
+<h3>Mistakes explain themselves</h3>
+<p>A name that doesn’t exist is refused before the game starts, with the ones that do.</p>
+<pre><code>{{WRONG}}
+
+<b>{{MESSAGE}}</b></code></pre>
+</div>
+<div>
+<h3>Every option can be looked up</h3>
+<p>The <a href="{{DOCS}}gamespec-reference.md#find-a-feature-by-idea">reference</a> finds options by game idea, such as “critical hits” or “whirlpool”. It is written from the engine’s own code, and a test fails when it falls behind.</p>
+</div>
+<div>
+<h3>A run can be repeated</h3>
+<p>The same rules and the same input always play out the same way, so a bug can be played again, tick for tick.</p>
+</div>
+<div>
+<h3>Bots can try it first</h3>
+<p>They play a game many times and count wins, losses and runs that never end. Another check measures the frame rate on a slowed-down computer. Whether it’s fun is still up to you.</p>
+</div>
+</div>
+</section>
+
+<section id="start">
+<h2>Make your own</h2>
+<p class="note">You need Git and Node.js 20 or newer. This puts a small game in one HTML file, which you can open in any browser.</p>
+<pre><code>{{COMMANDS}}</code></pre>
+<p class="note">Then change <code>scaffold/game.ts</code> and build again into a new folder. Or open the folder in a coding agent and say what you want:</p>
+<blockquote>{{PROMPT}}</blockquote>
+<a class="play" href="{{DOCS}}gamespec-authoring.md">Read the guide</a>
+</section>
+</main>
+<footer>There are <a href="play/">{{COUNT}} games</a> and <a href="retro/">{{TRIBUTES}} tributes to retro games</a> to play. The <a href="{{REPOSITORY}}">source</a> of every one is public.</footer>
+<script>{{SCRIPT}}</script>
+</body>
+</html>
