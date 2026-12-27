@@ -2,8 +2,6 @@
 /** The command line that games in their own folder use. */
 import { spawnSync } from 'node:child_process';
 import {
-    constants,
-    copyFileSync,
     cpSync,
     existsSync,
     mkdirSync,
@@ -89,19 +87,6 @@ function create(folder, from) {
         cpSync(join(root, 'template', name), join(target, name));
     addSkill(target);
     cpSync(join(root, 'template/NOTES.md'), join(target, 'NOTES.md'));
-    const taste = join(dirname(target), 'GAME-TASTE.md');
-    let shared = `${taste} is for what you like in any game.`;
-    try {
-        // One file for all of the person's games, so it is never replaced.
-        copyFileSync(
-            join(root, 'template/GAME-TASTE.md'),
-            taste,
-            constants.COPYFILE_EXCL,
-        );
-    } catch (error) {
-        if (error.code !== 'EEXIST')
-            shared = `Could not make ${taste}, so what you like in games stays in NOTES.md.`;
-    }
     // npm leaves out a file with this name when it publishes a package.
     writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n');
     if (from === undefined)
@@ -164,8 +149,7 @@ function create(folder, from) {
   npm install
   npm run dev     # shows the game in your browser
 
-AGENTS.md there tells a coding agent how to go on.
-${shared}`);
+AGENTS.md there tells a coding agent how to go on.`);
 }
 
 /** Runs a script of this package on files of the game. */

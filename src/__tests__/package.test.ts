@@ -238,32 +238,26 @@ test('a new game never overwrites a folder with files in it', () => {
     expect(readdirSync(folder)).toEqual(['notes.txt']);
 });
 
-test('all games in a folder share one file about the person, which is never replaced', () => {
+test('a new game writes nothing outside its own folder', () => {
     const games = join(scratch, 'games');
     mkdirSync(games);
-    const taste = join(games, 'GAME-TASTE.md');
     expect(cli(games, 'new', 'one').status).toBe(0);
-    expect(readFileSync(taste, 'utf8')).toBe(read('template/GAME-TASTE.md'));
-    rmSync(taste);
-    // A link to a drive that isn't there now is theirs too.
-    symlinkSync(join(games, 'elsewhere/taste.md'), taste);
-    expect(cli(games, 'new', 'linked').status).toBe(0);
-    expect(existsSync(taste)).toBe(false);
-    rmSync(taste);
-    writeFileSync(taste, 'Short, low sounds');
-    const { status, stdout } = cli(games, 'new', 'two', '--from', 'pond');
-    expect(status).toBe(0);
-    expect(stdout).toContain(taste);
-    expect(readFileSync(taste, 'utf8')).toBe('Short, low sounds');
+    expect(cli(games, 'new', 'two', '--from', 'pond').status).toBe(0);
+    expect(readdirSync(games).sort()).toEqual(['one', 'two']);
     for (const id of ['one', 'two'])
         expect(readFileSync(join(games, id, 'NOTES.md'), 'utf8')).toBe(
             read('template/NOTES.md'),
         );
-    // The path that the game's guide and skill give leads to it.
-    for (const file of ['AGENTS.md', '.agents/skills/make-game/SKILL.md'])
-        expect(readFileSync(join(games, 'two', file), 'utf8')).toContain(
-            '`../GAME-TASTE.md`',
-        );
+    // The agent makes the shared file from this one, when there is something to write.
+    const skill = readFileSync(
+        join(games, 'two/.agents/skills/make-game/SKILL.md'),
+        'utf8',
+    );
+    const [, from] =
+        skill.match(/node_modules\/web-game-dsl\/(\S+\.md)`/) ?? [];
+    expect(existsSync(join(root, from))).toBe(true);
+    for (const text of [skill, read('template/AGENTS.md')])
+        expect(text).toContain('`../GAME-TASTE.md`');
 });
 
 test('a wrong flag or a file in the way is explained in one line', () => {

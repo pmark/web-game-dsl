@@ -9,8 +9,8 @@ It says what order to work in, and how to find out whether the game is any good.
 Read these first in every session, and keep them short:
 
 - `NOTES.md`: this game's goal, what playtests taught and what is next.
-- `../GAME-TASTE.md`: what the person likes in any game. All their games share it. If it is
-  missing, copy it from `node_modules/web-game-dsl/template`.
+- `../GAME-TASTE.md`: what the person likes in any game. All their games share it. There is
+  none until they have said something to put in it.
 
 ## Before you design
 
@@ -46,6 +46,7 @@ there is no browser.
 
 ## Rules
 
+- Start with one goal, one input and a few kinds. Build and play it before you add more.
 - An unknown option is refused, with a message that names what is allowed. Read the
   message and look the option up. Don't guess.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
