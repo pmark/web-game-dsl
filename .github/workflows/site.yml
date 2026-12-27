@@ -58,6 +58,9 @@ jobs:
     - name: Put the games on the website branch
       run: |
         find docs -mindepth 1 -maxdepth 1 ! -name games ! -name samples -exec rm -rf {} +
+        # Memory Match was removed because its music may not be ours to share.
+        rm -rf docs/games/game-1
+        sed -i '/game-1/d' docs/games/index.md
         cp -R "$RUNNER_TEMP/site/." docs/
         echo "$GITHUB_SHA" > docs/version.txt
         git config user.name 'github-actions[bot]'
