@@ -132,6 +132,15 @@ test('the starter and every example build and have right types in a folder of th
     expect(types.stdout).toBe('');
 }, 120_000);
 
+test('a game made in a clone copies the package, and never links to the clone', () => {
+    // A link would lead an agent to the clone's AGENTS.md, about Arcadia.
+    cli(scratch, 'new', 'copied');
+    const made = (name: string) =>
+        readFileSync(join(scratch, 'copied', name), 'utf8');
+    expect(made('.npmrc')).toBe('install-links=true\n');
+    expect(made('AGENTS.md')).not.toMatch(/arcadia/i);
+});
+
 test('a new game never overwrites a folder with files in it', () => {
     const folder = join(scratch, 'taken');
     mkdirSync(folder);
@@ -262,4 +271,9 @@ test('the npm package has everything a game needs and no tests', () => {
     expect(paths.filter((path) => /\.test\.|deprecated/.test(path))).toEqual(
         [],
     );
+    // The repository's own instructions are for work on the library.
+    expect(paths.filter((path) => /(AGENTS|CLAUDE)\.md$/.test(path))).toEqual([
+        'template/AGENTS.md',
+        'template/CLAUDE.md',
+    ]);
 });
