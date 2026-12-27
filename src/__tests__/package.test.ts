@@ -262,13 +262,15 @@ test('the live server shows each save, and keeps the game when one is wrong', as
     cli(scratch, 'new', 'live');
     const game = join(scratch, 'live/game.ts');
     const good = readFileSync(game, 'utf8');
-    const server = spawn(
-        process.execPath,
-        [join(root, 'bin/web-game-dsl.mjs'), 'dev', '--no-open'],
-        { cwd: join(scratch, 'live') },
-    );
-    try {
-        const address = await new Promise<string>((done) => {
+    // Two at once, as when a second game is started while the first one is open.
+    cli(scratch, 'new', 'other', '--from', 'pond');
+    const serve = (id: string) => {
+        const server = spawn(
+            process.execPath,
+            [join(root, 'bin/web-game-dsl.mjs'), 'dev', '--no-open'],
+            { cwd: join(scratch, id) },
+        );
+        const address = new Promise<string>((done) => {
             let said = '';
             server.stdout.on('data', (text) => {
                 said += text;
@@ -276,6 +278,13 @@ test('the live server shows each save, and keeps the game when one is wrong', as
                 if (found) done(found);
             });
         });
+        return { server, address };
+    };
+    const other = serve('other');
+    await other.address;
+    const live = serve('live');
+    try {
+        const address = await live.address;
         const page = async () => (await fetch(address)).text();
         expect(await page()).toContain('Fox and Fire');
         const { body } = await fetch(new URL('/events', address));
@@ -297,7 +306,8 @@ test('the live server shows each save, and keeps the game when one is wrong', as
         expect(await page()).toContain('Wolf and Fire');
         await events?.cancel();
     } finally {
-        server.kill();
+        live.server.kill();
+        other.server.kill();
     }
 }, 30_000);
 

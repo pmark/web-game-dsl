@@ -3,15 +3,20 @@
  * again. A mistake appears over the game, which stays as it was.
  */
 import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, watch } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FIRST_PORT = 5173;
+/** Vite and others start at 5173, and two servers can share a port on one machine. */
+const FIRST_PORT = 5273;
 /** An editor may write a file more than once for one save. */
 const SETTLE_MS = 80;
+/** A build takes a second. Longer than this, the game's own code never ends. */
+const BUILD_MS = 30_000;
+/** What a game isn't made of. */
+const IGNORED = /^(node_modules$|dist$|\.)|~$/;
 const cli = fileURLToPath(new URL('../bin/web-game-dsl.mjs', import.meta.url));
 
 /** Runs in the page. The built file never has it. */
@@ -53,18 +58,30 @@ function openBrowser(url) {
 /** Listens on the first free port from `port` up. */
 function start(server, host, port) {
     return new Promise((done, failed) => {
-        server.once('error', (error) => {
+        const busy = (error) => {
+            // Otherwise the next try would also answer for this one.
+            server.off('listening', listening);
             if (error.code !== 'EADDRINUSE' || port > FIRST_PORT + 50)
                 failed(error);
             else start(server, host, port + 1).then(done, failed);
-        });
-        server.listen(port, host, () => done(port));
+        };
+        const listening = () => {
+            server.off('error', busy);
+            done(port);
+        };
+        server.once('error', busy);
+        server.once('listening', listening);
+        server.listen(port, host);
     });
 }
 
 export async function serve(game, { phone = false, open = true } = {}) {
     const scratch = mkdtempSync(join(tmpdir(), 'web-game-dsl-'));
-    process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
+    let builder;
+    process.on('exit', () => {
+        builder?.kill('SIGKILL');
+        rmSync(scratch, { recursive: true, force: true });
+    });
     for (const signal of ['SIGINT', 'SIGTERM'])
         process.on(signal, () => process.exit());
 
@@ -80,13 +97,16 @@ export async function serve(game, { phone = false, open = true } = {}) {
     const build = () =>
         new Promise((done) => {
             const output = join(scratch, 'index.html');
-            execFile(
+            builder = execFile(
                 process.execPath,
                 [cli, 'build', game, output],
+                { timeout: BUILD_MS, killSignal: 'SIGKILL' },
                 (error, _, errors) => {
-                    problem = error
-                        ? errors.trim() || error.message
-                        : undefined;
+                    problem = error?.killed
+                        ? 'The build never ended. Look for a loop that does not stop'
+                        : error
+                          ? errors.trim() || error.message
+                          : undefined;
                     if (!error) {
                         html = readFileSync(output, 'utf8');
                         version++;
@@ -142,15 +162,14 @@ export async function serve(game, { phone = false, open = true } = {}) {
 
     let timer;
     const changed = (_, name) => {
-        if (name && /^(node_modules|dist|\.)|~$/.test(name)) return;
+        const parts = String(name ?? '').split(/[\\/]/);
+        if (parts.some((part) => IGNORED.test(part))) return;
         clearTimeout(timer);
         timer = setTimeout(rebuild, SETTLE_MS);
     };
-    const folder = dirname(game);
-    watch(folder, changed);
-    for (const entry of readdirSync(folder, { withFileTypes: true }))
-        if (entry.isDirectory() && !/^(node_modules|dist|\.)/.test(entry.name))
-            watch(join(folder, entry.name), changed);
+    watch(dirname(game), { recursive: true }, changed).on('error', (error) =>
+        console.error(`Can't see changes any more: ${error.message}`),
+    );
 
     const address = `http://localhost:${port}/?demo`;
     console.log(`\nThe game is live at ${address}`);

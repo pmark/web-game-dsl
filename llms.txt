@@ -23,7 +23,7 @@ npm run dev
 Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a paper dragon that plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
 - npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
-- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. If there is already a `my-game` folder, use another name.
+- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. If there is already a `my-game` folder, use another name. Each live server gets its own address.
 - If their browser can't reach this machine, as in a cloud session, run `npm run build` and give them `dist/index.html`. It is the whole game in one file. Add `?demo` to its address to let it play itself.
 
 ## 2. Change it while they watch
@@ -32,6 +32,8 @@ Ask them to look at the game, then make this change in `my-game/spec.ts`:
 
 - Give the kind `head` one more line: `emitter: { kind: 'spark', cooldown: 2 },`
 - In the kind `spark`, change `lifetime: 24` to `lifetime: 90`
+
+If they are in the middle of a game, a button at the top says "New version. Show it", so that a save never ends their game. Ask them to press it.
 
 Save, and the dragon trails a ribbon of fire that burns ink. Once it carries a green wind lantern, the fire behind it flares up. Tell them that no rule was written for that: the game already had a rule that wind fans sparks, and the new fire is made of sparks. That is how this library works, and why a new power is often one line.
 
