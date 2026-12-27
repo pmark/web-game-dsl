@@ -48,7 +48,11 @@ const examples = readdirSync(join(root, 'demos')).filter(
  * of its own, so that gets a pointer: links between folders don't work everywhere.
  */
 function addSkill(target) {
-    const skill = readFileSync(join(root, 'template/skill/SKILL.md'), 'utf8');
+    // A clone on Windows may have other line endings.
+    const skill = readFileSync(
+        join(root, 'template/skill/SKILL.md'),
+        'utf8',
+    ).replaceAll('\r\n', '\n');
     const [heading] = skill.match(/^---\n[\s\S]*?\n---\n/);
     const texts = {
         '.agents': skill,

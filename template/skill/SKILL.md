@@ -33,10 +33,10 @@ choose between. Add its twist, and what happens in the first minute. Pick the on
 twist changes what the player decides, and whose first minute shows it. Tell the person
 which you picked and name the other two, then go on without waiting.
 
-Build the smallest version of it: one goal, one input and a few kinds. Read `spec.ts` and
-`README.md` of the closest example in the guide's "Examples to copy" first.
+## 3. Start small, and let rules meet
 
-## 3. Let rules meet
+Read the source and `README.md` of the closest example in the guide's "Examples to copy".
+Then build the smallest version: one goal, one input and a few kinds.
 
 Give things tags, such as `flammable`, and write rules about tags instead of pairs of
 kinds. Then a new enemy or power joins the rules that are there. If two powers need a rule
@@ -46,7 +46,8 @@ Build and look at the game before you add pictures, sounds or a second enemy.
 
 ## 4. Let bots play before you polish
 
-Write `bot.ts` with three players: one that does nothing, one that acts without thinking,
+If the folder came with a `bot.ts`, keep what it exports, because `game.ts` may use it, and
+change its players to fit your rules. Otherwise write one with three players: one that does nothing, one that acts without thinking,
 and one that plays as you hope a person will. This one fits the starter:
 
 ```ts
@@ -79,13 +80,14 @@ Run `npm run trials -- bot.ts 40` and read it like this:
 
 - **The careless player does as well as the thoughtful one:** the choices don't matter yet.
   Change the rules, not the pictures.
-- **Any run is `stuck`:** the game can go on for ever. The starter does this for `idle`,
-  because it has no way to lose.
+- **Any run is `stuck`:** the game can go on for ever. The starter does this for `idle`
+  and `circler`, because it has no way to lose.
 - **Doing nothing wins:** the main rule isn't doing its job.
 - **Nobody wins:** it may be impossible. Watch a run before you make it easier.
 
 If every run comes out the same, make `specFor` move the starting places a little for each
-seed. For a game with `levels`, also use `playLevels`, which the guide describes.
+seed. For a game with `levels`, make it give later levels for some seeds, so that the bots
+play those too.
 Bots can't tell you that a game is fun. Only the person can.
 
 ## 5. Avoid what players complained about before
@@ -96,8 +98,9 @@ These came from people playing the example games on phones:
   spawn and that enemies begin within reach.
 - **A gun is quiet until a target is in range.** Constant shooting is irritating. Give the
   emitter `near` or `aim`, and a short, low sound.
-- **Thumbs never cover the action.** Leave empty space under the game for them, and let a
-  touch work anywhere on the page.
+- **Thumbs never cover the action.** Keep what matters away from where a finger rests. A
+  game with a `pilot` and a `gun` gets space for both thumbs under it, if its arena is nearly
+  as wide as it is tall.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.

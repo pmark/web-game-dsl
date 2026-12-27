@@ -4,6 +4,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+    cpSync,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -113,6 +114,46 @@ describe('the make-game skill', () => {
         expect(
             readFileSync(join(scratch, 'skilled/AGENTS.md'), 'utf8'),
         ).toContain('(.agents/skills/make-game/SKILL.md)');
+    });
+
+    test('names sections that the guides have', () => {
+        const guides =
+            read('docs/gamespec-authoring.md') +
+            read('docs/gamespec-reference.md');
+        const named = [
+            ...(at('.agents') + read('template/AGENTS.md')).matchAll(
+                /(?:guide's|reference's|read|search)\s+"([^"]+)"/gi,
+            ),
+        ].map(([, name]) => name.replace(/\s+/g, ' '));
+        expect(named.length).toBeGreaterThan(3);
+        expect(named.filter((name) => !guides.includes(`# ${name}\n`))).toEqual(
+            [],
+        );
+    });
+
+    test('is made from a clone with Windows line endings too', () => {
+        const clone = join(scratch, 'windows');
+        for (const part of ['bin', 'template'])
+            cpSync(join(root, part), join(clone, part), { recursive: true });
+        cpSync(join(root, 'package.json'), join(clone, 'package.json'));
+        mkdirSync(join(clone, 'demos'));
+        const skill = join(clone, 'template/skill/SKILL.md');
+        writeFileSync(
+            skill,
+            readFileSync(skill, 'utf8').replaceAll('\n', '\r\n'),
+        );
+        const { status } = spawnSync(process.execPath, [
+            join(clone, 'bin/web-game-dsl.mjs'),
+            'new',
+            join(scratch, 'from-windows'),
+        ]);
+        expect(status).toBe(0);
+        expect(
+            readFileSync(
+                join(scratch, 'from-windows/.agents/skills/make-game/SKILL.md'),
+                'utf8',
+            ),
+        ).toBe(at('.agents'));
     });
 
     test('sends nobody to tools that only this repository has', () => {
