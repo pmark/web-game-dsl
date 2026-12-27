@@ -13,7 +13,7 @@ npm run scaffold:stage -- /tmp/ducks demos/ducks-in-a-row/game.ts
 ```
 
 Open `/tmp/ducks/index.html` and press Start. Each time the page loads you get a
-new run. Restart plays the same one again.
+new run. Start over plays the same one again.
 
 ## What comes from what
 

@@ -5,6 +5,7 @@
 import { type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import { createSounds } from '../../src/gamespec/sound.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseTarget } from './bot.js';
 import { discoveries } from './discoveries.js';
@@ -104,6 +105,7 @@ function showCover(phase: Phase) {
     pauseButton.disabled = !cover.hidden;
     pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
     stepButton.disabled = phase !== 'paused';
+    again.show(cover.hidden);
     if (cover.hidden) return;
     const { status, counters, tick } = game.snapshot();
     const seconds = Math.round(tick / TICKS_PER_SECOND);
@@ -184,6 +186,7 @@ find('mute').addEventListener('click', () => {
 showMute();
 
 find('start').addEventListener('click', start);
+const again = createStartOver(find('buttons'), start);
 find('change').addEventListener('click', load);
 pauseButton.addEventListener('click', game.togglePause);
 stepButton.addEventListener('click', game.stepOnce);

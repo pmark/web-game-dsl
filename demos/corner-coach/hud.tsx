@@ -45,7 +45,8 @@ export type Actions = Readonly<{
     adjust: (change: Partial<Plan>) => void;
     fight: () => void;
     callTimeout: () => void;
-    resume: () => void;
+    /** Pauses the fight, or goes on with it. */
+    togglePause: () => void;
     choose: (upgrade: Upgrade) => void;
     retry: () => void;
 }>;
@@ -63,7 +64,8 @@ export function Hud({ store, actions }: { store: Store; actions: Actions }) {
             {view.stage === 'timeout' && <Timeout {...props} />}
             {view.stage === 'fight' && phase === 'paused' && (
                 <Menu title='Paused' hearsPause>
-                    <Choice first name='Resume' onClick={actions.resume} />
+                    <Choice first name='Resume' onClick={actions.togglePause} />
+                    <StartOver {...props} />
                 </Menu>
             )}
             {view.stage === 'after' && <After {...props} />}
@@ -117,6 +119,14 @@ function Status({ view, actions }: Props) {
                 >
                     Timeout
                     <small>{view.timeout ? 'one a fight' : 'used'}</small>
+                </button>
+                <button
+                    type='button'
+                    className='pause'
+                    disabled={!now.playing}
+                    onClick={actions.togglePause}
+                >
+                    Pause
                 </button>
             </div>
         </>
@@ -186,6 +196,17 @@ const counted = (kind: string, count: number) =>
               count === 1 ? kind : COUNTED[kind as keyof typeof COUNTED]
           }`;
 
+/** Gives this run up for a new one. */
+function StartOver({ actions }: Props) {
+    return (
+        <Choice
+            name='Start over'
+            about='A new run, from room 1'
+            onClick={() => actions.begin()}
+        />
+    );
+}
+
 function Planning({ view, actions }: Props) {
     const { room, losses } = view.contest;
     const spec = coachRoom(room);
@@ -235,6 +256,9 @@ function Planning({ view, actions }: Props) {
                 <p className='help'>
                     {losses} of {TRIES} fights lost
                 </p>
+            )}
+            {(room.room > 1 || losses > 0) && (
+                <StartOver view={view} actions={actions} />
             )}
         </Menu>
     );
@@ -379,7 +403,7 @@ function Timeout({ view, actions }: Props) {
         <Menu title='Timeout!'>
             <p>What should your agent do instead? The rest stays as it was.</p>
             <PlanForm view={view} actions={actions} />
-            <Choice name='Back in there' onClick={actions.resume} />
+            <Choice name='Back in there' onClick={actions.togglePause} />
         </Menu>
     );
 }

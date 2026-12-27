@@ -151,6 +151,6 @@ export const game: GameDefinition = {
         },
     ],
     bot: captain,
-    // A new battle each time the page loads. Restart plays the same one again.
+    // A new battle each time the page loads. Start over plays the same one again.
     spec: { ...paintTag, seed: Date.now() % 100_000 },
 };

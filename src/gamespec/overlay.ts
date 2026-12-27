@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Game } from './play.js';
+import { tapWithAnyFinger } from './touch.js';
 
 const Current = createContext<Game | undefined>(undefined);
 
@@ -41,7 +42,10 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
     layer.dataset.overlay = '';
     stage.append(layer);
     const listening = new AbortController();
-    tapWithAnyFinger(layer, listening.signal);
+    tapWithAnyFinger(
+        (button) => button.closest('[data-overlay]') === layer,
+        listening.signal,
+    );
     const root = createRoot(layer);
     root.render(
         createElement(
@@ -56,66 +60,6 @@ export function mountOverlay(game: Game, stage: HTMLElement, ui: ReactNode) {
         root.unmount();
         layer.remove();
     };
-}
-
-/**
- * Browsers don't click a button while two fingers are down, but a player who
- * steers with one thumb presses buttons with the other. This clicks it for
- * them. It listens to the whole page, because the other finger may rest
- * beside the game.
- */
-function tapWithAnyFinger(layer: HTMLElement, signal: AbortSignal) {
-    const fingers = new Set<number>();
-    /** Whether two fingers have been down since the first one landed. */
-    let shared = false;
-    let tapped: Element | undefined;
-    const buttonAt = (event: Event) =>
-        (event.target as Element).closest('button');
-
-    function down(event: PointerEvent) {
-        tapped = undefined;
-        if (event.pointerType !== 'touch') return;
-        // A primary finger is the first, so forget any whose end was missed.
-        if (event.isPrimary) {
-            fingers.clear();
-            shared = false;
-        }
-        fingers.add(event.pointerId);
-        // A later finger means that another is down, even one from before the
-        // overlay was here.
-        if (!event.isPrimary || fingers.size > 1) shared = true;
-    }
-    function up(event: PointerEvent) {
-        fingers.delete(event.pointerId);
-        const button = buttonAt(event);
-        if (event.pointerType !== 'touch' || !shared || !button) return;
-        if (button.closest('[data-overlay]') !== layer) return;
-        const box = button.getBoundingClientRect();
-        const { clientX: x, clientY: y } = event;
-        // Sliding off a button before letting go cancels the press.
-        if (x < box.left || x > box.right || y < box.top || y > box.bottom)
-            return;
-        button.click();
-        tapped = button;
-    }
-    function click(event: MouseEvent) {
-        // If a browser clicks as well, the press must not count twice. A key
-        // press has a `detail` of 0.
-        if (!event.isTrusted || !event.detail || !tapped) return;
-        if (buttonAt(event) !== tapped) return;
-        tapped = undefined;
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    const options = { capture: true, signal };
-    document.addEventListener('pointerdown', down, options);
-    document.addEventListener('pointerup', up, options);
-    document.addEventListener(
-        'pointercancel',
-        (event) => fingers.delete(event.pointerId),
-        options,
-    );
-    document.addEventListener('click', click, options);
 }
 
 /** The game under this overlay, for its actions, such as `togglePause`. */

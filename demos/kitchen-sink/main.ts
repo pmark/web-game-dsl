@@ -6,6 +6,7 @@
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { GameSpec, Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseOrder, chooseTarget } from './bot.js';
 import { features } from './features.js';
@@ -391,6 +392,7 @@ function showCover(phase: Phase) {
     pauseButton.disabled = phase === 'ready' || phase === 'over';
     pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
     stepButton.disabled = phase !== 'paused';
+    again.show(cover.hidden);
     if (cover.hidden) return;
     const { status, counters, tick, state } = game.snapshot();
     if (phase === 'ready') {
@@ -480,7 +482,7 @@ swapButton.addEventListener('click', () => {
 });
 pauseButton.addEventListener('click', game.togglePause);
 stepButton.addEventListener('click', game.stepOnce);
-find('restart').addEventListener('click', restart);
+const again = createStartOver(find('buttons'), restart);
 ranges.addEventListener('change', game.wake);
 
 showText(game.snapshot());

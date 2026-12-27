@@ -1,6 +1,7 @@
 import { interpolate } from '../../src/gamespec/interpolate.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
+import { createStartOver } from '../../src/gamespec/startOver.js';
 import { touchLikeApp } from '../../src/gamespec/touch.js';
 import {
     choose,
@@ -58,6 +59,7 @@ function showText() {
         : 'Win a run to unlock the reserve cell (+4 ticks).';
     choices.hidden = run.phase !== 'choice';
     restart.hidden = playing && run.phase !== 'won' && run.phase !== 'lost';
+    again.show(restart.hidden);
     restart.textContent = playing ? 'Start next run' : 'Start run';
 }
 
@@ -92,14 +94,16 @@ function upgrade(value: 'thrusters' | 'battery') {
 }
 element('thrusters').onclick = () => upgrade('thrusters');
 element('battery').onclick = () => upgrade('battery');
-restart.onclick = () => {
+function begin() {
     playing = true;
     run = startRun(run.profile);
     sim = createSimulation(encounter(run));
     snapshot = sim.reset();
     target = undefined;
     render();
-};
+}
+restart.onclick = begin;
+const again = createStartOver(element('again'), begin);
 function steer(event: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
     target = {
