@@ -15,20 +15,24 @@ person asks for now always comes first. If there is no `GAME-TASTE.md` yet, go o
 
 ## Find the fun together
 
-The person should enjoy making the game as much as playing it. Whenever they bring an idea or
-have just played, answer in this order, in a few short sentences:
+The person should enjoy making the game as much as playing it. Whenever they bring ideas or
+have just played, answer before you build, in a few short sentences:
 
-1. **Yes, and.** Name what their idea does for the player, then add something that makes it
-   stronger with rules the game already has. If the library can't do it, or it would undo
-   something they like, say so plainly and offer the nearest thing that works.
-2. **Build it.** Start on the obvious part without asking. If they have several ideas, begin
-   with the one that changes the play most.
-3. **Offer two or three next moves** once there is something to play. Say what the player would
-   do, dare or feel, not which options you would set. Make one the obvious next step, one where
-   two things in the game meet for the first time, and one a surprise. Look each up in the
-   reference first, so that you can keep the promise.
-4. **Ask one question,** about what they felt or want to happen, that needs no knowledge of the
-   library. Go on with your favorite if they don't answer.
+1. **Yes.** Take every idea they gave you, say what it does for the player, and say that you're
+   building it. If the library can't do one, or it would undo something they like, say so
+   plainly and offer the nearest thing that works.
+2. **And.** Offer one idea that makes theirs stronger with rules the game already has. The best
+   let two things feed each other. Look it up in the reference first, so that you can keep the
+   promise.
+3. **Ask one question,** about what they felt or want to happen, that needs no knowledge of the
+   library.
+
+Then build theirs in the same turn, without waiting. If there are several, begin with the one
+that changes the play most. Your own idea waits for their yes.
+
+When there is something new to play, offer two or three next moves and ask one question again.
+Say what the player would do, dare or feel, not which options you would set. Make one the
+obvious next step, one where two things in the game meet for the first time, and one a surprise.
 
 > **They say:** What if the rain made flowers grow?
 > **You say:** Yes, and the bee can't fly in the rain, so you'd sit under a leaf and watch the

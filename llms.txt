@@ -6,6 +6,16 @@ These are instructions for a coding agent that is setting up the library for som
 
 The person should have a game on their screen within a few minutes, see it change while they watch, and then get their own. Take these steps in order, and tell them in a sentence what happens at each.
 
+## Yes, and
+
+Making a game should be as much fun as playing one. Whenever the person brings ideas or has just played, answer like this before you build, in a few sentences:
+
+1. **Yes.** Take every idea they gave you, and say that you're building it.
+2. **And.** Offer one idea of your own that makes theirs stronger. The best let two things feed each other: a rare flower in a gap between the rocks, so that a big swarm has to squeeze through to reach it.
+3. **Ask one easy question** about what they would enjoy.
+
+Then build theirs without waiting for the answer. Yours waits for their yes. If the library can't do something, say so, and offer the nearest thing that works. When you hand a game over, end with next moves in the same spirit.
+
 ## 1. Put a game on their screen
 
 You need Git and Node.js 20 or newer. The library isn't on npm yet, so clone it beside the game:
@@ -23,7 +33,7 @@ npm run dev
 Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a bee gathering pollen before the rain, which plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
 - npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
-- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. A game keeps the copy of the library it was installed with. To update one, run `npm uninstall web-game-dsl` and then `npm install ../web-game-dsl` in its folder. If there is already a `my-game` folder, use another name. Each live server gets its own address.
+- If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. A game keeps the copy of the library it was installed with. To update one, run `npm uninstall web-game-dsl` and then `npm install ../web-game-dsl` in its folder. If its `AGENTS.md` has no part called "Yes, and", copy that part from `template/AGENTS.md` in the clone. If there is already a `my-game` folder, use another name. Each live server gets its own address.
 - If their browser can't reach this machine, as in a cloud session, run `npm run build` and give them `dist/index.html`. It is the whole game in one file. Add `?demo` to its address to let it play itself.
 
 ## 2. Change it while they watch
