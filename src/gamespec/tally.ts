@@ -19,8 +19,8 @@ export type TallyItem = Readonly<{
     until?: number;
     /** The color of its dot. Leave it out for no dot. */
     color?: string;
-    /** Shows `/ goal` after the number. */
-    goal?: number;
+    /** Shows `/ goal` after the number. Name a counter that holds it when each level asks for more. */
+    goal?: number | string;
     /** Warns when the number is this or less. */
     low?: number;
     /** Warns when the number is this or more. */
@@ -91,7 +91,12 @@ export function readTally(
         return {
             label,
             value,
-            text: goal === undefined ? number : `${number} / ${goal}`,
+            text:
+                goal === undefined
+                    ? number
+                    : `${number} / ${
+                          typeof goal === 'string' ? now.counters[goal] : goal
+                      }`,
             warns:
                 (low !== undefined && value <= low) ||
                 (high !== undefined && value >= high),
@@ -106,7 +111,7 @@ export function checkTally(spec: GameSpec, items: readonly TallyItem[]) {
         ...(spec.statuses ?? []).flatMap(({ tags = [] }) => tags),
     ]);
     items.forEach((item, i) => {
-        const { label, of, counter, until } = item;
+        const { label, of, counter, until, goal } = item;
         const wrong = (expected: string) => {
             throw new TypeError(
                 `Invalid tally at tally[${i}]: expected ${expected}`,
@@ -117,8 +122,9 @@ export function checkTally(spec: GameSpec, items: readonly TallyItem[]) {
             wrong('exactly one of of, counter and until');
         if (of !== undefined && !known.has(of))
             wrong(`a kind or tag of the game, but got "${of}"`);
-        if (counter !== undefined && !Object.hasOwn(spec.counters, counter))
-            wrong(`a counter of the game, but got "${counter}"`);
+        for (const name of [counter, goal])
+            if (typeof name === 'string' && !Object.hasOwn(spec.counters, name))
+                wrong(`a counter of the game, but got "${name}"`);
     });
 }
 

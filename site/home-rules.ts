@@ -27,14 +27,8 @@ export const PROMPT =
     'Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.';
 
 /** The first change that llms.txt has an agent make to Honey Hurry. */
-export const SWARM = `// when a bee touches a flower
-{ type: 'spawn', side: 'second', kind: 'bee' }
-
-// bees keep out of each other's way
-{ first: 'bee', second: 'bee', effects: [{ type: 'push', side: 'second' }] }
-
-// and flowers grow faster, in place of 35
-cooldown: 12`;
+export const RAIN = `// for a drop of rain, in place of lifetime: 7
+lifetime: 7, drops: [{ kind: 'flower', on: 'expire' }]`;
 
 /** A whole game: walk to five coins. */
 export const first: GameSpec = {
