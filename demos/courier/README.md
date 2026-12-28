@@ -24,6 +24,7 @@ Open `/tmp/courier/index.html` and press Play, or add `?autoplay` to watch the p
 | Traffic with uneven gaps | Several gates in one lane, each with an `emitter` that fires once a loop, at its own moment |
 | A grate hisses before it blows | `hiss` does no harm, and drops `steam` when it expires |
 | A miss costs a try and no waiting | A state that puts the parcels and the courier back while the street goes on |
+| A thumb that is still down after a miss doesn't run off again | `regrips: 'look'` in `game.ts`, which makes the joystick wait for a new press |
 | The letterbox opens | A timer turns `shut` into `open` when the state that needs every parcel begins |
 | Ticking when time runs low | A status carries an unseen clock with a `lifetime`, which drops a `tick` |
 
@@ -43,7 +44,7 @@ A level draws up to eight streets or so from its number. Each one is played befo
 4. The planner then plays it by the real rules, and has to win at the first try, and again with the heart if there is one.
 
 Finding one takes about a tenth of a second on a computer. So the page thinks up the next
-street while this one is played, three milliseconds at a time.
+street while this one is played, about three milliseconds at a time.
 
 New things arrive in levels 1, 3, 5, 7, 8 and 11, and from level 10 every fifth street is all of a
 kind. A heart lies in every fourth street, off the way: bring it home and it gives a try back.
@@ -55,9 +56,9 @@ Whole runs, stopped at level 25, by a planner that is a little late and strays a
 | Late or early by up to | Strays by up to | Levels reached in seven runs |
 | --- | --- | --- |
 | 0 | 0 | 25 in both of two runs |
-| 0.13 seconds | 0.4 | 13, 15, 18, 23, 25, 25, 25 |
-| 0.23 seconds | 0.6 | 7, 10, 13, 13, 14, 14, 22 |
-| 0.33 seconds | 0.8 | 2, 2, 4, 6, 6, 6, 10 |
+| 0.13 seconds | 0.4 | 8, 16, 20, 21, 23, 25, 25 |
+| 0.23 seconds | 0.6 | 7, 8, 9, 10, 13, 14, 16 |
+| 0.33 seconds | 0.8 | 1, 2, 2, 4, 7, 11, 13 |
 
 Someone who runs straight for the parcels without looking doesn't get to level 5. These are bots. Whether it is fun
 takes a person.

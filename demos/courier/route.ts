@@ -219,11 +219,13 @@ function spread({ walls, hot }: Field, goals: Goals, leaves: number) {
 /** Ticks of the loop between two moments to leave that are tried. */
 const EVERY = 8;
 /** When in the loop someone who leaves can get home, a yes or a no for each moment tried. */
-export function moments(field: Field, goals: Goals): boolean[] {
-    return Array.from(
-        { length: LOOP / EVERY },
-        (_, i) => spread(field, goals, i * EVERY) !== undefined,
-    );
+export function* moments(field: Field, goals: Goals): Slowly<boolean[]> {
+    const works: boolean[] = [];
+    for (let leaves = 0; leaves < LOOP; leaves += EVERY) {
+        works.push(spread(field, goals, leaves) !== undefined);
+        yield;
+    }
+    return works;
 }
 
 /** How much room there is to get home, from 0 for never to 1 for the most whenever one leaves. */
@@ -325,9 +327,41 @@ export function trace(
     return way;
 }
 
+/** A way home, and the tick of the loop at which to leave the doorstep for it. */
+type Plan = Readonly<{ way: readonly Point[]; leaves: number }>;
+
+/** Works out the way with the widest berth that still gets home, as a careful person would. */
+export function* plan(
+    street: Street,
+    fields: readonly Field[],
+    heart = false,
+): Slowly<Plan | undefined> {
+    const goals = goalsOf(street, heart);
+    for (const field of [...fields].reverse()) {
+        const open = yield* moments(field, goals);
+        if (!open.includes(true)) continue;
+        // The middle of the longest time in which leaving works.
+        let best = { at: 0, long: -1 };
+        for (let i = 0; i < open.length; i++) {
+            let long = 0;
+            while (long < open.length && open[(i + long) % open.length]) long++;
+            if (long > best.long) best = { at: i + (long - 1) / 2, long };
+        }
+        const leaves = (Math.floor(best.at) * EVERY) % LOOP;
+        const way = trace(field, goals, leaves);
+        if (!way) return undefined;
+        // The doorstep is a better place to wait than the way.
+        const [{ x, y }] = way;
+        const moves = way.findIndex((at) => at.x !== x || at.y !== y);
+        const still = Math.max(0, moves - 1);
+        return { way: way.slice(still), leaves: leaves + still };
+    }
+    return undefined;
+}
+
 /**
- * Looks first, then dashes along a way that was worked out. `late` is how many ticks
- * off its start is, `sloppy` how far its steps stray, and with `greedy` it goes for the heart.
+ * Looks first, then dashes along its plan. `late` is how many ticks off its start is,
+ * `sloppy` how far its steps stray, and with `greedy` it goes for the heart.
  */
 export function runner(
     street: Street,
@@ -342,43 +376,21 @@ export function runner(
         greedy?: boolean;
         seed?: number;
     }> = {},
-    fields: readonly Field[] = atOnce(watch(rules(street))) ?? [],
+    known?: Plan,
 ): Player {
     const random = randomFrom(seed, 'steps');
-    let leaves = 0;
-    let way: Point[] | undefined;
+    const work = () => {
+        const fields = atOnce(watch(rules(street))) ?? [];
+        const best = greedy ? atOnce(plan(street, fields, true)) : undefined;
+        return best ?? atOnce(plan(street, fields));
+    };
+    const { way = [], leaves = 0 } = known ?? work() ?? {};
     /** The tick of the next dash, once it is settled. */
     let next: number | undefined;
     let stray = { x: 0, y: 0 };
-    const choose = (heart: boolean) => {
-        const goals = goalsOf(street, heart);
-        // The widest berth that still gets home, as a careful person would.
-        for (const field of [...fields].reverse()) {
-            const open = moments(field, goals);
-            if (!open.includes(true)) continue;
-            // The middle of the longest time in which leaving works.
-            let best = { at: 0, long: -1 };
-            for (let i = 0; i < open.length; i++) {
-                let long = 0;
-                while (long < open.length && open[(i + long) % open.length])
-                    long++;
-                if (long > best.long) best = { at: i + (long - 1) / 2, long };
-            }
-            leaves = (Math.floor(best.at) * EVERY) % LOOP;
-            way = trace(field, goals, leaves);
-            // The doorstep is a better place to wait than the way.
-            const { x, y } = way?.[0] ?? goals.start;
-            const still = way?.findIndex((at) => at.x !== x || at.y !== y) ?? 0;
-            leaves += Math.max(0, still - 1);
-            way = way?.slice(Math.max(0, still - 1));
-            return;
-        }
-    };
     return ({ tick, state, entities }) => {
-        if (!way && greedy) choose(true);
-        if (!way) choose(false);
         const me = entities.find(({ kind }) => kind === 'courier')?.at;
-        if (!me || !way || state === 'oops') {
+        if (!me || way.length === 0 || state === 'oops') {
             next = undefined;
             return undefined;
         }

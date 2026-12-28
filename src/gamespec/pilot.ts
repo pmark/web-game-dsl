@@ -258,6 +258,8 @@ export function createStick(
     /** Every one that is down, the newest last. */
     let down: Finger[] = [];
     const keys = new Set<string>();
+    /** Keys that have to come up before they count again. */
+    const stale = new Set<string>();
     const mine = (key: string) =>
         Object.hasOwn(KEYS, key) &&
         (!reads || key.startsWith('arrow') === (reads === 'arrows'));
@@ -310,9 +312,16 @@ export function createStick(
         if (!mine(key)) return;
         if (key.startsWith('arrow') && (playing?.() ?? true))
             event.preventDefault();
+        // A key that is held repeats itself.
+        if (event.repeat && stale.has(key)) return;
+        stale.delete(key);
         keys.add(key);
     });
-    addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
+    addEventListener('keyup', (event) => {
+        const key = event.key.toLowerCase();
+        keys.delete(key);
+        stale.delete(key);
+    });
     const release = () => {
         keys.clear();
         finger = undefined;
@@ -349,6 +358,11 @@ export function createStick(
         typing: () => keys.size > 0,
         /** Lets go, such as when the game pauses. */
         release: () => release(),
+        /** Lets go, and ignores whoever still holds it until they press again. */
+        regrip() {
+            for (const key of keys) stale.add(key);
+            release();
+        },
         /** Draws it under the finger. `ratio` is canvas pixels for a CSS pixel. */
         draw(g: CanvasRenderingContext2D, ratio: number) {
             if (!finger) return;

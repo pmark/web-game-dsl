@@ -1972,6 +1972,7 @@ The joystick for a kind with `pointer` movement. A thumb may land anywhere on th
 - `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
 - `release: () => void` Lets go, such as when the game pauses.
+- `regrip: () => void` Lets go, and waits until whoever still holds it presses again.
 
 ## map.ts
 
@@ -2298,6 +2299,7 @@ A stick for a thumb. It appears wherever a finger lands on `area`, and follows a
 - `finger: () => { id: number; from: Point; to: Point; } | undefined` The finger on it, from where it slides and where it is, in CSS pixels on `area`.
 - `typing: () => boolean` Whether one of its keys is down.
 - `release: () => void` Lets go, such as when the game pauses.
+- `regrip: () => void` Lets go, and ignores whoever still holds it until they press again.
 - `draw: (g: CanvasRenderingContext2D, ratio: number) => void` Draws it under the finger. `ratio` is canvas pixels for a CSS pixel.
 
 ### createSticks
@@ -2308,8 +2310,8 @@ createSticks(area: HTMLElement, slide = SLIDE)
 
 Two sticks on one screen: one thumb moves and the other aims. The first finger down moves, on whichever side, and the next one aims. Once both have been down on different sides, each side keeps its part, so lifting both never swaps them. WASD moves and the arrow keys aim. With a hand on WASD, the mouse aims.
 
-- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
-- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
+- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; regrip(): void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
+- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; regrip(): void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
 - `release: () => void` Lets go of both, such as when the game pauses.
 - `forget: () => void` Forgets which side moves, as for a new game.
 
@@ -2375,6 +2377,7 @@ What a page tells `play` about its game.
 | `surface` | `HTMLElement` | no | Where fingers steer and pull, if not only on the canvas, such as `document.body`. A thumb can then rest under the game and not cover it. Buttons in it still work, and a tap that gives an order must be on the canvas. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
+| `regrips` | `string` | no | When this state begins, also with the run, the joystick lets go. A thumb or a key that is still down then does nothing until it presses again, so nobody walks off by accident after a miss. |
 | `player` | `string` | no | The kind that arrow keys steer, in a game that follows the finger. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |

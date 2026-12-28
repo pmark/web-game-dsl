@@ -5,21 +5,24 @@
  */
 import type { Levels } from '../../src/gamespec/arcade';
 import { randomFrom } from '../../src/gamespec/random';
-import type { GameSnapshot } from '../../src/gamespec/simulation';
+import {
+    type GameSnapshot,
+    createSimulation,
+} from '../../src/gamespec/simulation';
 import type { Point } from '../../src/gamespec/spec';
-import { playOut } from '../../src/gamespec/trials';
 import {
     type Slowly,
     atOnce,
     ease,
     goalsOf,
     luck,
-    moments,
+    plan,
     runner,
     watch,
 } from './route';
 import {
     LANES,
+    LONG,
     LOOP,
     type Lane,
     type Ride,
@@ -42,7 +45,7 @@ const DEEP: Readonly<Record<Piece, number>> = {
 };
 /** The street lies between the letterbox and the doorstep. */
 const TOP = 3.6;
-const BOTTOM = 17.7;
+const BOTTOM = 17.5;
 
 /** What is new in a level, and in every street after it now and then. */
 const NEW: Readonly<Record<number, Piece>> = {
@@ -119,10 +122,18 @@ function laneAt(y: number, level: number, random: Luck): Lane {
         2 + Math.floor(random.next() * (1.6 + level / 9)),
     );
     const start = random.next() * LOOP;
-    const leaves = Array.from({ length: count }, (_, i) => {
+    const drawn = Array.from({ length: count }, (_, i) => {
         const nudge = between(random, -0.22, 0.22);
         return Math.floor(start + ((i + nudge) * LOOP) / count) % LOOP;
     }).map((tick) => (tick + LOOP) % LOOP);
+    // No ride may run into the one ahead of it.
+    const room = (2 * LONG[ride] + 0.4) / speed;
+    const leaves = drawn.filter((tick, i) =>
+        drawn.slice(0, i).every((other) => {
+            const apart = Math.abs(tick - other);
+            return Math.min(apart, LOOP - apart) >= room;
+        }),
+    );
     return { y, ride, speed: flip(random) ? speed : -speed, leaves };
 }
 
@@ -234,21 +245,27 @@ export function* judge(street: Street) {
     const goals = goalsOf(street);
     const room = yield* ease(fields, goals);
     if (room === 0) return undefined;
-    // A heart that nobody can bring home would be a lie.
-    if (
-        street.heart &&
-        !moments(fields[0], goalsOf(street, true)).includes(true)
-    )
-        return undefined;
-    /** Plays it by the real rules, as a last word, and once more for the heart. */
-    const proven = () =>
-        (street.heart ? [false, true] : [false]).every((greedy) => {
-            const player = runner(street, { greedy }, fields);
-            const { result, end } = playOut(spec, player, 400);
-            const tries = spec.counters.tries + Number(greedy);
-            return result === 'won' && end.counters.tries >= tries;
-        });
-    return { ease: room, blind: luck(fields[0], goals), proven };
+    return { ease: room, blind: luck(fields[0], goals), fields };
+}
+
+/** Plays a street by the real rules, as a last word, and once more for its heart. */
+function* proven(street: Street, fields: Parameters<typeof plan>[1]) {
+    const spec = rules(street);
+    for (const heart of street.heart ? [false, true] : [false]) {
+        const found = yield* plan(street, fields, heart);
+        // A heart that nobody can bring home would be a lie.
+        if (!found) return false;
+        const player = runner(street, {}, found);
+        const sim = createSimulation(spec);
+        let now = sim.snapshot();
+        while (now.status === 'running' && now.tick < 400) {
+            if (now.tick % 16 === 0) yield;
+            now = sim.step(player(now, sim.order, sim.can));
+        }
+        const tries = spec.counters.tries + Number(heart);
+        if (now.status !== 'won' || now.counters.tries < tries) return false;
+    }
+    return true;
 }
 
 /** Finds the street of a level. The same seed always gives the same one. */
@@ -263,7 +280,10 @@ function* think(level: number, seed: number): Slowly<Street> {
             const miss =
                 Math.abs(about.ease - easy(level)) +
                 2 * Math.max(0, about.blind - blind(level));
-            if (found.every((other) => miss < other.miss) && about.proven())
+            if (
+                found.every((other) => miss < other.miss) &&
+                (yield* proven(street, about.fields))
+            )
                 found.unshift({ street, miss });
         }
         // Near enough, or as near as it gets. A phone has better things to do.
@@ -273,7 +293,7 @@ function* think(level: number, seed: number): Slowly<Street> {
     }
 }
 
-/** Milliseconds at a time that a page may think ahead, which no frame notices. */
+/** Milliseconds at a time that a page may think ahead, so that no frame waits long for it. */
 const SLICE = 3;
 /** The street that is being thought up, and the street itself once it is there. */
 let ahead:

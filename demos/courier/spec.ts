@@ -76,7 +76,7 @@ export type Street = Readonly<{
 }>;
 
 /** Half the length of each ride. */
-const LONG: Readonly<Record<Ride, number>> = {
+export const LONG: Readonly<Record<Ride, number>> = {
     scooter: 0.55,
     car: 1.05,
     truck: 1.2,

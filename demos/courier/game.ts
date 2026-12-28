@@ -16,6 +16,8 @@ export const game: GameDefinition = {
     instructions: `Watch from the green step for as long as you like. Then slide your thumb to dash: grab the gold parcels, dodge everything red and reach the letterbox in ${SECONDS} seconds.`,
     floor: '#e9d6b4',
     ticksPerSecond: TICKS_PER_SECOND,
+    // A thumb that is still down after a miss would run off again without a look.
+    regrips: 'look',
     scene,
     sprites,
     sound,
