@@ -1505,7 +1505,7 @@ A short effect that is only drawn, so it can't change the rules or a replay. It 
 | `size` | `number` | no | How wide a piece is at first. It shrinks to nothing. Defaults to 0.3. |
 | `falls` | `number` | no | How much faster pieces fall each second. Negative makes them rise, as smoke does. |
 | `ring` | `number` | no | How wide a ring grows, as its radius. |
-| `says` | `string` | no | A word that floats up. `{score}` becomes how much the counter `score` changed in that tick. |
+| `says` | `string` | no | A word that floats up. `{score}` becomes how much the counter `score` changed in that tick, so a cue without `at` says it once a tick, where the first one is. |
 | `shake` | `number` | no | How far the picture shakes at first. Nothing shakes for someone who asked for less motion. |
 
 ### BurstCue

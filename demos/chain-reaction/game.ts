@@ -2,7 +2,7 @@
 import type { GameDefinition } from '../../scaffold/definition';
 import { sound, sprites } from './art';
 import { patient } from './bot';
-import { ARENA, FUSE, levelOf, rules } from './spec';
+import { ARENA, levelOf, rules } from './spec';
 
 /** A harbor at night, with the moon on the water. */
 function scene(g: CanvasRenderingContext2D, u: number) {
@@ -44,7 +44,7 @@ export const game: GameDefinition = {
         buttons: ['#e5281f', '#ffc91f'],
     },
     instructions:
-        'You get one tap. It lights a fire, and whatever drifts into a fire goes off too. Wait for a crowd, tap, and set off as many as the level asks for before the fuse runs out.',
+        'You get one tap. It lights a fire, and whatever drifts into a fire goes off too. Wait for a crowd, then tap before the fuse runs out. Set off as many as the level asks for.',
     floor: '#152a4a',
     scene,
     sprites,
@@ -56,7 +56,6 @@ export const game: GameDefinition = {
                 count: 9,
                 speed: 9,
                 ring: 2.1,
-                says: '+{score}',
                 seconds: 0.7,
                 shake: 0.12,
             },
@@ -64,9 +63,9 @@ export const game: GameDefinition = {
                 colors: ['#8fe3b0', '#36a76e'],
                 count: 10,
                 speed: 8,
-                says: '+{score}',
                 seconds: 0.7,
             },
+            points: { colors: ['#ffe9a8'], says: '+{score}', seconds: 0.8 },
             enough: {
                 colors: ['#fff3b0'],
                 count: 0,
@@ -77,6 +76,7 @@ export const game: GameDefinition = {
         cues: [
             { on: 'defeat', who: 'barrel', burst: 'bang' },
             { on: 'defeat', who: 'slimy', burst: 'splat' },
+            { on: 'defeat', who: 'cargo', burst: 'points' },
             { on: 'state', state: 'enough', at: 'finger', burst: 'enough' },
         ],
     },
@@ -84,7 +84,7 @@ export const game: GameDefinition = {
     tally: [
         { label: 'Chain', counter: 'chain', goal: 'goal', color: '#ff7a2f' },
         { label: 'Score', counter: 'score' },
-        { label: 'Fuse', until: FUSE, low: 5 },
+        { label: 'Fuse', counter: 'fuse', low: 5 },
     ],
     score: 'score',
     spec: rules(levelOf(1)),

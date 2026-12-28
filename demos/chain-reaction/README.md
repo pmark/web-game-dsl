@@ -1,8 +1,8 @@
 # Chain Reaction
 
 You get one tap. It lights a fire, and whatever drifts into a fire goes off
-with a fire of its own. Set off as many as the level asks for before the
-20-second fuse runs out. Nothing in the rules says how long a chain gets.
+with a fire of its own. Wait for a crowd, then tap before the 20-second fuse runs
+out, and set off as many as the level asks for. Nothing in the rules says how long a chain gets.
 
 | What drifts | What it does when it goes off |
 | --- | --- |

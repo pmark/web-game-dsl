@@ -73,7 +73,10 @@ describe('Chain Reaction', () => {
     it('lets the chain burn out before it says you won', () => {
         const { result, end } = play({ ...levelOf(1), goal: 1 }, patient());
         expect(result).toBe('won');
-        expect(end.counters.chain).toBeGreaterThan(1);
+        const alight = ['fire', 'puff', 'blaze', 'pull', 'spark', 'hop'];
+        expect(
+            end.entities.filter(({ kind }) => alight.includes(kind)),
+        ).toEqual([]);
     });
 
     it('is lost when the fuse runs out without a tap', () => {
@@ -81,5 +84,6 @@ describe('Chain Reaction', () => {
         expect(result).toBe('lost');
         expect(end.tick).toBeGreaterThanOrEqual(FUSE);
         expect(end.tick).toBeLessThan(FUSE + 5);
+        expect(end.counters.fuse).toBe(0);
     });
 });

@@ -140,7 +140,7 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
     return {
         version: 1,
         arena: ARENA,
-        counters: { taps: 1, chain: 0, goal, score: 0 },
+        counters: { taps: 1, chain: 0, goal, score: 0, fuse: FUSE / 12 },
         states: ['aim', 'burn', 'enough', 'won', 'lost'],
         limits: { entities: 160 },
         kinds,
@@ -182,6 +182,15 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
                 state: 'aim',
                 cost: { counter: 'taps', amount: 1 },
                 effects: [{ type: 'spawn', side: 'first', kind: 'fire' }],
+            },
+        ],
+        // Counts the seconds down for the page, and stops at the tap.
+        timers: [
+            {
+                at: 12,
+                every: 12,
+                state: 'aim',
+                effects: [{ type: 'add', counter: 'fuse', amount: -1 }],
             },
         ],
         // The chain burns out before the level says how it went.
