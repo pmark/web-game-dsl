@@ -32,9 +32,10 @@ img { display: block; width: 100%; object-fit: cover; background: var(--ink); bo
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
 nav { display: flex; gap: 20px; }
-.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.featured { display: grid; gap: 48px 26px; margin: 22px 0 56px; }
+.first { display: grid; gap: 22px; align-content: start; text-decoration: none; }
 .first img { aspect-ratio: 1; }
-.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first h1 { font-size: clamp(54px, 7vw, 84px); }
 .first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
 .play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
 .first:hover .play, a.play:hover { background: #fff; color: #211a35; }
@@ -73,7 +74,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
     .opening p { font-size: 25px; }
     .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
     .year ul { grid-template-columns: repeat(3, 1fr); }
-    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    .featured { grid-template-columns: 1fr 1fr; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
 /* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
@@ -154,6 +155,7 @@ section > h2 + .reasons { margin-top: 28px; }
 <body>
 <header><a href="../">Web Game DSL</a><nav><a href="../retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
 <main>
+<div class="featured">
 <a class="first" href="../fathom/">
 <img src="../fathom/picture.jpg" alt="">
 <div>
@@ -162,6 +164,15 @@ section > h2 + .reasons { margin-top: 28px; }
 <span class="play">Play</span>
 </div>
 </a>
+<a class="first" href="../honey-hurry/">
+<img src="../honey-hurry/picture.jpg" alt="">
+<div>
+<h1>Honey Hurry</h1>
+<p>Carry pollen home before the rain. Each extra flower is worth more than the last, so watch the sky: one more, or home now?</p>
+<span class="play">Play</span>
+</div>
+</a>
+</div>
 <ul>
 <li><a href="../cinder-keep/">
 <img src="../cinder-keep/picture.jpg" alt="" loading="lazy">

@@ -32,9 +32,10 @@ img { display: block; width: 100%; object-fit: cover; background: var(--ink); bo
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
 nav { display: flex; gap: 20px; }
-.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.featured { display: grid; gap: 48px 26px; margin: 22px 0 56px; }
+.first { display: grid; gap: 22px; align-content: start; text-decoration: none; }
 .first img { aspect-ratio: 1; }
-.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first h1 { font-size: clamp(54px, 7vw, 84px); }
 .first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
 .play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
 .first:hover .play, a.play:hover { background: #fff; color: #211a35; }
@@ -73,7 +74,7 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
     .opening p { font-size: 25px; }
     .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
     .year ul { grid-template-columns: repeat(3, 1fr); }
-    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    .featured { grid-template-columns: 1fr 1fr; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
 /* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
@@ -203,15 +204,18 @@ section > h2 + .reasons { margin-top: 28px; }
 <section class="stage">
 <h2><b>2</b> Watch</h2>
 <div>
-<p>First you get a game that is already good. <a href="../lantern-dragon/">Lantern Dragon</a> opens in your browser and plays itself until you touch it.</p>
-<p>Then the agent adds one line to its rules and changes one number, and the dragon trails fire:</p>
-<img src="fire.jpg" width="1482" height="456" alt="The dragon before the change, and after it with a ribbon of fire behind it">
-<pre tabindex="0"><code>// one new line for the dragon's head
-emitter: { kind: <i>'spark'</i>, cooldown: 2 }
+<p>First you get a game that is already good. <a href="../honey-hurry/">Honey Hurry</a> opens in your browser and plays itself until you touch it.</p>
+<p>Then the agent adds two lines to its rules and changes one number, and one bee becomes a swarm:</p>
+<img src="swarm.jpg" width="1482" height="729" alt="One bee over the meadow before the change, and a swarm of them after it">
+<pre tabindex="0"><code>// when a bee touches a flower
+{ type: <i>'spawn'</i>, side: <i>'second'</i>, kind: <i>'bee'</i> }
 
-// and for a spark, in place of 24
-lifetime: 90</code></pre>
-<p>When the dragon carries a green wind lantern, the fire behind it flares up. Nobody wrote a rule for that. The game already said that wind fans sparks, and the new fire is made of sparks. Your game grows the same way: a new power is often one line.</p>
+// bees keep out of each other's way
+{ first: <i>'bee'</i>, second: <i>'bee'</i>, effects: [{ type: <i>'push'</i>, side: <i>'second'</i> }] }
+
+// and flowers grow faster, in place of 35
+cooldown: 12</code></pre>
+<p>Nobody wrote a rule for a swarm. The game already said that a bee flies where your thumb points, picks what it touches and adds to the load, and the new ones are bees. Your game grows the same way: a new power is often one line.</p>
 </div>
 </section>
 
