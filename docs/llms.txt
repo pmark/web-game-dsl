@@ -72,4 +72,5 @@ Then tell them how to share it: `npm run build` makes `dist/index.html`, one fil
 - [Engine README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/src/gamespec/README.md): the order in which things happen in a tick
 - [README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/README.md): a whole game in one listing, then three things added to it
 - [Play the games](https://pmark.github.io/web-game-dsl/play/): what the examples look like when they are done
+- [Game crew](https://raw.githubusercontent.com/pmark/web-game-dsl/main/crew/README.md): a lead, a maker, a playtester and an investigator, for agents that can start other agents. Add it only if the person wants it
 - [Source and issues](https://github.com/pmark/web-game-dsl)
