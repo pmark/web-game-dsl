@@ -28,7 +28,7 @@ export type Burst = Readonly<{
     falls?: number;
     /** How wide a ring grows, as its radius. */
     ring?: number;
-    /** A word that floats up. `{score}` becomes how much the counter `score` changed in that tick. */
+    /** A word that floats up. `{score}` becomes how much the counter `score` changed in that tick, so a cue without `at` says it once a tick, where the first one is. */
     says?: string;
     /** How far the picture shakes at first. Nothing shakes for someone who asked for less motion. */
     shake?: number;
@@ -165,14 +165,17 @@ export function burstsFor(
 ): SetOff[] {
     const { happened, whose, matching } = readMoments(spec, before, after);
     return cues.filter(happened).flatMap((cue) => {
-        const says = bursts[cue.burst].says?.replace(/{(\w+)}/g, (_, name) =>
+        const word = bursts[cue.burst].says;
+        const says = word?.replace(/{(\w+)}/g, (_, name) =>
             String(after.counters[name] - before.counters[name]),
         );
+        // The change is for the whole tick, so saying it at each place would count it twice.
+        const once = cue.at === undefined && says !== word;
         const places = cue.at === undefined ? whose(cue) : matching(cue.at);
-        return places.slice(0, MOST_PLACES).map(({ at }) => ({
+        return places.slice(0, MOST_PLACES).map(({ at }, i) => ({
             burst: cue.burst,
             at,
-            ...(says !== undefined && { says }),
+            ...(says !== undefined && !(once && i > 0) && { says }),
         }));
     });
 }
@@ -215,8 +218,9 @@ export function createBursts(spec: GameSpec, table: BurstTable) {
     function set(name: string, { x, y }: Point, text?: string) {
         const burst = table.bursts[name];
         const { colors, seconds = 0.6, speed = 8, size = 0.3 } = burst;
-        const { ring, shake, says = text, falls = 0 } = burst;
-        const other = ring || says !== undefined || shake;
+        const { ring, shake, says, falls = 0 } = burst;
+        const word = text ?? says;
+        const other = ring || says !== undefined || word || shake;
         const { count = other ? 0 : 12 } = burst;
         for (let i = 0; i < count; i++) {
             const way = Math.random() * Math.PI * 2;
@@ -236,8 +240,7 @@ export function createBursts(spec: GameSpec, table: BurstTable) {
         }
         const mark = { x, y, color: colors[0], left: seconds, life: seconds };
         if (ring) rings.push({ ...mark, wide: ring });
-        if (says !== undefined)
-            words.push({ ...mark, wide: 0, text: text ?? says });
+        if (word) words.push({ ...mark, wide: 0, text: word });
         if (shake && !calm.matches)
             shaking = { far: shake, left: seconds, life: seconds };
         pieces = pieces.slice(-MOST_PIECES);
@@ -249,13 +252,14 @@ export function createBursts(spec: GameSpec, table: BurstTable) {
         set,
         /** Sets off what this tick calls for. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
+            // Without a word here, another place has said it.
             for (const { burst, at, says } of burstsFor(
                 spec,
                 table,
                 before,
                 after,
             ))
-                set(burst, at, says);
+                set(burst, at, says ?? '');
         },
         /** Ends them all, for a new game. */
         clear() {

@@ -128,6 +128,34 @@ describe('bursts', () => {
         ]);
     });
 
+    test('say a change once when it comes from many at the same time', () => {
+        const cue: BurstCue = { on: 'spawn', who: 'team', burst: 'points' };
+        const sim = createSimulation({
+            ...spec,
+            timers: [
+                {
+                    at: 1,
+                    effects: [{ type: 'add', counter: 'score', amount: 2 }],
+                },
+            ],
+            spawns: spec.spawns.map((spawn) => ({ ...spawn, tick: 1 })),
+        });
+        expect(burstsFor(spec, table(cue), sim.snapshot(), sim.step())).toEqual(
+            [
+                { burst: 'points', at: { x: 2, y: 2 }, says: '+2' },
+                { burst: 'points', at: { x: 8, y: 8 } },
+            ],
+        );
+        const { g, words } = canvas();
+        const bursts = createBursts(spec, table(cue));
+        const before = sim.reset();
+        bursts.ticked(before, sim.step());
+        bursts.draw(g, { unit: 10, seconds: 0.1 } as Parameters<
+            typeof bursts.draw
+        >[1]);
+        expect(words).toHaveLength(1);
+    });
+
     test('refuse mistakes and say where', () => {
         const wrong = (cue: object, bursts = {}) =>
             expect(() => {

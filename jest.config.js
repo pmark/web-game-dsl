@@ -21,6 +21,7 @@ export default {
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   testMatch: [
     "<rootDir>/src/__tests__/**/*.test.ts",
+    "<rootDir>/demos/chain-reaction/*.test.ts",
     "<rootDir>/demos/three-loop-roguelite/*.test.ts",
     "<rootDir>/demos/ghost-lure/*.test.ts",
     "<rootDir>/demos/kitchen-sink/*.test.ts",
