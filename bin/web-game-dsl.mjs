@@ -27,6 +27,7 @@ const HELP = `web-game-dsl ${version}
   web-game-dsl dev [game.ts]               Show the game in a browser, and again after every change
                                            --phone lets phones on this Wi-Fi open it, --no-open opens nothing
   web-game-dsl build [game.ts] [out.html]  Check the rules and make one HTML file (dist/index.html)
+  web-game-dsl check [game.ts]             Play the game with bots and refuse it if it is broken (needs bot.ts)
   web-game-dsl fps [page.html]             Play the page and measure its frame rate (needs Chrome)
   web-game-dsl trials [bot.ts] [runs]      Play the game many times with its bots
 
@@ -130,8 +131,9 @@ function create(folder, from) {
             dev: 'web-game-dsl dev',
             build: 'web-game-dsl build',
             'check:types': 'tsc',
+            'check:game': 'web-game-dsl check',
             'check:fps': 'web-game-dsl fps',
-            check: 'npm run check:types && npm run build && npm run check:fps',
+            check: 'npm run check:types && npm run build && npm run check:fps && npm run check:game',
             trials: 'web-game-dsl trials',
         },
         dependencies: {
@@ -201,7 +203,9 @@ else if (command === 'build') {
         phone: values.phone,
         open: !values['no-open'],
     });
-} else if (command === 'fps')
+} else if (command === 'check')
+    script('check-game.mjs', existing(rest[0] ?? 'game.ts'));
+else if (command === 'fps')
     script('check-frame-rate.mjs', existing(rest[0] ?? 'dist/index.html'));
 else if (command === 'trials')
     script('trials.mjs', existing(rest[0] ?? 'bot.ts'), rest[1] ?? '100');

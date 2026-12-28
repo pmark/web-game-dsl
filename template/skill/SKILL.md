@@ -119,8 +119,10 @@ Run `npm run trials -- bot.ts 40` and read it like this:
 - **Doing nothing wins:** the main rule isn't doing its job.
 - **Nobody wins:** it may be impossible. Watch a run before you make it easier.
 
-Bots react at once and people don't. Add a copy of the thoughtful player that sees the game
-almost half a second late, and make the first level one that it nearly always wins.
+Then run `npm run check:game`. It plays the last of your `players` as the thoughtful one, again
+almost half a second late as people see it, and against simple habits of its own. It refuses a
+game that is broken and says why. The guide's "Refuse a broken game" explains each finding.
+Add players of your own for habits that it can't know, such as always turning back at three coins.
 
 If every run comes out the same, make `specFor` move the starting places a little for each
 seed. For a game with `levels`, make it give later levels for some seeds, so that the bots
@@ -174,7 +176,8 @@ only as what inspired it.
 Go through the rules in `GAME-TASTE.md` and fix whatever breaks one. The aim is that the
 person never has to say the same thing twice.
 
-Run `npm run check` and keep the number it measures. Then look at the built page at the size
+Run `npm run check`, fix every `FAIL`, look into every `WARN`, and keep the frame rate it
+measures. Then look at the built page at the size
 of a phone, if you have a browser: the start, the middle of a run, a win and a loss.
 
 ## 7. Get a second pair of eyes

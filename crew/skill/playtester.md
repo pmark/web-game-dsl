@@ -13,7 +13,8 @@ If you built this game yourself, you will miss things. Say so in what you return
    play it, say so and go on.
 2. Now read `AGENTS.md`, `NOTES.md`, `game.ts` and the files it uses. Compare the goal in the
    notes with what you thought you had to do.
-3. Run `npm run check`, and `npm run trials -- bot.ts 40` if there is a `bot.ts`. Note the frame
+3. Run `npm run check`. It refuses faults that a machine can find, so spend your time on what it
+   warns about and on what it can't see. Then run `npm run trials -- bot.ts 40` if there is a `bot.ts`. Note the frame
    rate.
 4. For each rule, say what the player would notice if it were removed. Name any that do nothing.
 5. **Is the main choice real?** Copy `bot.ts` to `review.bot.ts`, or write one from step 4 of

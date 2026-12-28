@@ -16,7 +16,8 @@ Read these first in every session, and keep them short:
 
 Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.
 
-1. `docs/gamespec-authoring.md` is the guide. Start with "Work in your own folder",
+1. `docs/gamespec-authoring.md` is the guide. Some tools cut a long file
+   off without saying so, so read it in parts of about 300 lines. Start with "Work in your own folder",
    which says how its commands and imports are written here. Then read "What
    GameSpec can't do yet", so that you don't promise something that is missing.
 2. `docs/gamespec-reference.md` lists every option. It is long, so search "Find a
@@ -34,7 +35,8 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 | `npm run build` | Checks the rules and makes `dist/index.html`, one file that needs no server |
 | `npm run check:types` | Checks the types |
 | `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
-| `npm run check` | All three |
+| `npm run check:game` | Plays the game with the bots in `bot.ts` and refuses it if it is broken |
+| `npm run check` | All four, and stops at the first that fails |
 | `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |
 
 `check:fps` needs Chrome. If it isn't in the usual place, put its path in `CHROME_PATH`.
@@ -49,6 +51,8 @@ there is no browser.
 - Start with one goal, one input and a few kinds. Build and play it before you add more.
 - An unknown option is refused, with a message that names what is allowed. Read the
   message and look the option up. Don't guess.
+- Never show a game that `npm run check:game` calls broken. The starter is, because nothing in it
+  moves and it can't be lost. A copied example without a `bot.ts` is refused until you write one. Fix the game, not the check.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
   Under 50 is a defect. If the check can't run, say so.
 - The page already turns off text selection, zoom and scrolling while someone plays.

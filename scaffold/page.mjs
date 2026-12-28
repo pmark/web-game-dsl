@@ -22,7 +22,7 @@ export const packageNames = {
 const aliases = (definition) => ({ ...packageNames, '#game-definition': definition });
 
 /** Pictures and sounds a game imports become part of its one file. */
-const loader = Object.fromEntries(
+export const loader = Object.fromEntries(
     ['.png', '.webp', '.gif', '.jpg', '.svg', '.mp3', '.wav', '.ogg', '.m4a'].map((type) => [type, 'dataurl']),
 );
 /** Checks the game that the file `definition` exports. Ends the process with a message if it is wrong. */
