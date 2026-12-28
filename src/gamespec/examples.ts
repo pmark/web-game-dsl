@@ -217,7 +217,7 @@ export const courierExample = {
 /**
  * Drops turn one shot into a chain: a bolt sets off a keg, its blast sets off
  * the next keg, that blast splits a slime, and squashed slimelets leave gems.
- * `demos/chain-reaction/` stages this exact spec.
+ * `demos/chain-reaction/` is a newer one-tap game built on the same idea.
  */
 export const chainReactionExample = {
     version: 1,

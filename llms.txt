@@ -53,7 +53,7 @@ If they already said what they want, start now, and let them play the bee game m
 1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
    - `honey-hurry`: a swarm that grows and flows around things, a load worth risking, and ten levels
    - `hen-weather`: a small arcade game with levels and a best score
-   - `chain-reaction`: explosions that set off more, with pictures and sounds as data
+   - `chain-reaction`: one tap that sets off a chain of explosions, with pictures and sounds as data
    - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
    - `pond`: populations that rise and crash, with buttons and taps
    - `star-tug`: flicks, like a slingshot

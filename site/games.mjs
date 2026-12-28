@@ -94,7 +94,8 @@ export const games = [
     },
     {
         id: 'chain-reaction',
-        about: 'Set off kegs that set off more kegs, then collect the gems they leave behind.',
+        about: 'You get one tap. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
+        picture: { open: '?autoplay', seconds: 1.4 },
     },
     {
         id: 'ghost-lure',

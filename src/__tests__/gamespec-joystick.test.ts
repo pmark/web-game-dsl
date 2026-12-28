@@ -12,6 +12,7 @@ const FINGER = {
     'brass-parade': 'slides along one line',
     'hen-weather': 'slides along one line',
     'rose-window': 'slides along one line',
+    'chain-reaction': 'goes to a tap',
     'ember-rain': 'goes to a tap',
     pond: 'goes to a tap',
 };
@@ -32,7 +33,6 @@ test('every character is led with the joystick, and only the listed games follow
     }
     expect(finger).toEqual(Object.keys(FINGER).sort());
     expect(joystick).toEqual([
-        'chain-reaction',
         'courier',
         'ducks-in-a-row',
         'honey-hurry',

@@ -1,7 +1,7 @@
 import { sound as chainSound } from '../../demos/chain-reaction/art';
+import { rules as chainRules, levelOf } from '../../demos/chain-reaction/spec';
 import { allPowers, room } from '../../demos/tinderbox/game';
 import { sound as tinderSound } from '../../demos/tinderbox/sounds';
-import { chainReactionExample } from '../gamespec/examples';
 import { createSimulation } from '../gamespec/simulation';
 import {
     type Cue,
@@ -134,11 +134,15 @@ test('something born and removed in one tick is still heard', () => {
 });
 
 test('the games name only what they have, and are heard', () => {
-    checkSounds(chainReactionExample, chainSound);
+    checkSounds(chainRules(levelOf(1)), chainSound);
     checkSounds(room(allPowers), tinderSound);
-    expect(replay(chainReactionExample, chainSound.cues, 60)).toContain(
-        '34: boom',
-    );
+    const level = chainRules(levelOf(1));
+    const { at } = level.spawns[0];
+    const lit = {
+        ...level,
+        spawns: [...level.spawns, { kind: 'fire', tick: 1, at }],
+    };
+    expect(replay(lit, chainSound.cues, 3)).toContain('1: boom');
 });
 
 test.each<[string, Partial<SoundTable>]>([
