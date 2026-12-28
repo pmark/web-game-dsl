@@ -1698,14 +1698,24 @@ export function createSimulation(data: unknown) {
 
     /** Lets pairs trade places, in the order it was asked for. Orbits go along. */
     function trade() {
+        if (trading.length === 0) return;
         for (const [one, two] of trading) {
-            if (one === two || one.removed || two.removed) continue;
+            if (one === two || isLeaving(one) || isLeaving(two)) continue;
             if (one.circling || two.circling) continue;
             const { at } = one;
             moveTo(one, kept(one, two.at));
             moveTo(two, kept(two, at));
         }
         trading = [];
+        // The player may be somewhere else now, with the world around it.
+        gather();
+    }
+
+    /** Whether it or anything that it belongs to was removed in this tick. */
+    function isLeaving(entity: Entity): boolean {
+        let link: Entity | undefined = entity;
+        while (link && !link.removed) link = link.owner;
+        return link !== undefined;
     }
 
     /** Puts pairs with something that can't be moved last, so it always holds. */
@@ -2343,8 +2353,12 @@ export function createSimulation(data: unknown) {
             (command.cost &&
                 counters[command.cost.counter] <
                     command.cost.amount - ROUNDING) ||
-            (command.effects.some(({ type }) => type === 'launch') &&
-                (target.circling || !readAim(order.aim))) ||
+            command.effects.some(
+                (effect) =>
+                    effect.type === 'launch' &&
+                    ((effect.side === 'first' ? target : other).circling ||
+                        !readAim(order.aim)),
+            ) ||
             (command.effects.some(
                 (effect) =>
                     effect.type === 'spawn' && effect.speed !== undefined,

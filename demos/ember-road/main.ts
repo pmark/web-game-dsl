@@ -129,6 +129,8 @@ function showText() {
 
     const spot = spotNow();
     const tower = spot && towerOf(spot.kind);
+    const canSwap = phase === 'playing' && partners().length > 0;
+    if (!canSwap) swapping = undefined;
     find('build').hidden = tower !== undefined;
     find('manage').hidden = tower === undefined;
     const works = (command: string) =>
@@ -148,8 +150,6 @@ function showText() {
     }
     const { id, level, next: upgrade, refund } = tower;
     const { name } = towers[id];
-    const canSwap = phase === 'playing' && partners().length > 0;
-    if (swapping && !canSwap) swapping = undefined;
     put(
         'hint',
         swapping

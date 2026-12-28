@@ -523,6 +523,71 @@ describe('orders that name two things', () => {
         expect(place('bead')).toBeUndefined();
     });
 
+    test('nothing trades with one whose owner was removed', () => {
+        const { id, place } = start();
+        const pet = createSimulation({
+            ...pads,
+            kinds: [
+                ...pads.kinds,
+                { id: 'hero', radius: 1, carries: [{ kind: 'dog' }] },
+                { id: 'dog', radius: 1, tags: ['built'] },
+            ],
+            spawns: [
+                ...pads.spawns,
+                { kind: 'hero', tick: 0, at: { x: 10, y: 15 } },
+            ],
+            timers: [
+                {
+                    at: 1,
+                    target: 'hero',
+                    effects: [{ type: 'remove', side: 'first' }],
+                },
+            ],
+        });
+        const dog = pet.snapshot().entities.find((e) => e.kind === 'dog');
+        const swap = {
+            command: 'swap',
+            target: id('tower'),
+            with: dog?.id ?? 0,
+        };
+        expect(pet.can(swap)).toBe(true);
+        pet.order(swap);
+        const { entities } = pet.step();
+        expect(entities.some(({ kind }) => kind === 'dog')).toBe(false);
+        expect(entities.find(({ kind }) => kind === 'tower')?.at).toEqual(
+            place('tower'),
+        );
+    });
+
+    test('a launch looks at the side it sends off', () => {
+        const kick = (side: 'first' | 'second'): GameSpec => ({
+            ...pads,
+            commands: [
+                {
+                    id: 'kick',
+                    target: 'built',
+                    with: 'built',
+                    effects: [{ type: 'launch', side, speed: 1 }],
+                },
+            ],
+        });
+        const can = (side: 'first' | 'second', orbiting: 'target' | 'with') => {
+            const sim = createSimulation(kick(side));
+            const { id } = start();
+            const [bead, tower] = [id('bead'), id('tower')];
+            return sim.can({
+                command: 'kick',
+                target: orbiting === 'target' ? bead : tower,
+                with: orbiting === 'with' ? bead : tower,
+                aim: { x: 1, y: 0 },
+            });
+        };
+        expect(can('second', 'with')).toBe(false);
+        expect(can('second', 'target')).toBe(true);
+        expect(can('first', 'with')).toBe(true);
+        expect(can('first', 'target')).toBe(false);
+    });
+
     test('a swap needs a second side', () => {
         const effects = [{ type: 'swap' }];
         const command = { id: 'a', target: 'pad', effects };
