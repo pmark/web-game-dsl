@@ -9,6 +9,9 @@ import { type Floor, HEIGHT, WIDTH } from './levels.js';
 
 type Entity = GameSnapshot['entities'][number];
 type Context = CanvasRenderingContext2D;
+/** Whose ghost swims along. */
+export type RivalName = 'AI' | 'You';
+type GhostView = Readonly<{ name: RivalName; at: Point | undefined }>;
 type Speck = {
     at: Point;
     going: Point;
@@ -136,6 +139,12 @@ export function paintFloor(g: Context, floor: Floor, unit: number) {
     g.restore();
 }
 
+/** A ghost's color, its number among the things that turn, and its bits. */
+const GHOSTS = {
+    AI: { id: -1, color: '#a8ff8a' },
+    You: { id: -2, color: '#ffffff' },
+} as const;
+
 /** Pictures of what doesn't turn or bend, drawn once per size. */
 function pictures(unit: number) {
     const box = 1.6;
@@ -152,8 +161,40 @@ function pictures(unit: number) {
         light.addColorStop(1, 'transparent');
         disc(g, 0, 0, r, light as unknown as string);
     };
+    const ghost = (color: string) =>
+        picture((g) => {
+            g.fillStyle = color;
+            g.strokeStyle = color;
+            g.lineWidth = 0.06;
+            g.beginPath();
+            g.ellipse(0, 0, 0.4, 0.29, 0, 0, TURN);
+            g.stroke();
+            g.globalAlpha = 0.4;
+            g.fill();
+            g.globalAlpha = 1;
+            g.beginPath();
+            g.ellipse(-0.45, 0, 0.05, 0.2, 0, 0, TURN);
+            g.fill();
+            disc(g, 0.14, 0, 0.12, color);
+        });
+    /** A name tag, which doesn't turn with its ghost. */
+    const tag = (name: RivalName) =>
+        picture((g) => {
+            g.font = '800 0.42px system-ui, sans-serif';
+            g.textAlign = 'center';
+            g.lineJoin = 'round';
+            g.lineWidth = 0.12;
+            g.strokeStyle = '#06101f';
+            g.strokeText(name, 0, -0.42);
+            g.fillStyle = GHOSTS[name].color;
+            g.fillText(name, 0, -0.42);
+        });
     return {
         box,
+        ghostAI: ghost(GHOSTS.AI.color),
+        ghostYou: ghost(GHOSTS.You.color),
+        tagAI: tag('AI'),
+        tagYou: tag('You'),
         pearl: picture((g) => {
             glow(g, 0.8, 'rgba(255, 236, 200, 0.75)');
             disc(g, 0, 0, 0.29, '#e8b9c8');
@@ -275,6 +316,7 @@ export function createArt(under?: HTMLCanvasElement) {
     let trail: Point[] = [];
     const facing = new Map<number, number>();
     const before = new Map<number, Point>();
+    let swimming = new Set<RivalName>();
     let random = randomFrom(0, 'bubbles');
     let wake = 0;
 
@@ -403,6 +445,40 @@ export function createArt(under?: HTMLCanvasElement) {
         g.restore();
     }
 
+    /** Turns something toward its heading, the short way round. */
+    function turn(id: number, at: Point, seconds: number) {
+        const old = before.get(id);
+        before.set(id, at);
+        if (!old) return;
+        const [dx, dy] = [at.x - old.x, at.y - old.y];
+        if (Math.abs(dx) + Math.abs(dy) < 0.004) return;
+        const now = facing.get(id) ?? Math.atan2(dy, dx);
+        const off = Math.atan2(dy, dx) - now;
+        const short = Math.atan2(Math.sin(off), Math.cos(off));
+        facing.set(id, now + short * Math.min(1, seconds * 18));
+    }
+
+    /** A ghost under everything alive. It leaves in a burst at the hatch. */
+    function drawGhost(g: Context, { name, at }: GhostView, seconds: number) {
+        if (!pics) return;
+        const { id, color } = GHOSTS[name];
+        if (!at) {
+            const last = before.get(id);
+            if (swimming.delete(name) && last) burst(last, [color], 14);
+            return;
+        }
+        swimming.add(name);
+        turn(id, at, seconds);
+        const { box } = pics;
+        g.save();
+        g.translate(at.x, at.y);
+        g.globalAlpha = 0.8;
+        g.drawImage(pics[`tag${name}`], -box / 2, -box / 2, box, box);
+        g.rotate(facing.get(id) ?? Math.PI / 2);
+        g.drawImage(pics[`ghost${name}`], -box / 2, -box / 2, box, box);
+        g.restore();
+    }
+
     return {
         /** Shows a new floor and forgets the old one's bubbles. */
         load(next: Floor) {
@@ -411,6 +487,7 @@ export function createArt(under?: HTMLCanvasElement) {
             trail = [];
             facing.clear();
             before.clear();
+            swimming = new Set();
             random = randomFrom(next.depth, 'bubbles');
             paint();
         },
@@ -435,10 +512,11 @@ export function createArt(under?: HTMLCanvasElement) {
                 tick: number;
                 seconds: number;
                 open: boolean;
+                ghosts?: readonly GhostView[];
             }>,
         ) {
             if (!floor || !pics) return;
-            const { entities, tick, seconds, open } = frame;
+            const { entities, tick, seconds, open, ghosts = [] } = frame;
             if (under) g.clearRect(0, 0, g.canvas.width, g.canvas.height);
             else g.drawImage(ground, 0, 0);
             const { box } = pics;
@@ -462,19 +540,8 @@ export function createArt(under?: HTMLCanvasElement) {
                     WIDTH * 2,
                     HEIGHT * 2,
                 );
-            for (const { id, at, kind } of entities) {
-                if (kind !== 'diver' && kind !== 'eel') continue;
-                const old = before.get(id);
-                before.set(id, at);
-                if (!old) continue;
-                const [dx, dy] = [at.x - old.x, at.y - old.y];
-                if (Math.abs(dx) + Math.abs(dy) < 0.004) continue;
-                // Turns toward its heading the short way round.
-                const now = facing.get(id) ?? Math.atan2(dy, dx);
-                const off = Math.atan2(dy, dx) - now;
-                const short = Math.atan2(Math.sin(off), Math.cos(off));
-                facing.set(id, now + short * Math.min(1, seconds * 18));
-            }
+            for (const { id, at, kind } of entities)
+                if (kind === 'diver' || kind === 'eel') turn(id, at, seconds);
             if (diver) {
                 const last = trail[trail.length - 1];
                 if (
@@ -537,6 +604,7 @@ export function createArt(under?: HTMLCanvasElement) {
                 disc(g, speck.at.x, speck.at.y, speck.size * left, speck.color);
             }
             g.globalAlpha = 1;
+            for (const ghost of ghosts) drawGhost(g, ghost, seconds);
             for (const entity of entities) {
                 if (entity.kind === 'jelly') drawJelly(g, entity, tick);
                 if (entity.kind === 'eel') drawEel(g, entity, tick);

@@ -18,7 +18,7 @@ export const games = [
     {
         id: 'fathom',
         featured: true,
-        about: 'Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.',
+        about: 'Dive through ten floors dug from a single number. Take every pearl, and race the ghosts of the AI and of your own best run.',
         picture: { press: 'text=Watch the AI', seconds: 5 },
     },
     {
