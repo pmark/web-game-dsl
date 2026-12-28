@@ -191,6 +191,35 @@ describe('a game is refused when', () => {
         expect(found('fail', leaves)).toContain('hidden-danger');
     });
 
+    test('a timer takes a lot at once from a counter that is shown', () => {
+        const steals =
+            (amount: number) =>
+            (of: GameSpec): GameSpec => ({
+                ...withoutKind('cloud')(of),
+                counters: { ...of.counters, gems: 8 },
+                contacts: of.contacts.map((rule, i) =>
+                    i
+                        ? rule
+                        : {
+                              ...rule,
+                              effects: [
+                                  ...rule.effects,
+                                  { type: 'add', counter: 'gems', amount: 1 },
+                              ],
+                          },
+                ),
+                timers: [
+                    {
+                        at: 200,
+                        every: 200,
+                        effects: [{ type: 'add', counter: 'gems', amount }],
+                    },
+                ],
+            });
+        expect(found('fail', steals(-4))).toContain('hidden-danger');
+        expect(found('fail', steals(-1))).not.toContain('hidden-danger');
+    });
+
     test('nothing moves at first', () => {
         expect(found('fail', withoutKind('guard'))).toContain('quiet-start');
     });

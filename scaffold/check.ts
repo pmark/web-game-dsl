@@ -275,15 +275,43 @@ function restingPlayer({ pilot }: GameDefinition): Player {
 const showsCounter = ({ tally }: GameDefinition, name: string) =>
     !tally || tally.some((item) => 'counter' in item && item.counter === name);
 
-/** Whether the page shows a clock: a counter that a timer moves by itself. */
-const showsClock = (game: GameDefinition, spec: GameSpec) =>
+/** The part of the way to its limit that a counter may go at once and still be seen coming. */
+const SMALL_STEP = 0.25;
+
+/** Whether a timer moves a counter that the page shows to `limit` in small steps. */
+const creeps = (
+    game: GameDefinition,
+    spec: GameSpec,
+    name: string,
+    limit: number,
+) =>
+    showsCounter(game, name) &&
+    (spec.timers ?? []).some(({ target, every, effects }) => {
+        if (target || every === undefined) return false;
+        const way = limit - spec.counters[name];
+        return effects.some(
+            (effect) =>
+                effect.type === 'add' &&
+                effect.counter === name &&
+                effect.amount * way > 0 &&
+                Math.abs(effect.amount) <= Math.abs(way) * SMALL_STEP,
+        );
+    });
+
+/** Whether the page shows a clock that is at 0 when the time is up. */
+const showsClock = (game: GameDefinition, spec: GameSpec, end: number) =>
     (spec.timers ?? []).some(
-        ({ target, effects }) =>
+        ({ target, at, every, effects }) =>
             !target &&
-            effects.some(
-                (effect) =>
-                    effect.type === 'add' && showsCounter(game, effect.counter),
-            ),
+            every !== undefined &&
+            effects.some((effect) => {
+                if (effect.type !== 'add' || effect.amount >= 0) return false;
+                if (!showsCounter(game, effect.counter)) return false;
+                const steps = Math.floor((end - at) / every) + 1;
+                const left =
+                    spec.counters[effect.counter] + effect.amount * steps;
+                return Math.abs(left) <= -effect.amount;
+            }),
     );
 
 /** A timer that takes something from the player that they had earned, or hurts them. */
@@ -331,7 +359,7 @@ function unannounced(
         const slow = timer.every === undefined || timer.every > 2 * second;
         const drains = timer.effects.every(
             (effect) =>
-                effect.type === 'add' && showsCounter(game, effect.counter),
+                effect.type === 'add' && creeps(game, spec, effect.counter, 0),
         );
         const at =
             parts.length -
@@ -355,11 +383,10 @@ function unannounced(
         for (const { id, kind, statuses } of after.entities) {
             const old = known.get(id);
             if (old?.kind !== kind) now.add(`kind ${kind}`);
-            for (const status of statuses ?? [])
-                if (!old?.statuses?.includes(status))
-                    now.add(`status ${status}`);
+            for (const status of statuses ?? []) now.add(`status ${status}`);
         }
-        if (after.state !== before.state) now.add(`state ${after.state}`);
+        // A state or a status warns for as long as it lasts.
+        now.add(`state ${after.state}`);
         const { happened } = readMoments(spec, before, after);
         cues.forEach((cue, i) => {
             if (happened(cue)) now.add(`cue ${i}`);
@@ -515,7 +542,7 @@ const late =
 export function checkGame(
     game: GameDefinition,
     bots: Bots,
-    { seeds = 8, budgetMs = 40_000 } = {},
+    { seeds = 8, budgetMs = 60_000 } = {},
 ): Finding[] {
     const { accepted = {} } = bots;
     const ticksPerSecond = game.ticksPerSecond ?? 12;
@@ -661,11 +688,12 @@ export function checkGame(
         many: number,
     ) => {
         const games: Game[] = [];
+        let stuck = 0;
         for (let seed = 1; seed <= many; seed++) {
             const played = playGame(make, seed);
             games.push(played);
-            // Once is enough to know, and each one takes long.
-            if (played.runs.some(({ stuck }) => stuck)) break;
+            // Each of these takes long, and a habit that sticks this often isn't a good one.
+            if (played.runs.some(({ stuck }) => stuck) && ++stuck > 1) break;
         }
         played.set(name, [...(played.get(name) ?? []), ...games]);
         return games;
@@ -934,6 +962,16 @@ export function checkGame(
             const known = new Set(early.entities.map(({ id }) => id));
             const last = tail[tail.length - 2] ?? end;
             const you = last.entities.find(led);
+            const { width: wide, height: high } = spec.arena;
+            // Someone who flew out of the world did that themselves.
+            if (
+                you &&
+                (you.at.x < 0 ||
+                    you.at.y < 0 ||
+                    you.at.x > wide ||
+                    you.at.y > high)
+            )
+                continue;
             const { width, height } = game.view ?? spec.arena;
             // Whatever is there to be seen and moves, or comes to meet the player.
             const danger = last.entities.some((one) => {
@@ -975,8 +1013,10 @@ export function checkGame(
                                   : end.counters[when.counter] >= when.value)),
                 ) ?? {};
             const clock =
-                (when?.type === 'tick' && showsClock(game, spec)) ||
-                (when?.type === 'counter' && showsCounter(game, when.counter));
+                (when?.type === 'tick' &&
+                    showsClock(game, spec, when.atLeast)) ||
+                (when?.type === 'counter' &&
+                    creeps(game, spec, when.counter, when.value));
             if (!danger && !fades && !warned && !clock) sudden.push(run);
         }
         const part = sudden.length / Math.max(1, losses.length);
