@@ -185,7 +185,7 @@ export function specFor(seed: number, level = 1): GameSpec {
             { id: 'nudge', radius: 2.2, tags: ['warm'], lifetime: 2 },
             { id: 'hug', radius: 3.4, tags: ['warm'], lifetime: 2 },
             { id: 'bigHug', radius: 5, tags: ['warm', 'thaws'], lifetime: 2 },
-            // The biggest two warm the whole pond.
+            // Two of the biggest warm nearly the whole pond.
             { id: 'aurora', radius: 8.9, tags: ['warm', 'thaws'], lifetime: 2 },
             { id: 'cheer', radius: 2.5, lifetime: 30 },
             // One for each huddle of the last moments, so the chain is as long as they are many.

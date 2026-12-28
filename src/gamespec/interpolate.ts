@@ -29,7 +29,8 @@ export function interpolate(
         )
             return entity;
         const from = old.at;
-        const turn = (entity.heading ?? 0) - (old.heading ?? 0);
+        const turn =
+            (entity.heading ?? 0) - (old.heading ?? entity.heading ?? 0);
         return {
             ...entity,
             // The short way round.

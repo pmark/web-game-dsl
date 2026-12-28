@@ -710,7 +710,7 @@ Stays fixed to the owner, and turns with it: `ahead` of its middle, which is beh
 
 ### Turns
 
-How a kind turns to face the way it goes. Without it, a thing faces the way it last moved at once. Snapshots give the `heading` of a kind that has this. What is a [`mount`](#movement-mount) on it turns with it, and so does the cone of its `aim`.
+How a kind turns to face the way it goes. Without it, a thing faces the way it last moved at once. It starts out facing the way it is launched, or else right. Snapshots give the `heading` of a kind that has this. What is a [`mount`](#movement-mount) on it turns with it, and so does the cone of its `aim`.
 
 ```ts
 { most: 30, backs: { within: 45, ticks: 10 } }

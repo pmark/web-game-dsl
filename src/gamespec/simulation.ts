@@ -82,6 +82,8 @@ type Entity = {
     held?: number;
     /** Whether it is where an `orbit` or a `mount` puts it. */
     circling: boolean;
+    /** Whether a `mount` put it there, so that it faces the way its owner does. */
+    fixed: boolean;
     /** Whether a movement rule moved it in this tick, so gravity didn't. */
     steered: boolean;
     /** 1 after it last moved to the right, and -1 after the left. */
@@ -648,6 +650,8 @@ export function createSimulation(data: unknown) {
         const kind = kinds[kindId];
         const core = cores[kindId];
         const place = link ? at : inside(at, { radius: kind.radius, core });
+        const fixed =
+            link !== undefined && kind.movement?.[0]?.type === 'mount';
         const entity: Entity = {
             id: nextId++,
             kind,
@@ -671,9 +675,15 @@ export function createSimulation(data: unknown) {
                 (kind.movement ?? []).some(
                     ({ type }) => type === 'orbit' || type === 'mount',
                 ),
+            fixed,
             steered: false,
             facing: 1,
-            heading: 0,
+            heading:
+                kind.turns && flight && (flight.x !== 0 || flight.y !== 0)
+                    ? Math.atan2(flight.y, flight.x)
+                    : fixed && link
+                      ? link.owner.heading
+                      : 0,
             backed: 0,
             roll: 1,
             slots: [],
@@ -1248,14 +1258,38 @@ export function createSimulation(data: unknown) {
         );
     }
 
+    /** Which way something faces once it is where `moved` says. */
+    function facingNow(
+        entity: Entity,
+        moved: ReadonlyMap<Entity, Point>,
+    ): number {
+        // What is fixed to something fixed turns with the one that leads them all.
+        if (entity.fixed && entity.owner) return facingNow(entity.owner, moved);
+        const to = moved.get(entity) ?? entity.at;
+        return turned(entity, offset(entity.was, to)).heading;
+    }
+
+    /** The same place in a world that goes round, as near to `to` as it can be. */
+    function nearestCopy(at: Point, to: Point): Point {
+        const { width, height, loops, loopsY } = spec.arena;
+        if (loops === undefined) return at;
+        return {
+            x: at.x + width * Math.round((to.x - at.x) / width),
+            y: loopsY
+                ? at.y + height * Math.round((to.y - at.y) / height)
+                : at.y,
+        };
+    }
+
     /** `moved` holds the new positions of entities earlier in the list. */
     function nextPosition(
         entity: Entity,
         moved: ReadonlyMap<Entity, Point>,
         tails: Map<Entity, Entity>,
     ): Point {
-        const { at, kind, owner } = entity;
+        const { at, kind, owner, fixed } = entity;
         entity.circling = false;
+        entity.fixed = false;
         entity.steered = true;
         const before = entity.was;
         entity.was = at;
@@ -1349,13 +1383,17 @@ export function createSimulation(data: unknown) {
             if (rule.type === 'mount') {
                 if (!owner) continue;
                 entity.circling = true;
-                // Where the owner is by now, facing the way it has just turned.
-                const to = moved.get(owner) ?? owner.at;
-                return mounted(
-                    to,
-                    turned(owner, offset(owner.was, to)).heading,
+                entity.fixed = true;
+                const to = mounted(
+                    moved.get(owner) ?? owner.at,
+                    facingNow(owner, moved),
                     rule,
                 );
+                // It has only just got here, so it met nothing on the way.
+                if (!fixed) entity.was = to;
+                // It may have ended the last tick across the seam from its owner.
+                else entity.was = nearestCopy(at, to);
+                return to;
             }
             if (rule.type === 'follow') {
                 if (!owner) continue;
@@ -2615,7 +2653,10 @@ export function createSimulation(data: unknown) {
             if (Math.abs(across) > ROUNDING)
                 entity.facing = across > 0 ? 1 : -1;
             const down = at.y - entity.was.y;
-            Object.assign(entity, turned(entity, { x: across, y: down }));
+            // Owners come first in the list, so theirs is up to date.
+            if (entity.fixed && entity.owner)
+                entity.heading = entity.owner.heading;
+            else Object.assign(entity, turned(entity, { x: across, y: down }));
         }
         for (const entity of entities) {
             coast(entity);

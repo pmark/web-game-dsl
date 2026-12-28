@@ -180,3 +180,158 @@ test.each<[string, object, string]>([
         } as GameSpec),
     ).toThrow(says);
 });
+
+/** A plow with a blade on it, and whatever else a test needs. */
+const world = (change: Partial<GameSpec>): GameSpec => ({
+    ...spec(),
+    contacts: [],
+    ...change,
+});
+
+test('a mount moves along when its owner is pushed, and comes back facing right', () => {
+    const { kinds } = spec({ most: 180 });
+    const [plow, blade, ball] = kinds;
+    const {
+        sim,
+        find,
+        blade: place,
+    } = start(
+        world({
+            kinds: [
+                { ...plow, carries: [{ kind: 'blade', return: 1 }] },
+                blade,
+                ball,
+                { id: 'wall', radius: 2 },
+                { id: 'snip', radius: 0.3, lifetime: 2 },
+            ],
+            spawns: [
+                { kind: 'plow', tick: 0, at: { x: 20, y: 20 } },
+                { kind: 'wall', tick: 2, at: { x: 20, y: 18 } },
+                { kind: 'snip', tick: 5, at: { x: 20, y: 23.5 } },
+            ],
+            contacts: [
+                {
+                    first: 'wall',
+                    second: 'plow',
+                    effects: [{ type: 'push', side: 'second' }],
+                },
+                {
+                    first: 'snip',
+                    second: 'blade',
+                    effects: [{ type: 'remove', side: 'second' }],
+                },
+            ],
+        }),
+    );
+    sim.step(go(0, 0.02));
+    const from = find('plow').at.y;
+    sim.step(go(0, 0));
+    expect(find('plow').at.y).toBeGreaterThan(from + 0.5);
+    expect(place().x).toBeCloseTo(0);
+    expect(place().y).toBeCloseTo(2);
+    const first = find('blade').id;
+    for (let i = 0; i < 5; i++) {
+        sim.step(go(0, 0));
+        const back = sim.snapshot().entities.find((e) => e.kind === 'blade');
+        if (back && back.id !== first) expect(place().y).toBeCloseTo(2);
+    }
+    expect(find('blade').id).not.toBe(first);
+});
+
+test('a mount on a mount turns with the one that leads them', () => {
+    const [plow, blade, ball] = spec({
+        most: 30,
+        backs: { within: 45, ticks: 5 },
+    }).kinds;
+    const { sim, find } = start(
+        world({
+            kinds: [
+                plow,
+                { ...blade, carries: [{ kind: 'tip' }] },
+                {
+                    id: 'tip',
+                    radius: 0.2,
+                    movement: [{ type: 'mount', ahead: 1 }],
+                },
+                ball,
+            ],
+        }),
+    );
+    const ahead = () => find('tip').at.x - find('blade').at.x;
+    expect(ahead()).toBeCloseTo(1);
+    sim.step(go(-1, 0));
+    expect(ahead()).toBeCloseTo(1);
+    sim.step(go(0, 1));
+    expect(ahead()).toBeCloseTo(Math.cos(Math.PI / 6));
+});
+
+test('in a world that goes round, a mount hits nothing on the far side', () => {
+    const [plow, blade] = spec().kinds;
+    const sim = createSimulation(
+        world({
+            arena: { width: 40, height: 40, loops: 'me' },
+            counters: { hits: 0 },
+            kinds: [
+                { id: 'me', radius: 1 },
+                {
+                    ...plow,
+                    movement: [{ type: 'pointer', speed: 0.5 }],
+                },
+                blade,
+            ],
+            spawns: [
+                { kind: 'me', tick: 0, at: { x: 20, y: 20 } },
+                { kind: 'plow', tick: 0, at: { x: 37, y: 20 } },
+            ],
+            contacts: [
+                {
+                    first: 'blade',
+                    second: 'me',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        }),
+    );
+    const seen = new Set<string>();
+    for (const x of [1, 1, 1, 1, -1, -1, -1, 1, 1, 1, 1]) {
+        const { entities } = sim.step(go(x, 0));
+        const at = entities.find(({ kind }) => kind === 'blade')?.at.x ?? 0;
+        seen.add(at > 20 ? 'right' : 'left');
+    }
+    expect(seen.size).toBe(2);
+    expect(sim.snapshot().counters.hits).toBe(0);
+});
+
+test('one that joins is in its place at once, and hits nothing on the way', () => {
+    const [plow, blade] = spec().kinds;
+    const { sim, blade: place } = start(
+        world({
+            counters: { hits: 0 },
+            kinds: [
+                { ...plow, carries: [] },
+                { ...blade, movement: [{ type: 'mount', ahead: -6 }] },
+                { id: 'foe', radius: 0.5 },
+            ],
+            spawns: [
+                { kind: 'plow', tick: 0, at: { x: 20, y: 20 } },
+                { kind: 'blade', tick: 0, at: { x: 21, y: 20 } },
+                { kind: 'foe', tick: 0, at: { x: 17, y: 20 } },
+            ],
+            contacts: [
+                {
+                    first: 'plow',
+                    second: 'blade',
+                    effects: [{ type: 'join', side: 'second' }],
+                },
+                {
+                    first: 'blade',
+                    second: 'foe',
+                    effects: [{ type: 'add', counter: 'hits', amount: 1 }],
+                },
+            ],
+        }),
+    );
+    for (let i = 0; i < 3; i++) sim.step(go(0, 0));
+    expect(place().x).toBeCloseTo(-6);
+    expect(sim.snapshot().counters.hits).toBe(0);
+});
