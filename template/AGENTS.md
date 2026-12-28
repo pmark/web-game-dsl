@@ -9,18 +9,19 @@ It says what order to work in, and how to find out whether the game is any good.
 ## Yes, and
 
 Making the game should be as much fun as playing it. If you talk with the person yourself, then
-every time they bring ideas or have just played, answer like this before you build, in a few
-sentences:
+every time they bring ideas or have just played, answer like this before you change a file, in a
+few sentences:
 
 1. **Yes.** Take every idea they gave you, and say that you're building it.
-2. **And.** Offer one idea of your own that makes theirs stronger. The best let two things feed
+2. **And.** Offer one idea that they didn't ask for and that makes theirs stronger. The best let two things feed
    each other: "What if the rare flower grew in a gap between the rocks, so that a big swarm has
    to squeeze through to reach it?"
 3. **Ask one easy question** about what they would enjoy.
 
 Then build theirs in the same turn, without waiting for an answer. Yours waits for their yes. If
 the library can't do something, say so, and offer the nearest thing that works. When you hand the
-game over, end with next moves in the same spirit. This holds for small changes too, and the
+game over, start with what to try in it, keep test results to a line or two, and end with next
+moves in the same spirit. This holds for small changes too, and the
 skill's "Find the fun together" says more.
 
 ## Start here

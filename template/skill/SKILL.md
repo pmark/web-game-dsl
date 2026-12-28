@@ -16,12 +16,12 @@ person asks for now always comes first. If there is no `GAME-TASTE.md` yet, go o
 ## Find the fun together
 
 The person should enjoy making the game as much as playing it. Whenever they bring ideas or
-have just played, answer before you build, in a few short sentences:
+have just played, answer before you change a file, in a few short sentences:
 
 1. **Yes.** Take every idea they gave you, say what it does for the player, and say that you're
    building it. If the library can't do one, or it would undo something they like, say so
    plainly and offer the nearest thing that works.
-2. **And.** Offer one idea that makes theirs stronger with rules the game already has. The best
+2. **And.** Offer one idea that they didn't ask for, and that makes theirs stronger with rules the game already has. The best
    let two things feed each other. Look it up in the reference first, so that you can keep the
    promise.
 3. **Ask one question,** about what they felt or want to happen, that needs no knowledge of the
