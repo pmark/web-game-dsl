@@ -1,26 +1,46 @@
-# Beacon Defense · The Outer Light
+# Beacon Defense
 
-Defend Harbor Gate, choose a coast, then defend the lighthouse. Each battle
-starts with fresh gate charge. A loss returns you to the map without advancing
-your route. Winning either coastal encounter opens the Outer Light. The other
-coast can be played on a new campaign.
+A lamp barge sails down a winding sea canyon and never stops. You sail the beacon
+that guards it.
 
-Run `npm run dev` and open `/demos/beacon-campaign/`. Build a static edition
-with `npx vite build demos/beacon-campaign --base ./ --outDir /path/to/new-output`.
+- Hold and slide to sail. Let go and the beacon comes to rest. It shoots by itself,
+  but only at what is inside its ring.
+- Wrecks block the way. Go ahead and break them before the barge gets there.
+- Drifters fly in over the cliffs. Be back before they reach the barge, which
+  can take three hits.
+- The lamp pushes you away, so you can't sit on top of what you protect.
+- Wind bends your shots, and pushes you too.
+- Whirlpools swallow drifters, for points. They only spit you out.
+- An ember in a cove doubles your fire for 8 seconds, if you have the time to fetch it.
+- After the harbor you choose a coast: whirlpools and fast drifters, or hard wind and
+  more wrecks. Both lead to the lighthouse.
 
-## Playtest
+[`spec.ts`](spec.ts) holds the rules and the four places, [`game.ts`](game.ts) the looks
+and sounds, and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
 
-1. Choose Harbor Gate and tap halfway across and halfway down the arena.
-   Hold off the first tide to open both routes.
-2. Choose West Shoals and aim one-quarter across, or East Breakwater and aim
-   three-quarters across. At each fork a center position loses. The winning
-   position is on the side of the gate.
-3. Choose Outer Light and aim near the center. Win to complete the campaign.
-   Start a new campaign to reset the route and try the other coast.
-4. For the retry path, enter Harbor Gate and leave the beacon idle. Only
-   Harbor Gate should be available after the loss.
+```sh
+npm run scaffold:stage -- /tmp/beacon demos/beacon-campaign/game.ts
+```
 
-The map uses [a reusable controller](../../src/gamespec/worldMap.ts). Encounter
-data and waves are in `campaign.ts`. Neither the map nor the renderer changes
-GameSpec's collision, timing, or target selection. Progress is held in the
-current page session.
+Open `/tmp/beacon/index.html` and press Play. Add `?autoplay` to watch the bot.
+
+## Where it comes from
+
+The first version here was a gate that stood still, and one good spot to stand in won
+every battle. pmark turned it into an escort in the Arcadia Lab, with a lamp that pushes the
+beacon away and wind that bends shots. This one builds on that: the canyon,
+the wrecks, the whirlpools and the embers are new. [Its tests](beacon-campaign.test.ts) park
+the beacon in 11 spots along every canyon, and lose from all of them.
+
+## What comes from what
+
+| In the game | The rule |
+| --- | --- |
+| The canyon | `createCanyon`: a `course` for the barge, `banks` for the cliffs, `paint` for the picture |
+| A barge that never stops | `path` movement |
+| Sailing | The scaffold's `pilot`, and `friction` that brings the beacon to rest |
+| The lamp that pushes | An unseen `halo` that the barge carries, with a `launch` that `adds` |
+| Wind | A wide unseen circle, with a `launch` that `adds` and has a `way` |
+| Whirlpools | Two `launch` effects, one that pulls and one with `around` |
+| An ember | A status that grants a second `emitter` |
+| A choice of coasts | `places` in the definition |

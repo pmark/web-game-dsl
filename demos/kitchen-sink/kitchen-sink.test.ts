@@ -296,7 +296,14 @@ describe('the game uses every GameSpec option', () => {
         ).toBeTruthy();
         expectAll<Exclude<keyof Launch, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'launch')),
-            { type: true, side: true, speed: true, adds: true, around: true },
+            {
+                type: true,
+                side: true,
+                speed: true,
+                adds: true,
+                around: true,
+                way: true,
+            },
         );
     });
 

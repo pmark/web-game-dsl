@@ -208,6 +208,70 @@ describe('a launch that adds', () => {
         expect(step('second', -0.02)).toEqual([0, -1]);
     });
 
+    describe('way', () => {
+        const wind = (effect: object): GameSpec =>
+            world(
+                {},
+                [
+                    {
+                        first: 'field',
+                        second: 'ball',
+                        effects: [{ ...push(0.1), side: 'second', ...effect }],
+                    },
+                ],
+                {
+                    kinds: [
+                        { id: 'ball', radius: 1 },
+                        { id: 'field', radius: 10 },
+                    ],
+                    spawns: [
+                        { kind: 'ball', tick: 0, at: { x: 15, y: 20 } },
+                        { kind: 'field', tick: 0, at: { x: 20, y: 20 } },
+                    ],
+                },
+            );
+
+        test('blows the same way on either side of the middle, however long it is', () => {
+            const way = (x: number, y: number) => {
+                const at = ballIn(run(wind({ way: { x, y } }), 3)[2]);
+                return [at.x - 15, at.y - 20];
+            };
+            const [x, y] = way(1, 0);
+            expect(x).toBeGreaterThan(0);
+            expect(y).toBe(0);
+            // Away from the middle it would go left.
+            expect(way(50, 0)).toEqual([x, y]);
+            const [across, down] = way(3, 4);
+            expect(across).toBeCloseTo(x * 0.6);
+            expect(down).toBeCloseTo(x * 0.8);
+        });
+
+        test('is refused without a direction, with around and in a command', () => {
+            expect(() => run(wind({ way: { x: 0, y: 0 } }), 1)).toThrow('way');
+            expect(() =>
+                run(wind({ way: { x: 1, y: 0 }, around: true }), 1),
+            ).toThrow('way');
+            const order = {
+                ...wind({}),
+                commands: [
+                    {
+                        id: 'go',
+                        target: 'ball',
+                        effects: [
+                            {
+                                type: 'launch',
+                                side: 'first',
+                                speed: 1,
+                                way: { x: 1, y: 0 },
+                            },
+                        ],
+                    },
+                ],
+            } as GameSpec;
+            expect(() => run(order, 1)).toThrow('way');
+        });
+    });
+
     test.each([
         ['pushes away', 0.01, -1],
         ['pulls when it is negative', -0.01, 1],
