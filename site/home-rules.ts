@@ -28,7 +28,7 @@ export const PROMPT =
 
 /** The first change that llms.txt has an agent make to Lantern Dragon. */
 export const FIRE = `// one new line for the dragon's head
-emitter: { kind: 'spark', cooldown: 2 },
+emitter: { kind: 'spark', cooldown: 2 }
 
 // and for a spark, in place of 24
 lifetime: 90`;

@@ -339,7 +339,7 @@ function writeAgents({ PROMPT, FIRE }) {
         TITLE: title,
         ABOUT: about,
         PREVIEW: linkPreview({
-            title,
+            title: `${title}: Web Game DSL`,
             about,
             path: 'agents/',
             picture: 'picture.jpg',
