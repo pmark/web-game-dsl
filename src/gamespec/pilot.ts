@@ -267,6 +267,11 @@ export function createStick(
     };
     area.addEventListener('pointerdown', (event) => {
         if (event.button || (takes && !takes(event))) return;
+        if (event.pointerType === 'touch' && event.isPrimary) {
+            // It is the first finger down, so forget any whose end was missed.
+            finger = undefined;
+            down = [];
+        }
         const from = place(event);
         const landed = { id: event.pointerId, from, to: from };
         down = [...down.filter(({ id }) => id !== landed.id), landed];

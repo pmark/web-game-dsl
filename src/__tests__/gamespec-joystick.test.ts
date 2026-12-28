@@ -71,13 +71,14 @@ describe('the joystick', () => {
             x: number,
             on: Element = area,
             pointerId = 1,
+            more = {},
         ) => {
             const event = new MouseEvent(type, {
                 bubbles: true,
                 cancelable: true,
                 clientX: x,
             });
-            Object.assign(event, { pointerId });
+            Object.assign(event, { pointerId, ...more });
             on.dispatchEvent(event);
             return event;
         };
@@ -123,6 +124,17 @@ describe('the joystick', () => {
         expect(joystick.read()).toEqual({ x: -1, y: 0 });
         send('pointerup', 236, undefined, 3);
         expect(joystick.read()).toEqual({ x: 1, y: 0 });
+    });
+
+    test('forgets a thumb whose end was missed', () => {
+        const { joystick, send } = open();
+        const first = { pointerType: 'touch', isPrimary: true };
+        send('pointerdown', 0, undefined, 1, first);
+        send('pointermove', 64, undefined, 1, first);
+        send('pointerdown', 200, undefined, 2, first);
+        expect(joystick.read()).toEqual({ x: 0, y: 0 });
+        send('pointerup', 200, undefined, 2, first);
+        expect(joystick.read()).toBeUndefined();
     });
 
     test('hides while nothing is played, and leaves a menu its arrow keys', () => {
