@@ -86,5 +86,6 @@ When you fix what a playtester found, check that it is real first, and run every
 - the idea you picked and the other two, in a line each, if you designed it
 - the goal in a sentence, for `NOTES.md`, which only the lead writes
 - how each bot did, on levels 1, 3 and 6 if there are that many, and the frame rate
-- ideas for "Next" in `NOTES.md`
+- two or three next moves for "Next" in `NOTES.md`: what each would change for the player, and which
+  things already in the game it brings together
 - what you are least sure is fun, and what you haven't checked, such as a real phone or the sound
