@@ -1,6 +1,7 @@
 /**
- * Builds the public site: the library's homepage, every game under demos/, a page
- * that lists them, one for the tributes to retro games and one that announces them.
+ * Builds the public site: the library's homepage, a page about making a game with a
+ * coding agent, every game under demos/, a page that lists them, one for the
+ * tributes to retro games and one that announces them.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -237,15 +238,7 @@ async function bundle(file, options) {
  * site/home-rules.ts. People share this page, so its picture is a file someone
  * has looked at: the page at 1200 by 630, saved as site/home.jpg.
  */
-async function writeHome(browser, origin, published) {
-    const rules = await import(
-        `data:text/javascript;base64,${Buffer.from(
-            await bundle('site/home-rules.ts', {
-                format: 'esm',
-                platform: 'node',
-            }),
-        ).toString('base64')}`
-    );
+async function writeHome(browser, origin, published, rules) {
     const script = await bundle('site/home.ts', {
         format: 'iife',
         minify: true,
@@ -335,6 +328,29 @@ async function writeHome(browser, origin, published) {
     if (errors.length) throw new Error(`homepage: ${errors.join('\n')}`);
 }
 
+/** Writes the page about making a game with a coding agent, from nothing to a link. */
+function writeAgents({ PROMPT, FIRE }) {
+    const title = 'Ask for a game';
+    const about =
+        'How to make a game with your own coding agent, from the first prompt to a link you can share.';
+    mkdirSync(join(destination, 'agents'));
+    cpSync(join(root, 'site/fire.jpg'), join(destination, 'agents/fire.jpg'));
+    writePage('agents.html', 'agents', {
+        TITLE: title,
+        ABOUT: about,
+        PREVIEW: linkPreview({
+            title,
+            about,
+            path: 'agents/',
+            picture: 'picture.jpg',
+        }),
+        REPOSITORY: repository,
+        DOCS: `${repository}/blob/main/docs/`,
+        PROMPT: escapeHtml(PROMPT),
+        FIRE: code(FIRE),
+    });
+}
+
 /** Writes the page of tributes, then takes its own picture for link previews. */
 async function writeRetro(browser, origin, tributes) {
     const about =
@@ -422,7 +438,7 @@ function writeArcade(tributes, others) {
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
-for (const page of ['play', 'retro', 'arcade'])
+for (const page of ['play', 'retro', 'arcade', 'agents'])
     if (demos.includes(page))
         throw new Error(`demos/${page} would replace the page at ${page}/`);
 const games = [
@@ -459,7 +475,16 @@ try {
     const tributes = published.filter(({ inspiredBy }) => inspiredBy);
     const others = published.filter(({ inspiredBy }) => !inspiredBy);
     writePlay(others);
-    await writeHome(browser, origin, published);
+    const rules = await import(
+        `data:text/javascript;base64,${Buffer.from(
+            await bundle('site/home-rules.ts', {
+                format: 'esm',
+                platform: 'node',
+            }),
+        ).toString('base64')}`
+    );
+    await writeHome(browser, origin, published, rules);
+    writeAgents(rules);
     await writeRetro(browser, origin, tributes);
     if (tributes.length) writeArcade(tributes, others.length);
     cpSync(join(root, 'llms.txt'), join(destination, 'llms.txt'));
