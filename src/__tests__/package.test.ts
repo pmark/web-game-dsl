@@ -345,6 +345,28 @@ test('a mistake in the rules is explained, and nothing is built', () => {
     expect(existsSync(join(scratch, 'mistaken/dist'))).toBe(false);
 });
 
+test('a later level that the page could not draw is refused', () => {
+    cli(scratch, 'new', 'levels');
+    const game = join(scratch, 'levels/game.ts');
+    const good = readFileSync(game, 'utf8');
+    const build = (next: string) => {
+        writeFileSync(
+            game,
+            good.replace('    spec: {', `    next: ${next},\n    spec: {`),
+        );
+        return cli(join(scratch, 'levels'), 'build');
+    };
+    expect(
+        build('(n) => (n < 4 ? { ...game.spec, seed: n } : undefined)').status,
+    ).toBe(0);
+    expect(
+        build('(n) => ({ ...game.spec, counters: { coins: 0, extra: n } })')
+            .stderr,
+    ).toBe(
+        'TypeError: Invalid next: level 2 needs the same kinds, statuses, counters and arena as the first\n',
+    );
+});
+
 test('the npm package has everything a game needs and no tests', () => {
     const [{ files }] = JSON.parse(
         execFileSync(

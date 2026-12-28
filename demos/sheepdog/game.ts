@@ -30,6 +30,8 @@ const hound = (coat: string, mark: string, eye: string) => ({
     colors: { c: coat, m: mark, e: eye, k: '#120f0e' },
 });
 
+const seed = Date.now() % 100_000;
+
 export const game: GameDefinition = {
     title: 'Sheepdog',
     steer: 'finger',
@@ -111,5 +113,6 @@ export const game: GameDefinition = {
     ],
     tools: [{ command: 'bark', label: 'Bark', counter: 'barks' }],
     bot: herder,
-    spec: specFor(Date.now() % 100_000),
+    spec: specFor(seed),
+    next: (level) => (level <= 10 ? specFor(seed + level, level) : undefined),
 };
