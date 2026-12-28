@@ -104,8 +104,8 @@ export type GameDefinition = Readonly<{
     /**
      * How a thumb steers the kind with `pointer` movement. Leave it out, because
      * the page can tell from the rules: a kind that slides along an `axis`, or
-     * that goes to a tap to put something down, follows the finger, and any other
-     * one gets the joystick. The joystick appears where the thumb lands, anywhere on
+     * that crosses the arena in one tick to be where a tap lands, follows the finger,
+     * and any other one gets the joystick. The joystick appears where the thumb lands, anywhere on
      * the page. Holding still moves nothing, and sliding moves the kind that way.
      * The arrow keys and WASD work too.
      *

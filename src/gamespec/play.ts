@@ -238,7 +238,8 @@ export function play(first: GameSpec, options: PlayOptions) {
             pull = undefined;
             taps = [];
         }
-        if (next !== 'playing' && joystick) joystick.release();
+        // A thumb that stays down from one level to the next goes on steering.
+        if (next === 'paused' && joystick) joystick.release();
         options.changed?.(next);
         announce();
         wake();

@@ -16,7 +16,7 @@ import type {
 } from '../src/gamespec/spec.js';
 import type { Player } from '../src/gamespec/trials.js';
 import type { GameDefinition } from './definition.js';
-import { ledKind, steersBy, tapsPlace } from './steer.js';
+import { ledKind, steersBy, suitsFinger } from './steer.js';
 
 /** What `bot.ts` exports. */
 export type Bots = Readonly<{
@@ -782,9 +782,7 @@ export function checkGame(
 
     // 1. The finger hides the hero.
     const hero = ledKind(game.spec);
-    const pointer = hero?.movement?.find((rule) => rule.type === 'pointer');
-    const slides = pointer?.type === 'pointer' && pointer.axis !== undefined;
-    if (steersBy(game) === 'finger' && !slides && !tapsPlace(game))
+    if (steersBy(game) === 'finger' && !suitsFinger(game.spec))
         report(
             'hero-under-finger',
             'fail',

@@ -43,8 +43,19 @@ test('every character is led with the joystick, and only the listed games follow
     ]);
 });
 
+test('a button that is used with a tap leaves a character its joystick', () => {
+    const { game } = require(join(demos, 'sheepdog/game.ts')) as {
+        game: GameDefinition;
+    };
+    const tools = [{ command: 'bark', label: 'Bark', tap: {} }];
+    expect(steersBy({ ...game, tools })).toBe('gradual');
+});
+
 describe('the joystick', () => {
+    /** Ends the page of the test before, which still hears the keyboard. */
+    let close = () => {};
     function open(steady = false) {
+        close();
         const area = document.createElement('main');
         document.body.replaceChildren(area);
         let playing = true;
@@ -55,15 +66,23 @@ describe('the joystick', () => {
         });
         const button = document.createElement('button');
         area.append(button);
-        const send = (type: string, x: number, on: Element = area) => {
+        const send = (
+            type: string,
+            x: number,
+            on: Element = area,
+            pointerId = 1,
+        ) => {
             const event = new MouseEvent(type, {
                 bubbles: true,
                 cancelable: true,
                 clientX: x,
             });
-            Object.assign(event, { pointerId: 1 });
+            Object.assign(event, { pointerId });
             on.dispatchEvent(event);
             return event;
+        };
+        close = () => {
+            playing = false;
         };
         const ring = document.querySelector<HTMLElement>('[data-joystick]');
         return {
@@ -71,9 +90,7 @@ describe('the joystick', () => {
             button,
             send,
             ring: ring as HTMLElement,
-            stop: () => {
-                playing = false;
-            },
+            stop: close,
         };
     }
 
@@ -90,6 +107,46 @@ describe('the joystick', () => {
         joystick.release();
         expect(ring.style.visibility).toBe('hidden');
         expect(joystick.read()).toBeUndefined();
+    });
+
+    test('stays with the first thumb while another finger taps, and goes to one that slides', () => {
+        const { joystick, send } = open();
+        send('pointerdown', 0);
+        send('pointermove', 64);
+        send('pointerdown', 300, undefined, 2);
+        send('pointermove', 303, undefined, 2);
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+        send('pointerup', 303, undefined, 2);
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+        send('pointerdown', 300, undefined, 3);
+        send('pointermove', 236, undefined, 3);
+        expect(joystick.read()).toEqual({ x: -1, y: 0 });
+        send('pointerup', 236, undefined, 3);
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+    });
+
+    test('hides while nothing is played, and leaves a menu its arrow keys', () => {
+        const { joystick, send, ring, stop } = open();
+        const arrow = () => {
+            const key = new KeyboardEvent('keydown', {
+                key: 'ArrowDown',
+                bubbles: true,
+                cancelable: true,
+            });
+            document.body.dispatchEvent(key);
+            return key.defaultPrevented;
+        };
+        send('pointerdown', 0);
+        send('pointermove', 64);
+        joystick.draw();
+        expect(ring.style.visibility).toBe('visible');
+        stop();
+        joystick.draw();
+        expect(ring.style.visibility).toBe('hidden');
+        // The thumb is still down for when the next level starts.
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+        joystick.release();
+        expect(arrow()).toBe(false);
     });
 
     test('leaves buttons alone, and touches while nothing is played', () => {

@@ -505,7 +505,9 @@ renderer limited to snapshot drawing and input.
 
 ## Choose the controls
 
-All games share these controls, so a player who knows one game can play the next. Ask what
+New games use these controls, so a player who knows one game can play the next. A few older
+demos with loops of their own don't yet: don't copy the controls of Ghost Lure, Core Salvage or
+Beacon Defense. Ask what
 the player does, and take the first row that fits:
 
 | The player | Control | How to get it | Examples |
@@ -519,7 +521,8 @@ the player does, and take the first row that fits:
 | Only decides when | Tap anywhere | `tap` with `holds` | Crater Post |
 
 - **A character never goes to the finger,** because the finger then hides it and what comes at
-  it. Only the rows about one line and about taps follow the finger. `npm run check:game` refuses
+  it. Only a paddle follows the finger, and an
+  unseen kind that is at a tap at once to put something down. `npm run check:game` refuses
   any other game that does.
 - **If two rows fit,** take the one that keeps the thumb off what the player has to watch. If
   both do, take the one that needs fewer thumbs.

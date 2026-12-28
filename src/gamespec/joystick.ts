@@ -54,10 +54,11 @@ export function showSticks(
         { passive: false },
     );
     return {
-        /** Moves the sticks to their thumbs. Call it in every frame. `hidden` is for while a finger does something else. */
+        /** Moves the sticks to their thumbs, or hides them while nothing is played. Call it in every frame. `hidden` is for while a finger does something else. */
         draw(hidden = false) {
             for (const { stick, ring, knob } of shown) {
-                const finger = hidden ? undefined : stick.finger();
+                const finger =
+                    hidden || !playing() ? undefined : stick.finger();
                 ring.style.visibility = finger ? 'visible' : 'hidden';
                 if (!finger) continue;
                 const { from, to } = finger;
@@ -97,6 +98,7 @@ export function createJoystick({
         steady,
         slack: steady ? STEADY_SLACK : SLACK,
         takes: ({ target }) => !isControl(target),
+        playing,
     });
     const { draw } = showSticks(area, [stick], SLIDE, playing);
     return {

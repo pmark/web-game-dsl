@@ -1747,7 +1747,7 @@ showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStic
 
 Shows sticks under the thumbs that hold them, anywhere on `area`, and keeps the browser from using those touches itself. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
 
-- `draw: (hidden?: boolean) => void` Moves the sticks to their thumbs. Call it in every frame. `hidden` is for while a finger does something else.
+- `draw: (hidden?: boolean) => void` Moves the sticks to their thumbs, or hides them while nothing is played. Call it in every frame. `hidden` is for while a finger does something else.
 
 ### createJoystick
 
@@ -2070,12 +2070,13 @@ What a stick listens to, for a page that shares its screen between several.
 | `keys` | `'wasd' \| 'arrows'` | no | Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. |
 | `slack` | `number` | no | The part of a full slide, from 0 to 1, that a thumb can move before it counts. Defaults to 0. |
 | `steady` | `boolean` | no | Always points at full strength, however far the finger slides. |
-| `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes the newest one. |
+| `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes every one. |
+| `playing` | `() => boolean` | no | Whether the game is on, so that the arrow keys are its own and scroll no menu. Without it, they always are. |
 
 ### createStick
 
 ```ts
-createStick(area: HTMLElement, { slide = SLIDE, keys: reads, slack = 0, steady, takes }: StickOptions = {})
+createStick(area: HTMLElement, { slide = SLIDE, keys: reads, slack = 0, steady, takes, playing, }: StickOptions = {})
 ```
 
 A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
