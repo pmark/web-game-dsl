@@ -34,7 +34,8 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 | `npm run build` | Checks the rules and makes `dist/index.html`, one file that needs no server |
 | `npm run check:types` | Checks the types |
 | `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
-| `npm run check` | All three |
+| `npm run check:game` | Plays the game with the bots in `bot.ts` and refuses it if it is broken |
+| `npm run check` | All four, and stops at the first that fails |
 | `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |
 
 `check:fps` needs Chrome. If it isn't in the usual place, put its path in `CHROME_PATH`.
@@ -49,6 +50,8 @@ there is no browser.
 - Start with one goal, one input and a few kinds. Build and play it before you add more.
 - An unknown option is refused, with a message that names what is allowed. Read the
   message and look the option up. Don't guess.
+- Never show a game that `npm run check:game` calls broken. The starter is, because nothing in it
+  moves and it can't be lost. Fix the game, not the check.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
   Under 50 is a defect. If the check can't run, say so.
 - The page already turns off text selection, zoom and scrolling while someone plays.

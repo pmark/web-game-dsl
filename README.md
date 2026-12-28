@@ -38,6 +38,9 @@ These help it get a game right:
 - **Runs repeat exactly.** The same rules and input always give the same run.
 - **Bots play first.** `npm run trials` counts a game's wins, losses and runs that
   never end.
+- **Broken games are refused.** `npm run check:game` plays a game with its bots and with
+  simple habits, and fails it when it can't be lost, when a habit wins as often as
+  thinking, or when danger comes unseen.
 - **Slow games are caught.** `npm run check:fps` measures each game on a slowed-down
   processor.
 
@@ -263,6 +266,7 @@ place, put its path in `CHROME_PATH`.
 | --- | --- |
 | `npm test` | Runs the tests |
 | `npm run check:fps` | Plays every game and measures its frame rate |
+| `npm run check:game -- sheepdog` | Plays a game with bots and refuses it if it is broken |
 | `npm run trials -- sheepdog 40` | Plays a game 40 times with each of its bots |
 | `npm run docs:reference` | Rewrites the reference from the comments in the code |
 | `npm run site:build -- /tmp/site` | Builds the whole site into a new folder |
