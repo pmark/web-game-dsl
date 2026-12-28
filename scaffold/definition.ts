@@ -181,6 +181,6 @@ export type GameDefinition = Readonly<{
     fades?: Readonly<{ counter: string; from: number }>;
     /** What to count above the game, in place of every counter by its name. */
     tally?: readonly TallyItem[];
-    /** Makes the player that shows the game off when the page has `?autoplay`. */
-    bot?: () => Player;
+    /** Makes the player that shows the game off when the page has `?autoplay`. On a map of `places` it gets the id of the one being played. */
+    bot?: (place?: string) => Player;
 }>;

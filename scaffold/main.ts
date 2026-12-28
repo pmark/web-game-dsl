@@ -62,7 +62,7 @@ const asked = new URLSearchParams(location.search);
 let watching = asked.has('demo') && game.bot !== undefined;
 document.body.classList.toggle('watching', watching);
 let autoplay = watching || asked.has('autoplay');
-const newBot = () => (autoplay ? game.bot?.() : undefined);
+const newBot = (id?: string) => (autoplay ? game.bot?.(id) : undefined);
 let bot = newBot();
 
 /** Discs in the game's colors, for a game without pictures. */
@@ -657,7 +657,7 @@ const run = play(game.spec, {
         document.body.classList.toggle('playing', phase !== 'ready');
         if (phase === 'ready') {
             tally.clear();
-            bot = newBot(); // One that remembers things starts afresh.
+            bot = newBot(place?.id); // One that remembers things starts afresh.
         }
         if (phase !== 'playing') {
             stick?.release();
