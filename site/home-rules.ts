@@ -17,12 +17,14 @@ export const TICKS_PER_SECOND = 20;
 export const COMMANDS = `git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run scaffold:stage -- ../my-game
-# Now open ../my-game/index.html`;
+npm run new -- ../my-game --from lantern-dragon
+cd ../my-game
+npm install
+npm run dev`;
 
 /** What to say to a coding agent. */
 export const PROMPT =
-    'Read AGENTS.md and docs/gamespec-authoring.md. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.';
+    'Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.';
 
 /** A whole game: walk to five coins. */
 export const first: GameSpec = {

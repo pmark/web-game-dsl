@@ -15,10 +15,33 @@ The rules are plain data, called a GameSpec. The engine moves things, finds hits
 runs waves and decides who won. Each new enemy, power or item is a few more lines,
 and rules that share a tag combine without a rule for the pair.
 
-This is a work in progress. It isn't on npm yet, so you build games inside a copy
-of this repository.
+This is a work in progress. It isn't on npm yet, so a game uses a copy of this
+repository that sits beside it.
 
-## Make a game
+## Start with a coding agent
+
+Give your agent this. Change the middle to the game you want.
+
+> Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.
+
+[llms.txt](llms.txt) tells the agent how to set up, where the guides are and which
+examples it can copy. First it opens a finished game that plays itself, and changes it
+while you watch. Then it makes yours, in its own folder.
+
+These help it get a game right:
+
+- **Mistakes explain themselves.** Write `'coins'` for `'coin'` and the engine says:
+  `Invalid GameSpec at contacts[0].second: expected a declared kind or tag (hero or coin), but got "coins"`
+- **Options can be looked up.** The [reference](docs/gamespec-reference.md#find-a-feature-by-idea)
+  finds them by game idea. It is generated from the engine's code, and a test fails
+  when it is out of date.
+- **Runs repeat exactly.** The same rules and input always give the same run.
+- **Bots play first.** `npm run trials` counts a game's wins, losses and runs that
+  never end.
+- **Slow games are caught.** `npm run check:fps` measures each game on a slowed-down
+  processor.
+
+## Make a game yourself
 
 You need Git and Node.js 20 or newer.
 
@@ -26,16 +49,22 @@ You need Git and Node.js 20 or newer.
 git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run scaffold:stage -- ../my-game
-# Now open ../my-game/index.html
+npm run new -- ../my-game --from lantern-dragon
+cd ../my-game
+npm install
+npm run dev
 ```
 
-That puts the starter game in one HTML file that needs no server. To make your own,
-replace `scaffold/game.ts` with this and run the `scaffold:stage` command again with
-a new folder:
+Your browser opens [Lantern Dragon](demos/lantern-dragon/README.md), which plays itself
+until you touch it. Change a file and the game changes when you save.
+
+`npm run build` makes `dist/index.html`, one file that needs no server, to send to anyone.
+
+To begin with less, leave out `--from lantern-dragon`. The whole game is then this
+`game.ts`:
 
 ```ts
-import type { GameDefinition } from './definition';
+import type { GameDefinition } from 'web-game-dsl';
 
 export const game: GameDefinition = {
     title: 'Fox and Fire',
@@ -206,25 +235,6 @@ contacts: [
 ],
 ```
 
-## Work with a coding agent
-
-Open the repository in your agent and say what you want, such as:
-
-> Read AGENTS.md and docs/gamespec-authoring.md. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.
-
-These help it get a game right:
-
-- **Mistakes explain themselves.** Write `'coins'` for `'coin'` and the engine says:
-  `Invalid GameSpec at contacts[0].second: expected a declared kind or tag (hero or coin), but got "coins"`
-- **Options can be looked up.** The [reference](docs/gamespec-reference.md#find-a-feature-by-idea)
-  finds them by game idea. It is generated from the engine's code, and a test fails
-  when it is out of date.
-- **Runs repeat exactly.** The same rules and input always give the same run.
-- **Bots play first.** `npm run trials` counts a game's wins, losses and runs that
-  never end.
-- **Slow games are caught.** `npm run check:fps` measures each game on a slowed-down
-  processor.
-
 ## Learn from the games
 
 Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
@@ -237,6 +247,9 @@ Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
 | [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |
 | [Map Sketch](demos/map-sketch/README.md) | A map drawn in letters |
 | [Cinder Keep](demos/cinder-keep/README.md) | A roguelite with rooms, upgrades and a boss |
+
+Copy one into its own folder to start from it: `npm run new -- ../my-game --from hen-weather`.
+`node bin/web-game-dsl.mjs examples` lists those that can be copied.
 
 The guide has [a table of what each one is good for](docs/gamespec-authoring.md#examples-to-copy),
 and [what the engine can't do yet](docs/gamespec-authoring.md#what-gamespec-cant-do-yet).

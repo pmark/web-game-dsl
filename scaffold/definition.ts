@@ -1,17 +1,17 @@
-import type { LevelStart, Levels } from '../src/gamespec/arcade';
-import type { BurstTable } from '../src/gamespec/bursts';
-import type { PlayOptions, Tap } from '../src/gamespec/play';
-import type { PilotOptions } from '../src/gamespec/pilot';
-import type { RadarOptions } from '../src/gamespec/radar';
-import type { SoundTable } from '../src/gamespec/sound';
-import type { SparkStyle, Spray } from '../src/gamespec/sparks';
-import type { GameSpec } from '../src/gamespec/spec';
-import type { SpriteTable } from '../src/gamespec/sprites';
-import type { TallyItem } from '../src/gamespec/tally';
-import type { Terrain } from '../src/gamespec/terrain';
-import type { Trail } from '../src/gamespec/trails';
-import type { Player } from '../src/gamespec/trials';
-import type { Layer, ViewOptions } from '../src/gamespec/view';
+import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
+import type { BurstTable } from '../src/gamespec/bursts.js';
+import type { PlayOptions, Tap } from '../src/gamespec/play.js';
+import type { PilotOptions } from '../src/gamespec/pilot.js';
+import type { RadarOptions } from '../src/gamespec/radar.js';
+import type { SoundTable } from '../src/gamespec/sound.js';
+import type { SparkStyle, Spray } from '../src/gamespec/sparks.js';
+import type { GameSpec } from '../src/gamespec/spec.js';
+import type { SpriteTable } from '../src/gamespec/sprites.js';
+import type { TallyItem } from '../src/gamespec/tally.js';
+import type { Terrain } from '../src/gamespec/terrain.js';
+import type { Trail } from '../src/gamespec/trails.js';
+import type { Player } from '../src/gamespec/trials.js';
+import type { Layer, ViewOptions } from '../src/gamespec/view.js';
 
 /** A button that gives one of the spec's commands. */
 export type Tool = Readonly<{

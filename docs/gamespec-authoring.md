@@ -19,6 +19,23 @@ Before you design anything, look at what the engine can do:
 Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
 `src/deprecated` is an earlier prototype that GameSpec doesn't use.
 
+## Work in your own folder
+
+A game doesn't have to live in this repository. `npm run new -- ../my-game` makes a
+folder for one, and `--from pond` fills it with a copy of an example. In that folder:
+
+| This guide says | Use |
+| --- | --- |
+| `'../src/gamespec/simulation'` in an import | `'web-game-dsl/simulation'`, and the same for every other file there |
+| `'./definition'`, for the type `GameDefinition` | `'web-game-dsl'` |
+| `scaffold/game.ts` | `game.ts` |
+| `npm run scaffold:stage` | `npm run dev` to see each change as you save it, and `npm run build` to make `dist/index.html` |
+| `npm run check:fps -- <page>` | `npm run check:fps`, after a build |
+| `npm run trials -- sheepdog 40` | `npm run trials -- bot.ts 40` |
+
+The engine, these guides and the examples are in `node_modules/web-game-dsl`. The
+rest of this guide is written for a checkout of the repository.
+
 ## The smallest game
 
 ```ts
@@ -438,7 +455,8 @@ For buttons, a live count and a bot, add any of these to the definition.
   one tick.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of the line with every counter.
-- `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`.
+- `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`. With `?demo` it
+  plays until someone touches the game, and then the game starts afresh for them.
 - `floor` colors the ground.
 
 For the default definition, check the renderer and game types with

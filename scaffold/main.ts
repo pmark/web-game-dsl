@@ -1,23 +1,27 @@
 import { game as definition } from '#game-definition';
-import { createBest, createLevels } from '../src/gamespec/arcade';
-import { createBursts } from '../src/gamespec/bursts';
-import { createPilot, createStick, createSticks } from '../src/gamespec/pilot';
-import { type Frame, type Phase, play } from '../src/gamespec/play';
-import { drawRadar } from '../src/gamespec/radar';
-import type { GameSnapshot, Order } from '../src/gamespec/simulation';
-import { createSounds } from '../src/gamespec/sound';
-import { createScanner } from '../src/gamespec/scanner';
-import { createSparks, forcesOn } from '../src/gamespec/sparks';
+import { createBest, createLevels } from '../src/gamespec/arcade.js';
+import { createBursts } from '../src/gamespec/bursts.js';
+import {
+    createPilot,
+    createStick,
+    createSticks,
+} from '../src/gamespec/pilot.js';
+import { type Frame, type Phase, play } from '../src/gamespec/play.js';
+import { drawRadar } from '../src/gamespec/radar.js';
+import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
+import { createSounds } from '../src/gamespec/sound.js';
+import { createScanner } from '../src/gamespec/scanner.js';
+import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
 import {
     type SpriteTable,
     createSprites,
     drawAim,
-} from '../src/gamespec/sprites';
-import { createStartOver } from '../src/gamespec/startOver';
-import { createTally } from '../src/gamespec/tally';
-import { createView } from '../src/gamespec/view';
-import { createTrails } from '../src/gamespec/trails';
-import type { GameDefinition, Tool } from './definition';
+} from '../src/gamespec/sprites.js';
+import { createStartOver } from '../src/gamespec/startOver.js';
+import { createTally } from '../src/gamespec/tally.js';
+import { createView } from '../src/gamespec/view.js';
+import { createTrails } from '../src/gamespec/trails.js';
+import type { GameDefinition, Tool } from './definition.js';
 
 const game: GameDefinition = definition;
 
@@ -47,7 +51,11 @@ canvas.style.aspectRatio = `${width} / ${height}`;
 const stage = find<HTMLElement>('#stage');
 if (game.floor) stage.style.background = game.floor;
 document.body.style.setProperty('--shape', String(width / height));
-const autoplay = new URLSearchParams(location.search).has('autoplay');
+const asked = new URLSearchParams(location.search);
+/** With `?demo` the bot plays until someone touches the game, and then it is theirs. */
+let watching = asked.has('demo') && game.bot !== undefined;
+document.body.classList.toggle('watching', watching);
+let autoplay = watching || asked.has('autoplay');
 const newBot = () => (autoplay ? game.bot?.() : undefined);
 let bot = newBot();
 
@@ -156,6 +164,8 @@ let phase: Phase = 'ready';
 
 /** How long the last moment of a level stays up before the next one. */
 const BETWEEN_MS = 1500;
+/** How long a lost game stays up before the bot plays the next one. */
+const AGAIN_MS = 2500;
 /** Taps this soon after the button changed were meant for what it said before. */
 const TOO_SOON_MS = 350;
 let changedAt = Number.NEGATIVE_INFINITY;
@@ -489,10 +499,20 @@ const run = play(game.spec, {
         else if (phase === 'playing') start.textContent = 'Pause';
         else if (phase === 'over') start.textContent = 'Play again';
         if (phase === 'over') finishLevel();
+        if (watching) {
+            start.textContent = 'Play';
+            // A lost level or a finished game would wait for a person.
+            if (
+                phase === 'over' &&
+                (!levels || run.snapshot().status === 'lost')
+            )
+                setTimeout(() => watching && beginAgain(), AGAIN_MS);
+        }
         again.show(
-            phase === 'playing' ||
-                phase === 'paused' ||
-                (levels !== undefined && run.snapshot().status === 'won'),
+            !watching &&
+                (phase === 'playing' ||
+                    phase === 'paused' ||
+                    (levels !== undefined && run.snapshot().status === 'won')),
         );
         if (phase !== 'ready') showStatus();
     },
@@ -519,7 +539,30 @@ const again = createStartOver(find('#again'), () => {
         best.offer(run.snapshot().counters[game.levels.score]);
     beginAgain();
 });
+/** Hands the game from the bot to whoever touched it. */
+function takeOver() {
+    watching = false;
+    autoplay = false;
+    bot = undefined;
+    document.body.classList.remove('watching');
+    beginAgain();
+}
+if (watching)
+    window.addEventListener(
+        'pointerdown',
+        ({ target }) => {
+            const button =
+                target instanceof Element && target.closest('button');
+            // The Start button takes over when it is clicked, and others keep working.
+            if (watching && !button) takeOver();
+        },
+        true,
+    );
 start.addEventListener('click', () => {
+    if (watching) {
+        takeOver();
+        return;
+    }
     if (performance.now() - changedAt < TOO_SOON_MS) return;
     if (phase === 'paused' || phase === 'playing') run.togglePause();
     else if (game.levels) {
@@ -540,4 +583,13 @@ if (sounds) {
     label();
 }
 showStatus();
-if (bot) start.click();
+// Leaving the page pauses, and nobody would press the button for the bot.
+document.addEventListener('visibilitychange', () => {
+    if (!watching || document.hidden) return;
+    if (phase === 'paused') run.togglePause();
+    // The next level doesn't start by itself while nobody can see it.
+    else if (phase === 'over' && run.snapshot().status === 'won' && levels)
+        enterLevel();
+});
+if (watching) beginAgain();
+else if (bot) start.click();

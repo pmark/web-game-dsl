@@ -253,7 +253,10 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
     };
     for (const { id } of spec.kinds)
         if (kinds[id] === undefined)
-            invalid(`kinds.${id}`, 'a look, or null to hide this kind');
+            invalid(
+                `kinds.${id}`,
+                `a look for the kind "${id}", or null to hide it, but it is missing`,
+            );
     for (const [id, look] of Object.entries(kinds)) {
         if (!spec.kinds.some((kind) => kind.id === id))
             invalid(`kinds.${id}`, 'a kind in the spec');
