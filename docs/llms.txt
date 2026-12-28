@@ -20,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a bee gathering pollen before the rain, which plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
+Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a bee that grows into a swarm, which plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
 - npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
 - If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. A game keeps the copy of the library it was installed with. To update one, run `npm uninstall web-game-dsl` and then `npm install ../web-game-dsl` in its folder. If there is already a `my-game` folder, use another name. Each live server gets its own address.
@@ -30,20 +30,18 @@ Run `npm run dev` in the background and leave it running. It prints an address a
 
 Ask them to look at the game, then make this change in `my-game/spec.ts`:
 
-- In `contacts`, under `{ type: 'remove', side: 'second' },`, add `{ type: 'spawn', side: 'second', kind: 'bee' },`
-- At the top of `contacts`, add `{ first: 'bee', second: 'bee', effects: [{ type: 'push', side: 'second' }] },`
-- In the kind `meadow`, change `cooldown: 35` to `cooldown: 12`
+- In the kind `drop`, change `lifetime: 7` to `lifetime: 7, drops: [{ kind: 'flower', on: 'expire' }]`
 
 If they are in the middle of a game, a button at the top says "New version. Show it", so that a save never ends their game. Ask them to press it.
 
-Make all three before you save. Then every flower turns out another bee, the bees keep out of each other's way, and more flowers grow. Within seconds one bee is a swarm. Tell them that no rule was written for a swarm: the game already said that a bee flies where the thumb points, picks what it touches and adds to the load, and the new ones are bees. That is how this library works, and why a new power is often one line.
+Save, and tell them to watch the sky. About ten seconds into a game the rain comes, and now flowers bloom wherever a drop lands. The swarm flies into them, and each flower turns out another bee, so the swarm soon doubles. Tell them that nobody wrote a rule for that: the game already said that bees pick flowers and that flowers turn out bees, and now the rain, which was the danger, feeds both. That is how this library works, and why a new power is often one line.
 
 ## 3. Make their game
 
 If they already said what they want, start now, and let them play the bee game meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
 
 1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
-   - `honey-hurry`: a load that is worth more the longer you risk it, with ten levels
+   - `honey-hurry`: a swarm that grows and flows around things, a load worth risking, and ten levels
    - `hen-weather`: a small arcade game with levels and a best score
    - `chain-reaction`: explosions that set off more, with pictures and sounds as data
    - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
