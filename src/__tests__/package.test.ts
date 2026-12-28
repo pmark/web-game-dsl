@@ -17,7 +17,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { players, specFor } from '../../demos/lantern-dragon/bot';
+import { players, specFor } from '../../demos/honey-hurry/bot';
 import { COMMANDS } from '../../site/home-rules';
 import { createSimulation } from '../gamespec/simulation';
 
@@ -49,40 +49,55 @@ describe('llms.txt', () => {
     });
 
     test('has a first change that does what it says', () => {
-        const [, line] = text.match(/one more line: `(emitter: .*),`/) ?? [];
-        expect(line).toBe("emitter: { kind: 'spark', cooldown: 2 }");
-        const rules = read('demos/lantern-dragon/spec.ts');
-        expect(rules).toContain("id: 'spark', radius: 0.3, lifetime: 24 ");
+        const rules = read('demos/honey-hurry/spec.ts');
+        const [, picked, line] = text.match(/under `(.*),`, add `(.*),`/) ?? [];
+        const [, apart] = text.match(/top of `contacts`, add `(.*),`/) ?? [];
+        const [, slow, fast] =
+            text.match(/`meadow`, change `(.*)` to `(.*)`/) ?? [];
+        // Each place to change is there once.
+        for (const place of [picked, slow, 'contacts: ['])
+            expect(rules.split(place)).toHaveLength(2);
+        const value = (code: string) => new Function(`return ${code}`)();
         const spec = specFor(1);
-        const kinds = spec.kinds.map((kind) =>
-            kind.id === 'head'
-                ? { ...kind, emitter: { kind: 'spark', cooldown: 2 } }
-                : kind.id === 'spark'
-                  ? { ...kind, lifetime: 90 }
-                  : kind,
-        );
-        /** The most fire there is at once, and the most that wind fans, in ten seconds. */
-        const fire = (played: typeof spec) => {
-            const sim = createSimulation(played);
+        const changed = {
+            ...spec,
+            kinds: spec.kinds.map((kind) =>
+                kind.id === 'meadow' && kind.emitter
+                    ? {
+                          ...kind,
+                          emitter: { ...kind.emitter, ...value(`{${fast}}`) },
+                      }
+                    : kind,
+            ),
+            contacts: [
+                value(apart),
+                ...spec.contacts.map((rule) =>
+                    rule.second === 'bloom'
+                        ? { ...rule, effects: [...rule.effects, value(line)] }
+                        : rule,
+                ),
+            ],
+        };
+        /** The most bees at once in ten seconds, and how far apart they get. */
+        const swarm = (played: typeof spec) => {
+            const { step, snapshot, order, can } = createSimulation(played);
             const player = players.keeper();
-            let [sparks, fanned] = [0, 0];
-            for (let tick = 0; tick < 300; tick++) {
-                const { entities } = sim.step(
-                    player(sim.snapshot(), sim.order, sim.can),
-                );
-                const lit = entities.filter(({ kind }) => kind === 'spark');
-                sparks = Math.max(sparks, lit.length);
-                fanned = Math.max(
-                    fanned,
-                    lit.filter(({ statuses }) => statuses?.includes('fanned'))
-                        .length,
+            let [most, wide] = [0, 0];
+            for (let tick = 0; tick < 200; tick++) {
+                const { entities } = step(player(snapshot(), order, can));
+                const bees = entities.filter(({ kind }) => kind === 'bee');
+                const across = bees.map(({ at }) => at.x);
+                most = Math.max(most, bees.length);
+                wide = Math.max(
+                    wide,
+                    Math.max(...across) - Math.min(...across),
                 );
             }
-            return { sparks, fanned };
+            return { most, wide };
         };
-        expect(fire(spec).sparks).toBeLessThan(5);
-        expect(fire({ ...spec, kinds }).sparks).toBeGreaterThan(30);
-        expect(fire({ ...spec, kinds }).fanned).toBeGreaterThan(15);
+        expect(swarm(spec)).toEqual({ most: 1, wide: 0 });
+        expect(swarm(changed).most).toBeGreaterThan(15);
+        expect(swarm(changed).wide).toBeGreaterThan(4);
     });
 
     test('links to files that exist', () => {

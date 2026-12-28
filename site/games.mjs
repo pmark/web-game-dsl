@@ -7,6 +7,8 @@
  * `inspiredBy` credits the retro game that a game honors, such as `the 1979 arcade
  * game Asteroids`. It puts the game on the retro games page instead of the page of all games.
  *
+ * `featured` puts the game at the top of the page of all games, with a large picture.
+ *
  * `picture` says how to reach a good moment for the game's picture:
  *   open     added to the address, such as `?autoplay` to let a bot play
  *   press    the button to press, unless the first one starts play
@@ -15,8 +17,15 @@
 export const games = [
     {
         id: 'fathom',
+        featured: true,
         about: 'Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.',
         picture: { press: '#watch', seconds: 5 },
+    },
+    {
+        id: 'honey-hurry',
+        featured: true,
+        about: 'Carry pollen home before the rain. Each extra flower is worth more than the last, so watch the sky: one more, or home now?',
+        picture: { open: '?autoplay', seconds: 9 },
     },
     {
         id: 'cinder-keep',

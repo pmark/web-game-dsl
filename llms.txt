@@ -14,13 +14,13 @@ You need Git and Node.js 20 or newer. The library isn't on npm yet, so clone it 
 git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run new -- ../my-game --from lantern-dragon
+npm run new -- ../my-game --from honey-hurry
 cd ../my-game
 npm install
 npm run dev
 ```
 
-Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a paper dragon that plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
+Run `npm run dev` in the background and leave it running. It prints an address and opens it in the browser: a bee gathering pollen before the rain, which plays itself until someone touches it. Tell the person it is theirs to play, and give them the address in case no window opened.
 
 - npm may say that it blocked install scripts. Nothing here needs them, so don't approve any. What it says about vulnerabilities in the clone is about tools for working on the library, so don't run `npm audit fix`.
 - If there is already a clone, run `git pull` and `npm ci` in it instead of cloning again. A game keeps the copy of the library it was installed with. To update one, run `npm uninstall web-game-dsl` and then `npm install ../web-game-dsl` in its folder. If there is already a `my-game` folder, use another name. Each live server gets its own address.
@@ -30,18 +30,20 @@ Run `npm run dev` in the background and leave it running. It prints an address a
 
 Ask them to look at the game, then make this change in `my-game/spec.ts`:
 
-- Give the kind `head` one more line: `emitter: { kind: 'spark', cooldown: 2 },`
-- In the kind `spark`, change `lifetime: 24` to `lifetime: 90`
+- In `contacts`, under `{ type: 'remove', side: 'second' },`, add `{ type: 'spawn', side: 'second', kind: 'bee' },`
+- At the top of `contacts`, add `{ first: 'bee', second: 'bee', effects: [{ type: 'push', side: 'second' }] },`
+- In the kind `meadow`, change `cooldown: 35` to `cooldown: 12`
 
 If they are in the middle of a game, a button at the top says "New version. Show it", so that a save never ends their game. Ask them to press it.
 
-Save, and the dragon trails a ribbon of fire that burns ink. Once it carries a green wind lantern, the fire behind it flares up. Tell them that no rule was written for that: the game already had a rule that wind fans sparks, and the new fire is made of sparks. That is how this library works, and why a new power is often one line.
+Make all three before you save. Then every flower turns out another bee, the bees keep out of each other's way, and more flowers grow. Within seconds one bee is a swarm. Tell them that no rule was written for a swarm: the game already said that a bee flies where the thumb points, picks what it touches and adds to the load, and the new ones are bees. That is how this library works, and why a new power is often one line.
 
 ## 3. Make their game
 
-If they already said what they want, start now, and let them play the dragon meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
+If they already said what they want, start now, and let them play the bee game meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
 
 1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
+   - `honey-hurry`: a load that is worth more the longer you risk it, with ten levels
    - `hen-weather`: a small arcade game with levels and a best score
    - `chain-reaction`: explosions that set off more, with pictures and sounds as data
    - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
@@ -56,7 +58,7 @@ If they already said what they want, start now, and let them play the dragon mea
 2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
 4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `lantern-dragon` or `hen-weather` shows how to draw a background.
-5. Give it a `bot`, so that it plays itself like the dragon does.
+5. Give it a `bot`, so that it plays itself like the bee game does.
 6. Run `npm run check` before you call it done. It checks the types and the rules, plays the game with your bots and refuses it if it is broken, and measures the frame rate in Chrome.
 
 Then tell them how to share it: `npm run build` makes `dist/index.html`, one file that works on any phone or computer without a server. `npm run dev -- --phone` lets a phone on the same Wi-Fi open it now.
