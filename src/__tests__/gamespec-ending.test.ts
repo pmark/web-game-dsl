@@ -48,6 +48,24 @@ test('its first button is ready for the keyboard, and a tap for the game is not 
     expect(screen().hidden).toBe(true);
 });
 
+test('a key that is still held presses nothing', () => {
+    ending.show({
+        title: 'You won!',
+        actions: [{ label: 'Again', press: () => undefined }],
+    });
+    jest.advanceTimersByTime(1100);
+    const key = (repeat: boolean) =>
+        buttons()[0].dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'Enter',
+                repeat,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+    expect([key(false), key(true)]).toEqual([true, false]);
+});
+
 test('nothing under it can be pressed until it goes', () => {
     const start = document.querySelector('#start');
     ending.show({ title: 'You won!' });

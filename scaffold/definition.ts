@@ -128,7 +128,7 @@ export type GameDefinition = Readonly<{
     gun?: Readonly<{ kind: string; command: string }>;
     /**
      * An opponent that thinks outside the rules, made once for each game, so it
-     * remembers from level to level. It plays beside the person: where it points
+     * remembers from level to level. Playing a level again makes a new one. It plays beside the person: where it points
      * is where the kind with `pointer` movement goes, and it can give orders.
      * `createForesight` makes one that learns.
      */

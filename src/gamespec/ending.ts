@@ -79,6 +79,10 @@ export function createEnding(host: HTMLElement) {
     const card = document.createElement('div');
     screen.append(card);
     host.append(style, screen);
+    // A key that is still held must not press one button after another.
+    screen.addEventListener('keydown', (event) => {
+        if (event.repeat) event.preventDefault();
+    });
     tapWithAnyFinger((pressed) => screen.contains(pressed));
     let waiting: ReturnType<typeof setTimeout> | undefined;
 

@@ -172,7 +172,7 @@ To go on, give the scaffold `next`. The page then also offers **Next level**:
 ```ts
 const rules = (level: number): GameSpec => ({
     // The rules, with one number that depends on the level, such as:
-    // atLeast: 1200 - 40 * (level - 1)
+    // speed: 0.1 + 0.01 * (level - 1)
 });
 export const game: GameDefinition = {
     spec: rules(1),
@@ -190,6 +190,8 @@ export const game: GameDefinition = {
 - **Return `undefined` after the last level.** Without `next` the game is one level.
 - **Every level needs the same kinds, statuses, counters and arena size.** Declare an
   enemy in level 1 even if it first comes in level 5. Staging checks the first 30 levels.
+- **The `tally` stays the same in every level.** So an `until` or a `goal` in it can't
+  change with the level. For a time limit that does, count down a counter and show that.
 - **Check that every level can be won.** Give `specFor` in `bot.ts` a level too, and play
   the first, a middle and the last one with the bots. If a level has a fixed `seed`,
   play that one, because a single unlucky seed can't be won.

@@ -140,6 +140,10 @@ if (wide)
         (event) => {
             if (!document.body.classList.contains('playing')) return;
             if (isButton(event.target)) return;
+            // The screen at the end may have to scroll on a small phone.
+            const { target } = event;
+            if (target instanceof Element && target.closest('[data-ending]'))
+                return;
             event.preventDefault();
         },
         { passive: false },
@@ -204,6 +208,8 @@ const AGAIN_MS = 2500;
 /** Taps this soon after the button changed were meant for what it said before. */
 const TOO_SOON_MS = 350;
 let changedAt = Number.NEGATIVE_INFINITY;
+/** The counter to keep a best of. */
+const score = game.levels?.score ?? game.score;
 const best = createBest(game.title);
 const ending = createEnding(document.body);
 const news = find('#news');
@@ -254,8 +260,25 @@ function enterLevel() {
 let level = 1;
 /** Starts that level, or another one that `next` made. */
 function playLevel(spec: GameDefinition['spec'], number = level) {
+    // An opponent remembers from level to level, but not from one try to the next.
+    if (number === level) mind = game.mind?.();
     level = number;
     begin({ level, seed: 1, carried: {} }, spec);
+}
+
+/** Kept for the whole visit, because a page that may not store anything has only these. */
+const bests = new Map<string, ReturnType<typeof createBest>>();
+/** The best score or time of the level that is being played. */
+function bestHere(timed = false) {
+    if (levels) return best;
+    const name = [
+        game.title,
+        ...(level > 1 ? [`level ${level}`] : []),
+        ...(timed ? ['time'] : []),
+    ].join(' ');
+    const kept = bests.get(name) ?? createBest(name, timed);
+    bests.set(name, kept);
+    return kept;
 }
 
 /** Keeps a score or a time if it is the best, and says how it compares. */
@@ -275,15 +298,8 @@ function compare(
 
 /** How a run went: by its score, by the time a win took, or by how close it came. */
 function results(end: GameSnapshot): Pick<Ending, 'lines' | 'note'> {
-    const name = level > 1 ? `${game.title} level ${level}` : game.title;
-    const score = game.levels?.score ?? game.score;
     if (score !== undefined)
-        return compare(
-            'Score',
-            end.counters[score],
-            levels ? best : createBest(name),
-            String,
-        );
+        return compare('Score', end.counters[score], bestHere(), String);
     const won = end.status === 'won';
     // Holding out until a set time always takes the same time.
     const timed = !sceneSpec.outcomes.some(
@@ -293,7 +309,7 @@ function results(end: GameSnapshot): Pick<Ending, 'lines' | 'note'> {
         return compare(
             'Time',
             end.tick / ticksPerSecond,
-            createBest(`${name} time`, true),
+            bestHere(true),
             clock,
         );
     const items = (game.tally ?? []).filter(({ goal }) => won || goal);
@@ -638,8 +654,8 @@ function beginAgain() {
 }
 const again = createStartOver(find('#again'), () => {
     // A record counts, even when its game is given up.
-    if (game.levels && !autoplay)
-        best.offer(run.snapshot().counters[game.levels.score]);
+    if (score !== undefined && !autoplay)
+        bestHere().offer(run.snapshot().counters[score]);
     beginAgain();
 });
 /** Hands the game from the bot to whoever touched it. */

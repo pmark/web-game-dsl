@@ -39,8 +39,8 @@ button{font:inherit;padding:.6rem 1rem;margin-top:.8rem}
 /* One thumb works anywhere on the page, so also under the game. */
 .steered.playing{box-sizing:border-box;min-height:100dvh}
 .twin.playing{max-width:none;padding-inline:max(.5rem,(100% - 32rem)/2);display:grid;grid-template:auto auto auto minmax(0,1fr)/auto auto auto minmax(0,1fr);gap:0 .5rem;box-sizing:border-box;height:100dvh;overflow:hidden}
-html:has(:is(.twin,.steered).playing),:is(.twin,.steered).playing,:is(.twin,.steered).playing *{touch-action:none}
-.twin.playing button{margin:0}
+html:has(:is(.twin,.steered).playing),:is(.twin,.steered).playing,:is(.twin,.steered).playing :not([data-ending],[data-ending] *){touch-action:none}
+.twin.playing :is(#start,#mute,#again button){margin:0}
 .twin.playing #start{grid-area:1/1}
 .twin.playing #mute{grid-area:1/2}
 .twin.playing #again{grid-area:1/3}
