@@ -22,11 +22,12 @@ test('names only commands and notes that a new game has', () => {
     const scratch = mkdtempSync(join(tmpdir(), 'agents-page-'));
     try {
         const game = join(scratch, 'game');
-        spawnSync(process.execPath, [
+        const made = spawnSync(process.execPath, [
             join(root, 'bin/web-game-dsl.mjs'),
             'new',
             game,
         ]);
+        expect(made.status).toBe(0);
         const { scripts } = JSON.parse(
             readFileSync(join(game, 'package.json'), 'utf8'),
         );
@@ -36,6 +37,9 @@ test('names only commands and notes that a new game has', () => {
         expect(named).toEqual(
             expect.arrayContaining(['check', 'dev', 'build']),
         );
+        // The flag of `npm run dev -- --phone`.
+        expect(page).toContain('npm run dev -- --phone');
+        expect(read('bin/web-game-dsl.mjs')).toContain('phone: { type');
         for (const name of named) expect(scripts).toHaveProperty([name]);
         expect(existsSync(join(game, 'NOTES.md'))).toBe(true);
         expect(readdirSync(join(root, 'template'))).toContain('GAME-TASTE.md');
