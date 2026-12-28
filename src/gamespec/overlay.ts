@@ -110,3 +110,46 @@ function isData(value: unknown): value is Record<string, unknown> {
         Object.getPrototypeOf(value) === Object.prototype
     );
 }
+
+/**
+ * What a menu in React holds.
+ *
+ * @plain
+ */
+export type MenuProps = Readonly<{
+    /** Such as `Paused`. */
+    title: string;
+    /** Its buttons, the most likely one first. */
+    actions?: ReactNode;
+    /** What it says. */
+    children?: ReactNode;
+}>;
+
+/**
+ * A menu of your own in React that looks and works like those of `createScreen`:
+ * it covers the screen, with the buttons in `actions` where the thumbs are. Show it
+ * only while it is needed. The page needs `createScreen` too, with `paused: false`
+ * if this is its Pause menu.
+ *
+ * @ideas pause menu in React; upgrade choices; title screen in React
+ */
+export function Menu(props: MenuProps): ReactNode {
+    const { title, actions, children } = props;
+    return createElement(
+        'div',
+        {
+            'data-menu': '',
+            'data-touch': '',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': title,
+        },
+        createElement(
+            'div',
+            { 'data-said': '' },
+            createElement('h2', null, title),
+            children,
+        ),
+        createElement('div', { 'data-actions': '' }, actions),
+    );
+}

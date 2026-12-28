@@ -4,9 +4,9 @@
  * Particles, shake and flashes are decoration and never touch the rules.
  */
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { GameSpec, Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { describeChanges } from '../../src/gamespec/trace.js';
 import { chooseOrder, chooseTarget } from './bot.js';
 import { features } from './features.js';
@@ -35,12 +35,9 @@ function find<T extends HTMLElement>(id: string): T {
 const canvas = find<HTMLCanvasElement>('arena');
 /** The sink never moves, so it has its own canvas and is painted once. */
 const sink = find<HTMLCanvasElement>('sink');
-const cover = find('cover');
-const startButton = find<HTMLButtonElement>('start');
-const pauseButton = find<HTMLButtonElement>('pause');
-const stepButton = find<HTMLButtonElement>('step');
 const swapButton = find<HTMLButtonElement>('swap');
-const ranges = find<HTMLInputElement>('ranges');
+/** Whether to show hit circles and ranges. */
+let ranges = false;
 const context = canvas.getContext('2d');
 if (!context) throw new Error('No 2D canvas context');
 const g: CanvasRenderingContext2D = context;
@@ -322,7 +319,7 @@ function draw({ entities, tick, seconds }: Frame) {
     // The sponge goes on top, so a crowd never hides the player.
     const sponge = entities.find(({ kind }) => kind === 'sponge');
     if (sponge) drawEntity(sponge, tick);
-    if (ranges.checked) drawRanges(entities);
+    if (ranges) drawRanges(entities);
     drawParticles();
     g.restore();
     return particles.length > 0 || shake > 0;
@@ -332,11 +329,15 @@ function draw({ entities, tick, seconds }: Frame) {
 
 const seen = new Set<string>();
 const rows = new Map<string, HTMLLIElement>();
+const list = document.createElement('ul');
+list.id = 'features';
+const log = document.createElement('pre');
+log.id = 'log';
 for (const { family, label } of features) {
     const row = document.createElement('li');
     row.textContent = `${family} · ${label}`;
     rows.set(label, row);
-    find('features').append(row);
+    list.append(row);
 }
 
 function goal({ state, counters, status }: GameSnapshot) {
@@ -373,10 +374,8 @@ function showText(current: GameSnapshot) {
         'clock',
         `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
     );
-    find('orders').hidden = current.state !== 'clog';
+    find('tools').classList.toggle('away', current.state !== 'clog');
     swapButton.disabled = !swapOrder(current);
-    put('log', lines.join('\n'));
-    put('count', `Engine features seen: ${seen.size} of ${features.length}`);
     for (const label of seen) rows.get(label)?.classList.add('seen');
 }
 
@@ -387,28 +386,18 @@ function swapOrder({ entities }: GameSnapshot) {
         .find(game.can);
 }
 
-function showCover(phase: Phase) {
-    cover.hidden = phase === 'playing' || phase === 'paused';
-    pauseButton.disabled = phase === 'ready' || phase === 'over';
-    pauseButton.textContent = phase === 'paused' ? 'Resume' : 'Pause';
-    stepButton.disabled = phase !== 'paused';
-    again.show(cover.hidden);
-    if (cover.hidden) return;
+const back = { label: 'Back', press: () => screen.changed('paused') };
+const tally = () => `Engine features: ${seen.size} of ${features.length}`;
+
+function changed(phase: Phase) {
+    screen.changed(phase);
+    if (phase !== 'over') return;
     const { status, counters, tick, state } = game.snapshot();
-    if (phase === 'ready') {
-        put('title', 'You are the sponge');
-        put(
-            'story',
-            'Drag to move. Your bubbles fire by themselves at nearby grease. Dodge the grease, then wipe up the orange droplets before they grow back.',
-        );
-        put('start', 'Start');
-        return;
-    }
     const seconds = Math.round(tick / TICKS_PER_SECOND);
-    put('title', status === 'won' ? 'Sparkling!' : 'Washed up');
-    put(
-        'story',
-        status === 'won'
+    const won = status === 'won';
+    screen.show({
+        title: won ? 'Sparkling!' : 'Washed up',
+        text: won
             ? `The sink is clean in ${seconds} seconds, with ${counters.score} points.`
             : `${
                   state === 'worn' ? 'The sponge wore out' : 'Time ran out'
@@ -417,8 +406,9 @@ function showCover(phase: Phase) {
                       ? 'Keep moving, and use the tablets.'
                       : 'Soap heals you, and soda cans burst.'
               }`,
-    );
-    put('start', 'Play again');
+        actions: [{ label: 'Play again', press: restart }],
+        ends: true,
+    });
 }
 
 // ----------------------------------------------------------------------- run
@@ -450,13 +440,14 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
 
 const game = play(spec, {
     canvas,
+    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
     player: 'sponge',
     bot: autoplay ? chooseTarget : undefined,
     resize,
     draw,
     ticked,
-    changed: showCover,
+    changed,
 });
 
 function restart() {
@@ -475,16 +466,68 @@ addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.key === 'r' || event.key === 'R') restart();
 });
-startButton.addEventListener('click', restart);
 swapButton.addEventListener('click', () => {
     const order = swapOrder(game.snapshot());
     if (order) game.order(order);
 });
-pauseButton.addEventListener('click', game.togglePause);
-stepButton.addEventListener('click', game.stepOnce);
-const again = createStartOver(find('buttons'), restart);
-ranges.addEventListener('change', game.wake);
+const screen = createScreen({
+    stage: find('stage'),
+    shape: spec.arena.width / spec.arena.height,
+    status: find('status'),
+    tools: find('tools'),
+    togglePause: game.togglePause,
+    startOver: restart,
+    paused: () => ({
+        actions: [
+            {
+                label: tally(),
+                press: () =>
+                    screen.show({
+                        title: tally(),
+                        content: list,
+                        actions: [back],
+                    }),
+            },
+            {
+                label: 'Event log',
+                press() {
+                    log.textContent = lines.join('\n');
+                    screen.show({
+                        title: 'Newest first',
+                        content: log,
+                        actions: [
+                            {
+                                label: 'Step one tick',
+                                press() {
+                                    game.stepOnce();
+                                    log.textContent = lines.join('\n');
+                                },
+                                stays: true,
+                            },
+                            back,
+                        ],
+                    });
+                },
+                small: true,
+            },
+            {
+                label: () => `Hit circles: ${ranges ? 'on' : 'off'}`,
+                press() {
+                    ranges = !ranges;
+                    game.wake();
+                },
+                stays: true,
+                small: true,
+            },
+        ],
+    }),
+});
 
 showText(game.snapshot());
-showCover('ready');
 if (autoplay) restart();
+else
+    screen.show({
+        title: 'You are the sponge',
+        text: 'Drag to move. Your bubbles fire by themselves at nearby grease. Dodge the grease, then wipe up the orange droplets before they grow back.',
+        actions: [{ label: 'Start', press: restart }],
+    });

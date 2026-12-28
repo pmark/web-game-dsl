@@ -2,120 +2,48 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <title>Kitchen Sink</title>
         <style>
-            :root {
-                font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
-                background: #21414d;
-                color: #f2f8fa;
+            body { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #21414d; color: #f2f8fa; --accent: #ffd23f; --on-accent: #17323c; }
+            #status { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+            #goal { font-size: 15px; }
+            #health { letter-spacing: 0; white-space: nowrap; color: #ff8fb1; }
+            #stage { background: #dfe9ec; }
+            #swap {
+                width: 100%; min-height: 56px; padding: 4px 8px; border: 0; border-radius: 16px;
+                background: #ffd23f; color: #17323c; font: inherit; font-weight: 700; cursor: pointer;
             }
-            * { box-sizing: border-box; }
-            body {
-                margin: 0;
-                padding: 10px;
-                display: flex;
-                flex-wrap: wrap;
-                gap: 20px;
-                justify-content: center;
-                align-items: flex-start;
-            }
-            main { width: min(100%, 480px, calc((100dvh - 160px) * 18 / 26)); min-width: 280px; }
-            aside { width: 370px; max-width: 100%; font-size: 14px; line-height: 1.4; }
-            h1 { font-size: 20px; margin: 0; }
-            h2 { font-size: 15px; margin: 14px 0 4px; }
-            header, .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-            #goal { font-size: 17px; margin: 4px 0; min-height: 24px; font-weight: 700; }
-            #health { font-size: 17px; letter-spacing: 1px; color: #ff8fb1; }
-            #clock, #score { font-variant-numeric: tabular-nums; }
-            #stage { position: relative; margin: 10px 0 12px; border: 5px solid #dfe9ec; border-radius: 10px; }
-            canvas { display: block; width: 100%; aspect-ratio: 18 / 26; touch-action: none; }
-            #arena { position: relative; }
-            #sink { position: absolute; inset: 0; }
-            #cover {
-                position: absolute;
-                inset: 0;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                gap: 12px;
-                padding: 24px;
-                text-align: center;
-                background: rgba(16, 41, 51, 0.84);
-            }
-            #cover[hidden] { display: none; }
-            #cover p { margin: 0; line-height: 1.45; max-width: 32ch; }
-            #title { font-size: 30px; font-weight: 800; }
-            button {
-                font: inherit;
-                min-height: 44px;
-                padding: 8px 16px;
-                border: 0;
-                border-radius: 12px;
-                background: #dfe9ec;
-                color: #17323c;
-                cursor: pointer;
-            }
-            button:disabled { opacity: 0.45; cursor: default; }
-            #orders[hidden] { display: none; }
-            #orders { margin-bottom: 8px; }
-            #swap { flex: 1; background: #ffd23f; }
-            #start { background: #ffd23f; font-size: 20px; font-weight: 800; padding: 12px 34px; }
+            #swap:disabled { background: #17323c; color: #a9c3cc; cursor: default; }
+            /* Its room is always there, so that the sink never changes size in the middle of a fight. */
+            .away #swap { visibility: hidden; }
             :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
-            ul { list-style: none; margin: 0; padding: 0; }
+            #features { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; font-size: 14px; line-height: 1.4; }
             #features li { color: #a9c3cc; }
             #features li::before { content: "○ "; }
             #features li.seen { color: #fff; }
             #features li.seen::before { content: "● "; color: #ffd23f; }
-            #log {
-                margin: 0;
-                padding: 8px;
-                height: 190px;
-                overflow: auto;
-                background: #17323c;
-                border-radius: 10px;
-                font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
-                white-space: pre-wrap;
-            }
+            #log { margin: 14px 0 0; text-align: left; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
         </style>
     </head>
     <body>
-        <main>
-            <header>
-                <h1>Kitchen Sink</h1>
-                <span id="clock"></span>
-            </header>
-            <div id="goal" role="status"></div>
-            <div class="bar">
+        <div id="status">
+            <div data-row>
                 <span id="health" role="img"></span>
                 <span id="score"></span>
+                <span id="clock"></span>
             </div>
-            <div id="stage">
-                <canvas id="sink" aria-hidden="true"></canvas>
-                <canvas id="arena" aria-label="A greasy sink seen from above"></canvas>
-                <div id="cover">
-                    <div id="title"></div>
-                    <p id="story"></p>
-                    <button id="start" type="button">Start</button>
-                </div>
-            </div>
-            <div class="bar" id="orders" hidden>
-                <button id="swap" type="button">Turn soap into a tablet (100 points)</button>
-            </div>
-            <div class="bar" id="buttons">
-                <button id="pause" type="button">Pause</button>
-                <button id="step" type="button" disabled>Step one tick</button>
-            </div>
-        </main>
-        <aside>
-            <h2 id="count"></h2>
-            <ul id="features"></ul>
-            <h2>Event log, newest first</h2>
-            <pre id="log" tabindex="0" aria-label="Event log, newest first"></pre>
-            <p><label><input id="ranges" type="checkbox" /> Show hit circles and ranges</label></p>
-            <p>Keys: arrows steer, P pauses, R restarts. Add <code>?autoplay</code> to the address to watch the bot that the tests use.</p>
-        </aside>
+            <span id="goal" role="status"></span>
+        </div>
+        <div id="stage">
+            <canvas id="sink" aria-hidden="true"></canvas>
+            <canvas id="arena" aria-label="A greasy sink seen from above"></canvas>
+        </div>
+        <div id="tools" class="away">
+            <button id="swap" type="button">Turn soap into a tablet (100 points)</button>
+        </div>
         <script type="module" src="./main.ts"></script>
     </body>
 </html>

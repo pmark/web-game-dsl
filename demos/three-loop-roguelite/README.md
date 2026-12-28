@@ -17,7 +17,7 @@ canvas's top-left corner, as percentages of its displayed width and height.
 Tap or drag to set a destination. The ship continues toward it.
 
 1. Press Start run. In sector one tap (36%, 50%), wait for one core, then tap (73%, 50%).
-2. At the choice screen select Thrusters. Tap (55%, 25%), wait for one core,
+2. In the menu select Thrusters. Tap (55%, 25%), wait for one core,
    then tap (82%, 75%). Verify the win and the reserve message.
 3. Start the next run. Verify the reserve remains visible and no upgrade is
    selected. Clear sector one and select Battery. Verify the second sector

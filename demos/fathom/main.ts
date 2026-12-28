@@ -1,6 +1,6 @@
 import { type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import { createSounds } from '../../src/gamespec/sound.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createArt } from './art.js';
 import { HEARTS, TICKS_PER_SECOND, game } from './game.js';
 import { dive } from './levels.js';
@@ -39,6 +39,7 @@ const aiTicks = (to: number) =>
 art.load(floors[0]);
 const page = play(game(floors[0]), {
     canvas,
+    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
     player: 'diver',
     bot: ({ tick }) => steering[tick],
@@ -74,6 +75,7 @@ function enter(to: number, hearts: number) {
     steering = watching ? steer(run, depth) : [];
     art.load(floor);
     page.start(game(floor, hearts));
+    screen.blend();
     show();
 }
 
@@ -91,13 +93,7 @@ function dig(next: number) {
 }
 
 function changed(phase: Phase) {
-    find('cover').hidden = phase === 'playing' || phase === 'over';
-    again.show(phase !== 'ready');
-    if (phase === 'paused') {
-        find('title').textContent = 'Paused';
-        find('story').textContent = '';
-        find('start').textContent = 'Swim on';
-    }
+    screen.changed(phase);
     if (phase !== 'over') return;
     const { status, tick, counters } = page.snapshot();
     if (status === 'won') {
@@ -117,35 +113,43 @@ function changed(phase: Phase) {
         }
     }
     const won = status === 'won';
-    find('title').textContent = won ? `${seconds(spent)} s` : 'Out of hearts';
-    find('story').textContent = won
-        ? `${watching ? 'The AI' : 'You'} reached the bottom.`
-        : `You got to floor ${depth}.`;
-    find('start').textContent = 'Dive again';
-    find('cover').hidden = false;
-    again.show(false);
+    screen.show({
+        title: won ? `${seconds(spent)} s` : 'Out of hearts',
+        text: won
+            ? `${watching ? 'The AI' : 'You'} reached the bottom.`
+            : `You got to floor ${depth}.`,
+        actions: dives('Dive again'),
+        ends: true,
+    });
 }
 
-find('story').textContent = `Ten floors, dug from the number ${seed}.
-Take every pearl to open the hatch. Blue jets make you fast enough to smash coral, urchins and jellies.
-The AI's best is ${seconds(aiTicks(run.floors.length))} s.`;
-find('start').addEventListener('click', () => {
-    if (page.phase() === 'paused') page.togglePause();
-    else begin(false);
+/** What can be done before and after a dive. */
+const dives = (label: string) => [
+    { label, press: () => begin(false) },
+    { label: 'Watch the AI', press: () => begin(true) },
+    {
+        label: 'Dig a new reef',
+        press() {
+            dig(Math.floor(Math.random() * 1e6));
+            begin(false);
+        },
+        small: true,
+    },
+];
+const { width, height } = game(floors[0]).arena;
+const screen = createScreen({
+    stage: find('stage'),
+    shape: width / height,
+    status: find('status'),
+    togglePause: page.togglePause,
+    startOver: () => begin(watching),
+    sounds,
 });
-find('watch').addEventListener('click', () => begin(true));
-find('fresh').addEventListener('click', () => {
-    dig(Math.floor(Math.random() * 1e6));
-    begin(false);
-});
-const again = createStartOver(find('buttons'), () => begin(watching));
-const mute = find<HTMLButtonElement>('mute');
-const label = () => {
-    mute.textContent = sounds.muted() ? 'Sound: off' : 'Sound: on';
-};
-mute.addEventListener('click', () => {
-    sounds.mute(!sounds.muted());
-    label();
-});
-label();
 show();
+screen.show({
+    title: 'Fathom',
+    text: `Ten floors, dug from the number ${seed}.
+Take every pearl to open the hatch. Blue jets make you fast enough to smash coral, urchins and jellies.
+The AI's best is ${seconds(aiTicks(run.floors.length))} s.`,
+    actions: dives('Dive'),
+});

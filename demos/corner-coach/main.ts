@@ -6,6 +6,7 @@
 import { createElement } from 'react';
 import { mountOverlay } from '../../src/gamespec/overlay.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { Player } from '../../src/gamespec/trials.js';
 import type { Upgrade } from '../cinder-keep/game.js';
 import { allPowers } from '../tinderbox/game.js';
@@ -138,6 +139,7 @@ const choose = (upgrade: Upgrade) =>
 const retry = () => prepare(again(store.get().contest), true);
 
 function changed(phase: Phase) {
+    screen.changed(phase);
     if (phase === 'playing' && store.get().stage === 'timeout') endTimeout();
     if (phase !== 'over') return;
     const { status, entities } = game.snapshot();
@@ -221,9 +223,19 @@ const game = play(coachRoom(store.get().contest.room), {
     changed,
 });
 
+const { arena } = coachRoom(store.get().contest.room);
+const screen = createScreen({
+    stage: find('stage'),
+    shape: arena.width / arena.height,
+    status: find('status'),
+    tools: find('tools'),
+    togglePause: game.togglePause,
+    startOver: begin,
+    paused: false, // The menus are in `hud.tsx`.
+});
 mountOverlay(
     game,
-    find('stage'),
+    document.body,
     createElement(Hud, {
         store,
         actions: {

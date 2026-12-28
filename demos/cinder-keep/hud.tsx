@@ -4,8 +4,7 @@
  * Everything on screen that isn't the room itself: hearts, gold, buttons,
  * upgrade choices and menus. `main.ts` keeps the run, and this only shows it.
  */
-import type { ReactNode } from 'react';
-import { useGame, useGameValue } from '../../src/gamespec/overlay.js';
+import { Menu, useGame, useGameValue } from '../../src/gamespec/overlay.js';
 import type { Game } from '../../src/gamespec/play.js';
 import {
     PRICES,
@@ -47,8 +46,8 @@ export function Hud({ run, actions }: HudProps) {
     const phase = useGameValue((game) => game.phase());
     return (
         <>
-            <Status run={run} />
-            <Orders act={actions.act} />
+            {phase === 'playing' && <Status run={run} />}
+            {phase === 'playing' && <Orders act={actions.act} />}
             {phase === 'ready' && <Welcome run={run} actions={actions} />}
             {phase === 'paused' && <Paused run={run} actions={actions} />}
             {phase === 'over' && <RoomOver run={run} actions={actions} />}
@@ -90,12 +89,10 @@ function Status({ run }: Pick<HudProps, 'run'>) {
 }
 
 function Orders({ act }: Pick<RunActions, 'act'>) {
-    const { togglePause } = useGame();
-    const { playing, ready, costs } = useGameValue((game) => {
+    const { ready, costs } = useGameValue((game) => {
         const now = game.snapshot();
         const sold = spotFor(now, 'sell');
         return {
-            playing: game.phase() === 'playing',
             ready: ACTIONS.filter((action) => readyOrder(game, action)),
             costs: {
                 build: spotFor(now, 'build') ? PRICES.build : 'no free pad',
@@ -117,14 +114,6 @@ function Orders({ act }: Pick<RunActions, 'act'>) {
                     <small>{costs[action]}</small>
                 </button>
             ))}
-            <button
-                type='button'
-                className='pause'
-                disabled={!playing}
-                onClick={togglePause}
-            >
-                Pause
-            </button>
         </div>
     );
 }
@@ -136,29 +125,23 @@ export function readyOrder(game: Game, action: Action) {
     return order && game.can(order) ? order : undefined;
 }
 
-/** Covers the room, so touches on it must not steer. */
-function Menu({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <div className='menu' role='dialog' aria-label={title} data-touch>
-            <h1>{title}</h1>
-            {children}
-        </div>
-    );
-}
-
 function Welcome({ run, actions }: HudProps) {
     const { plan, save } = run();
     return (
-        <Menu title='Cinder Keep'>
+        <Menu
+            title='Cinder Keep'
+            actions={
+                <Choice
+                    first
+                    name='Enter the keep'
+                    onClick={() => actions.begin(plan.seed)}
+                />
+            }
+        >
             <p>
                 Five rooms, and one upgrade after each. Drag to move. You shoot
                 by yourself. Spend gold on totems that fight beside you.
             </p>
-            <Choice
-                first
-                name='Enter the keep'
-                onClick={() => actions.begin(plan.seed)}
-            />
             <Progress save={save} />
             <SeedForm seed={plan.seed} begin={actions.begin} />
         </Menu>
@@ -169,8 +152,19 @@ function Paused({ run, actions }: HudProps) {
     const { togglePause } = useGame();
     const { plan, save } = run();
     return (
-        <Menu title='Paused'>
-            <Choice first name='Resume' onClick={togglePause} />
+        <Menu
+            title='Paused'
+            actions={
+                <>
+                    <Choice first name='Resume' onClick={togglePause} />
+                    <Choice
+                        name='Start over'
+                        about='A new run, from room 1'
+                        onClick={actions.beginNew}
+                    />
+                </>
+            }
+        >
             {plan.upgrades.length > 0 && (
                 <ul>
                     {plan.upgrades.map((id) => (
@@ -180,14 +174,9 @@ function Paused({ run, actions }: HudProps) {
                     ))}
                 </ul>
             )}
-            <Progress save={save} />
-            <Choice
-                name='Start over'
-                about='A new run, from room 1'
-                onClick={actions.beginNew}
-            />
-            <SeedForm seed={plan.seed} begin={actions.begin} />
             <Help />
+            <Progress save={save} />
+            <SeedForm seed={plan.seed} begin={actions.begin} />
         </Menu>
     );
 }
@@ -239,7 +228,18 @@ function RoomOver({ run, actions }: HudProps) {
     );
     if (won && plan.room < ROOMS)
         return (
-            <Menu title={`Room ${plan.room} cleared`}>
+            <Menu
+                title={`Room ${plan.room} cleared`}
+                actions={offers.map((id, index) => (
+                    <Choice
+                        key={id}
+                        first={index === 0}
+                        name={upgrades[id].name}
+                        about={upgrades[id].about}
+                        onClick={() => actions.choose(id)}
+                    />
+                ))}
+            >
                 <p>
                     Your hearts and gold come with you. Totems stay behind.
                     Choose one upgrade:
@@ -253,42 +253,42 @@ function RoomOver({ run, actions }: HudProps) {
                             .join(', ')}
                     </p>
                 )}
-                {offers.map((id, index) => (
-                    <Choice
-                        key={id}
-                        first={index === 0}
-                        name={upgrades[id].name}
-                        about={upgrades[id].about}
-                        onClick={() => actions.choose(id)}
-                    />
-                ))}
             </Menu>
         );
     return (
-        <Menu title={won ? 'The keep is yours!' : 'Burnt out'}>
+        <Menu
+            title={won ? 'The keep is yours!' : 'Burnt out'}
+            actions={
+                <>
+                    <Choice
+                        first
+                        name='New run'
+                        about='Different rooms and upgrades'
+                        onClick={actions.beginNew}
+                    />
+                    <Choice
+                        name='Same run again'
+                        about={`Seed ${plan.seed}, from room 1`}
+                        onClick={() => actions.begin(plan.seed)}
+                    />
+                </>
+            }
+        >
             <p>
                 {won
                     ? `You cleared all ${ROOMS} rooms.`
                     : `You reached room ${plan.room} of ${ROOMS}.`}
             </p>
             {news}
-            <Choice
-                first
-                name='New run'
-                about='Different rooms and upgrades'
-                onClick={actions.beginNew}
-            />
-            <Choice
-                name='Same run again'
-                about={`Seed ${plan.seed}, from room 1`}
-                onClick={() => actions.begin(plan.seed)}
-            />
         </Menu>
     );
 }
 
-const focus = (button: HTMLButtonElement | null) =>
-    button?.focus({ preventScroll: true });
+/** For the keyboard. On a phone it would only draw a ring around the button. */
+const focus = (button: HTMLButtonElement | null) => {
+    if (!matchMedia('(hover: none)').matches)
+        button?.focus({ preventScroll: true });
+};
 
 function Choice(props: {
     name: string;

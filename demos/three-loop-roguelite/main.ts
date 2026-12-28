@@ -1,7 +1,7 @@
 import { interpolate } from '../../src/gamespec/interpolate.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { touchLikeApp } from '../../src/gamespec/touch.js';
 import {
     choose,
@@ -23,15 +23,12 @@ touchLikeApp(canvas);
 const context = canvas.getContext('2d');
 if (!context) throw new Error('Canvas unavailable');
 const ctx = context;
-const status = element('status');
-const profileText = element('profile');
-const choices = element('choice');
-const restart = element<HTMLButtonElement>('restart');
 let run = startRun(freshProfile);
 let sim = createSimulation(encounter(run));
 let snapshot = sim.reset();
 let target: Point | undefined;
 let playing = false;
+let paused = false;
 let pendingFrame = 0;
 
 function draw(entities: typeof snapshot.entities) {
@@ -50,17 +47,56 @@ function draw(entities: typeof snapshot.entities) {
     }
 }
 
+/** How long this sector's window stays open. */
+const windowOf = (now: typeof run) =>
+    encounter(now).outcomes.flatMap(({ when }) =>
+        when.type === 'tick' ? [when.atLeast] : [],
+    )[0] ?? 0;
+
 function showText() {
-    status.textContent = `${run.phase} · tick ${snapshot.tick} · cores ${
-        snapshot.counters.cores
-    }/2${run.upgrade ? ` · ${run.upgrade}` : ''}`;
-    profileText.textContent = run.profile.batteryReserve
-        ? 'Reserve cell unlocked · +4 ticks per encounter in later runs this session.'
-        : 'Win a run to unlock the reserve cell (+4 ticks).';
-    choices.hidden = run.phase !== 'choice';
-    restart.hidden = playing && run.phase !== 'won' && run.phase !== 'lost';
-    again.show(restart.hidden);
-    restart.textContent = playing ? 'Start next run' : 'Start run';
+    element('sector').textContent = `Sector ${
+        run.phase === 'second' || run.phase === 'won' ? 2 : 1
+    }`;
+    element('left').textContent = `${windowOf(run) - snapshot.tick} ticks left`;
+    element('cores').textContent = `Cores ${snapshot.counters.cores}/2`;
+}
+
+const HOW =
+    'Steer the blue ship to both gold cores before the salvage window closes. Drag, or use the arrow keys.';
+
+/** Shows the menu that belongs to the run's phase, if it has one. */
+function showMenu() {
+    const reserve = run.profile.batteryReserve
+        ? 'Reserve cell unlocked: 4 more ticks in every sector of later runs.'
+        : undefined;
+    if (run.phase === 'first' || run.phase === 'second') {
+        screen.changed('playing');
+        return;
+    }
+    screen.changed('over');
+    if (run.phase === 'choice')
+        screen.show({
+            title: 'Sector cleared',
+            text: 'Choose one upgrade for the next sector.',
+            actions: [
+                {
+                    label: 'Thrusters: faster steering',
+                    press: () => upgrade('thrusters'),
+                },
+                {
+                    label: 'Battery: 6 more ticks',
+                    press: () => upgrade('battery'),
+                },
+            ],
+            ends: true,
+        });
+    else
+        screen.show({
+            title: run.phase === 'won' ? 'Both cores home!' : 'Window closed',
+            note: reserve,
+            actions: [{ label: 'Start next run', press: begin }],
+            ends: true,
+        });
 }
 
 /** Draws the current snapshot as it is, dropping any movement in progress. */
@@ -91,19 +127,26 @@ function upgrade(value: 'thrusters' | 'battery') {
     snapshot = sim.reset();
     target = undefined;
     render();
+    showMenu();
 }
-element('thrusters').onclick = () => upgrade('thrusters');
-element('battery').onclick = () => upgrade('battery');
 function begin() {
     playing = true;
+    paused = false;
     run = startRun(run.profile);
     sim = createSimulation(encounter(run));
     snapshot = sim.reset();
     target = undefined;
     render();
+    showMenu();
 }
-restart.onclick = begin;
-const again = createStartOver(element('again'), begin);
+function togglePause() {
+    if (!playing || (run.phase !== 'first' && run.phase !== 'second')) return;
+    paused = !paused;
+    screen.changed(paused ? 'paused' : 'playing');
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !paused) togglePause();
+});
 function steer(event: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
     target = {
@@ -111,7 +154,9 @@ function steer(event: PointerEvent) {
         y: ((event.clientY - rect.top) / rect.height) * 16,
     };
 }
-canvas.onpointerdown = (event) => {
+// A thumb may rest under the game and not cover it.
+document.body.onpointerdown = (event) => {
+    if ((event.target as Element).closest('button, [data-menu]')) return;
     canvas.setPointerCapture(event.pointerId);
     steer(event);
 };
@@ -132,12 +177,29 @@ window.addEventListener('keydown', (event) => {
     target = { x: player.at.x + d.x, y: player.at.y + d.y };
 });
 setInterval(() => {
-    if (!playing || (run.phase !== 'first' && run.phase !== 'second')) return;
+    if (!playing || paused) return;
+    if (run.phase !== 'first' && run.phase !== 'second') return;
     const previous = snapshot;
     snapshot = sim.step(target);
     target = undefined;
     run = observe(run, snapshot);
     if (snapshot.status === 'running') glide(previous);
-    else render();
+    else {
+        render();
+        showMenu();
+    }
 }, TICK_MS);
+const screen = createScreen({
+    stage: element('stage'),
+    shape: canvas.width / canvas.height,
+    status: element('status'),
+    togglePause,
+    startOver: begin,
+    paused: () => ({ text: HOW }),
+});
 render();
+screen.show({
+    title: 'Core Salvage',
+    text: `${HOW} Win a run to unlock a reserve cell for later ones.`,
+    actions: [{ label: 'Start run', press: begin }],
+});

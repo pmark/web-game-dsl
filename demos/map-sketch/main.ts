@@ -1,7 +1,7 @@
 import { describeMap } from '../../src/gamespec/map.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { TICKS_PER_SECOND, game, legend, rows } from './game.js';
 
 function find<T extends HTMLElement>(id: string): T {
@@ -12,8 +12,17 @@ function find<T extends HTMLElement>(id: string): T {
 const canvas = find<HTMLCanvasElement>('arena');
 /** Ground and walls never move, so they are painted once per map. */
 const ground = find<HTMLCanvasElement>('ground');
-const drawing = find<HTMLTextAreaElement>('drawing');
-const go = find<HTMLButtonElement>('go');
+/** The map as text, and what an agent reads back from it. It goes in a menu. */
+const sketch = document.createElement('div');
+sketch.id = 'sketch';
+const drawing = document.createElement('textarea');
+drawing.wrap = 'off';
+drawing.spellcheck = false;
+drawing.autocapitalize = 'off';
+drawing.setAttribute('aria-label', 'The map');
+const report = document.createElement('pre');
+report.setAttribute('aria-live', 'polite');
+sketch.append(drawing, report);
 const context = canvas.getContext('2d');
 const under = ground.getContext('2d');
 if (!context || !under) throw new Error('No 2D canvas context');
@@ -101,21 +110,22 @@ const status = () => {
 };
 
 function changed(phase: Phase) {
-    find('cover').hidden = phase === 'playing';
-    again.show(phase === 'playing' || phase === 'paused');
-    const result = page.snapshot().status;
-    find('title').textContent =
-        result === 'won'
-            ? 'Every gem found!'
-            : result === 'lost'
-              ? 'Out of hearts'
-              : 'Map Sketch';
-    go.textContent = phase === 'over' ? 'Play again' : 'Play';
+    screen.changed(phase);
     status();
+    if (phase !== 'over') return;
+    screen.show({
+        title:
+            page.snapshot().status === 'won'
+                ? 'Every gem found!'
+                : 'Out of hearts',
+        actions: [{ label: 'Play again', press: begin }, edit],
+        ends: true,
+    });
 }
 
 const page = play(game(rows), {
     canvas,
+    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
     player: 'hero',
     resize: (size) => {
@@ -127,45 +137,78 @@ const page = play(game(rows), {
     changed,
 });
 
-const again = createStartOver(find('top'), () => page.start());
+const begin = () => page.start();
+/** Whether the map that is written now can be played. */
+let good = true;
+const edit = {
+    label: 'Change the map',
+    press() {
+        screen.show({
+            title: 'The map is text',
+            text: 'Change a letter: # wall, ~ bog, ^ fire, b beetle, g gem, P you, and a dot for floor.',
+            content: sketch,
+            actions: [
+                {
+                    label: 'Play this map',
+                    press() {
+                        // The last map that works is still there.
+                        if (good) begin();
+                        else edit.press();
+                    },
+                },
+                {
+                    label: 'Put the first map back',
+                    press() {
+                        drawing.value = rows.join('\n');
+                        redraw();
+                    },
+                    stays: true,
+                    small: true,
+                },
+            ],
+        });
+    },
+};
+const screen = createScreen({
+    stage: find('stage'),
+    shape: () => drawn[0].length / drawn.length,
+    status: find('status'),
+    togglePause: page.togglePause,
+    startOver: begin,
+    paused: () => ({ actions: [edit] }),
+});
 
 function redraw() {
     const next = drawing.value.trimEnd().split('\n');
-    const report = find('report');
     try {
         const spec = game(next);
         page.load(spec);
         drawn = next;
         // The canvas follows its frame, and repaints the ground, if this changes.
-        find('stage').style.setProperty(
-            '--ratio',
-            `${spec.arena.width / spec.arena.height}`,
-        );
+        screen.fit();
         paintGround();
         report.textContent = describeMap(
             { rows: next, legend },
             { from: 'P', blocks: ['#'] },
         );
         report.className = '';
+        good = true;
     } catch (error) {
         report.textContent =
             error instanceof Error ? error.message : String(error);
         report.className = 'bad';
+        good = false;
     }
 }
 
-go.addEventListener('click', () => {
-    if (page.snapshot().status === 'running' && page.snapshot().tick > 0)
-        page.togglePause();
-    else page.start();
-});
 drawing.addEventListener('input', redraw);
 // Keys typed into the map are letters, not steering or pause.
 drawing.addEventListener('keydown', (event) => event.stopPropagation());
-find('reset').addEventListener('click', () => {
-    drawing.value = rows.join('\n');
-    redraw();
-});
 drawing.value = rows.join('\n');
 drawing.rows = rows.length + 1;
 redraw();
+screen.show({
+    title: 'Map Sketch',
+    text: 'Drag to walk. Collect every gem. Lure beetles through fire, or slow them in the bog.',
+    actions: [{ label: 'Play', press: begin }, edit],
+});

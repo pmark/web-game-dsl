@@ -1,8 +1,8 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource react */
 /** Everything on screen that isn't the room: briefings, the plan and results. */
-import { type ReactNode, useSyncExternalStore } from 'react';
-import { useGameValue } from '../../src/gamespec/overlay.js';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { Menu as Cover, useGameValue } from '../../src/gamespec/overlay.js';
 import {
     PRICES,
     type Upgrade,
@@ -58,15 +58,25 @@ export function Hud({ store, actions }: { store: Store; actions: Actions }) {
     const props = { view, actions };
     return (
         <>
-            <Status {...props} />
+            {phase === 'playing' && <Status {...props} />}
             {view.stage === 'welcome' && <Welcome {...props} />}
             {view.stage === 'plan' && <Planning {...props} />}
             {view.stage === 'timeout' && <Timeout {...props} />}
             {view.stage === 'fight' && phase === 'paused' && (
-                <Menu title='Paused' hearsPause>
-                    <Choice first name='Resume' onClick={actions.togglePause} />
-                    <StartOver {...props} />
-                </Menu>
+                <Menu
+                    title='Paused'
+                    hearsPause
+                    actions={
+                        <>
+                            <Choice
+                                first
+                                name='Resume'
+                                onClick={actions.togglePause}
+                            />
+                            <StartOver {...props} />
+                        </>
+                    }
+                />
             )}
             {view.stage === 'after' && <After {...props} />}
         </>
@@ -120,14 +130,6 @@ function Status({ view, actions }: Props) {
                     Timeout
                     <small>{view.timeout ? 'one a fight' : 'used'}</small>
                 </button>
-                <button
-                    type='button'
-                    className='pause'
-                    disabled={!now.playing}
-                    onClick={actions.togglePause}
-                >
-                    Pause
-                </button>
             </div>
         </>
     );
@@ -139,36 +141,44 @@ const enter = (menu: HTMLDivElement | null) => {
 };
 
 /**
- * Covers the room, so touches on it stay on it. It takes the focus and keeps
- * the keys, because the game pauses and resumes when it hears a P.
+ * It takes the focus and keeps the keys, because the game pauses and resumes when
+ * it hears a P.
  */
 function Menu(props: {
     title: string;
-    children: ReactNode;
+    actions?: ReactNode;
+    children?: ReactNode;
     hearsPause?: boolean;
+    planning?: boolean;
 }) {
     return (
         <div
-            className='menu'
-            role='dialog'
-            aria-modal='true'
-            aria-label={props.title}
-            data-touch
+            className={props.planning ? 'planning' : undefined}
             tabIndex={-1}
             ref={enter}
             onKeyDown={(event) => {
                 if (!props.hearsPause) event.stopPropagation();
             }}
         >
-            <h1>{props.title}</h1>
-            {props.children}
+            <Cover title={props.title} actions={props.actions}>
+                {props.children}
+            </Cover>
         </div>
     );
 }
 
 function Welcome({ actions }: Props) {
     return (
-        <Menu title='Corner Coach'>
+        <Menu
+            title='Corner Coach'
+            actions={
+                <Choice
+                    first
+                    name='Meet your agent'
+                    onClick={() => actions.begin()}
+                />
+            }
+        >
             <p>
                 You don't fight. Your agent does, and it only knows what you
                 tell it.
@@ -179,11 +189,6 @@ function Welcome({ actions }: Props) {
                 before you lose {TRIES} fights. A fight lasts three minutes at
                 most.
             </p>
-            <Choice
-                first
-                name='Meet your agent'
-                onClick={() => actions.begin()}
-            />
         </Menu>
     );
 }
@@ -202,6 +207,7 @@ function StartOver({ actions }: Props) {
         <Choice
             name='Start over'
             about='A new run, from room 1'
+            small
             onClick={() => actions.begin()}
         />
     );
@@ -215,8 +221,54 @@ function Planning({ view, actions }: Props) {
     const kinds = new Set(
         waves.flatMap(({ enemies }) => enemies.map(({ kind }) => kind)),
     );
+    const [reading, setReading] = useState(false);
+    if (reading)
+        return (
+            <Menu
+                title='What they do, and what you have'
+                planning
+                actions={
+                    <Choice
+                        first
+                        name='Back'
+                        onClick={() => setReading(false)}
+                    />
+                }
+            >
+                <div className='facts'>
+                    {[...kinds].map((kind) => (
+                        <p key={kind}>
+                            <b>{kind[0].toUpperCase() + kind.slice(1)}.</b>{' '}
+                            {FACTS[kind]}
+                        </p>
+                    ))}
+                    <p>
+                        <b>Gold.</b> You have {room.gold}. A totem that shoots
+                        costs {PRICES.build}, and making it better costs{' '}
+                        {PRICES.upgrade}. They drop more, and what is left goes
+                        with you.
+                    </p>
+                    {room.upgrades.map((id) => (
+                        <p key={id}>
+                            <b>{upgrades[id].name}.</b> {upgrades[id].about}
+                        </p>
+                    ))}
+                </div>
+            </Menu>
+        );
     return (
-        <Menu title={`Room ${room.room}: ${twist.name}`}>
+        <Menu
+            title={`Room ${room.room}: ${twist.name}`}
+            planning
+            actions={
+                <>
+                    <Choice name='Fight!' onClick={actions.fight} />
+                    {(room.room > 1 || losses > 0) && (
+                        <StartOver view={view} actions={actions} />
+                    )}
+                </>
+            }
+        >
             <p>{twist.about}</p>
             <div className='scouting'>
                 <RoomMap spec={spec} waves={waves} />
@@ -230,35 +282,19 @@ function Planning({ view, actions }: Props) {
                         </li>
                     ))}
                 </ol>
+                <button
+                    type='button'
+                    className='more'
+                    onClick={() => setReading(true)}
+                >
+                    What they do
+                </button>
             </div>
-            <details>
-                <summary>What they do, and what you have</summary>
-                {[...kinds].map((kind) => (
-                    <p key={kind}>
-                        <b>{kind[0].toUpperCase() + kind.slice(1)}.</b>{' '}
-                        {FACTS[kind]}
-                    </p>
-                ))}
-                <p>
-                    <b>Gold.</b> You have {room.gold}. A totem that shoots costs{' '}
-                    {PRICES.build}, and making it better costs {PRICES.upgrade}.
-                    They drop more, and what is left goes with you.
-                </p>
-                {room.upgrades.map((id) => (
-                    <p key={id}>
-                        <b>{upgrades[id].name}.</b> {upgrades[id].about}
-                    </p>
-                ))}
-            </details>
             <PlanForm view={view} actions={actions} />
-            <Choice name='Fight!' onClick={actions.fight} />
             {losses > 0 && (
                 <p className='help'>
                     {losses} of {TRIES} fights lost
                 </p>
-            )}
-            {(room.room > 1 || losses > 0) && (
-                <StartOver view={view} actions={actions} />
             )}
         </Menu>
     );
@@ -400,10 +436,15 @@ function PlanForm({ view, actions }: Props) {
 
 function Timeout({ view, actions }: Props) {
     return (
-        <Menu title='Timeout!'>
+        <Menu
+            title='Timeout!'
+            planning
+            actions={
+                <Choice name='Back in there' onClick={actions.togglePause} />
+            }
+        >
             <p>What should your agent do instead? The rest stays as it was.</p>
             <PlanForm view={view} actions={actions} />
-            <Choice name='Back in there' onClick={actions.togglePause} />
         </Menu>
     );
 }
@@ -423,7 +464,45 @@ function After({ view, actions }: Props) {
           ? 'Time ran out'
           : 'Your agent is down';
     return (
-        <Menu title={title}>
+        <Menu
+            title={title}
+            actions={
+                <>
+                    {won &&
+                        !over &&
+                        upgradesFor(contest).map((id) => (
+                            <Choice
+                                key={id}
+                                name={upgrades[id].name}
+                                about={upgrades[id].about}
+                                onClick={() => actions.choose(id)}
+                            />
+                        ))}
+                    {!won && !over && (
+                        <Choice
+                            first
+                            name='Same room, new plan'
+                            onClick={actions.retry}
+                        />
+                    )}
+                    {over && (
+                        <>
+                            <Choice
+                                first
+                                name='New run'
+                                about='Different rooms'
+                                onClick={() => actions.begin()}
+                            />
+                            <Choice
+                                name='Same run again'
+                                about='The same rooms, from the first'
+                                onClick={() => actions.begin(contest.room.seed)}
+                            />
+                        </>
+                    )}
+                </>
+            }
+        >
             <p>
                 {won
                     ? `It has ${hearts} ${
@@ -437,41 +516,7 @@ function After({ view, actions }: Props) {
             </p>
             <Judgement verdict={verdict} hearts={hearts} />
             {over && record.length > 0 && <Record record={record} />}
-            {won && !over && (
-                <>
-                    <p>It rests up. Choose one upgrade for it:</p>
-                    {upgradesFor(contest).map((id) => (
-                        <Choice
-                            key={id}
-                            name={upgrades[id].name}
-                            about={upgrades[id].about}
-                            onClick={() => actions.choose(id)}
-                        />
-                    ))}
-                </>
-            )}
-            {!won && !over && (
-                <Choice
-                    first
-                    name='Same room, new plan'
-                    onClick={actions.retry}
-                />
-            )}
-            {over && (
-                <>
-                    <Choice
-                        first
-                        name='New run'
-                        about='Different rooms'
-                        onClick={() => actions.begin()}
-                    />
-                    <Choice
-                        name='Same run again'
-                        about='The same rooms, from the first'
-                        onClick={() => actions.begin(contest.room.seed)}
-                    />
-                </>
-            )}
+            {won && !over && <p>It rests up. Choose one upgrade for it:</p>}
         </Menu>
     );
 }
@@ -525,20 +570,26 @@ function Record({ record }: { record: View['record'] }) {
     );
 }
 
-const focus = (button: HTMLButtonElement | null) =>
-    button?.focus({ preventScroll: true });
+/** For the keyboard. On a phone it would only draw a ring around the button. */
+const focus = (button: HTMLButtonElement | null) => {
+    if (!matchMedia('(hover: none)').matches)
+        button?.focus({ preventScroll: true });
+};
 
 function Choice(props: {
     name: string;
     about?: string;
     /** Takes the focus, so that Enter picks it. */
     first?: boolean;
+    /** Shares a row with another small one. */
+    small?: boolean;
     onClick: () => void;
 }) {
     return (
         <button
             type='button'
             className='choice'
+            data-small={props.small ? '' : undefined}
             ref={props.first ? focus : undefined}
             onClick={props.onClick}
         >

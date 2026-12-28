@@ -199,7 +199,7 @@ export const game: GameDefinition = {
   play that one, because a single unlucky seed can't be won.
 
 A lost level is tried again, and Start over goes back to the first. A page of your own
-makes the same screen with [createEnding](gamespec-reference.md#createending).
+makes the same screen with `show` of [createScreen](gamespec-reference.md#createscreen).
 
 ## Several levels
 
@@ -506,8 +506,8 @@ renderer limited to snapshot drawing and input.
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
-instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Start to begin, and
-Start over to give up a run.
+instructions and colors, or its [pictures and sound](#pictures-and-sound). Press Play to begin, and
+Pause to stop, start over or turn the sound off. The game [fills the screen](#fill-the-screen).
 The renderer reads arena dimensions and displays all snapshot counters.
 Rules advance 12 times a second. The renderer draws every display frame and
 glides entities between ticks with [interpolate](../src/gamespec/interpolate.ts),
@@ -543,12 +543,13 @@ turns a press, a pull and a release into that command and draws the aim.
 For buttons, a live count and a bot, add any of these to the definition.
 [Pond](../demos/pond/game.ts) and [Paint Tag](../demos/paint-tag/game.ts) use them all:
 
-- `tools` puts buttons under the game. Each gives one of the spec's commands, at
+- `tools` puts buttons at the bottom of the screen, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
   give the command to an unseen kind whose `pointer` movement crosses the arena in
   one tick, and set `steer: 'finger'`.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
-  each side's size, a goal or the time left, in place of the line with every counter.
+  each side's size, a goal or the time left, in place of every counter. Five short
+  labels fit in one line on a phone.
 - `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`. With `?demo` it
   plays until someone touches the game, and then the game starts afresh for them.
 - `floor` colors the ground.
@@ -747,36 +748,35 @@ import that file doesn't load it. React adds about 70 KB, compressed, to a page.
 ```tsx
 /** @jsxRuntime automatic */
 /** @jsxImportSource react */
-import { mountOverlay, useGame, useGameValue } from '../../src/gamespec/overlay.js';
+import { Menu, mountOverlay, useGame, useGameValue } from '../../src/gamespec/overlay.js';
 import { play } from '../../src/gamespec/play.js';
 
 function Hud() {
-    const { start, togglePause } = useGame();
+    const { start } = useGame();
     const { gold, phase } = useGameValue((game) => ({
         gold: game.snapshot().counters.gold,
         phase: game.phase(),
     }));
     if (phase === 'ready' || phase === 'over')
         return (
-            <div className='menu' data-touch>
-                <button type='button' onClick={() => start()}>Play</button>
-            </div>
+            <Menu
+                title='Gold rush'
+                actions={
+                    <button type='button' onClick={() => start()}>Play</button>
+                }
+            />
         );
-    return (
-        <>
-            <p>{gold} gold</p>
-            <button type='button' onClick={togglePause}>Pause</button>
-        </>
-    );
+    return <p className='gold'>{gold} gold</p>;
 }
 
 const game = play(spec, { canvas, ticksPerSecond: 12, draw });
-mountOverlay(game, stage, <Hud />);
+mountOverlay(game, document.body, <Hud />);
 ```
 
-`stage` is the element around the canvas. Give it `position: relative`. The
-layers stack in the order they are in it: a background, the canvas, then the
-overlay, which `mountOverlay` always puts last.
+The page also needs [createScreen](#fill-the-screen), which lays it out and has the
+Pause button. If the Pause menu is in React too, pass it `paused: false`.
+[Cinder Keep](../demos/cinder-keep/main.ts) does: two empty elements keep the places of
+its hearts and buttons free, and its CSS puts the React ones there.
 
 - **Read small values.** `useGameValue` runs its function after every tick, but
   the component renders only when the answer changes. Return `gold`, not the
@@ -808,31 +808,85 @@ test fails for any game under `demos/` that does neither. Before handoff, also:
 
 - Hold, double-tap and drag on the game, its buttons and the text around it, on
   a real phone if you can.
-- Make buttons at least 44 pixels high.
+- Make buttons at least 44 pixels high, and put them [where the thumbs are](#fill-the-screen).
 - Keep keys, focus outlines and labels working. An app has those too.
+
+## Fill the screen
+
+A game fits the device's frame exactly, like an app. Nothing ever scrolls, whether the
+phone is upright or on its side. The scaffold does this, so a game that uses it needs
+nothing more:
+
+- **The game is as large as it can be.** Its score goes above it or beside it, whichever
+  leaves more room for the game.
+- **The colors at its edges go on** to the edges of the screen, so it never sits in a box.
+- **While playing there is only the game**, its score, a Pause button in the corner and the
+  buttons that the game itself needs, which are at the bottom.
+- **All other words are in menus** over the whole screen: the title and how to play, Pause,
+  and how a run went. Their buttons are where the thumbs are, near the bottom of a phone held upright
+  and on the right of one on its side.
+
+A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
+Its parts are children of `body`:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<body>
+    <div id="status"><div data-row><span id="wave"></span><span id="gold"></span></div></div>
+    <div id="stage">
+        <canvas id="floor" aria-hidden="true"></canvas>
+        <canvas id="arena" aria-label="A road seen from above"></canvas>
+    </div>
+```
+
+```ts
+import { createScreen } from '../../src/gamespec/screen.js';
+
+// A thumb under the game steers too.
+const surface = document.body;
+const game = play(spec, { canvas, surface, ticksPerSecond: 12, draw, changed });
+const screen = createScreen({
+    stage: find('stage'),
+    shape: spec.arena.width / spec.arena.height,
+    status: find('status'),
+    togglePause: game.togglePause,
+    startOver: begin,
+    paused: () => ({ text: 'Tap a pad to build.' }),
+});
+screen.show({
+    title: 'Ember Road',
+    text: 'Stop ten waves before they reach the gate.',
+    actions: [{ label: 'Start', press: begin }],
+});
+function changed(phase: Phase) {
+    screen.changed(phase); // Shows and hides the Pause button and its menu.
+    if (phase === 'over')
+        screen.show({ title: 'They got through', actions: [/* ... */], ends: true });
+}
+```
+
+[Ember Road](../demos/ember-road/main.ts) is one to copy. What is left to you:
+
+- **Say how to play in two or three short sentences.** Long ones get smaller to fit a small
+  phone, and few people read them.
+- **Let thumbs steer from beside the game**, so they needn't cover it. A stick from
+  `createStick(document.body)` does, and so does `surface: document.body` in `play`.
+- **Put anything longer in a menu of its own**, opened by an action in `paused`, as
+  [Tinderbox](../demos/tinderbox/main.ts) does with its list of combinations.
+- **Look at 320 by 568, 390 by 664 and 667 by 375 pixels.** The second is what an iPhone's
+  browser leaves of its screen.
+- **An arena twice as tall as wide, or a little less, fills a phone.** A wide one leaves
+  much of an upright screen empty.
 
 ## Start over
 
-Every game needs an easy way to start over without losing first. The scaffold has
-a **Start over** button beside Pause, so a game that uses the scaffold needs nothing
-more. A page of your own makes the same button with
-[createStartOver](../src/gamespec/startOver.ts):
+Every game needs an easy way to start over without losing first. It is in the menu
+that Pause opens, one tap away from the game, so no stray thumb can end a good run. The
+scaffold has it, and [createScreen](#fill-the-screen) adds it for a page of your own, where
+it runs your `startOver`. With [React](#add-a-hud-or-menus-with-react), put it in your own
+Pause menu, as Cinder Keep does. A test fails for any game under `demos/` with neither.
+What is left to you:
 
-```ts
-import { createStartOver } from '../../src/gamespec/startOver.js';
-
-const again = createStartOver(find('buttons'), begin);
-// In `changed`, or wherever the page learns that a run starts or ends:
-again.show(phase === 'playing' || phase === 'paused');
-```
-
-It asks for a second tap, so a stray thumb can't end a good run, and it works while
-another finger steers. With [React](#add-a-hud-or-menus-with-react), put a Start over
-choice in the menu that Pause opens, as Cinder Keep does. A test fails for any game
-under `demos/` with neither. What is left to you:
-
-- **Place it outside the game**, beside Pause or the score, where no thumb plays and
-  no scrolling is needed.
 - **Start over means a new run**: the first level, a score of 0 and full lives. Where
   each table or battle stands alone, start only that one over.
 - **Keep what was earned.** Best scores and unlocks stay, and a record set in the run

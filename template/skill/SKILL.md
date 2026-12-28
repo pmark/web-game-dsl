@@ -159,8 +159,11 @@ These came from people playing the example games on phones:
 - **The player can shake off whatever hunts them.** A hunter that is faster and never gives up
   feels unfair, even where bots win. Let it tire, be slower, or lose sight of the player, and
   show when it does.
-- **There is a way to start over in the middle of a run,** without losing first. The page has
-  a **Start over** button beside Pause. For a page of your own, see "Start over" in the guide.
+- **There is a way to start over in the middle of a run,** without losing first. It is
+  in the page's Pause menu. For a page of your own, see "Fill the screen" in the guide.
+- **Nothing scrolls, and buttons are where the thumbs are.** The page fits the game to the
+  phone, and says how to play on its title and Pause menus. Keep `instructions` to two or
+  three short sentences, and put nothing else on the page while playing.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.

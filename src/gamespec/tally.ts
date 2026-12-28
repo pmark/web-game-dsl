@@ -123,11 +123,13 @@ export function checkTally(spec: GameSpec, items: readonly TallyItem[]) {
 }
 
 const STYLE = `
-[data-tally] { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 6px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-[data-tally] > div { display: flex; align-items: center; gap: 6px; padding: 0 4px; border-radius: 6px; }
-[data-tally] i { width: .8em; height: .8em; border-radius: 50%; }
-[data-tally] dt { font-weight: 400; opacity: .85; }
-[data-tally] dd { margin: 0; }
+[data-tally] { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
+[data-tally] > div { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 5px; padding: 2px 4px; border-radius: 6px; }
+[data-tally] i { width: 8px; height: 8px; border-radius: 50%; }
+[data-tally] dt { font-size: 12px; opacity: .85; }
+[data-tally] dt:first-child { grid-column: 1 / -1; }
+[data-tally] dd { grid-column: 1 / -1; margin: 0; font-size: 19px; font-weight: 800; white-space: nowrap; }
+[data-screen=beside] [data-tally] { flex-direction: column; gap: 10px; }
 [data-tally] .warns { background: #c8321e; color: #fff; }`;
 
 /** How many seconds back an arrow looks. */

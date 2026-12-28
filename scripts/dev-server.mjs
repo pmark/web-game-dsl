@@ -36,7 +36,7 @@ function listen(shown) {
     fresh.id = 'fresh';
     fresh.textContent = 'New version. Show it';
     fresh.style.cssText =
-        'position:fixed;top:.5rem;right:.5rem;z-index:9;display:none;margin:0;min-height:44px;border:0;border-radius:2rem;background:#ffd23f;color:#1b1430;font-weight:700';
+        'position:fixed;top:4rem;right:.5rem;z-index:9;display:none;margin:0;min-height:44px;border:0;border-radius:2rem;background:#ffd23f;color:#1b1430;font-weight:700';
     fresh.onclick = () => location.reload();
     document.body.append(box, fresh);
     new EventSource('/events').onmessage = ({ data }) => {

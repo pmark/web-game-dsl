@@ -1,8 +1,8 @@
 import { type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import { createSounds } from '../../src/gamespec/sound.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createArt } from './art.js';
 import { autopilot } from './bot.js';
 import { SAFE, TANK, TICKS_PER_SECOND, game } from './game.js';
@@ -156,8 +156,9 @@ function enter() {
     find('score').textContent = String(trip.score);
     find('place').textContent = `Landing ${trip.landings + 1}`;
     const { sky } = art.look();
-    document.documentElement.style.background = sky[0];
+    document.body.style.background = sky[0];
     page.start(game(site, trip.fuel));
+    screen.blend();
     // Whoever left between two places finds the next one waiting.
     if (document.hidden) page.togglePause();
     show(page.snapshot());
@@ -172,15 +173,11 @@ function begin() {
 }
 
 function changed(phase: Phase) {
-    find('cover').hidden = phase === 'playing' || phase === 'over';
-    find('pause').hidden = phase !== 'playing';
-    again.show(phase !== 'ready');
+    screen.changed(phase);
+    flying = phase === 'playing' || phase === 'over';
     if (phase === 'paused') {
         keys.clear();
         finger = undefined;
-        find('title').textContent = 'Paused';
-        find('story').textContent = '';
-        find('start').textContent = 'Fly on';
     }
     if (phase !== 'over') return;
     const end = page.snapshot();
@@ -219,21 +216,23 @@ function keepBest() {
 }
 
 function finish() {
+    flying = false;
     const record = keepBest();
     const times = trip.landings === 1 ? 'landing' : 'landings';
-    find('title').textContent = String(trip.score);
-    find('story').textContent = `${
-        trip.landings
-    } ${times}, and no fuel for another.\n${
-        record ? 'Your best yet.' : `Your best is ${best}.`
-    }`;
-    find('start').textContent = 'Fly again';
-    again.show(false);
-    find('cover').hidden = false;
+    screen.show({
+        title: String(trip.score),
+        text: `${trip.landings} ${times}, and no fuel for another.`,
+        note: record ? 'Your best yet!' : `Your best is ${best}.`,
+        actions: [{ label: 'Fly again', press: begin }],
+        ends: true,
+    });
 }
 
-canvas.addEventListener('pointerdown', (event) => {
-    if (event.button || finger) return;
+// Anywhere on the screen, so that the thumb needn't cover the lander.
+const area = document.body;
+area.addEventListener('pointerdown', (event) => {
+    if (event.button || finger || page.phase() !== 'playing') return;
+    if ((event.target as Element).closest('button')) return;
     const box = canvas.getBoundingClientRect();
     finger = {
         id: event.pointerId,
@@ -241,7 +240,7 @@ canvas.addEventListener('pointerdown', (event) => {
         lean: 0,
     };
 });
-canvas.addEventListener('pointermove', (event) => {
+area.addEventListener('pointermove', (event) => {
     if (event.pointerId !== finger?.id) return;
     const { left } = canvas.getBoundingClientRect();
     const slid = event.clientX - left - finger.from.x;
@@ -250,15 +249,17 @@ canvas.addEventListener('pointermove', (event) => {
     finger.lean = Math.max(-1, Math.min(1, slid / SLIDE));
 });
 for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-    canvas.addEventListener(end, (event) => {
+    area.addEventListener(end, (event) => {
         if (event.pointerId === finger?.id) finger = undefined;
     });
 const FLYING = /^(arrow(up|left|right)|[wad ])$/;
+/** Whether a trip is under way, also between two places. */
+let flying = false;
 addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     // Between two places too, where someone may still hold a key down.
-    if (!FLYING.test(key) || !find('cover').hidden) return;
+    if (!FLYING.test(key) || !flying) return;
     // A space would also press the button that was used last.
     event.preventDefault();
     keys.add(key);
@@ -269,31 +270,30 @@ addEventListener('blur', () => {
     finger = undefined;
 });
 
-find('story').textContent = `Hold a finger down to burn. Slide it to lean.
-Touch a pad while the speed bar is green. Smaller pads give more points and more fuel.
-
-On a keyboard: up burns, left and right lean.${
-    best ? `\n\nYour best is ${best}.` : ''
-}`;
-find('start').addEventListener('click', () => {
-    if (page.phase() === 'paused') page.togglePause();
-    else begin();
+const HOW = `Hold a finger down anywhere to burn. Slide it to lean.
+Touch a pad while the speed bar is green. Smaller pads give more points and more fuel.`;
+const { width, height } = game(site, trip.fuel).arena;
+const screen = createScreen({
+    stage: find('stage'),
+    shape: width / height,
+    status: find('status'),
+    togglePause: page.togglePause,
+    startOver() {
+        keepBest();
+        say('', 0);
+        begin();
+    },
+    sounds,
+    paused: () => ({ text: HOW }),
 });
-find('pause').addEventListener('click', () => page.togglePause());
-const again = createStartOver(find('buttons'), () => {
-    keepBest();
-    say('', 0);
-    begin();
-});
-const mute = find<HTMLButtonElement>('mute');
-const label = () => {
-    mute.textContent = sounds.muted() ? 'Sound: off' : 'Sound: on';
-};
-mute.addEventListener('click', () => {
-    sounds.mute(!sounds.muted());
-    label();
-});
-label();
 show(page.snapshot());
-find('pause').hidden = true;
 if (watching) begin();
+else
+    screen.show({
+        title: 'Featherdown',
+        text: matchMedia('(hover: none)').matches
+            ? HOW
+            : `${HOW}\n\nOn a keyboard: up burns, left and right lean.`,
+        note: best ? `Your best is ${best}.` : undefined,
+        actions: [{ label: 'Start', press: begin }],
+    });

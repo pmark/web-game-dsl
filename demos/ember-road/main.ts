@@ -3,9 +3,9 @@
  * taps on pads and buttons into orders.
  */
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { createScene } from '../tinderbox/scene.js';
 import { chooseOrder } from './bot.js';
 import {
@@ -34,8 +34,6 @@ function find<T extends HTMLElement>(id: string): T {
 }
 const canvas = find<HTMLCanvasElement>('arena');
 const floor = find<HTMLCanvasElement>('floor');
-const cover = find('cover');
-const pauseButton = find<HTMLButtonElement>('pause');
 const nextButton = find<HTMLButtonElement>('next');
 const sellButton = find<HTMLButtonElement>('sell');
 const upgradeButton = find<HTMLButtonElement>('upgrade');
@@ -68,6 +66,13 @@ function put(id: string, text: string) {
     const element = find(id);
     if (element.textContent !== text) element.textContent = text;
 }
+/** A button's name, and what it costs or does under it. */
+function label(id: string, name: string, about: string) {
+    if (find(id).textContent === name + about) return;
+    const line = document.createElement('b');
+    line.textContent = name;
+    find(id).replaceChildren(line, about);
+}
 function enable(button: HTMLButtonElement, on: boolean) {
     if (button.disabled === on) button.disabled = !on;
 }
@@ -77,8 +82,8 @@ const buildButtons = new Map(
         const button = document.createElement('button');
         button.type = 'button';
         const name = document.createElement('b');
-        name.textContent = `${towers[id].name} (${towers[id].price})`;
-        button.append(name, towers[id].about);
+        name.textContent = towers[id].name;
+        button.append(name, `${towers[id].price} gold`);
         button.title = `Key ${index + 1}`;
         button.addEventListener('click', () => give(`build-${id}`));
         find('build').append(button);
@@ -97,7 +102,7 @@ function showText() {
     const gate = now.entities.find(({ kind }) => kind === 'gate');
     const start = { command: startCommand(wave), target: gate?.id ?? 0 };
     enable(nextButton, phase === 'playing' && game.can(start));
-    put('next', fighting ? `Wave ${wave} is coming` : `Start wave ${wave}`);
+    label('next', `Wave ${wave}`, fighting ? 'coming' : 'start');
 
     const spot = spotNow();
     const tower = spot && towerOf(spot.kind);
@@ -113,7 +118,7 @@ function showText() {
         put(
             'hint',
             spot
-                ? 'Choose a tower to build:'
+                ? 'Choose a tower for the ringed pad, or tap another.'
                 : 'Tap a gold pad to build there.',
         );
         return;
@@ -125,42 +130,53 @@ function showText() {
             towers[id].about
         }`,
     );
-    put(
+    label(
         'upgrade',
-        upgraded ? 'Fully upgraded' : `Upgrade (${towers[id].upgrade})`,
+        'Upgrade',
+        upgraded ? 'done' : `${towers[id].upgrade} gold`,
     );
-    put('sell', `Sell (+${refund(id, upgraded)})`);
+    label('sell', 'Sell', `+${refund(id, upgraded)} gold`);
     enable(upgradeButton, !upgraded && works(upgradeCommand(spot.kind)));
     enable(sellButton, works(sellCommand(spot.kind)));
 }
 
+/** What each tower does, and what is worth knowing. */
+function handbook() {
+    const list = document.createElement('ul');
+    list.className = 'towers';
+    const add = (name: string, about: string) => {
+        const item = document.createElement('li');
+        const bold = document.createElement('b');
+        bold.textContent = name;
+        item.append(bold, ` ${about}`);
+        list.append(item);
+    };
+    for (const id of towerIds) add(towers[id].name, towers[id].about);
+    add(
+        'Beetles',
+        'and the king have shells that blunt arrows and don’t burn. Oil gets under a shell.',
+    );
+    add('Moths', 'fly to a fire nearby. Frost puts fires out.');
+    add('Slimes', 'split in two, and both halves walk on.');
+    return list;
+}
+
 function changed(next: Phase) {
     phase = next;
-    cover.hidden = next === 'playing' || next === 'paused';
-    pauseButton.disabled = !cover.hidden;
-    again.show(cover.hidden);
-    pauseButton.textContent = next === 'paused' ? 'Resume' : 'Pause';
-    if (next === 'ready') {
-        put('title', 'Ember Road');
-        put(
-            'story',
-            'Stop ten waves before they reach the gate. No tower can do it alone, so find ones that help each other.',
-        );
-        put('start', 'Start');
-    }
+    screen.changed(next);
     if (next === 'over') {
         const { status, counters, state } = game.snapshot();
         const won = status === 'won';
-        put('title', won ? 'The gate held!' : 'They got through');
-        put(
-            'story',
-            won
+        screen.show({
+            title: won ? 'The gate held!' : 'They got through',
+            text: won
                 ? `You kept ${counters.lives} of ${LIVES} lives.`
                 : `You reached wave ${
                       waveOf(state).wave
                   } of ${WAVE_COUNT}. Try other towers side by side.`,
-        );
-        put('start', 'Play again');
+            actions: [{ label: 'Play again', press: start }],
+            ends: true,
+        });
     }
     showText();
 }
@@ -292,9 +308,6 @@ function cycle(by: number) {
 nextButton.addEventListener('click', next);
 sellButton.addEventListener('click', sell);
 upgradeButton.addEventListener('click', upgrade);
-pauseButton.addEventListener('click', game.togglePause);
-find('start').addEventListener('click', start);
-const again = createStartOver(find('buttons'), start);
 addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (phase !== 'playing') return;
@@ -309,6 +322,22 @@ addEventListener('keydown', (event) => {
     event.preventDefault();
 });
 
+const screen = createScreen({
+    stage: find('stage'),
+    shape: ARENA.width / ARENA.height,
+    status: find('status'),
+    tools: find('tools'),
+    togglePause: game.togglePause,
+    startOver: start,
+    paused: () => ({ content: handbook() }),
+});
 game.load();
 if (autoplay) start();
-else choose(undefined);
+else {
+    choose(undefined);
+    screen.show({
+        title: 'Ember Road',
+        text: 'Stop ten waves before they reach the gate. No tower can do it alone, so find ones that help each other.',
+        actions: [{ label: 'Start', press: start }],
+    });
+}

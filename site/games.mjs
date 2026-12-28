@@ -19,7 +19,7 @@ export const games = [
         id: 'fathom',
         featured: true,
         about: 'Dive through ten floors dug from a single number. Take every pearl and try to beat the AI’s time.',
-        picture: { press: '#watch', seconds: 5 },
+        picture: { press: 'text=Watch the AI', seconds: 5 },
     },
     {
         id: 'honey-hurry',
@@ -111,7 +111,7 @@ export const games = [
     {
         id: 'map-sketch',
         about: 'A map drawn in letters. Change a letter and the game changes with it.',
-        picture: { press: '#go', seconds: 1 },
+        picture: { press: 'text=Play', seconds: 1 },
     },
     {
         id: 'courier',
