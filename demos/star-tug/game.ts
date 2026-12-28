@@ -175,6 +175,12 @@ export const tug: GameSpec = {
 
 export const game: GameDefinition = {
     title: 'Star Tug',
+    cabinet: {
+        panel: '#3f8f8a',
+        trim: '#0e1a2c',
+        marquee: '#d6fff4',
+        buttons: ['#e5582a', '#ffc91f'],
+    },
     instructions: `Pull back anywhere and let go to flick the tug. Crates it touches line up behind it. Tow them to the green dock: the longer the line, the more each one is worth. Saws cut the line but not the tug. Get ${GOAL} points with ${FUEL} flicks.`,
     flick: { command: 'flick', reach: REACH },
     sprites: {

@@ -1,13 +1,13 @@
+import { leanStick } from '../../src/gamespec/joystick.js';
 import { type Phase, play } from '../../src/gamespec/play.js';
 import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import { createSounds } from '../../src/gamespec/sound.js';
-import type { Point } from '../../src/gamespec/spec.js';
 import { createArt } from './art.js';
 import { autopilot } from './bot.js';
 import { SAFE, TANK, TICKS_PER_SECOND, game } from './game.js';
 import { WORTH, survey } from './land.js';
-import { MOST_LEAN, createPilot, landerIn } from './pilot.js';
+import { createPilot, landerIn } from './pilot.js';
 import { sound } from './sounds.js';
 import { goOn, reward, start } from './trip.js';
 
@@ -39,7 +39,7 @@ let best = readBest();
 let speed = 0;
 
 /** The finger that burns, where it went down and how far it has slid. */
-let finger: { id: number; from: Point; lean: number } | undefined;
+let finger: { id: number; from: number; lean: number } | undefined;
 const keys = new Set<string>();
 
 function readBest() {
@@ -75,7 +75,11 @@ const page = play(game(site, trip.fuel), {
     resize: art.resize,
     draw({ entities, tick, seconds }) {
         const playing = page.phase() === 'playing';
-        const ratio = canvas.width / canvas.clientWidth;
+        const lean = playing && finger ? finger.lean : 0;
+        leanStick(document.querySelector('[data-part=joystick]'), {
+            x: lean,
+            y: 0,
+        });
         return art.draw(g, {
             entities,
             tick,
@@ -84,16 +88,6 @@ const page = play(game(site, trip.fuel), {
             tilt: page.phase() === 'over' ? 0 : pilot.tilt(tick % 1),
             burning: playing && pilot.burning(),
             speed,
-            ...(playing &&
-                finger && {
-                    stick: {
-                        from: {
-                            x: finger.from.x * ratio,
-                            y: finger.from.y * ratio,
-                        },
-                        lean: finger.lean * MOST_LEAN,
-                    },
-                }),
         });
     },
     ticked(before, after) {
@@ -158,7 +152,6 @@ function enter() {
     const { sky } = art.look();
     document.body.style.background = sky[0];
     page.start(game(site, trip.fuel));
-    screen.blend();
     // Whoever left between two places finds the next one waiting.
     if (document.hidden) page.togglePause();
     show(page.snapshot());
@@ -233,19 +226,13 @@ const area = document.body;
 area.addEventListener('pointerdown', (event) => {
     if (event.button || finger || page.phase() !== 'playing') return;
     if ((event.target as Element).closest('button')) return;
-    const box = canvas.getBoundingClientRect();
-    finger = {
-        id: event.pointerId,
-        from: { x: event.clientX - box.left, y: event.clientY - box.top },
-        lean: 0,
-    };
+    finger = { id: event.pointerId, from: event.clientX, lean: 0 };
 });
 area.addEventListener('pointermove', (event) => {
     if (event.pointerId !== finger?.id) return;
-    const { left } = canvas.getBoundingClientRect();
-    const slid = event.clientX - left - finger.from.x;
+    const slid = event.clientX - finger.from;
     // The start follows a finger that goes too far, so that turning back is quick.
-    if (Math.abs(slid) > SLIDE) finger.from.x += slid - Math.sign(slid) * SLIDE;
+    if (Math.abs(slid) > SLIDE) finger.from += slid - Math.sign(slid) * SLIDE;
     finger.lean = Math.max(-1, Math.min(1, slid / SLIDE));
 });
 for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
@@ -274,6 +261,13 @@ const HOW = `Hold a finger down anywhere to burn. Slide it to lean.
 Touch a pad while the speed bar is green. Smaller pads give more points and more fuel.`;
 const { width, height } = game(site, trip.fuel).arena;
 const screen = createScreen({
+    title: 'Featherdown',
+    cabinet: {
+        panel: '#c9785e',
+        trim: '#14122b',
+        marquee: '#ffe6c4',
+        buttons: ['#8a3f9c', '#9ff0d3'],
+    },
     stage: find('stage'),
     shape: width / height,
     status: find('status'),

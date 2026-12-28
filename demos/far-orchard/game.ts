@@ -18,9 +18,14 @@ const plum = (skin: string, shade: string) =>
 
 export const game: GameDefinition = {
     title: 'Far Orchard',
+    cabinet: {
+        panel: '#d97f4e',
+        trim: '#1c1a38',
+        marquee: '#ffe0b0',
+        buttons: ['#b03a5e', '#ffc91f'],
+    },
     instructions:
         'Hold and slide to fly. Let go and you fall. Touch fruit to tow it, then bring it home before dark. Each one in a line is worth more. Spitters knock fruit off, but it only falls. Fly close and your ship shoots back.',
-    page: '#1c1a38',
     floor: '#15132e',
     ticksPerSecond: TICKS_PER_SECOND,
     view: { width: 28, height: 42, follows: 'ship', closest: 1.75, within: 13 },

@@ -48,9 +48,6 @@ const find = <T extends Element>(selector: string) =>
 const canvas = find<HTMLCanvasElement>('#arena');
 const context = required(canvas.getContext('2d'));
 document.title = game.title;
-if (game.page)
-    for (const part of [document.documentElement, document.body])
-        part.style.background = game.page;
 const { arena } = game.spec;
 const { width, height } = game.view ?? arena;
 const ticksPerSecond = game.ticksPerSecond ?? 12;
@@ -119,7 +116,6 @@ const flying =
         thumbs ? TWIN : FLIGHT,
         () => phase === 'playing',
     );
-document.body.classList.toggle('twin', thumbs !== undefined);
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
@@ -190,7 +186,6 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     trails?.clear();
     run.start(spec);
     paintScene(spec);
-    screen.blend();
     if (!levels && !game.next) return;
     news.textContent = `Level ${made.level}`;
     next = setTimeout(() => {
@@ -332,7 +327,7 @@ const takerOf = ({ command }: Tool) =>
 const buttons = tools.map((tool) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.addEventListener('click', () => {
+    const use = () => {
         if (tool.tap) {
             chosen = chosen === tool && !tool.tap.stays ? undefined : tool;
         } else {
@@ -340,6 +335,11 @@ const buttons = tools.map((tool) => {
             if (taker) run.order({ command: tool.command, target: taker.id });
         }
         showTools();
+    };
+    // An arcade button works as it goes down. Only a key has to click it.
+    button.addEventListener('pointerdown', use);
+    button.addEventListener('click', (event) => {
+        if (event.isTrusted && event.detail === 0) use();
     });
     find('#tools').append(button);
     return button;
@@ -583,11 +583,13 @@ function beginAgain() {
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
+    title: game.title,
+    cabinet: game.cabinet,
+    sticks: thumbs ? 2 : stick || (steer && steer !== 'finger') ? 1 : 0,
     stage,
     shape: width / height,
     status: find<HTMLElement>('#tally'),
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
-    thumbs: thumbs && find<HTMLElement>('#pad'),
     togglePause: run.togglePause,
     startOver() {
         // A record counts, even when its game is given up.
@@ -597,8 +599,6 @@ const screen = createScreen({
     },
     sounds,
     paused: () => ({ text: game.instructions }),
-    // Land and layers are drawn with the game, and nothing else is so far out.
-    beyond: game.view ? 'all' : 'still',
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {

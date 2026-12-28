@@ -225,6 +225,14 @@ const game = play(coachRoom(store.get().contest.room), {
 
 const { arena } = coachRoom(store.get().contest.room);
 const screen = createScreen({
+    title: 'Corner Coach',
+    cabinet: {
+        panel: '#a83a3a',
+        trim: '#1b1720',
+        marquee: '#ffd98a',
+        buttons: ['#1f6fc4', '#ffb648'],
+    },
+    sticks: 0,
     stage: find('stage'),
     shape: arena.width / arena.height,
     status: find('status'),

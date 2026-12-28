@@ -83,9 +83,14 @@ function scene(g: CanvasRenderingContext2D, u: number) {
 
 export const game: GameDefinition = {
     title: 'Hen Weather',
+    cabinet: {
+        panel: '#e08a5b',
+        trim: '#241f3d',
+        marquee: '#ffe3b0',
+        buttons: ['#b8343f', '#ffc91f'],
+    },
     instructions:
         'Slide the nest to catch the eggs. Each catch in a row is worth more, and a broken egg costs a life. Icy eggs chill the nest, so let them fall. Or catch a hot egg first: whatever is warm turns ice to gold.',
-    page: '#241f3d',
     floor: '#8a4f6d',
     scene,
     sprites: {

@@ -169,6 +169,8 @@ These came from people playing the example games on phones:
 - **Nothing scrolls, and buttons are where the thumbs are.** The page fits the game to the
   phone, and says how to play on its title and Pause menus. Keep `instructions` to two or
   three short sentences, and put nothing else on the page while playing.
+- **The page is an arcade cabinet, and every button on it is a push button.** Give the game its
+  own colors with `cabinet`. Never style a button yourself.
 - **One hit costs one life.** Something that keeps touching the player must not take them
   all. But safety that every touch renews makes a crowd a safe place to stand, so check
   that the idle bot still loses in late levels.

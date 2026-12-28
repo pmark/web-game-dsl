@@ -3,7 +3,7 @@ import type { Phase } from '../gamespec/play';
 import { createScreen, fitScreen } from '../gamespec/screen';
 
 describe('fitScreen', () => {
-    const taken = { above: 52, under: 0 };
+    const taken = { above: 52, under: 0, side: 100 };
     const phones = [
         [320, 568],
         [390, 664],
@@ -47,6 +47,7 @@ describe('fitScreen', () => {
         const { height } = fitScreen({ width: 390, height: 664 }, 0.6, {
             above: 52,
             under: 90,
+            side: 100,
         });
         expect(height).toBeLessThanOrEqual(664 - 142);
     });
@@ -57,7 +58,7 @@ describe('createScreen', () => {
     let runs: number;
     let screen: ReturnType<typeof createScreen>;
     const pause = () =>
-        document.querySelector('[aria-label=Pause]') as HTMLButtonElement;
+        document.querySelector('[data-part=pause]') as HTMLButtonElement;
     const menu = () => document.querySelector('[data-menu]') as HTMLElement;
     const labels = () =>
         Array.from(menu().querySelectorAll('button')).map(
@@ -80,8 +81,12 @@ describe('createScreen', () => {
         });
         runs = 0;
         let muted = false;
-        document.body.innerHTML = '<div><canvas></canvas></div>';
+        document.body.innerHTML =
+            '<div><canvas></canvas></div><p><button>Bark</button></p>';
         screen = createScreen({
+            title: 'Sheepdog',
+            cabinet: { buttons: ['#c8402a', '#ffc91f'] },
+            tools: document.querySelector('p') as HTMLElement,
             stage: document.body.firstElementChild as HTMLElement,
             shape: 1,
             togglePause: () => go(phase === 'playing' ? 'paused' : 'playing'),
@@ -126,5 +131,27 @@ describe('createScreen', () => {
         expect(labels()).toEqual(['Play', 'Sound: on']);
         screen.show({ title: 'Game over', actions, ends: true });
         expect(labels()).toEqual(['Play']);
+    });
+
+    test('the page is a cabinet: its name on the sign, a joystick, and only push buttons', async () => {
+        const part = (name: string) =>
+            document.querySelectorAll(`[data-part=${name}]`);
+        expect(part('marquee')[0].textContent).toBe('Sheepdog');
+        expect(part('joystick')).toHaveLength(1);
+        const tools = part('tools')[0];
+        // One that comes later, such as from React, is dressed too.
+        tools.append(document.createElement('button'));
+        await Promise.resolve();
+        const colors = Array.from(tools.querySelectorAll('button')).map(
+            (button) => [
+                button.dataset.push,
+                button.style.getPropertyValue('--push'),
+            ],
+        );
+        expect(colors).toEqual([
+            ['', '#c8402a'],
+            ['', '#ffc91f'],
+        ]);
+        expect(pause().dataset.push).toBe('');
     });
 });

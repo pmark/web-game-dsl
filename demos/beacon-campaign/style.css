@@ -1,5 +1,5 @@
 :root { color-scheme: dark; }
-body { font: 16px/1.45 system-ui, sans-serif; background: #0b2029; color: #ecf7f2; --accent: #ffe3a1; --on-accent: #0b2029; }
+body { font: 16px/1.45 system-ui, sans-serif; background: #0b2029; color: #ecf7f2; }
 [data-menu] h2 { font-family: Georgia, serif; color: #ffe3a1; }
 #status { font-variant-numeric: tabular-nums; line-height: 1.25; }
 #stage { background: radial-gradient(ellipse at bottom, #214f53, #17313f 55%, #122638); }

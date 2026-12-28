@@ -382,9 +382,16 @@ const page = play(tables[table].spec, {
 function begin() {
     rings = [];
     page.start(tables[table].spec);
-    screen.blend();
 }
 const screen = createScreen({
+    title: 'Pocket Comet',
+    cabinet: {
+        panel: '#5561c4',
+        trim: '#0d1026',
+        marquee: '#ffe9a0',
+        buttons: ['#e5485a', '#ffd76a'],
+    },
+    sticks: 0,
     stage: find('stage'),
     shape: width / height,
     status: find('status'),

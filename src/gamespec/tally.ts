@@ -130,7 +130,7 @@ export function checkTally(spec: GameSpec, items: readonly TallyItem[]) {
 
 const STYLE = `
 [data-tally] { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; font-variant-numeric: tabular-nums; line-height: 1.15; }
-[data-tally] > div { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 5px; padding: 2px 4px; border-radius: 6px; }
+[data-tally] > div { display: grid; grid-template-columns: auto 1fr; justify-content: start; align-items: center; column-gap: 5px; padding: 2px 4px; border-radius: 6px; }
 [data-tally] i { width: 8px; height: 8px; border-radius: 50%; }
 [data-tally] dt { font-size: 12px; opacity: .85; }
 [data-tally] dt:first-child { grid-column: 1 / -1; }

@@ -169,6 +169,13 @@ const edit = {
     },
 };
 const screen = createScreen({
+    title: 'Map Sketch',
+    cabinet: {
+        panel: '#4f9a72',
+        trim: '#17332c',
+        marquee: '#f3ead3',
+        buttons: ['#d9582f', '#ffd166'],
+    },
     stage: find('stage'),
     shape: () => drawn[0].length / drawn.length,
     status: find('status'),

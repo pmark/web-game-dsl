@@ -180,6 +180,13 @@ const game = play(keepRoom(run.plan), {
 
 const { arena } = keepRoom(run.plan);
 const screen = createScreen({
+    title: 'Cinder Keep',
+    cabinet: {
+        panel: '#9c4a34',
+        trim: '#1b1720',
+        marquee: '#ffc873',
+        buttons: ['#e5281f', '#ffb648'],
+    },
     stage: find('stage'),
     shape: arena.width / arena.height,
     status: find('status'),
@@ -188,7 +195,6 @@ const screen = createScreen({
     startOver: beginNew,
     // The menus are in `hud.tsx`, and the 3D scene is already behind everything.
     paused: false,
-    beyond: false,
 });
 mountOverlay(
     game,

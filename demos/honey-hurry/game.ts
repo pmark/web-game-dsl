@@ -101,12 +101,22 @@ const drop = svgPicture(
 /** The seeds of levels 2 to 10, chosen because most of the bots can win each. */
 const MEADOWS = [16, 17, 25, 26, 34, 21, 36, 16, 17];
 
+/** Honeycomb for the cabinet's control panel. */
+const COMB = `url("data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="72"><path d="M21 0v12L0 24v24l21 12v12m0-60 21 12v24L21 60" fill="none" stroke="#c87a12" stroke-width="3" opacity=".6"/></svg>',
+)}")`;
+
 export const game: GameDefinition = {
     title: 'Honey Hurry',
     instructions:
         'Slide your thumb to fly the swarm. Carry big loads to the hive before the rain washes them off. Slow down for brambles: they daze fast bees.',
     ticksPerSecond: 20,
-    page: '#0f2a2b',
+    cabinet: {
+        panel: '#f2a72a',
+        trim: '#3a1d0e',
+        marquee: '#ffc93c',
+        art: COMB,
+    },
     floor: '#101f2e',
     fades: { counter: 'sky', from: WARNING },
     scene(g, u) {

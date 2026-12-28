@@ -576,7 +576,7 @@ turns a press, a pull and a release into that command and draws the aim.
 For buttons, a live count and a bot, add any of these to the definition.
 [Pond](../demos/pond/game.ts) and [Paint Tag](../demos/paint-tag/game.ts) use them all:
 
-- `tools` puts buttons at the bottom of the screen, by the thumbs. Each gives one of the spec's commands, at
+- `tools` puts arcade push buttons on the control panel, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
   give the command to an unseen kind whose `pointer` movement crosses the arena in
   one tick.
@@ -710,7 +710,6 @@ const sound: SoundTable = {
 
 ```ts
 const game: GameDefinition = {
-    page: '#241f3d', // Around the game.
     scene(g, unit) {
         // Draws the background once for each size, so it costs no frame.
         g.fillStyle = '#ffe3b0';
@@ -808,8 +807,9 @@ mountOverlay(game, document.body, <Hud />);
 
 The page also needs [createScreen](#fill-the-screen), which lays it out and has the
 Pause button. If the Pause menu is in React too, pass it `paused: false`.
-[Cinder Keep](../demos/cinder-keep/main.ts) does: two empty elements keep the places of
-its hearts and buttons free, and its CSS puts the React ones there.
+[Cinder Keep](../demos/cinder-keep/main.ts) does: React's `createPortal`
+puts its hearts into the page's `#status` and its buttons into `#tools`, where they turn into
+arcade push buttons by themselves.
 
 - **Read small values.** `useGameValue` runs its function after every tick, but
   the component renders only when the answer changes. Return `gold`, not the
@@ -852,12 +852,28 @@ nothing more:
 
 - **The game is as large as it can be.** Its score goes above it or beside it, whichever
   leaves more room for the game.
-- **The colors at its edges go on** to the edges of the screen, so it never sits in a box.
-- **While playing there is only the game**, its score, a Pause button in the corner and the
-  buttons that the game itself needs, which are at the bottom.
-- **All other words are in menus** over the whole screen: the title and how to play, Pause,
-  and how a run went. Their buttons are where the thumbs are, near the bottom of a phone held upright
-  and on the right of one on its side.
+- **Around it is an arcade cabinet**: a lit sign with the game's name, the score and the game
+  on a black screen, and a control panel. The panel is under the game on a phone held upright,
+  and on both sides of the game on one on its side.
+- **The panel has what the hands need**: the joystick, if the game is steered with one, the
+  buttons in `tools` and a small Pause button. The joystick leans with the thumb, which may
+  slide anywhere on the page.
+- **All other words are in menus**: the title and how to play, Pause, and how a run went. The
+  words are on the cabinet's screen and the buttons on its panel.
+
+Every button is an arcade push button from
+[cabinet.ts](../src/gamespec/cabinet.ts), and the joystick is in
+[joystick.ts](../src/gamespec/joystick.ts). A change there changes every game. A game
+only picks its colors, with `cabinet`:
+
+```ts
+cabinet: {
+    panel: '#7db34a', // The control panel.
+    trim: '#22301a', // The case, and the words on the panel. Dark, so they can be read.
+    marquee: '#fff4c8', // The lit sign. Light.
+    buttons: ['#c8402a', '#ffc91f'], // The first is also the start button, the ball and the name.
+},
+```
 
 A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
 Its parts are children of `body`:
@@ -878,6 +894,9 @@ import { createScreen } from '../../src/gamespec/screen.js';
 const joystick = 'gradual'; // Works anywhere on the page, also under the game.
 const game = play(spec, { canvas, joystick, ticksPerSecond: 12, draw, changed });
 const screen = createScreen({
+    title: 'Ember Road',
+    cabinet: { panel: '#a8452a', trim: '#1b1720', marquee: '#ffb648' },
+    sticks: 1, // Or 0 for a game that is tapped.
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),
@@ -899,6 +918,9 @@ function changed(phase: Phase) {
 
 [Ember Road](../demos/ember-road/main.ts) is one to copy. What is left to you:
 
+- **Name a button in one word or two.** The name is under the button, so `Resume` fits and
+  `Turn soap into a tablet` doesn't. A price goes in a `<small>` after it. Explain a choice in the
+  menu's words, not on its button.
 - **Say how to play in two or three short sentences.** Long ones get smaller to fit a small
   phone, and few people read them.
 - **Let thumbs steer from beside the game**, so they needn't cover it. The

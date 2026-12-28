@@ -195,6 +195,14 @@ function frame(now: number) {
     requestAnimationFrame(frame);
 }
 const screen = createScreen({
+    title: 'Ghost Lure',
+    sticks: 0,
+    cabinet: {
+        panel: '#6f5fc0',
+        trim: '#0f0d1e',
+        marquee: '#e4dcff',
+        buttons: ['#c23f8a', '#b9a6ff'],
+    },
     stage: $('stage'),
     shape: ARENA.width / ARENA.height,
     status: $('status'),

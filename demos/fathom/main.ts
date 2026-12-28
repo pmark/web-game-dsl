@@ -74,7 +74,6 @@ function enter(to: number, hearts: number) {
     steering = watching ? steer(run, depth) : [];
     art.load(floor);
     page.start(game(floor, hearts));
-    screen.blend();
     show();
 }
 
@@ -137,6 +136,13 @@ const dives = (label: string) => [
 ];
 const { width, height } = game(floors[0]).arena;
 const screen = createScreen({
+    title: 'Fathom',
+    cabinet: {
+        panel: '#1f8a9c',
+        trim: '#06101f',
+        marquee: '#b8f4ff',
+        buttons: ['#e5582a', '#ffc933'],
+    },
     stage: find('stage'),
     shape: width / height,
     status: find('status'),

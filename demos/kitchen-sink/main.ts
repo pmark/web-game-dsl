@@ -470,6 +470,13 @@ swapButton.addEventListener('click', () => {
     if (order) game.order(order);
 });
 const screen = createScreen({
+    title: 'Kitchen Sink',
+    cabinet: {
+        panel: '#62b0c4',
+        trim: '#17323c',
+        marquee: '#fff6b8',
+        buttons: ['#e5507f', '#ffd23f'],
+    },
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),

@@ -7,16 +7,11 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <title>Kitchen Sink</title>
         <style>
-            body { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #21414d; color: #f2f8fa; --accent: #ffd23f; --on-accent: #17323c; }
+            body { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #21414d; color: #f2f8fa; }
             #status { font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
             #goal { font-size: 15px; }
             #health { letter-spacing: 0; white-space: nowrap; color: #ff8fb1; }
             #stage { background: #dfe9ec; }
-            #swap {
-                width: 100%; min-height: 56px; padding: 4px 8px; border: 0; border-radius: 16px;
-                background: #ffd23f; color: #17323c; font: inherit; font-weight: 700; cursor: pointer;
-            }
-            #swap:disabled { background: #17323c; color: #a9c3cc; cursor: default; }
             /* Its room is always there, so that the sink never changes size in the middle of a fight. */
             .away #swap { visibility: hidden; }
             :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
@@ -42,7 +37,7 @@
             <canvas id="arena" aria-label="A greasy sink seen from above"></canvas>
         </div>
         <div id="tools" class="away">
-            <button id="swap" type="button">Turn soap into a tablet (100 points)</button>
+            <button id="swap" type="button">Tablet<small>100 points</small></button>
         </div>
         <script type="module" src="./main.ts"></script>
     </body>

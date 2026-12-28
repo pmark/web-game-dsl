@@ -34,7 +34,7 @@ const STARTERS: readonly Power[] = ['oil', 'fox', 'fireball'];
 const choice = document.createElement('fieldset');
 choice.id = 'powers';
 const legend = document.createElement('legend');
-legend.textContent = 'Powers to combine';
+legend.textContent = 'Powers';
 choice.append(legend);
 const boxes = new Map<Power, HTMLInputElement>();
 for (const power of allPowers) {
@@ -179,6 +179,13 @@ function start() {
 }
 
 const screen = createScreen({
+    title: 'Tinderbox',
+    cabinet: {
+        panel: '#a8472e',
+        trim: '#1b1720',
+        marquee: '#ffcf70',
+        buttons: ['#e5281f', '#ffb648'],
+    },
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),

@@ -125,9 +125,14 @@ function scene(g: CanvasRenderingContext2D, u: number) {
 
 export const game: GameDefinition = {
     title: 'Lantern Dragon',
+    cabinet: {
+        panel: '#c0392f',
+        trim: '#1a1030',
+        marquee: '#ffd66b',
+        buttons: ['#e07a12', '#ffe28a'],
+    },
     instructions:
         'Slide to turn. The dragon never stops. Eat lanterns to grow, but don’t bite yourself. Fire lanterns shoot the ink that comes to put you out, wind holds it off, and frost freezes it so you can eat it. When the moon gate opens, lead your line through. The longer it is, the more it is worth.',
-    page: '#1c2550',
     floor: '#1c2550',
     ticksPerSecond: TICKS_PER_SECOND,
     scene,

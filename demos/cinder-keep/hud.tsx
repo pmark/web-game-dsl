@@ -4,6 +4,7 @@
  * Everything on screen that isn't the room itself: hearts, gold, buttons,
  * upgrade choices and menus. `main.ts` keeps the run, and this only shows it.
  */
+import { createPortal } from 'react-dom';
 import { Menu, useGame, useGameValue } from '../../src/gamespec/overlay.js';
 import type { Game } from '../../src/gamespec/play.js';
 import {
@@ -38,6 +39,9 @@ export type RunActions = Readonly<{
     act: (action: Action) => void;
 }>;
 
+/** Where the page keeps room for the score and the buttons. */
+const place = (id: string) => document.getElementById(id) as HTMLElement;
+
 type HudProps = Readonly<{ run: () => Run; actions: RunActions }>;
 
 const NAMES = { build: 'Build', upgrade: 'Upgrade', sell: 'Sell' } as const;
@@ -46,8 +50,9 @@ export function Hud({ run, actions }: HudProps) {
     const phase = useGameValue((game) => game.phase());
     return (
         <>
-            {phase === 'playing' && <Status run={run} />}
-            {phase === 'playing' && <Orders act={actions.act} />}
+            {createPortal(<Status run={run} />, place('status'))}
+            {phase === 'playing' &&
+                createPortal(<Orders act={actions.act} />, place('tools'))}
             {phase === 'ready' && <Welcome run={run} actions={actions} />}
             {phase === 'paused' && <Paused run={run} actions={actions} />}
             {phase === 'over' && <RoomOver run={run} actions={actions} />}
@@ -55,7 +60,7 @@ export function Hud({ run, actions }: HudProps) {
     );
 }
 
-/** Lies over the room, and lets touches through to it. */
+/** Goes above the room, or beside it. */
 function Status({ run }: Pick<HudProps, 'run'>) {
     const { health, full, gold, room, wave } = useGameValue((game) => {
         const { entities, counters, state } = game.snapshot();
@@ -102,7 +107,7 @@ function Orders({ act }: Pick<RunActions, 'act'>) {
         };
     });
     return (
-        <div className='orders'>
+        <>
             {ACTIONS.map((action) => (
                 <button
                     key={action}
@@ -114,7 +119,7 @@ function Orders({ act }: Pick<RunActions, 'act'>) {
                     <small>{costs[action]}</small>
                 </button>
             ))}
-        </div>
+        </>
     );
 }
 
@@ -133,7 +138,7 @@ function Welcome({ run, actions }: HudProps) {
             actions={
                 <Choice
                     first
-                    name='Enter the keep'
+                    name='Enter'
                     onClick={() => actions.begin(plan.seed)}
                 />
             }
@@ -160,7 +165,7 @@ function Paused({ run, actions }: HudProps) {
                     <Choice first name='Resume' onClick={togglePause} />
                     <Choice
                         name='Start over'
-                        about='A new run, from room 1'
+                        small
                         onClick={actions.beginNew}
                     />
                 </>
@@ -236,7 +241,6 @@ function RoomOver({ run, actions }: HudProps) {
                         key={id}
                         first={index === 0}
                         name={upgrades[id].name}
-                        about={upgrades[id].about}
                         onClick={() => actions.choose(id)}
                     />
                 ))}
@@ -245,6 +249,13 @@ function RoomOver({ run, actions }: HudProps) {
                     Your hearts and gold come with you. Totems stay behind.
                     Choose one upgrade:
                 </p>
+                <ul>
+                    {offers.map((id) => (
+                        <li key={id}>
+                            <b>{upgrades[id].name}</b> {upgrades[id].about}
+                        </li>
+                    ))}
+                </ul>
                 {news}
                 {plan.upgrades.length > 0 && (
                     <p className='help'>
@@ -261,15 +272,9 @@ function RoomOver({ run, actions }: HudProps) {
             title={won ? 'The keep is yours!' : 'Burnt out'}
             actions={
                 <>
+                    <Choice first name='New run' onClick={actions.beginNew} />
                     <Choice
-                        first
-                        name='New run'
-                        about='Different rooms and upgrades'
-                        onClick={actions.beginNew}
-                    />
-                    <Choice
-                        name='Same run again'
-                        about={`Seed ${plan.seed}, from room 1`}
+                        name='Same run'
                         onClick={() => actions.begin(plan.seed)}
                     />
                 </>
@@ -293,20 +298,20 @@ const focus = (button: HTMLButtonElement | null) => {
 
 function Choice(props: {
     name: string;
-    about?: string;
     /** Takes the focus, so that Enter picks it. */
     first?: boolean;
+    /** A small white button, for what is pressed less often. */
+    small?: boolean;
     onClick: () => void;
 }) {
     return (
         <button
             type='button'
-            className='choice'
+            data-small={props.small ? '' : undefined}
             ref={props.first ? focus : undefined}
             onClick={props.onClick}
         >
-            <b>{props.name}</b>
-            {props.about}
+            {props.name}
         </button>
     );
 }

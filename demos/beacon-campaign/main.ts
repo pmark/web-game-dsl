@@ -1,4 +1,5 @@
 import { interpolate } from '../../src/gamespec/interpolate.js';
+import type { MenuAction } from '../../src/gamespec/menu.js';
 import { createScreen } from '../../src/gamespec/screen.js';
 import {
     type GameSnapshot,
@@ -39,7 +40,8 @@ let last = 0;
 let elapsed = 0;
 let request = 0;
 
-function showMap(title: string, text: string) {
+/** Shows the places to defend. `ended` is for right after a battle. */
+function showMap(title: string, text: string, ended = false) {
     const { available, cleared, complete } = campaign.snapshot();
     ports.replaceChildren(
         ...sites.map((site) => {
@@ -66,21 +68,30 @@ function showMap(title: string, text: string) {
             return item;
         }),
     );
-    screen.show({
-        title,
-        text,
-        content: ports,
-        actions:
-            cleared.length > 0
-                ? [
-                      {
-                          label: complete ? 'New campaign' : 'Start over',
-                          press: restart,
-                          small: !complete,
-                      },
-                  ]
-                : [],
-    });
+    const next = sites.find(
+        ({ id }) => available.includes(id) && !cleared.includes(id),
+    );
+    const actions: MenuAction[] = [];
+    if (next)
+        actions.push({
+            label: `Defend ${next.name}`,
+            press: () => start(next),
+        });
+    if (complete) actions.push({ label: 'New campaign', press: restart });
+    else if (cleared.length > 0) {
+        let sure = false;
+        actions.push({
+            // It gives up every place defended so far, so one tap isn't enough.
+            label: () => (sure ? 'Tap again to start over' : 'Start over'),
+            press() {
+                if (sure) restart();
+                sure = true;
+            },
+            stays: true,
+            small: true,
+        });
+    }
+    screen.show({ title, text, content: ports, actions, ends: ended });
 }
 
 let here: (typeof sites)[number] = sites[0];
@@ -183,12 +194,14 @@ function frame(now: number) {
     screen.changed('over');
     const won = state.status === 'won';
     if (campaign.snapshot().complete)
-        showMap('The Outer Light is shining', 'Campaign complete.');
-    else if (won) showMap(`${here.name} held`, 'Choose the next defense.');
+        showMap('The Outer Light is shining', 'Campaign complete.', true);
+    else if (won)
+        showMap(`${here.name} held`, 'Choose the next defense.', true);
     else
         showMap(
             `${here.name} went dark`,
             'Your route is unchanged. Try again.',
+            true,
         );
 }
 
@@ -212,6 +225,14 @@ arena.addEventListener('pointermove', (event) => {
 });
 const HOW = 'Tap or drag to move the beacon. It fires at nearby drifters.';
 const screen = createScreen({
+    title: 'Beacon Defense',
+    sticks: 0,
+    cabinet: {
+        panel: '#2f7f86',
+        trim: '#0b2029',
+        marquee: '#ffe3a1',
+        buttons: ['#d9503a', '#ffe3a1'],
+    },
     stage: element('stage'),
     shape: arena.width / arena.height,
     status: element('status'),

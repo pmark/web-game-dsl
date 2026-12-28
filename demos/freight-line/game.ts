@@ -161,9 +161,14 @@ function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
 
 export const game: GameDefinition = {
     title: 'Freight Line',
+    cabinet: {
+        panel: '#8fa65a',
+        trim: '#20281f',
+        marquee: '#ffe9a8',
+        buttons: ['#c8452c', '#ffc91f'],
+    },
     instructions:
         'Hold and slide anywhere to run. The squirrel throws acorns by itself at whatever is above it. Stop every wagon, and don’t let one touch you. A hit breaks the train in two and spills its cargo: hay blocks the way, honey slows wagons down, and fireworks take their neighbors with them and set hay alight.',
-    page: '#2c362d',
     floor: '#46553f',
     ticksPerSecond: TICKS_PER_SECOND,
     scene,

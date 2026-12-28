@@ -148,6 +148,12 @@ const duck = {
 
 export const game: GameDefinition = {
     title: 'Ducks in a Row',
+    cabinet: {
+        panel: '#54b7dc',
+        trim: '#12303f',
+        marquee: '#ffe35c',
+        buttons: ['#f07818', '#fff1a8'],
+    },
     instructions: `Slide your thumb to lead the mother duck. Lost ducklings line up behind her. Bring them to the pond: the longer the row, the more each one is worth. Foxes snatch ducklings, so turn back and chase them off. Get ${GOAL} points within 90 seconds.`,
     sprites: {
         pictures: {

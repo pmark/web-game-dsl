@@ -106,7 +106,11 @@ export function clock(seconds: number): string {
  *
  * @ideas level completion screen; level clear; victory screen; game over screen; results; replay a level; next level button; title screen; pause menu
  */
-export function createMenu(host: HTMLElement) {
+export function createMenu(
+    host: HTMLElement,
+    /** Gives the words more room, or takes it back, for a page that can. */
+    makeRoom?: (roomy: boolean) => void,
+) {
     const style = document.createElement('style');
     style.textContent = STYLE;
     const screen = document.createElement('div');
@@ -135,10 +139,15 @@ export function createMenu(host: HTMLElement) {
     /** Makes long words smaller on a small phone, so that nobody has to scroll. */
     function fit() {
         if (screen.hidden) return;
-        for (const size of SIZES) {
-            said.style.fontSize = `${size}rem`;
-            if (said.scrollHeight <= said.clientHeight) break;
-        }
+        const fits = () =>
+            SIZES.some((size) => {
+                said.style.fontSize = `${size}rem`;
+                return said.scrollHeight <= said.clientHeight;
+            });
+        makeRoom?.(false);
+        if (fits() || !makeRoom) return;
+        makeRoom(true);
+        fits();
     }
     addEventListener('resize', fit);
     /** Takes it away, or stops it from appearing. */
@@ -199,5 +208,5 @@ export function createMenu(host: HTMLElement) {
         if (ends) waiting = setTimeout(appear, WAIT_MS);
         else appear();
     }
-    return { show, hide };
+    return { show, hide, fit };
 }
