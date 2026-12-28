@@ -45,6 +45,8 @@ export type Place = MapNode &
         about: string;
         /** Its rules. */
         spec: GameSpec;
+        /** The player that shows it off when the page has `?autoplay`, if it isn't the game's `bot`. */
+        bot?: () => Player;
     }>;
 
 /** What a game gives the scaffold. */
@@ -181,6 +183,6 @@ export type GameDefinition = Readonly<{
     fades?: Readonly<{ counter: string; from: number }>;
     /** What to count above the game, in place of every counter by its name. */
     tally?: readonly TallyItem[];
-    /** Makes the player that shows the game off when the page has `?autoplay`. On a map of `places` it gets the id of the one being played. */
-    bot?: (place?: string) => Player;
+    /** Makes the player that shows the game off when the page has `?autoplay`. */
+    bot?: () => Player;
 }>;

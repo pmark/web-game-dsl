@@ -15,7 +15,6 @@ import {
     canyonOf,
     pilot,
     places,
-    sites,
 } from './spec';
 
 /** The cliffs from their dark tops down to the lit edge, then the shore and deeper and deeper water. */
@@ -386,8 +385,13 @@ export const game: GameDefinition = {
         { label: 'Score', counter: 'score' },
     ],
     score: 'score',
-    bot: (place) =>
-        escort(1 + Math.max(0, sites.findIndex(({ id }) => id === place))),
-    places,
+    bot: () => escort(1),
+    places: {
+        ...places,
+        nodes: places.nodes.map((place, i) => ({
+            ...place,
+            bot: () => escort(i + 1),
+        })),
+    },
     spec: specFor(1),
 };
