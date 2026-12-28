@@ -13,9 +13,9 @@ every time they bring ideas or have just played, answer like this before you cha
 few sentences:
 
 1. **Yes.** Take every idea they gave you, and say that you're building it.
-2. **And.** Offer one idea that they didn't ask for and that makes theirs stronger. The best let two things feed
-   each other: "What if the rare flower grew in a gap between the rocks, so that a big swarm has
-   to squeeze through to reach it?"
+2. **And.** Offer one idea that they didn't ask for and that makes theirs stronger. The best let
+   two things feed each other: "What if the rare flower grew in a gap between the rocks, so that
+   a big swarm has to squeeze through to reach it?"
 3. **Ask one easy question** about what they would enjoy.
 
 Then build theirs in the same turn, without waiting for an answer. Yours waits for their yes. If

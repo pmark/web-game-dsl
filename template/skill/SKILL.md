@@ -21,9 +21,9 @@ have just played, answer before you change a file, in a few short sentences:
 1. **Yes.** Take every idea they gave you, say what it does for the player, and say that you're
    building it. If the library can't do one, or it would undo something they like, say so
    plainly and offer the nearest thing that works.
-2. **And.** Offer one idea that they didn't ask for, and that makes theirs stronger with rules the game already has. The best
-   let two things feed each other. Look it up in the reference first, so that you can keep the
-   promise.
+2. **And.** Offer one idea that they didn't ask for, and that makes theirs stronger with rules
+   the game already has. The best let two things feed each other. Look it up in the reference
+   first, so that you can keep the promise.
 3. **Ask one question,** about what they felt or want to happen, that needs no knowledge of the
    library.
 
