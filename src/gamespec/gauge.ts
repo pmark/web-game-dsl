@@ -7,7 +7,7 @@ import type { GameSpec } from './spec.js';
  * few enough shots it has a mark for each. While a flick is pulled back, the
  * part that it would cost blinks, so that nobody is surprised by what a shot takes.
  *
- * @ideas fuel gauge; fuel tank; energy bar; ammo left; oxygen; mana; heat meter; glass tube; show what a shot costs
+ * @ideas fuel gauge; fuel tank; energy bar; ammo left; oxygen; mana; glass tube; show what a shot costs
  * @example { counter: 'fuel', label: 'Fuel', icon: '⛽', color: '#ffa62b', low: 2 }
  */
 export type Gauge = Readonly<{
@@ -17,7 +17,7 @@ export type Gauge = Readonly<{
     label: string;
     /** An emoji under the tube, for children who can't read. */
     icon?: string;
-    /** How much fills it. Defaults to what the counter starts with. */
+    /** How much fills it. Defaults to what the counter starts with. It stays the same in every level, so give the most that any level starts with. */
     full?: number;
     /** The color of what is in it. */
     color?: string;
@@ -74,6 +74,9 @@ const STYLE = `
 @keyframes gauge-costs { from { opacity: .15; } to { opacity: .85; } }
 @keyframes gauge-glint { 0%, 55% { transform: translateY(700%) skewY(-24deg); } 85%, 100% { transform: translateY(-200%) skewY(-24deg); } }
 @keyframes gauge-low { to { transform: scale(1.12, 1.02); } }
+/* Nothing moves behind a menu. */
+:has(> [data-menu]:not([hidden])) [data-gauge] [data-glass] { animation-play-state: paused; }
+:has(> [data-menu]:not([hidden])) [data-gauge] [data-shine]::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { [data-gauge] *, [data-shine]::after { animation: none !important; transition: none !important; } [data-costs].shown { opacity: .6; } }`;
 
 /**
@@ -113,6 +116,8 @@ export function createGauge(host: HTMLElement, spec: GameSpec, gauge: Gauge) {
     if (icon) make('icon', root).textContent = icon;
     const number = make('number', root);
 
+    /** Whether someone asked for less motion. */
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
     /** How much is in it, never more than fits. */
     let left: number | undefined;
     let next = 0;
@@ -140,7 +145,8 @@ export function createGauge(host: HTMLElement, spec: GameSpec, gauge: Gauge) {
         if (now === left) return;
         if (left !== undefined && now < left) {
             cover(spent, now, left);
-            spent.animate?.([{ opacity: 1 }, { opacity: 0 }], 600);
+            if (!still.matches)
+                spent.animate?.([{ opacity: 1 }, { opacity: 0 }], 600);
         }
         left = now;
         liquid.style.transform = `translateY(${(1 - now / full) * 100}%)`;

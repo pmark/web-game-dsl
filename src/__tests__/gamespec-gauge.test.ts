@@ -8,6 +8,12 @@ const part = (name: string) =>
 const at = (left: number) => ({ counters: { ...tug.counters, fuel: left } });
 
 describe('a gauge', () => {
+    let still = false;
+    beforeAll(() => {
+        // jsdom has neither.
+        Object.assign(window, { matchMedia: () => ({ matches: still }) });
+        Element.prototype.animate = jest.fn();
+    });
     let gauge: ReturnType<typeof createGauge>;
     beforeEach(() => {
         document.body.innerHTML = '<div></div>';
@@ -36,6 +42,21 @@ describe('a gauge', () => {
         expect(part('costs').style.height).toMatch(/^11\.1/);
         gauge.costs(0);
         expect(part('costs').classList.contains('shown')).toBe(false);
+    });
+
+    test('flashes what was spent, but not for less motion or a refill', () => {
+        const flash = jest.mocked(Element.prototype.animate);
+        flash.mockClear();
+        gauge.show(at(8));
+        gauge.show(at(9));
+        expect(flash).toHaveBeenCalledTimes(1);
+        expect(part('liquid').style.transform).toBe('translateY(0%)');
+        still = true;
+        const quiet = createGauge(document.body, tug, fuel);
+        still = false;
+        quiet.show(at(9));
+        quiet.show(at(8));
+        expect(flash).toHaveBeenCalledTimes(1);
     });
 
     test('warns when little is left, and stays inside the tube', () => {

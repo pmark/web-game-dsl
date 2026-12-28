@@ -411,11 +411,12 @@ const counted: readonly TallyItem[] =
 const tally = createTally(find('#tally'), game.spec, counted, ticksPerSecond);
 
 const gauge = game.gauge && createGauge(stage, game.spec, game.gauge);
-/** What a flick takes from the gauge. */
-const flickCost = game.spec.commands?.find(
-    ({ id, cost }) =>
-        id === game.flick?.command && cost?.counter === game.gauge?.counter,
-)?.cost?.amount;
+/** What a flick takes from the gauge in this level. */
+const flickCost = () =>
+    sceneSpec.commands?.find(
+        ({ id, cost }) =>
+            id === game.flick?.command && cost?.counter === game.gauge?.counter,
+    )?.cost?.amount ?? 0;
 
 const tools = game.tools ?? [];
 /** What a tap does now. */
@@ -602,7 +603,7 @@ const run = play(game.spec, {
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
-        gauge?.costs((frame.flick && flickCost) || 0);
+        gauge?.costs(frame.flick ? flickCost() : 0);
         const glows = view && look(frame);
         // Under the game, so that a high flyer is never hidden.
         if (view && game.radar)

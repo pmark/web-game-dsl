@@ -220,7 +220,6 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
-| heat meter | [Gauge](#gauge) |
 | helicopter | [PilotOptions](#pilotoptions) |
 | hero steered with a thumb stick or joystick | [Movement: pointer](#movement-pointer) |
 | high score | [Levels](#levels) |
@@ -1886,7 +1885,7 @@ A see-through tube at the side of the game that is as full as a counter. With fe
 | `counter` | `string` | yes | The counter that it shows. |
 | `label` | `string` | yes | What it is called, for someone who hears the page. |
 | `icon` | `string` | no | An emoji under the tube, for children who can't read. |
-| `full` | `number` | no | How much fills it. Defaults to what the counter starts with. |
+| `full` | `number` | no | How much fills it. Defaults to what the counter starts with. It stays the same in every level, so give the most that any level starts with. |
 | `color` | `string` | no | The color of what is in it. |
 | `low` | `number` | no | Turns red and beats when this much or less is left. |
 | `side` | `'left' \| 'right'` | no | Which side of the game it is on: `left` or `right`, the default. |
