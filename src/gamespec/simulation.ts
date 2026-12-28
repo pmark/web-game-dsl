@@ -80,7 +80,7 @@ type Entity = {
     roll: number;
     /** The last tick in which something held it up from below. */
     held?: number;
-    /** Whether it is where an `orbit` puts it. */
+    /** Whether it is where an `orbit` or a `mount` puts it. */
     circling: boolean;
     /** Whether a movement rule moved it in this tick, so gravity didn't. */
     steered: boolean;
@@ -88,6 +88,8 @@ type Entity = {
     facing: 1 | -1;
     /** Which way it last moved, in radians. 0 is right. */
     heading: number;
+    /** How many ticks in a row it has gone backward. */
+    backed: number;
     slots: Slot[];
     /** How many corners of each path it has reached. */
     corners: Map<string, number>;
@@ -226,6 +228,8 @@ export type GameSnapshot = Readonly<{
         box?: Box;
         /** Its center, in arena units. */
         at: Point;
+        /** Which way it faces, in radians. 0 is right and a quarter turn is down. Present only for kinds that declare `turns`. */
+        heading?: number;
         /** Present only for kinds that declare `health`. */
         health?: number;
         /** Present only while it has a status, in the order they began. */
@@ -259,6 +263,46 @@ function around(center: Point, angle: number, radius: number): Point {
     return {
         x: center.x + Math.cos(angle) * radius,
         y: center.y + Math.sin(angle) * radius,
+    };
+}
+
+/** Where something fixed to its owner is, once the owner is at `center` and faces `heading`. */
+function mounted(
+    center: Point,
+    heading: number,
+    { ahead = 0, aside = 0 }: Readonly<{ ahead?: number; aside?: number }>,
+): Point {
+    const x = Math.cos(heading);
+    const y = Math.sin(heading);
+    return {
+        x: center.x + x * ahead - y * aside,
+        y: center.y + y * ahead + x * aside,
+    };
+}
+
+/**
+ * Which way something faces after it went `by`, and for how long it has backed up.
+ * Only a kind with `turns` takes its time.
+ */
+function turned(
+    { heading, backed, kind }: Entity,
+    by: Point,
+): Pick<Entity, 'heading' | 'backed'> {
+    if (Math.abs(by.x) <= ROUNDING && Math.abs(by.y) <= ROUNDING)
+        return { heading, backed };
+    const { turns } = kind;
+    if (!turns) return { heading: Math.atan2(by.y, by.x), backed };
+    const turn = turnTo(by, heading);
+    const { within, ticks } = turns.backs ?? { within: 0, ticks: 0 };
+    const behind = Math.PI - Math.abs(turn) <= (within * Math.PI) / 180;
+    const backs = behind && backed < ticks;
+    const most = (turns.most * Math.PI) / 180;
+    // Backing up, it lines its back up with the way it goes.
+    const wanted = backs ? turn - Math.sign(turn) * Math.PI : turn;
+    const next = heading + Math.max(-most, Math.min(most, wanted));
+    return {
+        heading: Math.atan2(Math.sin(next), Math.cos(next)),
+        backed: behind ? Math.min(ticks, backed + 1) : 0,
     };
 }
 
@@ -624,10 +668,13 @@ export function createSimulation(data: unknown) {
             angle: link?.angle ?? 0,
             circling:
                 link !== undefined &&
-                (kind.movement ?? []).some(({ type }) => type === 'orbit'),
+                (kind.movement ?? []).some(
+                    ({ type }) => type === 'orbit' || type === 'mount',
+                ),
             steered: false,
             facing: 1,
             heading: 0,
+            backed: 0,
             roll: 1,
             slots: [],
             corners: new Map(),
@@ -660,7 +707,7 @@ export function createSimulation(data: unknown) {
         }
     }
 
-    /** Puts a carried entity in an empty place, on its orbit if it has one. */
+    /** Puts a carried entity in an empty place, on its orbit or its mount if it has one. */
     function fill(owner: Entity, slot: Slot) {
         // Measured from one still circling, so a replacement fits its gap.
         const other = owner.slots.find(
@@ -674,12 +721,16 @@ export function createSimulation(data: unknown) {
         const angle =
             slot.angle + (other?.held ? other.held.angle - other.angle : 0);
         const { id, movement, radius } = kinds[slot.carry.kind];
-        const orbit = movement?.find((rule) => rule.type === 'orbit');
+        const fixed = movement?.find(
+            ({ type }) => type === 'orbit' || type === 'mount',
+        );
         slot.held = bear(
             slot.carry.kind,
-            orbit?.type === 'orbit'
-                ? around(owner.at, angle, orbit.distance)
-                : inside(owner.at, { radius, core: cores[id] }),
+            fixed?.type === 'orbit'
+                ? around(owner.at, angle, fixed.distance)
+                : fixed?.type === 'mount'
+                  ? mounted(owner.at, owner.heading, fixed)
+                  : inside(owner.at, { radius, core: cores[id] }),
             undefined,
             owner,
             owner.generation,
@@ -771,6 +822,7 @@ export function createSimulation(data: unknown) {
             radius,
             ...(core && { box: { width: 2 * x, height: 2 * y } }),
             at: { ...at },
+            ...(kind.turns && { heading: entity.heading }),
             ...(health === undefined ? {} : { health }),
             ...(statuses.size === 0 ? {} : { statuses: [...statuses.keys()] }),
         };
@@ -1293,6 +1345,17 @@ export function createSimulation(data: unknown) {
                     rule.distance,
                 );
                 return entity.was;
+            }
+            if (rule.type === 'mount') {
+                if (!owner) continue;
+                entity.circling = true;
+                // Where the owner is by now, facing the way it has just turned.
+                const to = moved.get(owner) ?? owner.at;
+                return mounted(
+                    to,
+                    turned(owner, offset(owner.was, to)).heading,
+                    rule,
+                );
             }
             if (rule.type === 'follow') {
                 if (!owner) continue;
@@ -2552,8 +2615,7 @@ export function createSimulation(data: unknown) {
             if (Math.abs(across) > ROUNDING)
                 entity.facing = across > 0 ? 1 : -1;
             const down = at.y - entity.was.y;
-            if (Math.abs(across) > ROUNDING || Math.abs(down) > ROUNDING)
-                entity.heading = Math.atan2(down, across);
+            Object.assign(entity, turned(entity, { x: across, y: down }));
         }
         for (const entity of entities) {
             coast(entity);

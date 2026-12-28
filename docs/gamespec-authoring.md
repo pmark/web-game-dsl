@@ -109,6 +109,7 @@ handles drawing, input and frame rate.
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| Pushing things that glide, with a shovel that has a flat side and a round one | [Huddle](../demos/huddle/README.md) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
@@ -159,7 +160,7 @@ them and show how to write each one.
 | A swirling field, or a pull that weakens with distance | Movement rules go at a steady speed, and [`gravity`](../src/gamespec/README.md#18-gravity-thrust-and-speed) pulls a kind the same everywhere. For a well, let a wide unseen circle `launch` what is in it with `adds` and a negative `speed`. That pull is even, so put a smaller circle inside for a stronger middle. |
 | Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
-| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), boxes that turn, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
+| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), or boxes that turn | Use several circles that a kind carries, each with a [`mount`](gamespec-reference.md#movement-mount), as the shovel in [Huddle](../demos/huddle/spec.ts) has. They turn with it. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](../demos/far-orchard/spec.ts). |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |

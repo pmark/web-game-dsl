@@ -100,7 +100,7 @@ export type Look = Readonly<{
     faces?: 'left' | 'right';
     /** Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. */
     leans?: number;
-    /** Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. */
+    /** Turns to where it is going, all the way round, or to the way it faces if its kind has `turns`. Draw the picture from above, pointing right. Not with `faces`. */
     heads?: true;
     /** Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. */
     tilts?: number;
@@ -547,7 +547,7 @@ export function createSprites(
             recedes = 0,
             sways = 0,
         }: Look,
-        { id, at: place, radius, box }: Frame['entities'][number],
+        { id, at: place, radius, box, heading }: Frame['entities'][number],
         tick: number,
     ) {
         // Two slow waves that never line up, so that no two move alike.
@@ -622,7 +622,7 @@ export function createSprites(
             const lean =
                 now(steps) * (leans ?? 0) +
                 now(slopes) * (tilts ?? 0) +
-                (heads ? now(ways) : 0) +
+                (heads ? heading ?? now(ways) : 0) +
                 (lies && ground ? Math.atan(ground.slope(at.x)) : 0);
             g.save();
             g.translate(at.x * unit, at.y * unit);

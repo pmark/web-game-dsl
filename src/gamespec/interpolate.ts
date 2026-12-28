@@ -29,8 +29,15 @@ export function interpolate(
         )
             return entity;
         const from = old.at;
+        const turn = (entity.heading ?? 0) - (old.heading ?? 0);
         return {
             ...entity,
+            // The short way round.
+            ...(entity.heading !== undefined && {
+                heading:
+                    entity.heading -
+                    Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - amount),
+            }),
             radius: old.radius + (entity.radius - old.radius) * amount,
             at: {
                 x: from.x + (entity.at.x - from.x) * amount,

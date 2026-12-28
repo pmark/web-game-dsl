@@ -61,7 +61,7 @@ If they already said what they want, start now, and let them play the bee game m
    - `moth-hour`: a maze with four hunters
    - `wrong-foot`: two thumbs, one to move and one to aim
    - `far-orchard`: flying over a world larger than the screen
-   - `huddle`: merging two things into one, and seeded luck
+   - `huddle`: pushing things that glide, and merging two into one
    - `lantern-dragon`: a line that grows, where each piece has a power
 2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.

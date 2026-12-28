@@ -81,7 +81,7 @@ export const games = [
     },
     {
         id: 'huddle',
-        about: 'Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.',
+        about: 'Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice.',
     },
     {
         id: 'ring-out',

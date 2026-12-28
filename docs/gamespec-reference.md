@@ -31,8 +31,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aura around a character | [Carry](#carry) |
 | aura that acts every tick | [Contact](#contact) |
 | automatic weapon | [Emitter](#emitter) |
+| backing up without turning round | [Turns](#turns) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
+| bat | [Movement: mount](#movement-mount) |
 | bay with treasure | [Cove](#cove) |
 | bell | [Tones](#tones) |
 | best time | [createBest](#createbest) |
@@ -43,6 +45,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
 | bluffing and feints | [ForesightOptions](#foresightoptions) |
+| boat | [Turns](#turns) |
 | bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
@@ -54,6 +57,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | branching paths | [WorldMap](#worldmap) |
 | brick | [Box](#box) |
 | brick breaker | [Bounce](#bounce) |
+| broom | [Movement: mount](#movement-mount) |
 | build or upgrade a tower | [ContactEffect: become](#contacteffect-become) |
 | build, upgrade or sell | [Command](#command) |
 | bullet | [EntityKind](#entitykind) |
@@ -172,6 +176,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | fire that spreads | [Status](#status) |
 | fit the phone | [createScreen](#createscreen) |
 | flames on a burning enemy | [Look](#look) |
+| flat side of a paddle | [Movement: mount](#movement-mount) |
 | flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
 | floating joystick | [createJoystick](#createjoystick) |
@@ -320,6 +325,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | platforms over a drop | [Ground](#ground) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| plow | [Movement: mount](#movement-mount) |
 | points float up from the hero | [BurstCue](#burstcue) |
 | points that float up | [Burst](#burst) |
 | pool balls | [Bounce](#bounce) |
@@ -396,6 +402,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| shape made of several circles | [Movement: mount](#movement-mount) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
@@ -404,6 +411,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
 | shots straight ahead | [Emitter](#emitter) |
+| shovel | [Movement: mount](#movement-mount) |
+| shovel with a flat side | [Turns](#turns) |
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
@@ -413,6 +422,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sky | [Look](#look) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
+| slow turn of a heavy thing | [Turns](#turns) |
 | smash through at speed | [Contact](#contact) |
 | smoke | [SparkStyle](#sparkstyle) |
 | smooth art without a file | [svgPicture](#svgpicture) |
@@ -455,6 +465,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | swap a weapon | [Command](#command) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
+| sword or shield held in front | [Movement: mount](#movement-mount) |
+| tail that hurts | [Movement: mount](#movement-mount) |
+| tank | [Turns](#turns) |
 | tap a friend to help it | [Tap](#tap) |
 | tap to catch | [Tap](#tap) |
 | tap to drop food | [Tap](#tap) |
@@ -492,6 +505,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
 | treetops | [RidgeOptions](#ridgeoptions) |
+| truck | [Turns](#turns) |
 | tune how fast levels get harder | [playLevels](#playlevels) |
 | tune the difficulty | [runTrials](#runtrials) |
 | turret | [Emitter](#emitter) |
@@ -529,6 +543,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | win | [Outcome](#outcome) |
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
+| wings | [Movement: mount](#movement-mount) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
 | zoom out up high | [ViewOptions](#viewoptions) |
@@ -680,6 +695,34 @@ Circles the owner at `distance` (above 0, at most 1000000), one turn per `period
 
 Options: `distance: number`, `period: number`
 
+#### Movement: mount
+
+Stays fixed to the owner, and turns with it: `ahead` of its middle, which is behind it when negative, and `aside`, which is to its right when positive. Both are at most 1000000 either way. It may pass outside the arena. It hits what it meets as hard as it moves, also when it only swings around. Give the owner [`turns`](#turns), or it faces wherever it last moved at once. Needs a kind that something `carries`. Several in a row make a flat side, a cup or any other shape.
+
+```ts
+{ type: 'mount', ahead: 1, aside: -0.8 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `ahead` | `number` | no | Arena units ahead of the owner's middle. Defaults to 0. |
+| `aside` | `number` | no | Arena units to the owner's right. Defaults to 0. |
+
+### Turns
+
+How a kind turns to face the way it goes. Without it, a thing faces the way it last moved at once. Snapshots give the `heading` of a kind that has this. What is a [`mount`](#movement-mount) on it turns with it, and so does the cone of its `aim`.
+
+```ts
+{ most: 30, backs: { within: 45, ticks: 10 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `most` | `number` | yes | The most degrees it turns in a tick, above 0 and up to 180. |
+| `backs` | `object` | no | Goes backward for a while before it turns round, so it can back away from something. |
+| `backs.within` | `number` | yes | How many degrees to either side of straight back count, above 0 and up to 90. |
+| `backs.ticks` | `number` | yes | How many ticks of that it backs up for, at least 1. Then it turns. |
+
 ### Carry
 
 Entities linked to their owner: born with it, able to `follow` or `orbit` it, and removed with it. They have tags, health and rules of their own. A kind can't carry itself, even through others. To add one during play, use the `join` effect.
@@ -817,6 +860,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `box` | `Box` | no | Makes it a box of this size. The `radius` then rounds its corners. Ranges and orbits still measure from its center. |
 | `tags` | `readonly string[]` | no | Traits that rules can name instead of this kind. A tag can't share a kind's name. |
 | `movement` | `readonly Movement[]` | no | Ways to move, best first. The first that applies each tick wins. |
+| `turns` | `Turns` | no | How fast it turns to face the way it goes. Without it, at once. |
 | `lifetime` | `number` | no | Ticks until it expires, at least 1. Give shots one, because they can leave the arena. |
 | `health` | `number` | no | Maximum and starting health, above 0. Without it, damage and healing do nothing. |
 | `emitter` | `Emitter` | no | Shoots or releases other entities. |
@@ -1295,6 +1339,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 | `entities[].radius` | `number` | yes | Its size, in arena units. |
 | `entities[].box` | `Box` | no | Present only for a box, with its size now. |
 | `entities[].at` | `Point` | yes | Its center, in arena units. |
+| `entities[].heading` | `number` | no | Which way it faces, in radians. 0 is right and a quarter turn is down. Present only for kinds that declare `turns`. |
 | `entities[].health` | `number` | no | Present only for kinds that declare `health`. |
 | `entities[].statuses` | `readonly string[]` | no | Present only while it has a status, in the order they began. |
 | `left` | `readonly Departure[]` | no | What left the world in this tick. Present only when something did. Unlike `entities`, it shows something born and removed in one tick. |
@@ -3114,7 +3159,7 @@ How a kind or status looks. A picture's name alone does for most.
 | `size` | `number` | no | Its longer side, compared with the entity's width, or with the longer side of a `box`. Defaults to 1. |
 | `faces` | `'left' \| 'right'` | no | The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. |
 | `leans` | `number` | no | Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. |
-| `heads` | `true` | no | Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. |
+| `heads` | `true` | no | Turns to where it is going, all the way round, or to the way it faces if its kind has `turns`. Draw the picture from above, pointing right. Not with `faces`. |
 | `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
 | `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
 | `glow` | `string` | no | A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. |

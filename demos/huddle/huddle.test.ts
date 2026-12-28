@@ -1,80 +1,78 @@
-import {
-    type GameSnapshot,
-    createSimulation,
-} from '../../src/gamespec/simulation';
-import type { Point } from '../../src/gamespec/spec';
-import { huddle } from './game';
+import { createSimulation } from '../../src/gamespec/simulation';
+import type { GameSnapshot } from '../../src/gamespec/simulation';
+import { playOut, runTrials } from '../../src/gamespec/trials';
+import { players } from './bot';
+import { game } from './game';
+import { LEVELS, MOST_ICE, specFor } from './spec';
 
-const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
-const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const SEEDS = [1, 2, 3, 4, 5, 6];
 
-type Player = (snapshot: GameSnapshot) => Point | undefined;
+test('level 1 is won by matching, also when seeing it late, but not by waiting', () => {
+    const wins = (name: keyof typeof players) =>
+        runTrials({
+            spec: (seed) => specFor(seed),
+            player: players[name],
+            seeds: SEEDS,
+        });
+    expect(wins('matchmaker').won).toBe(SEEDS.length);
+    expect(wins('late').won).toBe(SEEDS.length);
+    expect(wins('idle').lost).toBe(SEEDS.length);
+});
 
-/** Shoves the largest pair that match towards each other. */
-const matchmaker: Player = ({ entities }) => {
-    const spoon = entities.find(({ kind }) => kind === 'spoon');
-    if (!spoon) return undefined;
-    let best: Point | undefined;
-    let most = Number.NEGATIVE_INFINITY;
-    for (const one of entities)
-        for (const two of entities) {
-            if (one === two || one.kind !== two.kind) continue;
-            const size = Number(one.kind.replace('size', ''));
-            const apart = gap(one.at, two.at);
-            if (!size || size > 5 || apart === 0) continue;
-            // Behind `one`, seen from `two`, and a little into it.
-            const reach = 0.6 / apart;
-            const behind = {
-                x: one.at.x + (one.at.x - two.at.x) * reach,
-                y: one.at.y + (one.at.y - two.at.y) * reach,
-            };
-            const worth = size * 4 - apart - gap(spoon.at, behind) / 2;
-            if (worth > most) {
-                most = worth;
-                best = behind;
-            }
+test('the last level can be won, and a run repeats', () => {
+    const hard = SEEDS.map((seed) =>
+        playOut(specFor(seed, LEVELS), players.matchmaker()),
+    );
+    expect(
+        hard.filter(({ result }) => result === 'won').length,
+    ).toBeGreaterThan(3);
+    const spec = specFor(3);
+    expect(playOut(spec, players.matchmaker())).toEqual(
+        playOut(spec, players.matchmaker()),
+    );
+    expect(game.next?.(LEVELS)).toBeDefined();
+    expect(game.next?.(LEVELS + 1)).toBeUndefined();
+});
+
+/** Every pair of neighboring ticks of some runs. */
+function* steps(player: keyof typeof players) {
+    for (const seed of SEEDS) {
+        const sim = createSimulation(specFor(seed));
+        const play = players[player]();
+        let before = sim.snapshot();
+        while (before.status === 'running') {
+            const after = sim.step(play(before, sim.order, sim.can));
+            yield [before, after] as const;
+            before = after;
         }
-    return best;
-};
-
-function play(player: Player, seed: number) {
-    const sim = createSimulation({ ...huddle, seed });
-    let now = sim.snapshot();
-    let most = 0;
-    while (now.status === 'running') {
-        now = sim.step(player(now));
-        most = Math.max(most, now.entities.length);
     }
-    return { now, most };
 }
+const count = ({ entities }: GameSnapshot, kind: string) =>
+    entities.filter((one) => one.kind === kind).length;
 
-test.each(SEEDS)(
-    'run %i can be won by matching, but not by waiting',
-    (seed) => {
-        const { now, most } = play(matchmaker, seed);
-        expect(now.status).toBe('won');
-        expect(now.tick).toBeGreaterThan(360);
-        expect(most).toBeLessThan(90);
-        expect(play(matchmaker, seed).now).toEqual(now);
-        expect(play(() => undefined, seed).now.status).toBe('lost');
-    },
-);
+test('puffs shiver before they freeze, and too much ice loses', () => {
+    for (const [before, after] of steps('idle')) {
+        const froze = count(after, 'ice') - count(before, 'ice');
+        if (froze > 0)
+            expect(
+                before.entities.filter(({ kind }) => kind.startsWith('cold'))
+                    .length,
+            ).toBeGreaterThanOrEqual(froze);
+        if (after.status === 'lost')
+            expect(count(after, 'ice')).toBeGreaterThanOrEqual(MOST_ICE);
+    }
+});
 
-test('one big merge can set off the next, though no rule says so', () => {
-    const chained = SEEDS.some((seed) => {
-        const sim = createSimulation({ ...huddle, seed });
-        let now = sim.snapshot();
-        let pulledAt = Number.NEGATIVE_INFINITY;
-        while (now.status === 'running') {
-            const { merges } = now.counters;
-            now = sim.step(null);
-            // Nobody is steering, so only a pull moves sweets together.
-            if (now.counters.merges > merges && now.tick - pulledAt <= 3)
-                return true;
-            if (now.entities.some(({ kind }) => kind === 'gulp'))
-                pulledAt = now.tick;
-        }
-        return false;
-    });
-    expect(chained).toBe(true);
+test('a chain pays more, and ends by itself', () => {
+    let longest = 0;
+    for (const [before, after] of steps('matchmaker')) {
+        const { chain, warmth } = after.counters;
+        longest = Math.max(longest, chain);
+        expect(chain).toBe(count(after, 'beat'));
+        if (warmth > before.counters.warmth)
+            expect(warmth - before.counters.warmth).toBeGreaterThanOrEqual(
+                chain,
+            );
+    }
+    expect(longest).toBeGreaterThan(2);
 });
