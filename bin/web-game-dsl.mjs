@@ -133,7 +133,7 @@ function create(folder, from) {
             'check:types': 'tsc',
             'check:game': 'web-game-dsl check',
             'check:fps': 'web-game-dsl fps',
-            check: 'npm run check:types && npm run build && npm run check:game && npm run check:fps',
+            check: 'npm run check:types && npm run build && npm run check:fps && npm run check:game',
             trials: 'web-game-dsl trials',
         },
         dependencies: {

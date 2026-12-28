@@ -376,9 +376,9 @@ npm run check:game -- sheepdog
 
 This plays a game that uses the scaffold, with the players in its `bot.ts` and with
 habits of its own: doing nothing, going in circles, always going to the nearest of a
-kind, and pressing everything. The last of `players` counts as the thoughtful one,
+kind and pressing everything, or holding one direction for a `pilot`. The last of `players` counts as the thoughtful one,
 unless `bot.ts` exports its name as `thoughtful`. One named `late` or `slow` isn't
-counted as a habit. It takes from a second to about a minute and a half. A `FAIL` blocks the
+counted as a habit. It takes from a second to about two minutes. A `FAIL` blocks the
 game, and a `WARN` is for you to look into.
 
 | Finding | What is wrong | Result |
@@ -387,10 +387,10 @@ game, and a `WARN` is for you to look into.
 | `quiet-start` | Nothing moves or appears in the first two seconds | `FAIL`, or `WARN` in a game of taps and flicks |
 | `never-ends` | A run goes on for ten minutes | `FAIL` for the thoughtful player, `WARN` for others |
 | `no-win`, `no-loss` | The thoughtful player never wins, or nobody ever loses | `FAIL` |
-| `habit-wins` | A simple habit does as well as thinking | `FAIL`, or `WARN` when the thoughtful player won all six levels |
+| `habit-wins` | A simple habit does as well as thinking | `FAIL`, or `WARN` when the thoughtful player won all six levels and only another player of `bot.ts` ties |
 | `slow-player-loses` | Seeing the game 0.4 seconds late, the thoughtful player loses the first level | `FAIL` under 4 of 10, `WARN` under 7. Only `WARN` for a `pilot` or `gun`, which a late bot flies badly |
-| `hidden-danger` | A timer takes what the player earned, or health, and nothing appears, changes or sounds in the three seconds before | `FAIL` |
-| `sudden-loss` | More than one loss in ten came with nothing moving near the player and no sound or burst before it | `FAIL` |
+| `hidden-danger` | A timer takes what the player earned, or health, and nothing appears, changes or sounds in the three seconds before. A counter on the page that drains bit by bit is fine | `FAIL` |
+| `sudden-loss` | More than one loss in ten came with nothing moving near the player, no sound or burst before it and no clock or counter on the page that shows it | `FAIL` |
 | `silent-loss` | Losing makes no sound or burst | `WARN` |
 | `unused-rules`, `useless-rules` | Rules that never acted, or that change nothing when they are taken out | `WARN`, or `FAIL` for more than a quarter of the rules |
 

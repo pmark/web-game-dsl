@@ -271,6 +271,21 @@ function restingPlayer({ pilot }: GameDefinition): Player {
     };
 }
 
+/** Whether the page shows this counter while someone plays. */
+const showsCounter = ({ tally }: GameDefinition, name: string) =>
+    !tally || tally.some((item) => 'counter' in item && item.counter === name);
+
+/** Whether the page shows a clock: a counter that a timer moves by itself. */
+const showsClock = (game: GameDefinition, spec: GameSpec) =>
+    (spec.timers ?? []).some(
+        ({ target, effects }) =>
+            !target &&
+            effects.some(
+                (effect) =>
+                    effect.type === 'add' && showsCounter(game, effect.counter),
+            ),
+    );
+
 /** A timer that takes something from the player that they had earned, or hurts them. */
 function harms(spec: GameSpec, hero: string | undefined, i: number): string[] {
     const timer = spec.timers?.[i];
@@ -314,12 +329,16 @@ function unannounced(
         const takes = harms(spec, hero, i);
         // Something that wears off bit by bit shows by itself.
         const slow = timer.every === undefined || timer.every > 2 * second;
+        const drains = timer.effects.every(
+            (effect) =>
+                effect.type === 'add' && showsCounter(game, effect.counter),
+        );
         const at =
             parts.length -
             (spec.commands?.length ?? 0) -
             (spec.timers?.length ?? 0) +
             i;
-        return takes.length && slow ? [{ takes, at }] : [];
+        return takes.length && slow && !drains ? [{ takes, at }] : [];
     });
     if (!timers.length) return [];
     const sim = createSimulation(counted(spec));
@@ -366,30 +385,35 @@ function unannounced(
     }
     const window = Math.ceil(3 * second);
     const notice = Math.ceil(NOTICE * second);
-    const inWindow = (tick: number) =>
-        new Set(
-            signs
-                .slice(Math.max(0, tick - window), Math.max(0, tick - notice))
-                .flatMap((now) => [...now]),
-        );
     return timers.flatMap(({ at }, i) => {
         const hits = struck[i];
         if (!hits.length) return [];
-        const usual: Set<string>[] = [];
-        for (let tick = window; tick < signs.length; tick += second)
-            if (
-                !fired[i].some(
-                    (hit) => tick > hit - 2 * window && tick < hit + window,
-                )
-            )
-                usual.push(inWindow(tick));
-        const share = (sets: Set<string>[], sign: string) =>
-            sets.filter((set) => set.has(sign)).length /
-            Math.max(1, sets.length);
-        const befores = hits.map(inWindow);
-        const warns = [...new Set(befores.flatMap((set) => [...set]))].some(
-            (sign) => share(befores, sign) >= 0.8 && share(usual, sign) < 0.5,
-        );
+        /** The ticks that lead up to it, each time. */
+        const leads = new Set<number>();
+        for (const hit of fired[i])
+            for (let tick = Math.max(1, hit - window); tick <= hit; tick++)
+                leads.add(tick);
+        const others = signs.length - 1 - leads.size;
+        // One that beats this fast is its own warning.
+        if (hits.length > 1 && others <= 0) return [];
+        const all = new Set(signs.flatMap((now) => [...now]));
+        const warns = [...all].some((sign) => {
+            const seenBefore = hits.filter((hit) =>
+                signs
+                    .slice(Math.max(1, hit - window), Math.max(1, hit - notice))
+                    .some((now) => now.has(sign)),
+            ).length;
+            if (seenBefore < hits.length * 0.8) return false;
+            let near = 0;
+            let far = 0;
+            signs.forEach((now, tick) => {
+                if (!now.has(sign)) return;
+                if (leads.has(tick)) near++;
+                else far++;
+            });
+            // What comes as often at other times warns nobody.
+            return near * others > 3 * far * leads.size || far === 0;
+        });
         return warns ? [] : [parts[at].name];
     });
 }
@@ -440,7 +464,22 @@ function habitsFor(game: GameDefinition): Record<string, () => Player> {
                     return best?.at;
                 };
     }
-    if (commands.length && !game.pilot)
+    const { pilot } = game;
+    if (pilot)
+        for (const [way, x, y] of [
+            ['left', -1, 0],
+            ['right', 1, 0],
+            ['up', 0, -1],
+            ['down', 0, 1],
+        ] as const)
+            habits[`always holds ${way}`] = () => {
+                const flown = createPilot(pilot);
+                return (now, order) => {
+                    flown.steer(now, { x, y }, order);
+                    return undefined;
+                };
+            };
+    if (commands.length && !pilot)
         habits['presses everything'] = () => {
             const random = randomFrom(1, 'presses');
             return (now, order, can) => {
@@ -622,8 +661,12 @@ export function checkGame(
         many: number,
     ) => {
         const games: Game[] = [];
-        for (let seed = 1; seed <= many; seed++)
-            games.push(playGame(make, seed));
+        for (let seed = 1; seed <= many; seed++) {
+            const played = playGame(make, seed);
+            games.push(played);
+            // Once is enough to know, and each one takes long.
+            if (played.runs.some(({ stuck }) => stuck)) break;
+        }
         played.set(name, [...(played.get(name) ?? []), ...games]);
         return games;
     };
@@ -637,23 +680,21 @@ export function checkGame(
     const best = play(thoughtful, bots.players[thoughtful], seeds);
     const top = measure(best);
     const reaction = Math.round(REACTION * ticksPerSecond);
-    const habits: Record<string, (seed: number) => Player> = {
-        // A bot that never misses would make any habit look clever, so these are as late as people.
-        ...Object.fromEntries(
-            Object.entries(habitsFor(game)).map(([name, make]) => [
-                name,
-                late(make, reaction),
-            ]),
+    const own = habitsFor(game);
+    // A bot that never misses would make any habit look clever, so these are as late as people.
+    const slowly = Object.entries(own).map(
+        ([name, make]) => [name, late(make, reaction)] as const,
+    );
+    // The players of bot.ts go early, because they were written for this game.
+    const habits = [
+        ...slowly.slice(0, 1),
+        ...Object.entries(bots.players).filter(
+            ([name]) => name !== thoughtful && name !== 'idle' && !isLate(name),
         ),
-        ...Object.fromEntries(
-            Object.entries(bots.players).filter(
-                ([name]) =>
-                    name !== thoughtful && name !== 'idle' && !isLate(name),
-            ),
-        ),
-    };
+        ...slowly.slice(1),
+    ];
     const skipped: string[] = [];
-    for (const [name, make] of Object.entries(habits)) {
+    for (const [name, make] of habits) {
         if (performance.now() - began > budgetMs) {
             skipped.push(name);
             continue;
@@ -777,14 +818,19 @@ export function checkGame(
     const equals = rows.filter(
         ({ name, level, score }) =>
             name !== thoughtful &&
-            level >= top.level - (game.levels ? 0.1 : 0.05) &&
-            score >= top.score * 0.9,
+            ((level >= top.level - (game.levels ? 0.1 : 0.05) &&
+                score >= top.score * 0.9) ||
+                // Much farther counts too, with however few points.
+                level >= top.level + 1),
     );
     const next = rows
         .filter(({ name }) => name !== thoughtful)
         .sort((a, b) => b.level - a.level || b.score - a.score)[0];
     /** With levels, two players that never lose can't be told apart. */
-    const endless = game.levels !== undefined && best.every(({ won }) => won);
+    const endless =
+        game.levels !== undefined &&
+        best.every(({ won }) => won) &&
+        equals.every(({ name }) => !(name in own));
     report(
         'habit-wins',
         !equals.length ? 'pass' : endless ? 'warn' : 'fail',
@@ -843,14 +889,16 @@ export function checkGame(
         // Careful players keep out of its way, so the others count too.
         const hidden = [
             ...new Set(
-                [...played.values()].flatMap(([first]) =>
-                    unannounced(
-                        game,
-                        first.runs[0],
-                        game.pilot?.kind ?? ledKind(game.spec)?.id,
-                        cues,
+                [...played.values()]
+                    .flatMap(([{ runs }]) => runs)
+                    .flatMap((run) =>
+                        unannounced(
+                            game,
+                            run,
+                            game.pilot?.kind ?? ledKind(game.spec)?.id,
+                            cues,
+                        ),
                     ),
-                ),
             ),
         ];
         report(
@@ -915,7 +963,21 @@ export function checkGame(
                     const { happened } = readMoments(spec, before, after);
                     return cues.some((cue) => happened(cue));
                 });
-            if (!danger && !fades && !warned) sudden.push(run);
+            const { when } =
+                spec.outcomes.find(
+                    ({ result, when }) =>
+                        result === 'lost' &&
+                        (when.type === 'tick'
+                            ? end.tick >= when.atLeast
+                            : when.type === 'counter' &&
+                              (when.comparison === 'at-most'
+                                  ? end.counters[when.counter] <= when.value
+                                  : end.counters[when.counter] >= when.value)),
+                ) ?? {};
+            const clock =
+                (when?.type === 'tick' && showsClock(game, spec)) ||
+                (when?.type === 'counter' && showsCounter(game, when.counter));
+            if (!danger && !fades && !warned && !clock) sudden.push(run);
         }
         const part = sudden.length / Math.max(1, losses.length);
         report(

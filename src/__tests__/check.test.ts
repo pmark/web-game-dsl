@@ -175,6 +175,22 @@ describe('a game is refused when', () => {
         expect(found('fail')).not.toContain('hidden-danger');
     });
 
+    test('danger is hidden behind things that also happen at other times', () => {
+        const leaves = (of: GameSpec): GameSpec => ({
+            ...withoutKind('cloud')(of),
+            kinds: [...of.kinds, { id: 'leaf', radius: 0.2, lifetime: 10 }],
+            spawns: [
+                ...withoutKind('cloud')(of).spawns,
+                ...Array.from({ length: 35 }, (_, i) => ({
+                    kind: 'leaf',
+                    tick: 20 * i,
+                    at: { x: 1, y: 1 },
+                })),
+            ],
+        });
+        expect(found('fail', leaves)).toContain('hidden-danger');
+    });
+
     test('nothing moves at first', () => {
         expect(found('fail', withoutKind('guard'))).toContain('quiet-start');
     });

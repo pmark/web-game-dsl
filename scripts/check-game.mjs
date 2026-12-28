@@ -33,7 +33,8 @@ for (const needed of [file, bots])
     }
 
 const { game, players, checkGame } = await load(
-    `export { game } from ${JSON.stringify(file)};
+    `import * as page from ${JSON.stringify(file)};
+    export const game = 'game' in page ? page['game'] : undefined;
     export * as players from ${JSON.stringify(bots)};
     export { checkGame } from './scaffold/check';`,
 );

@@ -51,7 +51,7 @@ there is no browser.
 - An unknown option is refused, with a message that names what is allowed. Read the
   message and look the option up. Don't guess.
 - Never show a game that `npm run check:game` calls broken. The starter is, because nothing in it
-  moves and it can't be lost. Fix the game, not the check.
+  moves and it can't be lost. A copied example without a `bot.ts` is refused until you write one. Fix the game, not the check.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
   Under 50 is a defect. If the check can't run, say so.
 - The page already turns off text selection, zoom and scrolling while someone plays.

@@ -15,6 +15,7 @@ export async function load(contents) {
         loader,
         bundle: true,
         write: false,
+        logLevel: 'error',
         format: 'esm',
         platform: 'node',
         outfile: join(root, 'load.js'),
