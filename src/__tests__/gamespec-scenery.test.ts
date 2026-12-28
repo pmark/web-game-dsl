@@ -95,15 +95,23 @@ test('a glow is a picture that needs no file', () => {
     expect(glowPicture('#ff0000', 0.5).file).toContain('data:image/svg+xml');
 });
 
+/** A canvas for the one picture of a wave. */
+beforeAll(() => {
+    Object.assign(globalThis, {
+        document: { createElement: () => ({ getContext: () => null }) },
+    });
+});
+afterAll(() => {
+    Reflect.deleteProperty(globalThis, 'document');
+});
+
 test('ripples fill what the view shows', () => {
     const layer = ripples({ depth: 1, color: '#fff', width: 0.1, every: 4 });
     const seen: number[][] = [];
-    const g = new Proxy({} as CanvasRenderingContext2D, {
-        get: (_, name) => (x: number, y: number) => {
-            if (name === 'moveTo') seen.push([x, y]);
-        },
-        set: () => true,
-    });
+    const g = {
+        getTransform: () => ({ a: 20 }),
+        drawImage: (_: unknown, x: number, y: number) => seen.push([x, y]),
+    } as unknown as CanvasRenderingContext2D;
     layer.draw(g, -20, 20, 40, 0);
     expect(seen.length).toBeGreaterThan(50);
     for (const [axis, low, high] of [
@@ -119,16 +127,16 @@ test('ripples fill what the view shows', () => {
 /** Every wave that `layer` draws now, and how strong it is. */
 function waves(layer: ReturnType<typeof ripples>, left = 0, top = 0) {
     const seen: { x: number; y: number; alpha: number; start: number }[] = [];
-    let start = 0;
     const g = {
         globalAlpha: 1,
-        beginPath() {},
-        moveTo(x: number) {
-            start = x;
-        },
-        stroke() {},
-        quadraticCurveTo(x: number, _: number, __: number, y: number) {
-            seen.push({ x, y, alpha: this.globalAlpha, start });
+        getTransform: () => ({ a: 20 }),
+        drawImage(_: unknown, start: number, y: number, long: number) {
+            seen.push({
+                x: start + long / 2,
+                y,
+                alpha: this.globalAlpha,
+                start,
+            });
         },
     };
     layer.draw(

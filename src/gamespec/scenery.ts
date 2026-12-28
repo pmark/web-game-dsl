@@ -166,9 +166,16 @@ export function ripples({
     seconds = 7,
     strength = () => 1,
 }: RippleOptions): Layer {
-    type Wave = Point & { turn: number; long: number; strong: number };
-    /** The wave in each square of the water, until its time is over. */
-    const waves = new Map<string, Wave>();
+    /** The wave that one square of the water shows, and how long each lasts there. */
+    type Square = {
+        pace: number;
+        start: number;
+        turn: number;
+        at: Point;
+        long: number;
+        strong: number;
+    };
+    const squares = new Map<string, Square>();
     const mix = (i: number, j: number, k: number) =>
         Math.abs(Math.sin(i * 12.99 + j * 78.23 + k * 37.72) * 43758.5) % 1;
     const calm =
@@ -177,24 +184,65 @@ export function ripples({
             : { matches: false };
     let clock = 0;
     let last = performance.now();
+    /** One wave. Copying it is less work than drawing each curve. */
+    let picture: HTMLCanvasElement | undefined;
+    /** Canvas pixels in an arena unit when the picture was made. */
+    let sharp = 0;
 
-    function waveIn(i: number, j: number, turn: number): Wave {
+    function paint(scale: number) {
+        sharp = scale;
+        const half = every * 0.24;
+        const high = half * 0.175;
+        const made = document.createElement('canvas');
+        made.width = Math.ceil((half + width) * 2 * scale);
+        made.height = Math.ceil((high + width * 2) * scale);
+        const g = made.getContext('2d');
+        if (g) {
+            g.scale(scale, scale);
+            g.strokeStyle = color;
+            g.lineWidth = width;
+            g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(width, high + width);
+            g.quadraticCurveTo(
+                width + half,
+                width - high,
+                width + half * 2,
+                high + width,
+            );
+            g.stroke();
+        }
+        picture = made;
+        return made;
+    }
+
+    function squareAt(i: number, j: number): Square {
         const key = `${i},${j}`;
-        const now = waves.get(key);
-        if (now?.turn === turn) return now;
-        const x = (i + mix(i, j, turn + 0.1)) * every;
-        const y = (j + mix(i, j, turn + 0.2)) * every;
-        const size = mix(i, j, turn + 0.3);
-        const wave = {
-            x,
-            y,
-            turn,
-            long: every * (0.16 + 0.16 * size),
+        let square = squares.get(key);
+        if (!square) {
+            square = {
+                pace: seconds * (0.75 + 0.5 * mix(i, j, 0.5)),
+                start: mix(i, j, 0.7),
+                turn: -1,
+                at: { x: 0, y: 0 },
+                long: 0,
+                strong: 0,
+            };
+            squares.set(key, square);
+        }
+        const turn = Math.floor(clock / square.pace + square.start);
+        if (turn !== square.turn) {
+            const size = mix(i, j, turn + 0.3);
+            square.turn = turn;
+            square.at = {
+                x: (i + mix(i, j, turn + 0.1)) * every,
+                y: (j + mix(i, j, turn + 0.2)) * every,
+            };
+            square.long = every * (0.32 + 0.32 * size);
             // Some squares stay empty for a while.
-            strong: size < 0.15 ? 0 : strength({ x, y }),
-        };
-        waves.set(key, wave);
-        return wave;
+            square.strong = size < 0.15 ? 0 : strength(square.at);
+        }
+        return square;
     }
     return {
         depth,
@@ -203,11 +251,15 @@ export function ripples({
             // After a pause they go on from where they were.
             if (!calm.matches) clock += Math.min(100, now - last) / 1000;
             last = now;
+            // Made again for another screen size, not in every frame of a zoom.
+            const scale = g.getTransform().a;
+            const wave =
+                picture && Math.abs(scale / sharp - 1) < 0.25
+                    ? picture
+                    : paint(scale);
+            const slim = wave.height / wave.width;
             // A world without an end would fill the memory.
-            if (waves.size > 2000) waves.clear();
-            g.strokeStyle = color;
-            g.lineWidth = width;
-            g.lineCap = 'round';
+            if (squares.size > 2000) squares.clear();
             // A wave reaches out of its square, so one just past the view may show.
             const more = every / 2;
             for (
@@ -220,22 +272,22 @@ export function ripples({
                     i * every < right + more;
                     i++
                 ) {
-                    // Each square has a pace and a start of its own.
-                    const pace = seconds * (0.75 + 0.5 * mix(i, j, 0.5));
-                    const age = clock / pace + mix(i, j, 0.7);
-                    const turn = Math.floor(age);
-                    const part = age - turn;
-                    const { x, y, long, strong } = waveIn(i, j, turn);
-                    const seen = strong * Math.sin(part * Math.PI) ** 2;
+                    const square = squareAt(i, j);
+                    if (!square.strong) continue;
+                    const part =
+                        clock / square.pace + square.start - square.turn;
+                    const seen = square.strong * Math.sin(part * Math.PI) ** 2;
                     if (seen < 0.02) continue;
-                    const half = long * (0.7 + 0.3 * seen);
-                    const at = x + (part - 0.5) * every * 0.25;
-                    // Many short lines are faster than one path over the whole canvas.
+                    const long = square.long * (0.7 + 0.3 * seen);
+                    const x = square.at.x + (part - 0.5) * every * 0.25;
                     g.globalAlpha = seen;
-                    g.beginPath();
-                    g.moveTo(at - half, y);
-                    g.quadraticCurveTo(at, y - half * 0.35, at + half, y);
-                    g.stroke();
+                    g.drawImage(
+                        wave,
+                        x - long / 2,
+                        square.at.y,
+                        long,
+                        long * slim,
+                    );
                 }
             g.globalAlpha = 1;
         },

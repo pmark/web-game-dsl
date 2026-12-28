@@ -48,7 +48,7 @@ export const game: GameDefinition = {
             depth: 1,
             color: '#a9cfee99',
             width: 0.07,
-            every: 2.3,
+            every: 2.7,
             strength: ({ x, y }) =>
                 0.3 +
                 0.7 * Math.max(0, 1 - Math.hypot(x - MOON.x, y - MOON.y) / 14),
