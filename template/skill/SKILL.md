@@ -151,11 +151,12 @@ These came from people playing the example games on phones:
   spawn and that enemies begin within reach.
 - **A gun is quiet until a target is in range.** Constant shooting is irritating. Give the
   emitter `near` or `aim`, and a short, low sound.
-- **Thumbs never cover the action.** A kind with `pointer` movement has a thumb stick, which
-  works wherever the thumb lands: holding still moves nothing, and sliding steers. Choose
-  `steer: 'gradual'` or `'steady'`, and keep `'finger'` for a paddle, because a hero that goes
-  to the finger is hidden under it. Use a `pilot` for something that drifts. Keep what
-  matters away from where a finger rests. A game with a `pilot` and a `gun` gets space for
+- **The control fits the game, and thumbs never cover the action.** "Choose the controls" in the
+  guide has the rules. In short: a character has the joystick, and one that drifts, falls or can't
+  stop has it with a `pilot`. A paddle follows the finger, things are thrown by pulling back,
+  places are picked with a tap, and moving and aiming at once takes two joysticks. The page
+  picks the joystick from the rules, so leave `steer` out. Keep what matters away from where a
+  finger rests. A game with a `pilot` and a `gun` gets space for
   both thumbs under it, if its arena is nearly as wide as it is tall.
 - **Danger shows before it comes, in the game itself.** A timer that runs out isn't enough: for
   rain, the sky darkens, first drops fall, and then it pours. Hide the text and the numbers,

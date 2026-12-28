@@ -5,6 +5,7 @@ import {
     createLevels,
 } from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { showSticks } from '../src/gamespec/joystick.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
     createPilot,
@@ -28,9 +29,11 @@ import {
     createTally,
     readTally,
 } from '../src/gamespec/tally.js';
+import { isControl } from '../src/gamespec/touch.js';
 import { createTrails } from '../src/gamespec/trails.js';
 import { createView } from '../src/gamespec/view.js';
 import type { GameDefinition, Tool } from './definition.js';
+import { ledKind, steersBy } from './steer.js';
 
 const game: GameDefinition = definition;
 
@@ -92,63 +95,31 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-/** The kind that a thumb or a `mind` leads. */
-const led = game.spec.kinds.find(({ movement }) =>
-    movement?.some(({ type }) => type === 'pointer'),
-);
-// One that finds its own way around walls needs a place to go to.
-const routed = led?.movement?.some(
-    (rule) => rule.type === 'pointer' && rule.route,
-);
-const { steer = routed ? 'finger' : 'gradual' } = game;
-const steers =
-    led !== undefined &&
-    steer !== 'finger' &&
-    !game.pilot &&
-    !game.gun &&
-    !game.mind;
-const isButton = (target: EventTarget | null) =>
-    target instanceof Element && target.closest('button, a') !== null;
-
-/** How far a thumb slides for full speed, as wide as the rings in the page. */
-const SLIDE = 64;
 /** Thumbs may land anywhere on the page, so that they needn't cover the game. */
-const thumbs = game.gun && createSticks(document.body, SLIDE);
-const lead = steers
-    ? createStick(document.body, {
-          slide: SLIDE,
-          steady: steer === 'steady',
-          // A thumb that only rests there is never quite still.
-          slack: steer === 'steady' ? 0.2 : 0.08,
-          takes: ({ target }) => !isButton(target),
-      })
-    : undefined;
+const steer = steersBy(game);
+/** How far a thumb slides for full speed with two sticks. */
+const TWIN = 64;
+const thumbs = game.gun && createSticks(document.body, TWIN);
 /** A pilot's stick needs a shorter slide, for quick turns. */
 const FLIGHT = 52;
+/** The stick that flies the pilot. The joystick for walking is in `play`. */
 const stick =
     thumbs?.moves ??
-    lead ??
     (game.pilot &&
         createStick(document.body, {
             slide: FLIGHT,
-            takes: ({ target }) => !isButton(target),
+            takes: ({ target }) => !isControl(target),
         }));
 const trigger = thumbs?.aims;
-/** Whether the whole page is there for thumbs, as it is for every stick. */
-const wide = stick !== undefined;
-document.body.classList.toggle('twin', thumbs !== undefined);
-// While playing, a slide beside the game is a thumb's. Safari also has to be told
-// so when the touch starts.
-if (wide)
-    document.body.addEventListener(
-        'touchstart',
-        (event) => {
-            if (!document.body.classList.contains('playing')) return;
-            if (isButton(event.target)) return;
-            event.preventDefault();
-        },
-        { passive: false },
+const flying =
+    stick &&
+    showSticks(
+        document.body,
+        thumbs ? [thumbs.moves, thumbs.aims] : [stick],
+        thumbs ? TWIN : FLIGHT,
+        () => phase === 'playing',
     );
+document.body.classList.toggle('twin', thumbs !== undefined);
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
@@ -160,29 +131,6 @@ function order(given: Order) {
     if (given.command === game.pilot?.command)
         pushed = given.aim ?? { x: 0, y: 0 };
     run.order(given);
-}
-
-/** The sticks that can lie outside the canvas. */
-const rings = [stick, trigger].map((held) => {
-    const ring = document.createElement('div');
-    ring.className = 'thumb';
-    const reach = game.pilot && !thumbs ? FLIGHT : SLIDE;
-    ring.style.setProperty('--slide', `${reach}px`);
-    ring.append(document.createElement('i'));
-    if (wide) document.body.append(ring);
-    return { held, ring, knob: ring.firstElementChild as HTMLElement };
-});
-function showThumbs(hidden = false) {
-    for (const { held, ring, knob } of rings) {
-        const finger = hidden ? undefined : held?.finger();
-        ring.style.visibility = finger ? 'visible' : 'hidden';
-        if (!finger) continue;
-        const { from, to } = finger;
-        ring.style.transform = `translate(${from.x}px, ${from.y}px)`;
-        knob.style.transform = `translate(${to.x - from.x}px, ${
-            to.y - from.y
-        }px)`;
-    }
 }
 
 /** Aims where the second stick points, if it is held. */
@@ -499,11 +447,11 @@ function look(frame: Frame) {
 const run = play(game.spec, {
     canvas,
     // A stick listens to the whole page by itself.
-    surface: wide ? canvas : document.body,
+    surface: stick ? canvas : document.body,
     ticksPerSecond,
     view,
-    player: steers ? undefined : led?.id,
-    stick: steers ? () => stick?.read() : undefined,
+    joystick: steer === 'finger' ? undefined : steer,
+    player: steer === 'finger' ? ledKind(game.spec)?.id : undefined,
     flick: game.flick,
     tap: () =>
         chosen?.tap ? { ...chosen.tap, command: chosen.command } : game.tap,
@@ -570,7 +518,7 @@ const run = play(game.spec, {
                 busy = inside();
             });
         // A pull for a flick isn't the stick's.
-        if (wide) showThumbs(frame.flick !== undefined);
+        flying?.draw(frame.flick !== undefined);
         return busy || glows;
     },
     ticked(before, after) {
@@ -609,7 +557,7 @@ const run = play(game.spec, {
         if (phase !== 'playing') {
             stick?.release();
             thumbs?.release();
-            showThumbs();
+            flying?.draw();
         }
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
@@ -664,7 +612,7 @@ if (watching)
     window.addEventListener(
         'pointerdown',
         ({ target }) => {
-            if (watching && !isButton(target)) takeOver();
+            if (watching && !isControl(target)) takeOver();
         },
         true,
     );

@@ -108,8 +108,7 @@ export const courier = {
 
 export const game = {
     title: 'Courier Run',
-    steer: 'finger',
-    instructions: `Hold and drag the blue courier. Grab both gold parcels, dodge the red patrols, and reach the green exit in ${SECONDS} seconds.`,
+    instructions: `Slide your thumb to run the blue courier. Grab both gold parcels, dodge the red patrols, and reach the green exit in ${SECONDS} seconds.`,
     colors: {
         courier: '#3ca8ff',
         parcel: '#e8ac26',

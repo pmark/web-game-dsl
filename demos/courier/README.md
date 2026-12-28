@@ -1,6 +1,6 @@
 # Courier Run
 
-Hold and drag the blue courier. Pick up both gold parcels, dodge the two red
+Slide your thumb to run the blue courier. Pick up both gold parcels, dodge the two red
 patrols, and reach the green exit before the 10-second countdown ends.
 
 ## Stage and test
@@ -48,11 +48,12 @@ reason to add reusable result labels to the scaffold.
 
 1. Open the staged build through the Lab's Tailnet preview on a phone and tap
    **Start**. Check that both red patrols move and `seconds` counts down.
-2. Hold at roughly (35%, 25%) and then (35%, 75%) of the canvas to collect both
-   parcels. Move down to (35%, 90%). When the middle patrol is heading up past
-   the center, drag across to (90%, 90%), then up to the exit at (90%, 50%).
+2. Rest a thumb anywhere and slide it to run to roughly (35%, 25%) and then (35%, 75%)
+   of the canvas, to collect both parcels. Run down to (35%, 90%). When the middle
+   patrol is heading up past the center, run across to (90%, 90%), then up to the
+   exit at (90%, 50%).
    Check `delivered: 1` and `won`.
-3. Tap **Play again**. Hold at (60%, 50%) until the middle patrol makes contact.
+3. Tap **Play again**. Stand at (60%, 50%) until the middle patrol makes contact.
    Check `hit: 1` and `lost`.
 4. Tap **Play again** and idle for 10 seconds. Check `seconds: 0`, `hit: 0` and
    `lost`. Tap **Play again** to restore the two parcels and 10 seconds. Holding

@@ -9,7 +9,7 @@ npx vite --open /demos/map-sketch/              # play it
 node demos/map-sketch/build.mjs <new-directory> # one self-contained file
 ```
 
-Drag, move the mouse or use the arrow keys.
+Slide your thumb anywhere on the screen, or use the arrow keys or WASD.
 
 ## What to look for
 

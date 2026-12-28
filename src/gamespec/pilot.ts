@@ -195,8 +195,14 @@ export function createPilot({
     };
 }
 
+const isField = (target: EventTarget | null) =>
+    (target as Partial<Element> | null)?.closest?.('input, select, textarea') !=
+    null;
+
 /** How far a finger slides for full speed, in CSS pixels. */
 const SLIDE = 52;
+/** How far a second finger slides before it has the stick. A tap slides less. */
+const TAKES_OVER = 10;
 const KEYS: Readonly<Record<string, Point>> = {
     arrowleft: { x: -1, y: 0 },
     a: { x: -1, y: 0 },
@@ -222,8 +228,10 @@ export type StickOptions = Readonly<{
     slack?: number;
     /** Always points at full strength, however far the finger slides. */
     steady?: boolean;
-    /** Whether to take a finger that lands. Without it, the stick takes the newest one. */
+    /** Whether to take a finger that lands. Without it, the stick takes every one. */
     takes?: (event: PointerEvent) => boolean;
+    /** Whether the game is on, so that the arrow keys are its own and scroll no menu. Without it, they always are. */
+    playing?: () => boolean;
 }>;
 
 /**
@@ -235,9 +243,20 @@ export type StickOptions = Readonly<{
  */
 export function createStick(
     area: HTMLElement,
-    { slide = SLIDE, keys: reads, slack = 0, steady, takes }: StickOptions = {},
+    {
+        slide = SLIDE,
+        keys: reads,
+        slack = 0,
+        steady,
+        takes,
+        playing,
+    }: StickOptions = {},
 ) {
-    let finger: { id: number; from: Point; to: Point } | undefined;
+    type Finger = { id: number; from: Point; to: Point };
+    /** The one that steers. */
+    let finger: Finger | undefined;
+    /** Every one that is down, the newest last. */
+    let down: Finger[] = [];
     const keys = new Set<string>();
     const mine = (key: string) =>
         Object.hasOwn(KEYS, key) &&
@@ -248,21 +267,31 @@ export function createStick(
     };
     area.addEventListener('pointerdown', (event) => {
         if (event.button || (takes && !takes(event))) return;
-        // The newest thumb steers, so swapping hands leaves no gap.
+        if (event.pointerType === 'touch' && event.isPrimary) {
+            // It is the first finger down, so forget any whose end was missed.
+            finger = undefined;
+            down = [];
+        }
         const from = place(event);
-        finger = { id: event.pointerId, from, to: from };
+        const landed = { id: event.pointerId, from, to: from };
+        down = [...down.filter(({ id }) => id !== landed.id), landed];
+        // One that only taps something leaves the first thumb steering.
+        if (!finger || finger.id === landed.id) finger = landed;
     });
     area.addEventListener('pointermove', (event) => {
-        if (event.pointerId !== finger?.id) return;
+        const moved = down.find(({ id }) => id === event.pointerId);
+        if (!moved) return;
+        const { from } = moved;
         const to = place(event);
-        const x = to.x - finger.from.x;
-        const y = to.y - finger.from.y;
-        const extra = 1 - Math.min(1, slide / Math.max(1, Math.hypot(x, y)));
-        finger.from = {
-            x: finger.from.x + x * extra,
-            y: finger.from.y + y * extra,
-        };
-        finger.to = to;
+        const x = to.x - from.x;
+        const y = to.y - from.y;
+        const long = Math.hypot(x, y);
+        const extra = 1 - Math.min(1, slide / Math.max(1, long));
+        moved.from = { x: from.x + x * extra, y: from.y + y * extra };
+        moved.to = to;
+        // The newest thumb that slides steers, so swapping hands leaves no gap.
+        if (long > TAKES_OVER && down[down.length - 1] === moved)
+            finger = moved;
     });
     for (const end of [
         'pointerup',
@@ -270,19 +299,24 @@ export function createStick(
         'lostpointercapture',
     ] as const)
         area.addEventListener(end, (event) => {
-            if (event.pointerId === finger?.id) finger = undefined;
+            down = down.filter(({ id }) => id !== event.pointerId);
+            if (event.pointerId === finger?.id) finger = down[down.length - 1];
         });
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
+        // Letters that are typed into a field don't steer.
+        if (isField(event.target)) return;
         const key = event.key.toLowerCase();
         if (!mine(key)) return;
-        if (key.startsWith('arrow')) event.preventDefault();
+        if (key.startsWith('arrow') && (playing?.() ?? true))
+            event.preventDefault();
         keys.add(key);
     });
     addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
     const release = () => {
         keys.clear();
         finger = undefined;
+        down = [];
     };
     addEventListener('blur', release);
     return {

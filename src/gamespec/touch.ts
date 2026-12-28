@@ -23,6 +23,20 @@ input, textarea, [contenteditable] {
     pre { -webkit-user-select: text; user-select: text; }
 }`;
 
+/** What a finger presses or types in instead of steering the game. */
+const CONTROLS =
+    'a, button, input, label, select, textarea, [data-touch], [data-menu]';
+
+/**
+ * Whether a touch or a key there is for a button, a field or a menu, and not for
+ * the game.
+ *
+ * @ideas buttons beside the game; type a name or a seed
+ */
+export function isControl(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest(CONTROLS) !== null;
+}
+
 /**
  * Makes a page treat touches the way an app does. Holding a finger down never
  * selects anything or opens a menu. Two quick taps or a pinch don't zoom,

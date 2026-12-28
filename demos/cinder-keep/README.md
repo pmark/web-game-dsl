@@ -10,7 +10,7 @@ npx vite --open /demos/cinder-keep/              # play it
 node demos/cinder-keep/build.mjs <new-directory> # one self-contained file
 ```
 
-Drag, move the mouse or use the arrow keys. You shoot by yourself. Defeats pay
+Slide your thumb anywhere on the screen, or use the arrow keys or WASD. You shoot by yourself. Defeats pay
 gold. The buttons, or keys 1, 2 and 3, build, upgrade and sell totems. Each acts
 on the nearest one it can: Build on a free pad, Upgrade on a plain totem. Add `?autoplay` to the address to
 watch the bot.
