@@ -55,18 +55,18 @@ You need Git and Node.js 20 or newer.
 git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl
 npm ci
-npm run new -- ../my-game --from lantern-dragon
+npm run new -- ../my-game --from honey-hurry
 cd ../my-game
 npm install
 npm run dev
 ```
 
-Your browser opens [Lantern Dragon](demos/lantern-dragon/README.md), which plays itself
+Your browser opens [Honey Hurry](demos/honey-hurry/README.md), which plays itself
 until you touch it. Change a file and the game changes when you save.
 
 `npm run build` makes `dist/index.html`, one file that needs no server, to send to anyone.
 
-To begin with less, leave out `--from lantern-dragon`. The whole game is then this
+To begin with less, leave out `--from honey-hurry`. The whole game is then this
 `game.ts`:
 
 ```ts
@@ -248,6 +248,7 @@ Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
 
 | Game | What it shows |
 | --- | --- |
+| [Honey Hurry](demos/honey-hurry/README.md) | A risk that grows with the reward, and ten levels |
 | [Chain Reaction](demos/chain-reaction/README.md) | Explosions that set off more, with pictures and sounds as data |
 | [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine through tags and statuses |
 | [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |

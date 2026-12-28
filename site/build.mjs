@@ -185,18 +185,30 @@ function writePage(template, path, parts) {
     );
 }
 
-function writePlay([first, ...rest]) {
+function writePlay(shown) {
+    const first = shown.filter(({ featured }) => featured);
+    const rest = shown.filter(({ featured }) => !featured);
     mkdirSync(join(destination, 'play'));
     writePage('play.html', 'play', {
         PREVIEW: linkPreview({
             title: 'Play the games: Web Game DSL',
             about: 'Small games for phones and the web. Each one is mostly a short list of rules.',
             path: 'play/',
-            picture: `${first.id}/picture.jpg`,
+            picture: `${first[0].id}/picture.jpg`,
         }),
-        FIRST_ID: first.id,
-        FIRST_TITLE: escapeHtml(first.title),
-        FIRST_ABOUT: escapeHtml(first.about),
+        FEATURED: first
+            .map(
+                ({ id, title, about }) => `
+<a class="first" href="../${id}/">
+<img src="../${id}/picture.jpg" alt="">
+<div>
+<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(about)}</p>
+<span class="play">Play</span>
+</div>
+</a>`,
+            )
+            .join(''),
         CARDS: rest.map((game) => card(game, '../')).join(''),
     });
 }
@@ -205,6 +217,7 @@ function writePlay([first, ...rest]) {
 const WALL = [
     'polar-eddy',
     'fathom',
+    'honey-hurry',
     'moth-hour',
     'crater-post',
     'pocket-comet',
@@ -329,12 +342,12 @@ async function writeHome(browser, origin, published, rules) {
 }
 
 /** Writes the page about making a game with a coding agent, from nothing to a link. */
-function writeAgents({ PROMPT, FIRE }) {
+function writeAgents({ PROMPT, SWARM }) {
     const title = 'Ask for a game';
     const about =
         'How to make a game with your own coding agent, from the first prompt to a link you can share.';
     mkdirSync(join(destination, 'agents'));
-    cpSync(join(root, 'site/fire.jpg'), join(destination, 'agents/fire.jpg'));
+    cpSync(join(root, 'site/swarm.jpg'), join(destination, 'agents/swarm.jpg'));
     writePage('agents.html', 'agents', {
         TITLE: title,
         ABOUT: about,
@@ -347,7 +360,7 @@ function writeAgents({ PROMPT, FIRE }) {
         REPOSITORY: repository,
         DOCS: `${repository}/blob/main/docs/`,
         PROMPT: escapeHtml(PROMPT),
-        FIRE: code(FIRE),
+        SWARM: code(SWARM),
     });
 }
 
