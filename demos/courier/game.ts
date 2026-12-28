@@ -1,112 +1,11 @@
+/** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
-import type { GameSpec } from '../../src/gamespec/spec';
+import { scene, sound, sprites } from './art';
+import { planner } from './bot';
+import { SECONDS, TICKS_PER_SECOND } from './spec';
+import { levels } from './streets';
 
-const SECONDS = 10;
-const TICKS_PER_SECOND = 12; // The scaffold advances the simulation at 12 Hz.
-const parcels = [
-    { x: 7, y: 3 },
-    { x: 7, y: 9 },
-];
-
-export const courier = {
-    version: 1,
-    arena: { width: 20, height: 12 },
-    counters: { parcels: 0, delivered: 0, hit: 0, seconds: SECONDS },
-    states: ['pickup', 'deliver'],
-    kinds: [
-        {
-            id: 'courier',
-            radius: 0.65,
-            movement: [{ type: 'pointer', speed: 0.65 }],
-        },
-        { id: 'parcel', radius: 0.8 },
-        { id: 'exit', radius: 1 },
-        {
-            id: 'patrol',
-            radius: 0.7,
-            movement: [{ type: 'patrol', axis: 'y', speed: 0.3 }],
-        },
-    ],
-    spawns: [
-        { kind: 'courier', tick: 0, at: { x: 2, y: 6 } },
-        ...parcels.map((at) => ({ kind: 'parcel', tick: 0, at })),
-        { kind: 'exit', tick: 0, at: { x: 18, y: 6 } },
-        { kind: 'patrol', tick: 0, at: { x: 12, y: 6 } },
-        { kind: 'patrol', tick: 0, at: { x: 4, y: 1 } },
-    ],
-    contacts: [
-        {
-            first: 'courier',
-            second: 'parcel',
-            state: 'pickup',
-            effects: [
-                { type: 'remove', side: 'second' },
-                { type: 'add', counter: 'parcels', amount: 1 },
-            ],
-        },
-        {
-            first: 'courier',
-            second: 'exit',
-            state: 'deliver',
-            effects: [{ type: 'add', counter: 'delivered', amount: 1 }],
-        },
-        {
-            first: 'courier',
-            second: 'patrol',
-            effects: [{ type: 'add', counter: 'hit', amount: 1 }],
-        },
-    ],
-    timers: [
-        {
-            at: TICKS_PER_SECOND,
-            every: TICKS_PER_SECOND,
-            effects: [{ type: 'add', counter: 'seconds', amount: -1 }],
-        },
-    ],
-    transitions: [
-        {
-            from: 'pickup',
-            to: 'deliver',
-            when: {
-                type: 'counter',
-                counter: 'parcels',
-                comparison: 'at-least',
-                value: parcels.length,
-            },
-        },
-    ],
-    outcomes: [
-        {
-            result: 'lost',
-            when: {
-                type: 'counter',
-                counter: 'hit',
-                comparison: 'at-least',
-                value: 1,
-            },
-        },
-        {
-            result: 'won',
-            when: {
-                type: 'counter',
-                counter: 'delivered',
-                comparison: 'at-least',
-                value: 1,
-            },
-        },
-        {
-            result: 'lost',
-            when: {
-                type: 'counter',
-                counter: 'seconds',
-                comparison: 'at-most',
-                value: 0,
-            },
-        },
-    ],
-} as const satisfies GameSpec;
-
-export const game = {
+export const game: GameDefinition = {
     title: 'Courier Run',
     cabinet: {
         panel: '#c9683a',
@@ -114,12 +13,63 @@ export const game = {
         marquee: '#ffe2a6',
         buttons: ['#1f6fc4', '#ffc91f'],
     },
-    instructions: `Slide your thumb to run the blue courier. Grab both gold parcels, dodge the red patrols, and reach the green exit in ${SECONDS} seconds.`,
-    colors: {
-        courier: '#3ca8ff',
-        parcel: '#e8ac26',
-        exit: '#36a76e',
-        patrol: '#ed6475',
+    instructions: `Watch from the green step for as long as you like. Then slide your thumb to dash: grab the gold parcels, dodge everything red and reach the letterbox in ${SECONDS} seconds.`,
+    floor: '#e9d6b4',
+    ticksPerSecond: TICKS_PER_SECOND,
+    scene,
+    sprites,
+    sound,
+    bursts: {
+        bursts: {
+            go: {
+                colors: ['#ffffff', '#d9c29a'],
+                count: 8,
+                speed: 5,
+                seconds: 0.4,
+            },
+            parcel: {
+                colors: ['#ffe08a', '#ffffff', '#f5b52e'],
+                count: 14,
+                speed: 8,
+                ring: 1.8,
+            },
+            home: {
+                colors: ['#ffe08a', '#58c08a', '#6fa9c9', '#ffffff'],
+                count: 50,
+                speed: 13,
+                falls: 12,
+                ring: 4,
+                seconds: 1.2,
+            },
+            hurry: { colors: ['#ef3e4a'], ring: 2.4, seconds: 0.5 },
+            bump: {
+                colors: ['#ffffff', '#ffd45e', '#ef3e4a'],
+                count: 16,
+                speed: 9,
+                ring: 2,
+                shake: 0.4,
+            },
+        },
+        cues: [
+            { on: 'spawn', who: 'tick', at: 'courier', burst: 'hurry' },
+            { on: 'state', state: 'dash', at: 'courier', burst: 'go' },
+            {
+                on: 'counter',
+                counter: 'parcels',
+                at: 'courier',
+                burst: 'parcel',
+            },
+            { on: 'counter', counter: 'held', at: 'courier', burst: 'parcel' },
+            { on: 'spawn', who: 'bump', burst: 'bump' },
+            { on: 'counter', counter: 'homes', at: 'open', burst: 'home' },
+        ],
     },
-    spec: courier,
-} satisfies GameDefinition;
+    tally: [
+        { label: 'Homes', counter: 'homes' },
+        { label: 'Seconds', counter: 'time', low: 1.5 },
+        { label: 'Tries', counter: 'tries', color: '#ff6fa3', low: 1 },
+    ],
+    bot: planner,
+    levels,
+    spec: levels.spec({ level: 1, seed: 1, carried: {} }),
+};

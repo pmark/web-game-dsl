@@ -1,60 +1,67 @@
 # Courier Run
 
-Slide your thumb to run the blue courier. Pick up both gold parcels, dodge the two red
-patrols, and reach the green exit before the 10-second countdown ends.
+Stand on the doorstep and watch the street for as long as you like. Then dash: grab
+the parcels, dodge whatever is red and reach the letterbox. The clock gives you five
+seconds, and it starts when you leave the step. Three tries, and the streets never run out.
 
-## Stage and test
-
-Run these from the repository root. The output directory must be new.
+[`spec.ts`](spec.ts) holds the rules, [`streets.ts`](streets.ts) thinks up the streets,
+[`route.ts`](route.ts) proves that each can be won, [`art.ts`](art.ts) and
+[`game.ts`](game.ts) have the looks and sounds, and [`bot.ts`](bot.ts) the players
+that test it. The scaffold draws it. Stage it into a new directory with
 
 ```sh
-npm run scaffold:stage -- /tmp/courier-preview demos/courier/game.ts
-npm run check:fps -- /tmp/courier-preview/index.html
-npm test -- --runInBand demos/courier src/__tests__/lab-parity
+npm run scaffold:stage -- /tmp/courier demos/courier/game.ts
 ```
 
-The staged page uses the normal scaffold. To verify the same rules on the exact
-runtime loaded by Lantern Run and Beacon Defense, run
-`node scripts/lab-parity.mjs <lab checkout>`. This checks the pinned runtime
-even when the scaffold is built from newer GameSpec source. The winning input
-in [route.json](route.json) lists `[ticks, x, y]` runs in arena units.
+Open `/tmp/courier/index.html` and press Play, or add `?autoplay` to watch the planner.
 
-## Two spec edits
+## What comes from what
 
-Each comparison changes one number in the two-parcel round and replays the
-same input at 12 ticks per second. Score is the `delivered` counter.
+| In the game | The rule |
+| --- | --- |
+| The clock waits on the doorstep | A `proximity` rule whose `leave` starts the state that has the timer |
+| A plan stays good | Everything on a street comes round again every four seconds |
+| Traffic with uneven gaps | Several gates in one lane, each with an `emitter` that fires once a loop, at its own moment |
+| A grate hisses before it blows | `hiss` does no harm, and drops `steam` when it expires |
+| A miss costs a try and no waiting | A state that puts the parcels and the courier back while the street goes on |
+| The letterbox opens | A timer turns `shut` into `open` when the state that needs every parcel begins |
+| Ticking when time runs low | A status carries an unseen clock with a `lifetime`, which drops a `tick` |
 
-| Edit | Before | After |
+Whatever has the tag `hot` hurts, and whatever has the tag `solid` is in the way. A new
+danger needs only a tag and a way to come round every loop. The proof finds it by its tag too.
+
+## Streets for ever
+
+A level draws up to eight streets or so from its number. Each one is played before anybody sees it:
+
+1. It runs for two loops with nobody moving, to note where the danger is in each tick.
+2. From the doorstep, a courier spreads out to every cell that could be reached, leaving at
+   15 moments of the loop. That says whether the letterbox can be reached with 0.6 seconds
+   to spare, and how wide a berth the danger can be given.
+3. Streets that can't be won are thrown out. The level keeps one that is about as easy as it
+   should be, from 0.88 in level 1 down to 0.08.
+4. The planner then plays it by the real rules, and has to win at the first try, and again with the heart if there is one.
+
+Finding one takes about a tenth of a second on a computer. So the page thinks up the next
+street while this one is played, three milliseconds at a time.
+
+New things arrive in levels 1, 3, 5, 7, 8 and 11, and from level 10 every fifth street is all of a
+kind. A heart lies in every fourth street, off the way: bring it home and it gives a try back.
+
+## Does looking matter?
+
+Whole runs, stopped at level 25, by a planner that is a little late and strays a little:
+
+| Late or early by up to | Strays by up to | Levels reached in seven runs |
 | --- | --- | --- |
-| Courier pointer speed, 0.8 → 0.65 units per tick | Win at tick 44, score 1 | Win at tick 45, score 1 |
-| Round budget, 15 → 10 seconds, holding short of the exit for seven seconds | Win at tick 129, score 1 | Timeout at tick 120, score 0 |
+| 0 | 0 | 25 in both of two runs |
+| 0.13 seconds | 0.4 | 13, 15, 18, 23, 25, 25, 25 |
+| 0.23 seconds | 0.6 | 7, 10, 13, 13, 14, 14, 22 |
+| 0.33 seconds | 0.8 | 2, 2, 4, 6, 6, 6, 10 |
 
-Both tuned settings are kept in the game.
+Someone who runs straight for the parcels without looking doesn't get to level 5. These are bots. Whether it is fun
+takes a person.
 
-## Spec boundary
-
-Pickups, patrol movement, collision, the exit gate, the countdown and outcomes
-are all GameSpec rules. The repeating timer decrements a counter that the
-scaffold displays. A pickup counter opens the exit after the last parcel and
-works on the Lab's pin. No gameplay rule needs game-specific JavaScript.
-
-Canvas drawing, touch input and restart belong to the shared scaffold. The
-courier's colors and instructions are presentation. A reusable scaffold gap is
-that it prints raw counters and a generic `lost` for both a hit and a timeout.
-A different timed game needing distinct messages for each outcome would be a
-reason to add reusable result labels to the scaffold.
-
-## Phone QA
-
-1. Open the staged build through the Lab's Tailnet preview on a phone and tap
-   **Start**. Check that both red patrols move and `seconds` counts down.
-2. Rest a thumb anywhere and slide it to run to roughly (35%, 25%) and then (35%, 75%)
-   of the canvas, to collect both parcels. Run down to (35%, 90%). When the middle
-   patrol is heading up past the center, run across to (90%, 90%), then up to the
-   exit at (90%, 50%).
-   Check `delivered: 1` and `won`.
-3. Tap **Play again**. Stand at (60%, 50%) until the middle patrol makes contact.
-   Check `hit: 1` and `lost`.
-4. Tap **Play again** and idle for 10 seconds. Check `seconds: 0`, `hit: 0` and
-   `lost`. Tap **Play again** to restore the two parcels and 10 seconds. Holding
-   and dragging on the arena should leave the page position and zoom steady.
+The first Courier Run, one round of ten seconds, lives on in
+[`scripts/courier-benchmark`](../../scripts/courier-benchmark/spec.ts), where
+`scripts/lab-parity.mjs` checks it on the Lab's older runtime.
