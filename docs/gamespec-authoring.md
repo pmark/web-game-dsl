@@ -98,6 +98,7 @@ handles drawing, input and frame rate.
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
@@ -161,10 +162,48 @@ them and show how to write each one.
 | Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
+## After a win
+
+When a run ends, the page says how it went, shows the best so far and offers to play
+again. A game needs nothing for that. It counts the time that a win took, or the counter
+that `score` names, where more is better.
+
+To go on, give the scaffold `next`. The page then also offers **Next level**:
+
+```ts
+const rules = (level: number): GameSpec => ({
+    // The rules, with one number that depends on the level, such as:
+    // speed: 0.1 + 0.01 * (level - 1)
+});
+export const game: GameDefinition = {
+    spec: rules(1),
+    next: (level) => (level <= 10 ? rules(level) : undefined),
+    // ...
+};
+```
+
+- **Start with one number.** The same level a little harder is the lightest way to go on,
+  and it shows soon whether people want more. [Sheepdog](../demos/sheepdog/README.md)
+  sends its wolves 7% sooner each time.
+- **What a level is stays your choice.** `next` can as well bring in a new enemy, pick
+  from a list of levels that you drew, or make one with
+  [`randomFrom`](gamespec-reference.md#randomfrom) and the level's number.
+- **Return `undefined` after the last level.** Without `next` the game is one level.
+- **Every level needs the same kinds, statuses, counters and arena size.** Declare an
+  enemy in level 1 even if it first comes in level 5. Staging checks the first 30 levels.
+- **The `tally` stays the same in every level.** So an `until` or a `goal` in it can't
+  change with the level. For a time limit that does, count down a counter and show that.
+- **Check that every level can be won.** Give `specFor` in `bot.ts` a level too, and play
+  the first, a middle and the last one with the bots. If a level has a fixed `seed`,
+  play that one, because a single unlucky seed can't be won.
+
+A lost level is tried again, and Start over goes back to the first. A page of your own
+makes the same screen with [createEnding](gamespec-reference.md#createending).
+
 ## Several levels
 
-For an arcade game, whose levels go on until one is lost, give the scaffold
-`levels` as well as `spec`. [Hen Weather](../demos/hen-weather/README.md) is a small
+For an arcade game, whose score and lives go on from level to level until one is lost,
+give the scaffold `levels` as well as `spec`, and no `next`. [Hen Weather](../demos/hen-weather/README.md) is a small
 one to copy.
 
 ```ts

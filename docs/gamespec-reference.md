@@ -27,6 +27,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
+| best time | [createBest](#createbest) |
 | big thumbs | [createSticks](#createsticks) |
 | black hole | [Field](#field) |
 | black holes | [Push](#push) |
@@ -159,6 +160,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | freezing sound | [Cue: status](#cue-status) |
 | frightened enemies that run about | [Movement: prowl](#movement-prowl) |
 | game over | [Outcome](#outcome) |
+| game over screen | [createEnding](#createending) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
@@ -212,6 +214,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
+| level clear | [createEnding](#createending) |
+| level completion screen | [createEnding](#createending) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | line that splits when it is hit | [Movement: march](#movement-march) |
@@ -238,6 +242,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
 | new game | [createStartOver](#createstartover) |
+| next level button | [createEnding](#createending) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -309,10 +314,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| replay a level | [createEnding](#createending) |
 | repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | reset the game | [createStartOver](#createstartover) |
 | restart button | [createStartOver](#createstartover) |
+| results | [createEnding](#createending) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | ripples | [RippleOptions](#rippleoptions) |
@@ -357,6 +364,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shop | [Command](#command) |
 | shots straight ahead | [Emitter](#emitter) |
 | shoving | [Push](#push) |
+| show how long a run took | [clock](#clock) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
@@ -384,6 +392,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
+| speedrun time | [clock](#clock) |
 | splash | [Burst](#burst) |
 | splash | [SparkStyle](#sparkstyle) |
 | splash where a shot lands | [BurstCue](#burstcue) |
@@ -447,6 +456,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | vapor trail | [Trail](#trail) |
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
+| victory screen | [createEnding](#createending) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk faster the farther a thumb slides | [Stick](#stick) |
@@ -1309,13 +1319,13 @@ Plays whole games without a screen, one for each seed, and says how far each one
 ### createBest
 
 ```ts
-createBest(name: string)
+createBest(name: string, lowest = false)
 ```
 
-Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes.
+Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
 
 - `read: () => number` The best so far, or 0.
-- `offer: (score: number) => boolean` Keeps `score` if it beats the best, and returns whether it did.
+- `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
 
 ## backdrop.ts
 
@@ -1597,6 +1607,42 @@ A camera that directs itself from what happens in the game. It follows the playe
 - `load: (next: GameSpec) => void` Goes to the start of a run: above the middle, and higher than usual.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notices hits, wins and losses. Call it after each tick.
 - `move: ({ entities, tick, seconds, }: Omit<Frame, 'unit'>) => CameraView` Moves on by one display frame.
+
+## ending.ts
+
+Source: [`src/gamespec/ending.ts`](../src/gamespec/ending.ts)
+
+### Ending
+
+What the screen says, and what can be done next.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `title` | `string` | yes | Such as `Level 2 clear!`. |
+| `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
+| `note` | `string` | no | One more thing to be glad about, such as a new best. |
+| `actions` | `list` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
+| `actions[].label` | `string` | yes | What the button says. |
+| `actions[].press` | `() => void` | yes | Runs when it is pressed, after the screen is gone. |
+
+### clock
+
+```ts
+clock(seconds: number): string
+```
+
+Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
+
+### createEnding
+
+```ts
+createEnding(host: HTMLElement)
+```
+
+The screen at the end of a level or a game. It covers the whole page, so it fits a game of any shape. It says how the run went and offers what to do next. It waits a moment, so that the last thing that happened can be seen, and it ignores a tap that was still meant for the game. Pressing a button hides it. Call `hide` when a run starts in any other way. The scaffold has it already, and `next` in a game's definition adds a **Next level** button to it. Use this for a page of your own. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+
+- `show: ({ title, lines, note, actions }: Ending) => void` Shows it after a moment, in place of the one before.
+- `hide: () => void` Takes it away, or stops it from appearing.
 
 ## examples.ts
 

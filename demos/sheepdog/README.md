@@ -37,3 +37,9 @@ guard        won 39, lost 1, stuck 0
 
 The chaser runs at the nearest sheep. The herder gets behind them but ignores
 wolves, and the guard minds both.
+
+## After a win
+
+`next` in `game.ts` offers another level, up to the tenth, and changes one number: the
+wolves come 7% sooner each time. The guard still wins 10 of 16 fields in level 10, and the
+herder none.

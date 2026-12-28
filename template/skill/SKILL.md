@@ -129,6 +129,16 @@ seed. For a game with `levels`, make it give later levels for some seeds, so tha
 play those too.
 Bots can't tell you that a game is fun. Only the person can.
 
+**Then decide what a win leads to.** The page already shows how it went and offers to play
+again. Once the bots say that the first level is good, add `next` to `game.ts`, which offers
+the same level a little harder: one number, chosen because it makes the player's main
+decision tighter. Run the trials for the later levels too, and see that each can be won. The
+guide's "After a win" shows how. Leave it out if the game is better as one level.
+
+That is only the lightest way to go on. New enemies, drawn or generated levels or a map to
+travel are the person's choice, so name the one or two that would suit this game when you
+hand it over, and don't build them unasked.
+
 ## 5. Avoid what players complained about before
 
 These came from people playing the example games on phones:
