@@ -13,7 +13,7 @@ import {
     createSticks,
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
-import { drawRadar } from '../src/gamespec/radar.js';
+import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -32,7 +32,8 @@ import {
 import { isControl } from '../src/gamespec/touch.js';
 import { createTrails } from '../src/gamespec/trails.js';
 import { createView } from '../src/gamespec/view.js';
-import type { GameDefinition, Tool } from './definition.js';
+import { createWorldMap } from '../src/gamespec/worldMap.js';
+import type { GameDefinition, Place, Tool } from './definition.js';
 import { ledKind, steersBy } from './steer.js';
 
 const game: GameDefinition = definition;
@@ -58,7 +59,7 @@ const asked = new URLSearchParams(location.search);
 let watching = asked.has('demo') && game.bot !== undefined;
 document.body.classList.toggle('watching', watching);
 let autoplay = watching || asked.has('autoplay');
-const newBot = () => (autoplay ? game.bot?.() : undefined);
+const newBot = (make = game.bot) => (autoplay ? make?.() : undefined);
 let bot = newBot();
 
 /** Discs in the game's colors, for a game without pictures. */
@@ -174,6 +175,40 @@ function paintScene(spec: GameDefinition['spec']) {
     game.scene(required(scene.getContext('2d')), sceneUnit, spec);
 }
 
+/** The most dots in the picture of the ground, which a phone has to keep. */
+const MOST_DOTS = 6_000_000;
+let ground: HTMLCanvasElement | undefined;
+/** A small one for the map, so that no frame has to shrink the large one. */
+let chart: HTMLCanvasElement | undefined;
+/**
+ * Paints the whole world once, at the size it is shown. A frame then copies whole pixels,
+ * which costs a phone next to nothing. Shrinking or shifting them by a part of one does.
+ */
+function paintGround() {
+    if (!game.ground || !sceneUnit) return;
+    const dots = arena.width * arena.height;
+    const scale = Math.min(sceneUnit * closest, Math.sqrt(MOST_DOTS / dots));
+    const paint = (across: number, down: number, round = 0) => {
+        const picture = document.createElement('canvas');
+        picture.width = across;
+        picture.height = down;
+        const g = required(picture.getContext('2d'));
+        g.beginPath();
+        g.roundRect(0, 0, across, down, round);
+        g.clip();
+        g.scale(across / arena.width, down / arena.height);
+        game.ground?.(g, sceneSpec);
+        return picture;
+    };
+    ground = paint(
+        Math.round(arena.width * scale),
+        Math.round(arena.height * scale),
+    );
+    if (!game.radar) return;
+    const box = radarBox(canvas.width, game.radar.height, sceneUnit);
+    chart = paint(box.width, box.height, box.round);
+}
+
 /** Starts a level and says its number, if there is more than one. */
 function begin(made: LevelStart, spec: GameDefinition['spec']) {
     clearTimeout(next);
@@ -186,8 +221,9 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     trails?.clear();
     run.start(spec);
     paintScene(spec);
-    if (!levels && !game.next) return;
-    news.textContent = `Level ${made.level}`;
+    paintGround();
+    if (!levels && !game.next && !place) return;
+    news.textContent = place?.name ?? `Level ${made.level}`;
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
@@ -208,6 +244,59 @@ function playLevel(spec: GameDefinition['spec'], number = level) {
     begin({ level, seed: 1, carried: {} }, spec);
 }
 
+const places = game.places && createWorldMap(game.places);
+/** The place that is being played. */
+let place: Place | undefined;
+/** Starts one of the open places. */
+function enterPlace(id: string) {
+    if (!places?.enter(id)) return;
+    place = game.places?.nodes.find((node) => node.id === id);
+    if (place) playLevel(place.spec, 1);
+}
+
+/** Shows how a place went and where to go from there. */
+function showPlaces() {
+    const end = run.snapshot();
+    const won = end.status === 'won';
+    if (!places || !game.places || !place) return;
+    places.finish(won ? 'won' : 'lost');
+    const { available, cleared, complete } = places.snapshot();
+    const played = place.id;
+    const open = game.places.nodes
+        .filter(({ id }) => available.includes(id))
+        // The one that was lost comes first.
+        .sort((a, b) => Number(b.id === played) - Number(a.id === played));
+    const actions: MenuAction[] = complete
+        ? [{ label: 'Play again', press: beginAgain }]
+        : open.map(({ id, name }) => ({
+              label: id === played ? 'Try again' : name,
+              press: () => enterPlace(id),
+          }));
+    if (cleared.length && !complete)
+        actions.push({
+            label: 'From the start',
+            press: beginAgain,
+            small: true,
+        });
+    screen.show({
+        title: complete
+            ? 'You won!'
+            : won
+              ? `${place.name} clear!`
+              : 'Game over',
+        text: won
+            ? open
+                  .map(({ name, about }) =>
+                      open.length > 1 ? `${name}: ${about}` : about,
+                  )
+                  .join('\n')
+            : undefined,
+        ...results(end),
+        actions: watching ? [] : actions,
+        ends: true,
+    });
+}
+
 /** Kept for the whole visit, because a page that may not store anything has only these. */
 const bests = new Map<string, ReturnType<typeof createBest>>();
 /** The best score or time of the level that is being played. */
@@ -216,6 +305,7 @@ function bestHere(timed = false) {
     const name = [
         game.title,
         ...(level > 1 ? [`level ${level}`] : []),
+        ...(place ? [place.name] : []),
         ...(timed ? ['time'] : []),
     ].join(' ');
     const kept = bests.get(name) ?? createBest(name, timed);
@@ -261,6 +351,7 @@ function results(end: GameSnapshot): Pick<Menu, 'lines' | 'note'> {
 
 /** Shows how a run went and what to do next. */
 function showEnding() {
+    if (places) return showPlaces();
     const end = run.snapshot();
     const won = end.status === 'won';
     const rules = sceneSpec;
@@ -337,7 +428,9 @@ const buttons = tools.map((tool) => {
         showTools();
     };
     // An arcade button works as it goes down. Only a key has to click it.
-    button.addEventListener('pointerdown', use);
+    button.addEventListener('pointerdown', (event) => {
+        if (event.button === 0) use();
+    });
     button.addEventListener('click', (event) => {
         if (event.isTrusted && event.detail === 0) use();
     });
@@ -383,6 +476,26 @@ function look(frame: Frame) {
     const target = followed?.at;
     view.move(seconds, target, target && land?.at(target.x));
     context.setTransform(1, 0, 0, 1, 0, 0);
+    if (ground) {
+        const { left, top } = view.sides();
+        const { zoom } = view.now();
+        const dots = ground.width / arena.width;
+        // As many pixels as the screen has, unless it is up close or had to be smaller.
+        const same = Math.abs(dots - unit * zoom) < 0.01;
+        const across = same ? canvas.width : (width / zoom) * dots;
+        const down = same ? canvas.height : (height / zoom) * dots;
+        context.drawImage(
+            ground,
+            Math.round(left * dots),
+            Math.round(top * dots),
+            across,
+            down,
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+        );
+    }
     for (const layer of game.layers ?? []) view.layer(context, layer, unit);
     if (land && game.land) {
         const { left, right } = view.sides();
@@ -474,6 +587,7 @@ const run = play(game.spec, {
         sprites.resize(unit * closest);
         sceneUnit = unit;
         paintScene(sceneSpec);
+        paintGround();
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -488,6 +602,7 @@ const run = play(game.spec, {
                 frame.unit,
                 view.sides(),
                 land,
+                chart,
             );
         const inside = () => {
             // Up close, pictures are drawn at the size that keeps them sharp.
@@ -552,7 +667,7 @@ const run = play(game.spec, {
         document.body.classList.toggle('playing', phase !== 'ready');
         if (phase === 'ready') {
             tally.clear();
-            bot = newBot(); // One that remembers things starts afresh.
+            bot = newBot(place?.bot); // One that remembers things starts afresh.
         }
         if (phase !== 'playing') {
             stick?.release();
@@ -580,6 +695,9 @@ function beginAgain() {
         levels = newGame();
         thumbs?.forget();
         enterLevel();
+    } else if (game.places) {
+        places?.reset();
+        enterPlace(game.places.start);
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
@@ -595,7 +713,9 @@ const screen = createScreen({
         // A record counts, even when its game is given up.
         if (score !== undefined && !autoplay)
             bestHere().offer(run.snapshot().counters[score]);
-        beginAgain();
+        // What was won before stays.
+        if (place) playLevel(place.spec, 1);
+        else beginAgain();
     },
     sounds,
     paused: () => ({ text: game.instructions }),
@@ -627,7 +747,7 @@ document.addEventListener('visibilitychange', () => {
 });
 if (autoplay) beginAgain();
 else {
-    const record = score === undefined ? 0 : bestHere().read();
+    const record = score === undefined || game.places ? 0 : bestHere().read();
     screen.show({
         title: game.title,
         text: game.instructions,

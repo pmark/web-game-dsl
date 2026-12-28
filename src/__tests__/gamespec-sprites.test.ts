@@ -50,6 +50,7 @@ function browser() {
             beginPath() {},
             arc: () => log.push(`disc ${g.fillStyle}`),
             fill() {},
+            createRadialGradient: () => ({ addColorStop() {} }),
             fillRect: (x: number, y: number) =>
                 log.push(`${g.fillStyle} ${x},${y}`),
             translate() {},
@@ -474,4 +475,67 @@ test('a ring is drawn as arcs that turn, faster inside', () => {
     expect(turned[3]).toBeCloseTo(Math.PI / 30);
     expect(() => rings({ ring: '#fff', arcs: 0 })).toThrow('arcs');
     expect(() => rings({ ring: 5 })).toThrow('a color');
+});
+
+describe('a leader and its swarm', () => {
+    const drawn = (look: object, tick: number, id = 1) => {
+        const alphas: number[] = [];
+        const { screen, made, g } = browser();
+        let alpha = 1;
+        Object.defineProperty(g, 'globalAlpha', {
+            get: () => alpha,
+            set: (value: number) => {
+                alpha = value;
+                alphas.push(value);
+            },
+        });
+        const sprites = createSprites(spec, {
+            ...table,
+            kinds: { ...table.kinds, slime: { pictures: ['slime'], ...look } },
+        });
+        sprites.resize(10);
+        sprites.draw(g, frame(tick, [entity(id, 'slime')]));
+        const places = screen
+            .filter((line) => line.startsWith('at'))
+            .map((line) => line.slice(3).split(',').map(Number));
+        return { places, alphas, made };
+    };
+
+    test('recedes makes a picture paler, and only that one', () => {
+        const { alphas, places } = drawn({ recedes: 0.5 }, 0);
+        expect(alphas).toEqual([0.75, 1]);
+        expect(places).toEqual([[40, 40, 20, 20]]);
+    });
+
+    test('sways moves each picture a little in its own way', () => {
+        const at = (tick: number, id: number) =>
+            drawn({ sways: 0.2 }, tick, id).places[0];
+        expect(at(3, 1)).not.toEqual(at(9, 1));
+        expect(at(3, 1)).not.toEqual(at(3, 2));
+        for (let tick = 0; tick < 60; tick += 7)
+            for (const value of at(tick, 3).slice(0, 2))
+                expect(Math.abs(value - 40)).toBeLessThanOrEqual(3);
+    });
+
+    test('glow puts a larger light behind the picture', () => {
+        const { places, alphas } = drawn({ glow: 'gold' }, 0);
+        expect(places).toEqual([
+            [30, 30, 40, 40],
+            [40, 40, 20, 20],
+        ]);
+        expect(alphas.at(-1)).toBe(1);
+    });
+
+    test('a number out of range is refused', () => {
+        for (const look of [{ recedes: 2 }, { sways: -1 }])
+            expect(() =>
+                checkSprites(spec, {
+                    ...table,
+                    kinds: {
+                        ...table.kinds,
+                        slime: { pictures: ['slime'], ...look },
+                    },
+                }),
+            ).toThrow(/kinds\.slime\.(recedes|sways)/);
+    });
 });

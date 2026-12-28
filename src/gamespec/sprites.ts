@@ -86,7 +86,7 @@ export type Picture =
 /**
  * How a kind or status looks. A picture's name alone does for most.
  *
- * @ideas walk cycle; blinking pickup; creature that faces where it goes; flames on a burning enemy
+ * @ideas walk cycle; blinking pickup; creature that faces where it goes; flames on a burning enemy; leader that stands out from its swarm; glowing hero; crowd that feels alive but stays in the background
  * @example { pictures: ['slime', 'slimeSquashed'], every: 4, faces: 'right' }
  */
 export type Look = Readonly<{
@@ -106,6 +106,12 @@ export type Look = Readonly<{
     tilts?: number;
     /** Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. */
     lies?: true;
+    /** A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. */
+    glow?: string;
+    /** Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. */
+    recedes?: number;
+    /** Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. */
+    sways?: number;
 }>;
 
 /**
@@ -234,12 +240,18 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
             'heads',
             'tilts',
             'lies',
+            'glow',
+            'recedes',
+            'sways',
         ]);
         const {
             pictures: names,
             every = EVERY,
             size = 1,
             faces = 'left',
+            glow = '',
+            recedes = 0,
+            sways = 0,
         } = look;
         if (!Array.isArray(names) || names.length === 0)
             invalid(`${path}.pictures`, 'a list of picture names');
@@ -247,6 +259,10 @@ export function checkSprites(spec: GameSpec, table: SpriteTable) {
         if (!(size > 0)) invalid(`${path}.size`, 'a positive number');
         if (faces !== 'left' && faces !== 'right')
             invalid(`${path}.faces`, 'left or right');
+        if (typeof glow !== 'string') invalid(`${path}.glow`, 'a color');
+        if (!(recedes >= 0 && recedes <= 1))
+            invalid(`${path}.recedes`, 'a number from 0 to 1');
+        if (!(sways >= 0)) invalid(`${path}.sways`, '0 or more');
         for (const name of names)
             if (!Object.hasOwn(pictures, name))
                 invalid(path, `a name in pictures, not "${name}"`);
@@ -407,8 +423,8 @@ export function createSprites(
     }
 
     /** `length` is its longer side in canvas pixels. */
-    function finished(name: string, length: number, flip: boolean) {
-        const key = `${name}:${length}:${flip}`;
+    function finished(name: string, length: number, flip: boolean, blur = 0) {
+        const key = `${name}:${length}:${flip}:${blur}`;
         const kept = ready.get(key);
         if (kept) return kept;
         const picture = pictures[name];
@@ -419,6 +435,19 @@ export function createSprites(
             g.beginPath();
             g.arc(length / 2, length / 2, length / 2, 0, Math.PI * 2);
             g.fill();
+            ready.set(key, canvas);
+            return canvas;
+        }
+        if (blur > 0) {
+            // Made small and then large again, as Safari has no canvas filters.
+            const small = finished(name, Math.ceil(length / (1 + blur)), flip);
+            if (!small) return undefined;
+            const { canvas, g } = blank(length, length);
+            const scale = length / Math.max(small.width, small.height);
+            canvas.width = Math.max(1, Math.round(small.width * scale));
+            canvas.height = Math.max(1, Math.round(small.height * scale));
+            g.imageSmoothingEnabled = true;
+            g.drawImage(small, 0, 0, canvas.width, canvas.height);
             ready.set(key, canvas);
             return canvas;
         }
@@ -443,6 +472,33 @@ export function createSprites(
             canvas.width,
             canvas.height,
         );
+        ready.set(key, canvas);
+        return canvas;
+    }
+
+    /** A soft light, brightest in the middle, `length` canvas pixels across. */
+    function light(color: string, length: number) {
+        const key = `glow:${color}:${length}`;
+        const kept = ready.get(key);
+        if (kept) return kept;
+        const { canvas, g } = blank(length, length);
+        const middle = length / 2;
+        const fade = g.createRadialGradient(
+            middle,
+            middle,
+            0,
+            middle,
+            middle,
+            middle,
+        );
+        // Fading by itself lets `color` be any CSS color.
+        for (let i = 0; i <= 8; i++)
+            fade.addColorStop(i / 8, `rgba(0, 0, 0, ${(1 - i / 8) ** 1.2})`);
+        g.fillStyle = fade;
+        g.fillRect(0, 0, length, length);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = color;
+        g.fillRect(0, 0, length, length);
         ready.set(key, canvas);
         return canvas;
     }
@@ -487,10 +543,20 @@ export function createSprites(
             heads,
             tilts,
             lies,
+            glow,
+            recedes = 0,
+            sways = 0,
         }: Look,
-        { id, at, radius, box }: Frame['entities'][number],
+        { id, at: place, radius, box }: Frame['entities'][number],
         tick: number,
     ) {
+        // Two slow waves that never line up, so that no two move alike.
+        const at = sways
+            ? {
+                  x: place.x + sways * Math.sin(tick * 0.13 + id * 2.4),
+                  y: place.y + sways * Math.sin(tick * 0.17 + id * 4.1),
+              }
+            : place;
         const name = names[Math.floor(tick / every) % names.length];
         const flip =
             faces !== undefined &&
@@ -517,8 +583,22 @@ export function createSprites(
         }
         const wide = box ? Math.max(box.width, box.height) : radius * 2;
         const length = Math.max(1, Math.round(wide * size * unit));
-        const image = finished(name, length, flip);
+        const clear = g.globalAlpha;
+        if (glow) {
+            const halo = light(glow, Math.max(2, Math.round(length * 2)));
+            g.globalAlpha = clear * (0.8 + 0.2 * Math.sin(tick * 0.16));
+            g.drawImage(
+                halo,
+                at.x * unit - halo.width / 2,
+                at.y * unit - halo.height / 2,
+                halo.width,
+                halo.height,
+            );
+            g.globalAlpha = clear;
+        }
+        const image = finished(name, length, flip, recedes);
         if (!image) return;
+        if (recedes) g.globalAlpha = clear * (1 - recedes * 0.5);
         // Wide and low for a moment after a hit.
         const flinch =
             tick - (hurt.get(id) ?? Number.NEGATIVE_INFINITY) < FLINCH;
@@ -529,9 +609,9 @@ export function createSprites(
         const picture = pictures[name];
         const smooth = 'smooth' in picture && picture.smooth === true;
         // What rests is on whole pixels too, where a copy is exact and fast.
-        const rests = !moving.has(id);
+        const rests = !moving.has(id) && !sways;
         g.imageSmoothingEnabled = smooth && (!rests || flinch || lies === true);
-        const place = smooth && !rests ? (value: number) => value : Math.round;
+        const exact = smooth && !rests ? (value: number) => value : Math.round;
         if (leans || tilts || heads || lies) {
             const now = (
                 values: ReadonlyMap<number, readonly [number, number]>,
@@ -550,15 +630,17 @@ export function createSprites(
             g.rotate(Math.max(-most, Math.min(most, lean)));
             g.drawImage(image, -width / 2, -height / 2, width, height);
             g.restore();
+            g.globalAlpha = clear;
             return;
         }
         g.drawImage(
             image,
-            place(at.x * unit - width / 2),
-            place(at.y * unit - height / 2),
+            exact(at.x * unit - width / 2),
+            exact(at.y * unit - height / 2),
             width,
             height,
         );
+        g.globalAlpha = clear;
     }
 
     return {

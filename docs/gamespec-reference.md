@@ -31,6 +31,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | automatic weapon | [Emitter](#emitter) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
+| bay with treasure | [Cove](#cove) |
 | bell | [Tones](#tones) |
 | best time | [createBest](#createbest) |
 | big thumbs | [createSticks](#createsticks) |
@@ -42,6 +43,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
+| boost pad | [Launch](#launch) |
 | boss entrances | [CameraOptions](#cameraoptions) |
 | boss that appears at a score | [Spawn](#spawn) |
 | boss that arrives late | [Spawn](#spawn) |
@@ -61,11 +63,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
+| canyon | [CanyonOptions](#canyonoptions) |
 | cap on enemies | [Limits](#limits) |
 | car that drives over hills | [Movement: pointer](#movement-pointer) |
 | car that never stops | [PilotOptions](#pilotoptions) |
 | carry wounds into the next room | [Spawn](#spawn) |
 | cave floor | [createTerrain](#createterrain) |
+| cave tunnel | [CanyonOptions](#canyonoptions) |
 | centipede | [Movement: march](#movement-march) |
 | chain reaction | [EntityDrop](#entitydrop) |
 | chance to score | [ContactEffect: add](#contacteffect-add) |
@@ -73,6 +77,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | checkpoint | [Proximity](#proximity) |
 | choose the next room | [WorldMap](#worldmap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
+| clearing | [Cove](#cove) |
 | clock | [Timer](#timer) |
 | clouds | [Layer](#layer) |
 | coin chime | [Tone](#tone) |
@@ -89,15 +94,18 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
 | conveyor | [Path](#path) |
+| conveyor belt | [Launch](#launch) |
 | conveyor in rows | [Movement: march](#movement-march) |
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
 | countdown | [TallyItem](#tallyitem) |
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
+| crowd that feels alive but stays in the background | [Look](#look) |
 | crowd that gathers people | [ContactEffect: join](#contacteffect-join) |
 | crowds | [Push](#push) |
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
+| curvy road | [CanyonOptions](#canyonoptions) |
 | damage on a steady beat | [Status](#status) |
 | debris | [SparkStyle](#sparkstyle) |
 | deep sea | [Look](#look) |
@@ -137,6 +145,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | engine exhaust | [SparkStyle](#sparkstyle) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
+| escort through a pass | [CanyonOptions](#canyonoptions) |
 | every enemy defeated | [Condition: count](#condition-count) |
 | every enemy speeds up after a while | [Timer](#timer) |
 | evolve or transform | [ContactEffect: become](#contacteffect-become) |
@@ -178,6 +187,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | geyser | [Spray](#spray) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
+| glowing hero | [Look](#look) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
@@ -196,6 +206,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | guards in corridors | [Movement: prowl](#movement-prowl) |
 | gun that fires only when an enemy is near | [Emitter](#emitter) |
 | gust of wind | [glowPicture](#glowpicture) |
+| harbor | [Cove](#cove) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
@@ -227,6 +238,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
+| leader that stands out from its swarm | [Look](#look) |
 | level clear | [createMenu](#createmenu) |
 | level completion screen | [createMenu](#createmenu) |
 | levels | [MapSpec](#mapspec) |
@@ -319,6 +331,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
 | race track | [Path](#path) |
 | race track with jumps | [smooth](#smooth) |
+| race track with walls | [CanyonOptions](#canyonoptions) |
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
@@ -342,6 +355,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ripples | [RippleOptions](#rippleoptions) |
 | rising embers | [WeatherOptions](#weatheroptions) |
 | rising embers or bubbles | [Scenery](#scenery) |
+| river current | [Launch](#launch) |
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
@@ -384,6 +398,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
@@ -501,6 +516,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | whirlpool | [Field](#field) |
 | whirlpool | [RingPicture](#ringpicture) |
 | win | [Outcome](#outcome) |
+| wind that bends shots | [Launch](#launch) |
+| winding river | [CanyonOptions](#canyonoptions) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
 | zoom out up high | [ViewOptions](#viewoptions) |
@@ -1003,7 +1020,7 @@ Turns a launch velocity around where two things meet. Only things that come clos
 
 ### Launch
 
-Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch. With `adds` it pushes on whatever speed the side has, so an order in every tick is an engine, and a wide unseen circle is a wind or a gravity well.
+Sends a side off with a launch velocity of `speed`, in place of any it had. In a command it goes where the order aims, as strongly as the aim is long. Elsewhere it goes straight away from the other side. A timer can't launch. With `adds` it pushes on whatever speed the side has, so an order in every tick is an engine, and a wide unseen circle is a gravity well, or a wind if it has a `way`.
 
 ```ts
 { type: 'launch', side: 'first', speed: 2 }
@@ -1015,6 +1032,7 @@ Sends a side off with a launch velocity of `speed`, in place of any it had. In a
 | `speed` | `number` | yes | Arena units per tick, above 0. With `adds` it can be negative, which pulls instead. |
 | `adds` | `true` | no | Adds to the launch velocity it has, in place of replacing it. |
 | `around` | `true` | no | Goes clockwise around the other side, not away from it. With `adds`, a negative `speed` goes the other way. With a pull beside it, that is a whirlpool. |
+| `way` | `Point` | no | Goes this way, wherever the other side is, such as `{ x: 1, y: 0 }` for a wind to the right. Only its direction counts, not how long it is. Not with `around`, or in a command. |
 | `chance` | `Chance` | no | Probability of launching. Defaults to 1. |
 
 ### Push
@@ -1679,6 +1697,61 @@ A camera that directs itself from what happens in the game. It follows the playe
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notices hits, wins and losses. Call it after each tick.
 - `move: ({ entities, tick, seconds, }: Omit<Frame, 'unit'>) => CameraView` Moves on by one display frame.
 
+## canyon.ts
+
+Source: [`src/gamespec/canyon.ts`](../src/gamespec/canyon.ts)
+
+### Cove
+
+A round room beside a canyon, such as a bay with something worth fetching.
+
+```ts
+{ at: { x: 40, y: 12 }, radius: 6 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `at` | `Point` | yes | Its middle. Close enough to the course that the two overlap. |
+| `radius` | `number` | yes | How wide it is, from its middle. |
+
+### CanyonOptions
+
+What `createCanyon` cuts through the rock.
+
+```ts
+{ route: [{ x: 6, y: 20 }, { x: 24, y: 8 }, { x: 44, y: 24 }], half: 5 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `route` | `readonly Point[]` | yes | A few places that it goes through, in order. The bends between them are rounded. |
+| `half` | `number` | yes | Half its width. Keep bends wider than this, or the inside of one closes up. |
+| `coves` | `readonly Cove[]` | no | Rooms beside it. |
+
+### createCanyon
+
+```ts
+createCanyon({ route, half, coves = [] }: CanyonOptions)
+```
+
+Cuts a winding canyon. Give its `course` to a [path](#path) for whatever travels it, put a solid kind on its `banks`, and draw it with `paint`, so that the rules and the picture always agree.
+
+- `course: readonly Readonly<{ x: number; y: number; }>[]` The middle of the canyon from its start to its end, for a path in the rules.
+- `length: number` How long the course is. Divided by a speed, it is how many ticks a trip takes.
+- `at: (part: number, beside?: number) => Point` A place in the canyon: `part` of the way along, from 0 to 1, and `beside` the middle by this much, to the right of someone who travels it. Below 0 is left.
+- `part: ({ x, y }: Point) => number` How far along the course a place is, from 0 to 1: the part that is nearest to it.
+- `room: ({ x, y }: Point) => number` How far a place is from the nearest rock, below 0 inside it.
+- `banks: (radius: number, gap?: number) => Point[]` Middles for a row of still circles of this `radius` along both sides and both ends, about `gap` apart. They end where the open part begins, and a `push` makes them solid.
+- `paint: (g: Pick<CanvasRenderingContext2D, 'beginPath' | 'moveTo' | 'lineTo' | 'arc' | 'fill' | 'stroke' | 'fillStyle' | 'strokeStyle' | 'lineWidth' | 'lineCap' | 'lineJoin'>, color: string, wider?: number) => void` Paints the canyon in one flat color, in arena units. `wider` moves its edge into the rock, or away from it below 0, so a few of these on top of each other make cliffs, a shore and deep water.
+
+### Canyon
+
+What `createCanyon` returns.
+
+```ts
+type Canyon = ReturnType<typeof createCanyon>
+```
+
 ## examples.ts
 
 Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
@@ -1825,7 +1898,7 @@ Shows what the sticks do, and keeps the browser from using those touches itself.
 createJoystick({ area = document.body, steady = false, playing, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; }>)
 ```
 
-The joystick for a kind with `pointer` movement. It appears wherever a thumb lands on the page, so that the thumb never covers the game. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
+The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, or one appears under the thumb on a page without a cabinet. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
 
 - `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
@@ -1984,7 +2057,7 @@ Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
 createMenu(host: HTMLElement, makeRoom?: (roomy: boolean) => void)
 ```
 
-Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button. `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button on a page without a [cabinet](#cabinet). `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
 
 - `show: (menu: Menu) => void` Shows it in place of the one before.
 - `hide: () => void` Takes it away, or stops it from appearing.
@@ -2342,10 +2415,23 @@ What the map shows. Kinds that aren't listed are left out.
 | `line` | `string` | yes | The color of the ground and the frame. |
 | `dots` | `Readonly<Record<string, string>>` | yes | A color for each kind. Later ones are drawn on top. |
 
+### radarBox
+
+```ts
+radarBox(across: number, height: number, unit: number)
+```
+
+Where the map goes on a canvas this wide, in whole pixels.
+
+- `edge: number` From the top and the left of the canvas.
+- `width: number` From side to side.
+- `height: number` From top to bottom.
+- `round: number` The radius of its corners.
+
 ### drawRadar
 
 ```ts
-drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number; top: number; bottom: number; }>, terrain?: Terrain)
+drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number; top: number; bottom: number; }>, terrain?: Terrain, ground?: CanvasImageSource)
 ```
 
 Draws the map across the top of the canvas. `unit` is canvas pixels for an arena unit, and `sides` marks the part that the window shows. In an arena that `loops`, the window stays in the middle and the world slides past it.
@@ -2962,6 +3048,9 @@ How a kind or status looks. A picture's name alone does for most.
 | `heads` | `true` | no | Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. |
 | `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
 | `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
+| `glow` | `string` | no | A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. |
+| `recedes` | `number` | no | Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. |
+| `sways` | `number` | no | Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. |
 
 ### SpriteTable
 

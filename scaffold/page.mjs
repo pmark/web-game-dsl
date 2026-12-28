@@ -43,6 +43,7 @@ export async function buildPage(definition) {
                 import { checkSounds } from './src/gamespec/sound';
                 import { checkSprites } from './src/gamespec/sprites';
                 import { checkTally } from './src/gamespec/tally';
+                import { createWorldMap } from './src/gamespec/worldMap';
                 createSimulation(game.spec);
                 if (game.sprites) checkSprites(game.spec, game.sprites);
                 if (game.sound) checkSounds(game.spec, game.sound);
@@ -64,6 +65,17 @@ export async function buildPage(definition) {
                         if (named(spec) !== named(game.spec))
                             throw new TypeError(\`Invalid next: level \${level} needs the same kinds, statuses, counters and arena as the first\`);
                     }
+                if (game.places) {
+                    if (game.levels || game.next)
+                        throw new TypeError('Invalid places: a game with places has no levels or next');
+                    createWorldMap(game.places);
+                    for (const { id, name, about, spec } of game.places.nodes) {
+                        if (!name || !about) throw new TypeError(\`Invalid places: "\${id}" needs a name and an about\`);
+                        createSimulation(spec);
+                        if (named(spec) !== named(game.spec))
+                            throw new TypeError(\`Invalid places: "\${id}" needs the same kinds, statuses, counters and arena as the first\`);
+                    }
+                }
                 if (game.levels) {
                     const { carries, score } = game.levels;
                     for (const name of [...carries, score])
@@ -94,8 +106,9 @@ export async function buildPage(definition) {
                     if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
                 }
                 const kinds = game.spec.kinds.map(({ id }) => id);
-                for (const part of ['layers', 'land', 'exhaust', 'radar'])
+                for (const part of ['layers', 'land', 'ground', 'exhaust', 'radar'])
                     if (game[part] && !game.view) throw new TypeError(\`Invalid \${part}: it needs a view\`);
+                if (game.ground && game.spec.arena.loops) throw new TypeError('Invalid ground: an arena that loops has no edges to paint it between');
                 if (game.exhaust && !game.pilot) throw new TypeError('Invalid exhaust: it needs a pilot');
                 for (const [path, kind] of [
                     ['view.follows', game.view?.follows],

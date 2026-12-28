@@ -1,10 +1,12 @@
 # Honey Hurry
 
 Steer a swarm that grows. Every flower turns out another bee, and they all share one
-load. Only the bee with the crown can bring it home. A big load is worth far more than two small ones, but rain washes it off, so
+load. Only the queen can bring it home. A big load is worth far more than two small ones, but rain washes it off, so
 watch the sky: one more flower, or home now? Each of the ten levels asks for more
 honey, and the first six put more in the way.
 
+- **The hive** is shut until the queen comes near. When workers reach it without her, her
+  crown sparkles.
 - **Stones and logs** part the swarm, and it closes up again behind them.
 - **Golden flowers** count as four. They grow only in tight gaps between brambles,
   which a big swarm has to squeeze through.
@@ -29,6 +31,9 @@ Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 | In the game | The rule |
 | --- | --- |
 | A swarm that flies as one | The `bee` and every `worker` have `pointer` movement, and a `push` keeps them apart |
+| The queen has room around her | She `carries` an unseen `court`, which pushes workers away |
+| Workers fade back and drift | `recedes` and `sways` in their look, and a `glow` in hers |
+| The hive opens for her | A `proximity` rule that turns it into another kind and back |
 | It flows around things | A `push` from anything with the tag `solid` |
 | Each flower is worth two more than the last | `add` with `times` on the flowers carried so far |
 | Rain washes off the load | A timer that sets the load to 0 |

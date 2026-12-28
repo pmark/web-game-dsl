@@ -1529,8 +1529,10 @@ export function createSimulation(data: unknown) {
                     break;
                 case 'launch': {
                     if (target.circling) break;
-                    const { speed, side, adds, around } = effect;
-                    const out = sentOff(side, speed);
+                    const { speed, side, adds, around, way } = effect;
+                    const out = way
+                        ? { x: way.x * speed, y: way.y * speed }
+                        : sentOff(side, speed);
                     const by = around ? { x: -out.y, y: out.x } : out;
                     const had = (adds && target.flight) || { x: 0, y: 0 };
                     fly(target, { x: had.x + by.x, y: had.y + by.y });

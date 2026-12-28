@@ -387,7 +387,7 @@ function swapOrder({ entities }: GameSnapshot) {
 }
 
 const back = { label: 'Back', press: () => screen.changed('paused') };
-const tally = () => `Engine features: ${seen.size} of ${features.length}`;
+const tally = () => `Features ${seen.size}/${features.length}`;
 
 function changed(phase: Phase) {
     screen.changed(phase);

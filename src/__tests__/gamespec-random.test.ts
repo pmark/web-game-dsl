@@ -348,7 +348,11 @@ function randomSpec(seed: number): GameSpec {
                           side,
                           speed: between(-1, 1) || 1,
                           adds: true,
-                          ...(chance(0.4) && { around: true as const }),
+                          ...pick([
+                              {},
+                              { around: true as const },
+                              { way: { x: 1, y: between(-2, 2) } },
+                          ]),
                       };
             case 'push':
                 return chance(0.5)
@@ -391,6 +395,8 @@ function randomSpec(seed: number): GameSpec {
                 item.type === 'add' ||
                 item.type === 'set' ||
                 (item.side === 'first' &&
+                    // An order aims it instead.
+                    !('way' in item) &&
                     item.type !== 'bounce' &&
                     item.type !== 'join' &&
                     item.type !== 'push'),
@@ -853,6 +859,7 @@ describe('random games', () => {
                     'join',
                     // Only an order can aim one.
                     rules === 'timers' ? 'launch' : 'launch.side = second',
+                    ...(rules === 'timers' ? [] : ['launch.way']),
                     'push',
                     'remove.side = second',
                     'spawn.side = second',

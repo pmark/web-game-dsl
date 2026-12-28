@@ -103,7 +103,8 @@ export const games = [
     },
     {
         id: 'beacon-campaign',
-        about: 'Defend the harbor, choose a coast and carry the light out to the lighthouse.',
+        about: 'Escort a lamp barge that never stops, down winding sea canyons. Break the wrecks ahead, and be back before the drifters are.',
+        picture: { open: '?autoplay', seconds: 11 },
     },
     {
         id: 'three-loop-roguelite',

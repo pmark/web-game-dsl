@@ -98,7 +98,7 @@ export function clock(seconds: number): string {
  *
  * Pressing a button hides the menu, unless the button `stays`. Call `hide` when
  * play goes on in any other way. `--accent` and `--on-accent` in the page's CSS
- * color the first button.
+ * color the first button on a page without a [cabinet](#cabinet).
  *
  * `createScreen` has one, and the scaffold too. Use this alone only for a page
  * that lays itself out. `host` should be the page's `body`, because everything

@@ -133,8 +133,9 @@ export function showSticks(
 }
 
 /**
- * The joystick for a kind with `pointer` movement. It appears wherever a thumb
- * lands on the page, so that the thumb never covers the game. Holding still moves
+ * The joystick for a kind with `pointer` movement. A thumb may land anywhere on the
+ * page, so that it never covers the game. The stick on the cabinet's panel leans with it, or
+ * one appears under the thumb on a page without a cabinet. Holding still moves
  * nothing, and sliding moves the kind that way. The arrow keys and WASD work too.
  *
  * `play` makes one when it gets `joystick`, and the scaffold does so for every game
