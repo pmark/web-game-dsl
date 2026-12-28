@@ -118,6 +118,8 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
     statuses: [
         { id: 'fast', duration: 3, speed: 1.8 },
         { id: 'asking', duration: 30 },
+        // Lasts as long as the daze, and gives it a sound and a burst.
+        { id: 'stunned', duration: 60 },
     ],
     kinds: [
         // Shut, until the queen comes near.
@@ -224,7 +226,10 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
             first: 'bramble',
             second,
             speed: { above: 0.3 },
-            effects: [{ type: 'become', side: 'second', kind } as const],
+            effects: [
+                { type: 'apply', side: 'second', status: 'stunned' } as const,
+                { type: 'become', side: 'second', kind } as const,
+            ],
         })),
         // The swarm parts around whatever is solid, and nothing grows inside it.
         ...(['winged', 'bloom'] as const).map((second) => ({

@@ -1,4 +1,6 @@
+import { burstsFor } from '../../src/gamespec/bursts';
 import { createSimulation } from '../../src/gamespec/simulation';
+import { soundsFor } from '../../src/gamespec/sound';
 import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
@@ -118,6 +120,34 @@ test('brambles daze only bees in a rush, and for a while', () => {
     const later = fly(sim, { x: 5, y: 12 }, 60);
     expect(count(later, 'dazedBee')).toBe(0);
     expect(count(later, 'bee')).toBe(1);
+});
+
+test.each(['bee', 'worker'])('a dazed %s is seen and heard', (kind) => {
+    const spec = {
+        ...specFor(1),
+        spawns: [
+            put(kind, 5, 12),
+            put('jelly', 6.5, 12),
+            put('bramble', 12, 12.3),
+        ],
+    };
+    const sim = createSimulation(spec);
+    let bursts = 0;
+    let sounds = 0;
+    for (let i = 0; i < 30; i++) {
+        const before = sim.snapshot();
+        const after = sim.step({ x: 12, y: 12 });
+        bursts += burstsFor(
+            spec,
+            game.bursts ?? { bursts: {}, cues: [] },
+            before,
+            after,
+        ).filter(({ burst }) => burst === 'dazed').length;
+        sounds += soundsFor(spec, game.sound?.cues ?? [], before, after).filter(
+            (sound) => sound === 'daze',
+        ).length;
+    }
+    expect([bursts, sounds]).toEqual([1, 1]);
 });
 
 test('rain washes off the load, after clouds that come well before it', () => {

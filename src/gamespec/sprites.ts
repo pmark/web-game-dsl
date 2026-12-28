@@ -583,9 +583,10 @@ export function createSprites(
         }
         const wide = box ? Math.max(box.width, box.height) : radius * 2;
         const length = Math.max(1, Math.round(wide * size * unit));
+        const clear = g.globalAlpha;
         if (glow) {
             const halo = light(glow, Math.max(2, Math.round(length * 2)));
-            g.globalAlpha = 0.8 + 0.2 * Math.sin(tick * 0.16);
+            g.globalAlpha = clear * (0.8 + 0.2 * Math.sin(tick * 0.16));
             g.drawImage(
                 halo,
                 at.x * unit - halo.width / 2,
@@ -593,11 +594,11 @@ export function createSprites(
                 halo.width,
                 halo.height,
             );
-            g.globalAlpha = 1;
+            g.globalAlpha = clear;
         }
         const image = finished(name, length, flip, recedes);
         if (!image) return;
-        if (recedes) g.globalAlpha = 1 - recedes * 0.5;
+        if (recedes) g.globalAlpha = clear * (1 - recedes * 0.5);
         // Wide and low for a moment after a hit.
         const flinch =
             tick - (hurt.get(id) ?? Number.NEGATIVE_INFINITY) < FLINCH;
@@ -629,7 +630,7 @@ export function createSprites(
             g.rotate(Math.max(-most, Math.min(most, lean)));
             g.drawImage(image, -width / 2, -height / 2, width, height);
             g.restore();
-            g.globalAlpha = 1;
+            g.globalAlpha = clear;
             return;
         }
         g.drawImage(
@@ -639,7 +640,7 @@ export function createSprites(
             width,
             height,
         );
-        g.globalAlpha = 1;
+        g.globalAlpha = clear;
     }
 
     return {
