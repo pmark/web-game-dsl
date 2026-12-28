@@ -7,7 +7,7 @@
 bound to `planner`) at the operator's request. It grants no authority: every
 gate in `CONSTITUTION.md`, `AGENTS.md` and the Decisions it cites stays exactly
 where it is. The governed work it calls for is the Plan
-[`relay-use-drives-planned-work-that-production-performs`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/plans/relay-use-drives-planned-work-that-production-performs.md).
+[`relay-use-drives-planned-work-that-production-performs`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/plans/relay-use-drives-planned-work-that-production-performs.md).
 
 ## The operator's direction
 
@@ -41,7 +41,7 @@ exists; the two pieces that do not exist yet are the Plan's first Actions
 Until Relay v1.0 exists, "Relay" means two things, and both count:
 
 - **Relay mode** in any coding agent (the
-  [arcadia-relay skill](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-relay/SKILL.md), retrieved
+  [arcadia-relay skill](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/.agents/skills/arcadia-relay/SKILL.md), retrieved
   through [relay-mode.md](agent-guidance/relay-mode.md)). The operator opens a
   session with "Relay mode". The session stays the default Rowan `lead` and
   keeps every gate; Relay mode changes only how it talks.

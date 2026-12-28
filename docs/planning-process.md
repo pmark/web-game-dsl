@@ -12,7 +12,7 @@ It invents no new document type. It produces only Agent Asks against
 Arcadia's existing intents (`outcome`, `milestone`, `decision`, `plan`,
 `action`), settled the normal way, through the normal approval gates. See
 [`docs/agent-guidance/agent-asks.md`](agent-guidance/agent-asks.md) for what those intents do and
-[`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md) for the vocabulary
+[`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/arcadia-semantics.md) for the vocabulary
 (Outcome, Milestone, Decision) both phases use.
 
 ## Why two phases, and why this shape
