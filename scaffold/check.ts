@@ -597,11 +597,11 @@ export function checkGame(
     const ticksPerSecond = game.ticksPerSecond ?? 12;
     const most = MOST_SECONDS * ticksPerSecond;
     const led = isLed(game);
-    const names = Object.keys(bots.players);
-    const isLate = (name: string) => /^(late|slow)/i.test(name);
+    const names = Object.keys(bots.players ?? {});
+    const isLate = (name: string) => /^(late|slow)$/i.test(name);
     const thoughtful =
         bots.thoughtful ?? names.filter((name) => !isLate(name)).at(-1);
-    if (!thoughtful || !bots.players[thoughtful])
+    if (!thoughtful || !bots.players?.[thoughtful])
         throw new Error('bot.ts needs `players`, with the thoughtful one last');
     const { specFor } = bots;
     if (!game.levels && !specFor)
@@ -965,19 +965,15 @@ export function checkGame(
             counter,
             state,
         }));
-        // Careful players keep out of its way, so the others count too.
+        // Careful players keep out of its way, and some seeds never get to it, so every game counts.
+        const hero =
+            game.pilot?.kind ?? game.gun?.kind ?? ledKind(game.spec)?.id;
         const hidden = [
             ...new Set(
                 [...played.values()]
-                    .flatMap(([{ runs }]) => runs)
-                    .flatMap((run) =>
-                        unannounced(
-                            game,
-                            run,
-                            game.pilot?.kind ?? ledKind(game.spec)?.id,
-                            cues,
-                        ),
-                    ),
+                    .flat()
+                    .flatMap(({ runs }) => runs)
+                    .flatMap((run) => unannounced(game, run, hero, cues)),
             ),
         ];
         report(

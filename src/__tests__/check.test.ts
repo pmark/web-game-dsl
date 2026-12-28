@@ -175,6 +175,25 @@ describe('a game is refused when', () => {
         expect(found('fail')).not.toContain('hidden-danger');
     });
 
+    test('danger comes unseen in later games only', () => {
+        const specFor = (seed: number) => {
+            const same = bots.specFor?.(seed) ?? spec;
+            return seed > 1
+                ? withoutKind('cloud')(same)
+                : { ...same, timers: [] };
+        };
+        const greedy = (): Player => (now) =>
+            now.entities.find(({ kind }) => kind === 'coin')?.at;
+        expect(
+            found(
+                'fail',
+                undefined,
+                {},
+                { specFor, players: { greedy, careful } },
+            ),
+        ).toContain('hidden-danger');
+    });
+
     test('danger is hidden behind things that also happen at other times', () => {
         const leaves = (of: GameSpec): GameSpec => ({
             ...withoutKind('cloud')(of),
