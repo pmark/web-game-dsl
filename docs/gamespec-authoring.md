@@ -613,6 +613,9 @@ For buttons, a live count and a bot, add any of these to the definition.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of every counter. Five short
   labels fit in one line on a phone.
+- `gauge` puts a shiny glass tube over the game for [one counter](gamespec-reference.md#gauge)
+  that runs out, such as fuel. While a `flick` is pulled back, the part it
+  costs blinks. Star Tug does this.
 - `bot` makes a [player](gamespec-reference.md#player) for `?autoplay`. With `?demo` it
   plays until someone touches the game, and then the game starts afresh for them.
 - `floor` colors the ground.

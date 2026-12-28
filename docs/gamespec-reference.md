@@ -20,6 +20,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
 | air hockey | [Bounce](#bounce) |
 | alarm for a new phase | [Cue: state](#cue-state) |
+| ammo left | [Gauge](#gauge) |
 | arcade cabinet | [Cabinet](#cabinet) |
 | arcade cabinet | [createCabinet](#createcabinet) |
 | arcade cabinet | [createScreen](#createscreen) |
@@ -145,6 +146,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy that splits | [EntityDrop](#entitydrop) |
 | enemy that walks around walls | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy waves | [Spawn](#spawn) |
+| energy bar | [Gauge](#gauge) |
 | engine exhaust | [SparkStyle](#sparkstyle) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
@@ -182,6 +184,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
 | frightened enemies that run about | [Movement: prowl](#movement-prowl) |
+| fuel gauge | [Gauge](#gauge) |
+| fuel tank | [Gauge](#gauge) |
 | full screen game | [createScreen](#createscreen) |
 | game over | [Outcome](#outcome) |
 | game over screen | [createMenu](#createmenu) |
@@ -191,6 +195,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ghost racing | [ghostAt](#ghostat) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
+| glass tube | [Gauge](#gauge) |
 | glowing hero | [Look](#look) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
@@ -215,6 +220,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
+| heat meter | [Gauge](#gauge) |
 | helicopter | [PilotOptions](#pilotoptions) |
 | hero steered with a thumb stick or joystick | [Movement: pointer](#movement-pointer) |
 | high score | [Levels](#levels) |
@@ -261,6 +267,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magic items | [Glow](#glow) |
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
+| mana | [Gauge](#gauge) |
 | marching army | [Movement: march](#movement-march) |
 | marquee | [Cabinet](#cabinet) |
 | maze ghosts | [Movement: prowl](#movement-prowl) |
@@ -283,6 +290,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| oxygen | [Gauge](#gauge) |
 | paddle | [Box](#box) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
@@ -407,6 +415,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| show what a shot costs | [Gauge](#gauge) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
@@ -1859,6 +1868,48 @@ A small neural network that starts out knowing nothing, and learns from one play
 - `lessons: () => number` How many moments it has learned from.
 - `restart: () => void` Watches a new run with everything it knows.
 - `forget: () => void` Forgets everything, as for a new player.
+
+## gauge.ts
+
+Source: [`src/gamespec/gauge.ts`](../src/gamespec/gauge.ts)
+
+### Gauge
+
+A see-through tube at the side of the game that is as full as a counter. With few enough shots it has a mark for each. While a flick is pulled back, the part that it would cost blinks, so that nobody is surprised by what a shot takes.
+
+```ts
+{ counter: 'fuel', label: 'Fuel', icon: '⛽', color: '#ffa62b', low: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `counter` | `string` | yes | The counter that it shows. |
+| `label` | `string` | yes | What it is called, for someone who hears the page. |
+| `icon` | `string` | no | An emoji under the tube, for children who can't read. |
+| `full` | `number` | no | How much fills it. Defaults to what the counter starts with. |
+| `color` | `string` | no | The color of what is in it. |
+| `low` | `number` | no | Turns red and beats when this much or less is left. |
+| `side` | `'left' \| 'right'` | no | Which side of the game it is on: `left` or `right`, the default. |
+
+### checkGauge
+
+```ts
+checkGauge(spec: GameSpec, gauge: Gauge)
+```
+
+Throws if a gauge shows something the game doesn't have, or can never be full.
+
+
+### createGauge
+
+```ts
+createGauge(host: HTMLElement, spec: GameSpec, gauge: Gauge)
+```
+
+Puts a gauge over the game, in the element that holds its canvas. Call `show` after each tick and `costs` with what the next shot takes, or 0 for none. Both touch the page only when something changed, so `costs` may run in every frame. The scaffold does this for a `gauge` in the definition.
+
+- `show: ({ counters }: Pick<GameSnapshot, 'counters'>) => void` Shows how much is left at this tick. What was just spent flashes.
+- `costs: (amount: number) => void` Blinks the part that the next shot would take. 0 stops it.
 
 ## ghosts.ts
 
