@@ -12,8 +12,8 @@ briefs grant no authority. Evidence: `docs/reports/production-simulation-living-
 
 Read `config/defaults/agent-roles.json` through `arcadia roles --json`, then
 `arcadia roles show <id>`. Read the shared execution skill
-[arcadia-role](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-role/SKILL.md) before assignment;
-load [arcadia-supervisor](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-supervisor/SKILL.md) when
+[arcadia-role](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-role/SKILL.md) before assignment;
+load [arcadia-supervisor](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-supervisor/SKILL.md) when
 supervision is assigned. Adopting Projects use installed `arcadia` and their
 installed skill; missing skills stop affected dispatch until installed.
 
@@ -59,7 +59,7 @@ overlaps a START. The page grants no authority.
 
 ## Composable specializations and optional names
 
-Use the [canonical identity profiles](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/arcadia-semantics.md#roles-specializations-and-optional-names)
+Use the [canonical identity profiles](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md#roles-specializations-and-optional-names)
 for Rowan, Mira, Ellis, Nadia, Sage, Quinn, Vida, Clara and Flynn (the Momentum Keeper). They provide the
 human interface; the seven role IDs remain the assignment contract. Resolve a request by name
 or function to the appropriate profile, then bind one registered role to the
@@ -89,7 +89,7 @@ review stage. Rowan remains the operator contact when bounded help is assigned;
 a depth-one helper never becomes a second Lead or dispatcher.
 
 For Mira, load
-[arcadia-release-investigator](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-release-investigator/SKILL.md)
+[arcadia-release-investigator](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-release-investigator/SKILL.md)
 or its installed same-source skill. For Nadia, retrieve Process Critic only
 when its run/plan triggers apply. Sage and Quinn retain the separate independent
 Session requirements below. A generic read-only PR reviewer context does not
@@ -123,7 +123,7 @@ owners supply facts, and existing review/QA requirements apply without a new
 mandatory stage. Keep concise conversational explanations and practical examples;
 distinguish observed, proposed and unproved claims and never invent provenance.
 
-For Arcadia, [docs/articles/](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/articles/README.md) is agent-oriented topic intake
+For Arcadia, [docs/articles/](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/articles/README.md) is agent-oriented topic intake
 and deep source/evidence; **AMC**, [pmark/mission-control-site](https://github.com/pmark/mission-control-site),
 is the home of polished human-facing guides, explainers and blog pieces at
 [arcadiamissioncontrol.com](https://arcadiamissioncontrol.com). Adapt evidence for
@@ -152,10 +152,10 @@ When the operator supplies an article for a blog, use the
 
 Editorial responsibility includes preparing requested social copy linking to
 Clara's hosted material, but ownership grants no publishing permission.
-[Decision 0120](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/decisions/0120-decide-whether-agents-may-publish-field-notes-ship-notes-and-essays-to-the.md)
+[Decision 0120](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/decisions/0120-decide-whether-agents-may-publish-field-notes-ship-notes-and-essays-to-the.md)
 permits only its bounded Field Notes site/RSS scope and its independent fact-check,
 evidence, cadence, notification and unpublish conditions. Its existing command
-review gates and [missing publication capability](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/strategy/field-notes-production.md)
+review gates and [missing publication capability](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/strategy/field-notes-production.md)
 remain; it authorizes no social posts, subscriber email, accounts or spending.
 A future social publication needs the exact channel/account, approved copy,
 verified hosted canonical URL and applicable Decision; do not invent a connector.
@@ -229,7 +229,7 @@ An assigned Lead diagnoses; the authorized implementer remains the sole writer.
 The mode changes neither dispatch eligibility nor admission, and supplies no
 new permissions, model default or allowance. Supervision is a Behavior attached
 to a Supervisor's assigned relationship and duty; requiring recovery does not
-create a new role. See [canonical semantics](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/docs/arcadia-semantics.md#behavior).
+create a new role. See [canonical semantics](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md#behavior).
 
 ## Native dispatch and model selection
 
