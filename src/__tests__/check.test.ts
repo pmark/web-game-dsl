@@ -196,6 +196,18 @@ describe('a game is refused when', () => {
             (amount: number) =>
             (of: GameSpec): GameSpec => ({
                 ...withoutKind('cloud')(of),
+                outcomes: [
+                    ...of.outcomes,
+                    {
+                        result: 'won',
+                        when: {
+                            type: 'counter',
+                            counter: 'gems',
+                            comparison: 'at-least',
+                            value: 99,
+                        },
+                    },
+                ],
                 counters: { ...of.counters, gems: 8 },
                 contacts: of.contacts.map((rule, i) =>
                     i
@@ -244,6 +256,41 @@ describe('a game is refused when', () => {
             found('fail', undefined, {}, { players: { always, careful } }),
         ).toEqual(['habit-wins']);
     });
+});
+
+test('an alarm that calms down is no harm', () => {
+    const calms = (of: GameSpec): GameSpec => ({
+        ...withoutKind('cloud')(of),
+        counters: { ...of.counters, alarm: 0 },
+        proximity: [
+            {
+                first: 'hero',
+                second: 'guard',
+                range: 5,
+                enter: [{ type: 'add', counter: 'alarm', amount: 1 }],
+            },
+        ],
+        timers: [
+            {
+                at: 60,
+                every: 60,
+                effects: [{ type: 'add', counter: 'alarm', amount: -1 }],
+            },
+        ],
+        outcomes: [
+            ...of.outcomes,
+            {
+                result: 'lost',
+                when: {
+                    type: 'counter',
+                    counter: 'alarm',
+                    comparison: 'at-least',
+                    value: 9,
+                },
+            },
+        ],
+    });
+    expect(found('fail', calms)).toEqual([]);
 });
 
 test('a rule that does nothing is named', () => {

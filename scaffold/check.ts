@@ -314,11 +314,54 @@ const showsClock = (game: GameDefinition, spec: GameSpec, end: number) =>
             }),
     );
 
+/** Counters that a player wants high: what wins, pays or keeps them alive, and what multiplies those. */
+function wanted(spec: GameSpec, levels: GameDefinition['levels']): Set<string> {
+    const good = new Set(levels ? [levels.score] : []);
+    for (const { cost } of spec.commands ?? [])
+        if (cost) good.add(cost.counter);
+    for (const { result, when } of spec.outcomes)
+        if (
+            when.type === 'counter' &&
+            (when.comparison === 'at-least') === (result === 'won')
+        )
+            good.add(when.counter);
+    for (const { when } of spec.transitions ?? [])
+        if (when.type === 'counter' && when.comparison === 'at-least')
+            good.add(when.counter);
+    const all = partsOf(spec).flatMap(({ effects }) => effects);
+    // Again and again, because one can multiply another that multiplies a third.
+    for (let size = -1; size !== good.size; ) {
+        size = good.size;
+        for (const effect of all)
+            if (
+                effect.type === 'add' &&
+                effect.times &&
+                good.has(effect.counter)
+            )
+                good.add(effect.times);
+    }
+    // An alarm that ends the run at a height is better low, also when it starts a new state.
+    for (const { result, when } of spec.outcomes)
+        if (
+            result === 'lost' &&
+            when.type === 'counter' &&
+            when.comparison === 'at-least'
+        )
+            good.delete(when.counter);
+    return good;
+}
+
 /** A timer that takes something from the player that they had earned, or hurts them. */
-function harms(spec: GameSpec, hero: string | undefined, i: number): string[] {
+function harms(
+    { levels }: GameDefinition,
+    spec: GameSpec,
+    hero: string | undefined,
+    i: number,
+): string[] {
     const timer = spec.timers?.[i];
     if (!timer) return [];
     const led = spec.kinds.find(({ id }) => id === hero);
+    const good = wanted(spec, levels);
     const earned = new Set(
         [
             ...spec.contacts.map(({ effects }) => effects),
@@ -337,7 +380,9 @@ function harms(spec: GameSpec, hero: string | undefined, i: number): string[] {
             effect.type === 'set' ||
             (effect.type === 'add' && effect.amount < 0)
         )
-            return earned.has(effect.counter) ? [effect.counter] : [];
+            return earned.has(effect.counter) && good.has(effect.counter)
+                ? [effect.counter]
+                : [];
         const { target } = timer;
         if (effect.type !== 'damage' || !target || !led) return [];
         return target === hero || led.tags?.includes(target) ? ['health'] : [];
@@ -358,7 +403,7 @@ function unannounced(
     const second = game.ticksPerSecond ?? 12;
     const parts = partsOf(spec);
     const timers = (spec.timers ?? []).flatMap((timer, i) => {
-        const takes = harms(spec, hero, i);
+        const takes = harms(game, spec, hero, i);
         // Something that wears off bit by bit shows by itself.
         const slow = timer.every === undefined || timer.every > 2 * second;
         const drains = timer.effects.every(
@@ -946,6 +991,8 @@ export function checkGame(
         );
         let silent = 0;
         const sudden: Run[] = [];
+        /** Losses to a time limit while a counter on the page goes up, which may be a clock. */
+        let timed = 0;
         for (const run of losses) {
             const { tail, spec, end } = run;
             const steps = tail
@@ -1023,18 +1070,37 @@ export function checkGame(
                     showsClock(game, spec, when.atLeast)) ||
                 (when?.type === 'counter' &&
                     creeps(game, spec, when.counter, when.value));
-            if (!danger && !fades && !warned && !clock) sudden.push(run);
+            if (danger || fades || warned || clock) continue;
+            const rises = (spec.timers ?? []).some(
+                ({ target, every, effects }) =>
+                    !target &&
+                    every !== undefined &&
+                    effects.some(
+                        (effect) =>
+                            effect.type === 'add' &&
+                            effect.amount > 0 &&
+                            showsCounter(game, effect.counter),
+                    ),
+            );
+            if (when?.type === 'tick' && rises) timed++;
+            else sudden.push(run);
         }
         const part = sudden.length / Math.max(1, losses.length);
+        const late = timed / Math.max(1, losses.length);
         report(
             'sudden-loss',
-            part > 0.1 ? 'fail' : 'pass',
-            part > 0.1
+            part > 0.1 ? 'fail' : late > 0.1 ? 'warn' : 'pass',
+            part <= 0.1 && late > 0.1
                 ? `${percent(
-                      sudden.length,
+                      timed,
                       losses.length,
-                  )} of losses came with nothing to see or hear before them.`
-                : 'Every loss had something to see or hear before it.',
+                  )} of losses were to a time limit. Can the player see when it comes? A clock that counts down to 0 shows it.`
+                : part > 0.1
+                  ? `${percent(
+                          sudden.length,
+                          losses.length,
+                      )} of losses came with nothing to see or hear before them.`
+                  : 'Every loss had something to see or hear before it.',
         );
         report(
             'silent-loss',

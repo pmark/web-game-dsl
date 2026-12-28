@@ -390,7 +390,7 @@ game, and a `WARN` is for you to look into.
 | `habit-wins` | A simple habit does as well as thinking | `FAIL`, or `WARN` when the thoughtful player won all six levels and only another player of `bot.ts` ties |
 | `slow-player-loses` | Seeing the game 0.4 seconds late, the thoughtful player loses the first level | `FAIL` under 4 of 10, `WARN` under 7. Only `WARN` for a `pilot` or `gun`, which a late bot flies badly |
 | `hidden-danger` | A timer takes what the player earned, or health, and nothing appears, changes or sounds in the three seconds before. A counter on the page that a timer drains in steps of at most a quarter of its start is fine | `FAIL` |
-| `sudden-loss` | More than one loss in ten came with nothing moving near the player, no sound or burst before it, and no clock or counter on the page that runs out in small steps | `FAIL` |
+| `sudden-loss` | More than one loss in ten came with nothing moving near the player, no sound or burst before it, and no clock or counter on the page that runs out in small steps | `FAIL`, or `WARN` for a time limit while a counter goes up |
 | `silent-loss` | Losing makes no sound or burst | `WARN` |
 | `unused-rules`, `useless-rules` | Rules that never acted, or that change nothing when they are taken out | `WARN`, or `FAIL` for more than a quarter of the rules |
 
