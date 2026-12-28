@@ -1,6 +1,6 @@
 # Chain Reaction
 
-You get one tap. It lights a fire, and whatever drifts into a fire goes off
+You get one match. A tap lights a fire, and whatever drifts into a fire goes off
 with a fire of its own. Wait for a crowd, then tap before the 20-second fuse runs
 out, and set off as many as the level asks for. Nothing in the rules says how long a chain gets.
 
@@ -12,11 +12,16 @@ out, and set off as many as the level asks for. Nothing in the rules says how lo
 | Dark tar keg | Burns low for a long time |
 | Purple magnet | Pulls everything near it toward its fire |
 
+The first level teaches this without words, for a child who can't read yet. A
+hand points at a curl of kegs that lie still, and a tap nearly anywhere sets
+them all off one after another. The match goes to the tap and burns up. Every
+tap after that gets only smoke, and changes nothing.
+
 Each thing in a chain scores 10 more than the one before it. A level is won
 when the chain burns out, so a long chain keeps paying after the goal. A level
 you lose starts again with the same layout, so you can learn it.
 
-- [`spec.ts`](./spec.ts) has the rules and the ten written levels. After
+- [`spec.ts`](./spec.ts) has the rules, the first level and the ten written levels. After
   those, new layouts go on for ever.
 - [`art.ts`](./art.ts) has the pictures and sounds, all written as data, so the
   game has no asset files and no licenses to track.

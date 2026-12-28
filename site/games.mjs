@@ -94,7 +94,7 @@ export const games = [
     },
     {
         id: 'chain-reaction',
-        about: 'You get one tap. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
+        about: 'You have one match. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
         picture: { open: '?autoplay', seconds: 1.4 },
     },
     {

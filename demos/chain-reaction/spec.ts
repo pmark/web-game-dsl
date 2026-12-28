@@ -1,8 +1,11 @@
 /**
- * Chain Reaction: one tap a level, and the explosion does the rest.
+ * Chain Reaction: one match a level, and the explosion does the rest.
  *
  * Everything drifts. Your tap lights one fire, and whatever floats into a fire
  * goes off with a fire of its own. No rule says how long a chain gets.
+ *
+ * The match is a thing you see. A tap brings it there and burns it up, and any
+ * tap after that only gets smoke, so nobody has to read that there is one.
  * Speeds are arena units per tick and durations are ticks, at 12 per second.
  */
 import { randomFrom } from '../../src/gamespec/random';
@@ -108,14 +111,30 @@ const kinds: EntityKind[] = [
     },
     goesOff('slimelet', 'slimy', 0.5, [leaves('puff')]),
     { id: 'spark', radius: 0.3, lifetime: 13, tags: ['hot'] },
-    // Unseen, and wherever the tap is.
+    // It is wherever the tap is, and a tap uses it up.
     {
-        id: 'finger',
+        id: 'match',
         radius: 0.1,
+        health: 1,
+        tags: ['held'],
         movement: [{ type: 'pointer', speed: 40 }],
+        drops: [leaves('fire'), leaves('burnt')],
     },
+    // What is left of it answers every other tap with smoke.
+    {
+        id: 'burnt',
+        radius: 0.1,
+        health: 1,
+        tags: ['held'],
+        movement: [{ type: 'pointer', speed: 40 }],
+        drops: [leaves('smoke'), leaves('burnt')],
+    },
+    { id: 'smoke', radius: 0.8, lifetime: 8 },
+    // Shows where to tap in the first level.
+    { id: 'hand', radius: 1.6 },
 ];
 
+/** The rules of a written level. */
 export function rules({ seed, goal, cargo }: Level): GameSpec {
     const random = randomFrom(seed, 'cargo');
     const { width, height } = ARENA;
@@ -137,16 +156,52 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
             };
         }),
     );
+    return burning(goal, spawns);
+}
+
+/**
+ * The first level teaches without words. Nothing drifts, a hand shows where to
+ * tap, and the kegs lie in a curl, so one tap nearly anywhere sets them all off
+ * one after another.
+ */
+export function lesson(): GameSpec {
+    const middle = { x: ARENA.width / 2, y: ARENA.height / 2 };
+    const spawns: Spawn[] = [];
+    let turn = 0;
+    while (turn < 14.2) {
+        const far = turn * 0.74;
+        spawns.push({
+            kind: 'keg',
+            tick: 0,
+            at: {
+                x: middle.x + Math.cos(turn) * far * 0.78,
+                y: middle.y + Math.sin(turn) * far * 1.08,
+            },
+        });
+        // Near enough for each fire to reach the next keg.
+        turn += 1.9 / Math.hypot(far, 0.74);
+    }
+    return burning(spawns.length - 4, [
+        ...spawns,
+        { kind: 'hand', tick: 0, at: { x: middle.x + 1, y: middle.y + 1.2 } },
+    ]);
+}
+
+function burning(goal: number, spawns: readonly Spawn[]): GameSpec {
     return {
         version: 1,
         arena: ARENA,
-        counters: { taps: 1, chain: 0, goal, score: 0, fuse: FUSE / 12 },
+        counters: { chain: 0, goal, score: 0, fuse: FUSE / 12 },
         states: ['aim', 'burn', 'enough', 'won', 'lost'],
         limits: { entities: 160 },
         kinds,
         spawns: [
             ...spawns,
-            { kind: 'finger', tick: 0, at: { x: width / 2, y: height / 2 } },
+            {
+                kind: 'match',
+                tick: 0,
+                at: { x: ARENA.width / 2, y: ARENA.height - 2.4 },
+            },
         ],
         contacts: [
             {
@@ -178,10 +233,8 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
         commands: [
             {
                 id: 'light',
-                target: 'finger',
-                state: 'aim',
-                cost: { counter: 'taps', amount: 1 },
-                effects: [{ type: 'spawn', side: 'first', kind: 'fire' }],
+                target: 'held',
+                effects: [{ type: 'damage', side: 'first', amount: 1 }],
             },
         ],
         // Counts the seconds down for the page, and stops at the tap.
@@ -191,6 +244,12 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
                 every: 12,
                 state: 'aim',
                 effects: [{ type: 'add', counter: 'fuse', amount: -1 }],
+            },
+            {
+                at: 1,
+                state: 'burn',
+                target: 'hand',
+                effects: [{ type: 'remove', side: 'first' }],
             },
         ],
         // The chain burns out before the level says how it went.
@@ -242,7 +301,11 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
     };
 }
 
-/** After the last one written down, new layouts go on for ever, and soon ask for more. */
+/** The rules of level 1, 2 and so on, as the page counts them. */
+export const specOf = (level: number) =>
+    level === 1 ? lesson() : rules(levelOf(level - 1));
+
+/** Numbered after the lesson. After the last one written down, new layouts go on for ever, and soon ask for more. */
 export function levelOf(level: number): Level {
     const written = LEVELS[level - 1];
     if (written) return written;
