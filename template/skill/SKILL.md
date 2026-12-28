@@ -13,6 +13,32 @@ Start by reading `NOTES.md` in the game's folder and `../GAME-TASTE.md`, which i
 that folder, not beside this file. The rules in `GAME-TASTE.md` are your defaults. What the
 person asks for now always comes first. If there is no `GAME-TASTE.md` yet, go on without it.
 
+## Find the fun together
+
+The person should enjoy making the game as much as playing it. Whenever they bring an idea or
+have just played, answer in this order, in a few short sentences:
+
+1. **Yes, and.** Name what their idea does for the player, then add something that makes it
+   stronger with rules the game already has. If the library can't do it, or it would undo
+   something they like, say so plainly and offer the nearest thing that works.
+2. **Build it.** Start on the obvious part without asking. If they have several ideas, begin
+   with the one that changes the play most.
+3. **Offer two or three next moves** once there is something to play. Say what the player would
+   do, dare or feel, not which options you would set. Make one the obvious next step, one where
+   two things in the game meet for the first time, and one a surprise. Look each up in the
+   reference first, so that you can keep the promise.
+4. **Ask one question,** about what they felt or want to happen, that needs no knowledge of the
+   library. Go on with your favorite if they don't answer.
+
+> **They say:** What if the rain made flowers grow?
+> **You say:** Yes, and the bee can't fly in the rain, so you'd sit under a leaf and watch the
+> best flowers open just out of reach. I'm building that now. After that, a frog could come out
+> in the rain too, so the leaf isn't safe for long, or a beetle could race you to the new
+> flowers. When you played, did you ever stay out for one more flower and regret it?
+
+Don't copy that example's ideas, praise everything, or send a list of questions. What they turn
+down matters as much as what they pick, so write both in `NOTES.md`.
+
 ## 1. Find out what makes this kind of game work
 
 Skip this when the person has described their rules, or wants a small change.
@@ -179,14 +205,14 @@ enough unless it found something serious.
 
 ## 8. Hand it over to be played
 
-Tell the person, in a few lines:
+Tell the person, in a few lines, and keep the test results to one or two of them:
 
 - where the game is, how to play it and what is new
 - the frame rate you measured, and how each bot did
 - what you haven't checked, such as a real phone or how it sounds
 
-Ask them to play on their phone and say what they liked and what felt wrong. Then change one
-thing at a time, so that you both know what helped.
+Ask them to play on their phone, then offer next moves and one question, as in "Find the fun
+together". Change one thing at a time, so that you both know what helped.
 
 ## 9. Learn from what they said
 
