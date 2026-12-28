@@ -57,7 +57,7 @@ If they already said what they want, start now, and let them play the dragon mea
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
 4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `lantern-dragon` or `hen-weather` shows how to draw a background.
 5. Give it a `bot`, so that it plays itself like the dragon does.
-6. Run `npm run check` before you call it done. It checks the types and the rules, and measures the frame rate in Chrome.
+6. Run `npm run check` before you call it done. It checks the types and the rules, plays the game with your bots and refuses it if it is broken, and measures the frame rate in Chrome.
 
 Then tell them how to share it: `npm run build` makes `dist/index.html`, one file that works on any phone or computer without a server. `npm run dev -- --phone` lets a phone on the same Wi-Fi open it now.
 

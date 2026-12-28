@@ -117,7 +117,30 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .reasons p { margin: 8px 0 0; max-width: 58ch; }
 .reasons pre { margin-top: 16px; }
 blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+button.play { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.play:hover { background: #fff; color: #211a35; }
+/* The short version of how an agent makes a game. */
+.tldr { margin-top: 44px; padding: clamp(24px, 4vw, 40px); border-radius: 22px; background: var(--ink); color: var(--page); }
+.tldr h2 { font-size: clamp(30px, 4.6vw, 48px); }
+.tldr p { margin: 14px 0 24px; max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); font-weight: 600; }
+.tldr .play { background: var(--page); color: var(--ink); }
+/* One stage of the path from a prompt to a shared game. */
+.stage > div { display: grid; gap: 18px; justify-items: start; margin-top: 18px; min-width: 0; }
+.stage > div > * { min-width: 0; max-width: 100%; }
+.stage p, .stage li { max-width: 62ch; font-size: 18px; }
+.stage h2 b { color: var(--ink); }
+.stage blockquote { margin: 0; }
+.stage img { height: auto; border: 0; border-radius: 18px; }
+.stage pre { width: 100%; }
+.plain { display: grid; grid-template-columns: 1fr; gap: 10px; padding-left: 22px; list-style: disc; }
+.plain a { display: inline; text-decoration: underline; }
+.plain li::marker { color: #ff7c56; }
+:is(p, li) > code { color: #ffd166; font-size: .88em; }
+section > h2 + .reasons { margin-top: 28px; }
 @media (min-width: 760px) {
+    .stage { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 26px; }
+    .stage > div { margin-top: 10px; }
+    .home .stage > h2 { font-size: 60px; }
     .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
     .steps button, .steps pre { scroll-margin-top: 0; }
     .screen { order: 2; top: 24px; padding: 0; }
@@ -167,7 +190,13 @@ blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radiu
 <a class="play" href="play/">Play the games</a>
 </div>
 </div>
-<nav><a href="#start">Get started</a><a href="retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">Guide</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md">Reference</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav>
+<nav><a href="agents/">Use your agent</a><a href="#start">Get started</a><a href="retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">Guide</a><a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md">Reference</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav>
+
+<div class="tldr">
+<h2>Make a game by asking for it</h2>
+<p><b>TL;DR</b> Give your coding agent one prompt. It sets everything up, shows you a finished game, then builds yours and tests it with bots. You play it, say what felt wrong, and get one file to share.</p>
+<a class="play" href="agents/">See how it works</a>
+</div>
 
 <section class="build">
 <h2>Build one here</h2>
@@ -407,6 +436,7 @@ contacts: [
 <h2>Make your own</h2>
 <p class="note">Give this to your coding agent. It opens a finished game in your browser and changes it while you watch. Then it makes yours. Change the middle to the game you want.</p>
 <blockquote>Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.</blockquote>
+<p class="note"><a href="agents/">What happens next, step by step</a></p>
 <p class="note">Or set it up yourself. You need Git and Node.js 20 or newer. Your browser opens a game that plays itself until you touch it. Change a file, and the game changes when you save.</p>
 <pre><code>git clone https://github.com/pmark/web-game-dsl.git
 cd web-game-dsl

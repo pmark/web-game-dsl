@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en" class="retro home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for a game: Web Game DSL</title>
+<meta name="description" content="How to make a game with your own coding agent, from the first prompt to a link you can share.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ask for a game">
+<meta property="og:description" content="How to make a game with your own coding agent, from the first prompt to a link you can share.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/agents/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+.first { display: grid; gap: 22px; margin: 22px 0 48px; text-decoration: none; }
+.first img { aspect-ratio: 1; }
+.first h1 { font-size: clamp(54px, 11vw, 124px); }
+.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+li a { display: block; text-decoration: none; }
+li img { aspect-ratio: 4 / 5; transition: translate .15s; }
+li a:hover img { translate: 0 -5px; }
+li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
+li p { font-size: 15px; }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.about + * { margin-top: 44px; }
+.empty p { margin-bottom: 20px; max-width: 34ch; }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+.arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
+.arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
+.wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
+.wall a { min-height: 0; border-radius: 0 0 14px 14px; }
+.wall a:hover img { filter: brightness(1.15); }
+.wall img { height: 100%; min-height: 0; border: 0; border-radius: 0 0 14px 14px; }
+.opening { display: grid; gap: 24px; margin: 34px 0 56px; }
+.opening .bricks { width: 100%; margin: 0; }
+.opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
+.year { margin-top: 64px; }
+.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
+.more { margin-top: 84px; }
+.more h2 { font-size: clamp(32px, 5vw, 52px); }
+.more p { margin: 14px 0 22px; max-width: 58ch; }
+@media (min-width: 760px) {
+    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
+    .opening p { font-size: 25px; }
+    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
+    .year ul { grid-template-columns: repeat(3, 1fr); }
+    .first { grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+/* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
+.home { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; touch-action: auto; overscroll-behavior: auto; scroll-behavior: smooth; }
+.home .opening .bricks { max-width: 640px; }
+.home nav { flex-wrap: wrap; gap: 8px 26px; font-weight: 800; }
+.home section { margin-top: 84px; }
+.home section > h2 { font-size: clamp(38px, 6.4vw, 76px); color: #ff7c56; }
+.home .note { margin: 16px 0 28px; }
+.home h3 { font-size: 24px; }
+code, pre { font: 500 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 18px; background: #150f24; color: #cfc4e6; }
+pre i { font-style: normal; color: #ffd166; }
+pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
+.bench { display: grid; gap: 26px; }
+.screen { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--page); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen canvas { display: block; width: min(100%, 40vh); margin: 0 auto; border-radius: 22px; background: #3a2f52; }
+.screen p { display: flex; justify-content: space-between; align-items: center; width: min(100%, 40vh); margin: 8px auto 0; font-weight: 800; }
+.screen button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); font: inherit; cursor: pointer; }
+.steps { list-style: none; margin: 0; padding: 0; min-width: 0; counter-reset: step; overflow-anchor: none; }
+.steps li { min-width: 0; border-top: 4px solid #4a3f66; counter-increment: step; }
+.steps li.in { border-color: var(--ink); }
+.steps button, .steps pre { scroll-margin-top: calc(40vh + 90px); }
+.steps button { display: flex; gap: 16px; width: 100%; padding: 16px 0; border: 0; background: none; color: #a99cc7; font: 800 24px/1.15 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.steps button::before { content: counter(step); min-width: 1ch; }
+.steps .in button, .steps button:hover { color: var(--ink); }
+.steps button + div { display: none; padding-bottom: 24px; }
+.steps [aria-expanded=true] + div { display: grid; gap: 16px; }
+.steps div > * { min-width: 0; }
+.home .rules { grid-template-columns: 1fr; gap: 44px; }
+.rules li { display: grid; gap: 18px; align-content: start; }
+.rules li > * { min-width: 0; }
+.rules img { aspect-ratio: 3 / 2; }
+.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.reasons { display: grid; gap: 34px 48px; }
+.reasons > * { min-width: 0; }
+.reasons p { margin: 8px 0 0; max-width: 58ch; }
+.reasons pre { margin-top: 16px; }
+blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+button.play { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.play:hover { background: #fff; color: #211a35; }
+/* The short version of how an agent makes a game. */
+.tldr { margin-top: 44px; padding: clamp(24px, 4vw, 40px); border-radius: 22px; background: var(--ink); color: var(--page); }
+.tldr h2 { font-size: clamp(30px, 4.6vw, 48px); }
+.tldr p { margin: 14px 0 24px; max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); font-weight: 600; }
+.tldr .play { background: var(--page); color: var(--ink); }
+/* One stage of the path from a prompt to a shared game. */
+.stage > div { display: grid; gap: 18px; justify-items: start; margin-top: 18px; min-width: 0; }
+.stage > div > * { min-width: 0; max-width: 100%; }
+.stage p, .stage li { max-width: 62ch; font-size: 18px; }
+.stage h2 b { color: var(--ink); }
+.stage blockquote { margin: 0; }
+.stage img { height: auto; border: 0; border-radius: 18px; }
+.stage pre { width: 100%; }
+.plain { display: grid; grid-template-columns: 1fr; gap: 10px; padding-left: 22px; list-style: disc; }
+.plain a { display: inline; text-decoration: underline; }
+.plain li::marker { color: #ff7c56; }
+:is(p, li) > code { color: #ffd166; font-size: .88em; }
+section > h2 + .reasons { margin-top: 28px; }
+@media (min-width: 760px) {
+    .stage { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 26px; }
+    .stage > div { margin-top: 10px; }
+    .home .stage > h2 { font-size: 60px; }
+    .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+    .steps button, .steps pre { scroll-margin-top: 0; }
+    .screen { order: 2; top: 24px; padding: 0; }
+    .screen canvas, .screen p { width: min(100%, 78vh); }
+    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
+    .rules img { aspect-ratio: 1; }
+    .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><a href="../">Web Game DSL</a><nav><a href="../play/">Play the games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
+<main>
+<h1>
+<!-- The words are bricks, made the same way as on the retro games page. -->
+<svg class="bricks" viewBox="0 0 389 149" role="img" aria-label="Ask for a game" fill="none" stroke-width="9">
+<path stroke="#ffe3a1" d="M10 5h29M70 5h39M120 5h9M160 5h9M220 5h49M290 5h29M340 5h39"/>
+<path stroke="#ffd166" d="M0 15h9M40 15h9M60 15h9M120 15h9M150 15h9M220 15h9M280 15h9M320 15h9M340 15h9M380 15h9"/>
+<path stroke="#ffb84d" d="M0 25h9M40 25h9M60 25h9M120 25h9M140 25h9M220 25h9M280 25h9M320 25h9M340 25h9M380 25h9M0 35h49M70 35h29M120 35h19M220 35h39M280 35h9M320 35h9M340 35h39"/>
+<path stroke="#ff9950" d="M0 45h9M40 45h9M100 45h9M120 45h9M140 45h9M220 45h9M280 45h9M320 45h9M340 45h9M360 45h9M0 55h9M40 55h9M100 55h9M120 55h9M150 55h9M220 55h9M280 55h9M320 55h9M340 55h9M370 55h9"/>
+<path stroke="#ff7c56" d="M0 65h9M40 65h9M60 65h39M120 65h9M160 65h9M220 65h9M290 65h29M340 65h9M380 65h9"/>
+<path stroke="#f4645f" d="M10 85h29M110 85h29M170 85h29M220 85h9M260 85h9M280 85h49"/>
+<path stroke="#e2536c" d="M0 95h9M40 95h9M100 95h9M140 95h9M160 95h9M200 95h9M220 95h19M250 95h19M280 95h9M0 105h9M40 105h9M100 105h9M160 105h9M200 105h9M220 105h9M240 105h9M260 105h9M280 105h9"/>
+<path stroke="#c94a79" d="M0 115h49M100 115h9M130 115h19M160 115h49M220 115h9M240 115h9M260 115h9M280 115h39M0 125h9M40 125h9M100 125h9M140 125h9M160 125h9M200 125h9M220 125h9M260 125h9M280 125h9"/>
+<path stroke="#b34d8c" d="M0 135h9M40 135h9M100 135h9M140 135h9M160 135h9M200 135h9M220 135h9M260 135h9M280 135h9"/>
+<path stroke="#a75fb0" d="M0 145h9M40 145h9M110 145h29M160 145h9M200 145h9M220 145h9M260 145h9M280 145h49"/>
+<path stroke="var(--page)" stroke-width="149" stroke-dasharray="1 9" d="M9 74.5H389"/>
+</svg>
+</h1>
+<p class="about">How to make a game with your own coding agent, from the first prompt to a link you can share.</p>
+<div class="tldr">
+<h2>TL;DR</h2>
+<p>Give your agent one prompt. It sets up the library and shows you a finished game, then builds yours and tests it with bots. You play it and say what felt wrong. When you like it, you have one file to share.</p>
+<a class="play" href="#ask">Get the prompt</a>
+</div>
+
+<section class="stage">
+<h2>What you need</h2>
+<div>
+<ul class="plain">
+<li>A coding agent that can run commands on your computer</li>
+<li><a href="https://git-scm.com/downloads">Git</a>, and <a href="https://nodejs.org/">Node.js</a> 20 or newer</li>
+<li>Google Chrome, which the agent uses to measure the frame rate</li>
+</ul>
+<p>The library is free, under the MIT license. You don’t need to know how to write a game, or read the code.</p>
+</div>
+</section>
+
+<section class="stage" id="ask">
+<h2><b>1</b> Ask</h2>
+<div>
+<p>Open your agent in the folder where you keep projects, and give it this:</p>
+<blockquote id="prompt">Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.</blockquote>
+<button type="button" class="play" id="copy">Copy the prompt</button>
+<p>Change the middle to the game you want. Say what the player does and what gets in the way. One sentence is enough.</p>
+<p>No idea yet? Leave out everything after the first sentence, and the agent offers you three.</p>
+</div>
+</section>
+
+<section class="stage">
+<h2><b>2</b> Watch</h2>
+<div>
+<p>First you get a game that is already good. <a href="../lantern-dragon/">Lantern Dragon</a> opens in your browser and plays itself until you touch it.</p>
+<p>Then the agent adds one line to its rules and changes one number, and the dragon trails fire:</p>
+<img src="fire.jpg" width="1482" height="456" alt="The dragon before the change, and after it with a ribbon of fire behind it">
+<pre tabindex="0"><code>// one new line for the dragon's head
+emitter: { kind: <i>'spark'</i>, cooldown: 2 },
+
+// and for a spark, in place of 24
+lifetime: 90</code></pre>
+<p>When the dragon carries a green wind lantern, the fire behind it flares up. Nobody wrote a rule for that. The game already said that wind fans sparks, and the new fire is made of sparks. Your game grows the same way: a new power is often one line.</p>
+</div>
+</section>
+
+<section class="stage">
+<h2><b>3</b> Build</h2>
+<div>
+<p>Your game gets a folder of its own. The agent copies the closest example, or begins with a tiny starter, and gets one goal working before it adds more.</p>
+<p>Keep the browser open while it works. The game changes each time the agent saves, and a save never ends a run you are playing. A button tells you when there is a new version.</p>
+<p>Talk to it as you go. It builds on your idea, starts on the obvious part, and offers two or three next moves that fit the game you have.</p>
+<p>The agent writes rules, not an engine. If it misspells a name or makes up an option, the library refuses it and says what is allowed.</p>
+</div>
+</section>
+
+<section class="stage">
+<h2><b>4</b> Check</h2>
+<div>
+<p>Before you get the game, the agent runs <code>npm run check</code>. Bots play it many times, and it is refused if:</p>
+<ul class="plain">
+<li>it can’t be won, or can’t be lost</li>
+<li>a simple habit, such as going in circles, does as well as thinking</li>
+<li>your finger would cover the hero</li>
+<li>you often lose, or a timer takes something, with nothing to see or hear first</li>
+</ul>
+<p>The same command plays the game in Chrome and refuses it under 50 frames per second. Then the agent starts a second one that hasn’t seen your conversation, to look for what the first one missed.</p>
+<p>This catches the common ways a game is broken, not all of them. And none of it can tell whether the game is fun. That part is yours.</p>
+</div>
+</section>
+
+<section class="stage">
+<h2><b>5</b> Play</h2>
+<div>
+<p>Play it on your phone. Ask the agent for the phone address, or run this in the game’s folder. Your phone has to be on the same Wi-Fi.</p>
+<pre tabindex="0"><code>npm run dev -- --phone</code></pre>
+<p>Then say what you liked and what felt wrong, in your own words. “I can’t get away from the wasp” is more useful than a number to change.</p>
+<p>The agent writes it down in two text files that you can read and edit:</p>
+<ul class="plain">
+<li><code>NOTES.md</code>, in the game’s folder, is about this game: what you asked for, what you liked and what is next.</li>
+<li><code>GAME-TASTE.md</code>, beside your games, is about you. What you ask for in a second game becomes a rule for all of them, so you shouldn’t have to say it again.</li>
+</ul>
+<p>To go on another day, open the game’s folder in your agent and say what you want next. It reads both files first.</p>
+</div>
+</section>
+
+<section class="stage">
+<h2><b>6</b> Share</h2>
+<div>
+<pre tabindex="0"><code>npm run build</code></pre>
+<p>This makes <code>dist/index.html</code>. Pictures, sounds and rules are all inside that one file, and it needs no server of its own. Put it on any web host, and send people the link. The games on this site are on GitHub Pages.</p>
+</div>
+</section>
+
+<section>
+<h2>Which agents work?</h2>
+<p class="note">This is what we have tried so far.</p>
+<div class="reasons">
+<div>
+<h3>Claude Code</h3>
+<p>Two fresh agents went from the prompt to a finished game. The second took about seven minutes, before the checks in step 4 were added, so expect longer.</p>
+</div>
+<div>
+<h3>Codex</h3>
+<p>On a Mac, in folders that were already set up, it made a small bee game and, in a copy, added a queen to rescue. Its sandbox kept Chrome from opening, so no agent could look at the game, and the first version needed rework. Let it open Chrome if you can. We haven’t tried the prompt above in it.</p>
+</div>
+<div>
+<h3>Antigravity</h3>
+<p>Not tried yet. Its documentation says that it reads the same instructions.</p>
+</div>
+<div>
+<h3>Agents in the cloud</h3>
+<p>They can’t open a browser on your screen, so they are told to give you the built game as a file instead.</p>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Good to know</h2>
+<div class="reasons">
+<div>
+<h3>Open the game’s folder, not the library’s</h3>
+<p>Each folder has instructions for agents. Those in <code>web-game-dsl</code> are for people who change the library itself.</p>
+</div>
+<div>
+<h3>If no window opens</h3>
+<p>Ask the agent for the address. The live server prints it when it starts, and each game gets its own.</p>
+</div>
+<div>
+<h3>Getting a newer library</h3>
+<p>A game keeps the version it was made with until you ask for a newer one. Say: “Update Web Game DSL in this game, the way its llms.txt says.”</p>
+</div>
+<div>
+<h3>If the library can’t do it</h3>
+<p>The agent should say so and offer the nearest thing that works. You can ask for what is missing in the <a href="https://github.com/pmark/web-game-dsl/issues">issues</a>.</p>
+</div>
+<div>
+<h3>A crew for bigger games</h3>
+<p>You can add a <a href="https://github.com/pmark/web-game-dsl/blob/main/crew/README.md">game crew</a>, where your agent leads and others build, playtest and investigate. Start without it. In our one comparison, an earlier crew of five made a worse game than one agent with a fresh tester.</p>
+</div>
+<div>
+<h3>Doing it by hand</h3>
+<p>The <a href="../#start">commands</a> are on the homepage, and the <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">guide</a> covers the rest.</p>
+</div>
+</div>
+</section>
+</main>
+<footer>Your agent reads <a href="../llms.txt">llms.txt</a>. This page is the same path, for you.</footer>
+<script>
+const button = document.getElementById('copy');
+const prompt = document.getElementById('prompt');
+button.addEventListener('click', async () => {
+    try {
+        await navigator.clipboard.writeText(prompt.textContent);
+        button.textContent = 'Copied';
+    } catch {
+        // Without access to the clipboard, leave the text ready to copy.
+        getSelection().selectAllChildren(prompt);
+        button.textContent = 'Selected. Now copy it';
+    }
+    setTimeout(() => { button.textContent = 'Copy the prompt'; }, 2500);
+});
+</script>
+</body>
+</html>
