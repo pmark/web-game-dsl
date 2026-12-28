@@ -22,7 +22,7 @@ Open `/tmp/paint-tag/index.html` and press Play, or add `?autoplay` to watch a b
 | You see whom a can will catch | A can `carries` a ring as wide as its splash, which marks each teal dot in it |
 | One can sets off the next | A `splash` that touches a can bursts it, as you do |
 | Coral dots are decoys, and can be lost again | A teal dot that touches one makes it `become` teal |
-| A touch costs one heart, however long it lasts | It takes an unseen `skin`, and you can't be hurt until it is back, after `return` ticks |
+| After a touch you are safe for two seconds, while you sparkle | It takes a heart and an unseen `skin`, and nothing can hurt you until the skin is back, after `return` ticks |
 
 ## Does waiting for a crowd matter?
 
@@ -31,11 +31,11 @@ times with other luck:
 
 ```text
 idle         won 0, lost 40, stuck 0
-runner       won 1, lost 39, stuck 0
-wanderer     won 1, lost 39, stuck 0
-hasty        won 9, lost 31, stuck 0
-leader       won 32, lost 8, stuck 0
-slow         won 22, lost 18, stuck 0
+runner       won 0, lost 40, stuck 0
+wanderer     won 0, lost 40, stuck 0
+hasty        won 8, lost 32, stuck 0
+leader       won 30, lost 10, stuck 0
+slow         won 26, lost 14, stuck 0
 ```
 
 `hasty` runs to the nearest can at once. `leader` waits beside a can until most of

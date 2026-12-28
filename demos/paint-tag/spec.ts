@@ -95,12 +95,12 @@ const levelOf = (level: number) => ({
     rows: level < 3 ? OPEN : level % 2 ? PILLARS : HEDGES,
     goal: 9 + level,
     /** Ticks between two gangs of three teal dots, and between two fast ones. */
-    teal: 250 - 6 * level,
-    fast: level < 5 ? NEVER : 460 - 16 * level,
+    teal: 250 - 4 * level,
+    fast: level < 5 ? NEVER : 460 - 10 * level,
 });
 
 /** The luck of each level, chosen because someone who reacts late can win it too. */
-const LUCK = [3, 3, 4, 13, 14, 15, 13, 27, 29, 46];
+const LUCK = [9, 9, 14, 5, 20, 28, 56, 24, 4, 48];
 
 export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
     const { rows, goal, teal, fast } = levelOf(level);
@@ -122,9 +122,10 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
         counters: { hearts: HEARTS, painted: 0, goal },
         limits: { entities: 160 },
         statuses: [
-            // Inside the ring of a can that you are near. They would be painted now.
+            // In the ring of a can, so it would be painted now.
             { id: 'marked', duration: 2 },
-            { id: 'ouch', duration: SAFE },
+            // Ends just before the skin is back.
+            { id: 'ouch', duration: SAFE - 2 },
         ],
         kinds: [
             { id: 'wall', radius: 0.5 },
@@ -136,6 +137,8 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
                 radius: SPLASH,
                 movement: [{ type: 'orbit', distance: 0.01, period: 20 }],
             },
+            // Unseen. Left where a heart is lost, to show it once each time.
+            { id: 'sting', radius: 0.6, lifetime: 2 },
             { id: 'can', radius: 0.6, carries: [{ kind: 'ring' }] },
             // Unseen. It puts out the cans.
             {
@@ -163,7 +166,7 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
             {
                 id: 'coral',
                 radius: 0.5,
-                tags: ['dot', 'friend', 'prey'],
+                tags: ['dot', 'prey'],
                 movement: [
                     { type: 'flee', target: 'chaser', range: 3.5, speed: 0.09 },
                 ],
@@ -173,7 +176,7 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
                 id: 'fresh',
                 radius: 0.5,
                 lifetime: 50,
-                tags: ['dot', 'friend'],
+                tags: ['dot'],
                 movement: [
                     { type: 'flee', target: 'chaser', range: 6, speed: 0.2 },
                 ],
@@ -182,7 +185,7 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
             ...(
                 [
                     ['teal', 0.105],
-                    ['fast', 0.16],
+                    ['fast', 0.145],
                 ] as const
             ).map(([id, speed]) => ({
                 id,
@@ -272,11 +275,12 @@ export const rules = (level: number, seed = LUCK[level - 1]): GameSpec => {
                 effects: [
                     { type: 'remove', side: 'second' },
                     { type: 'add', counter: 'hearts', amount: -1 },
-                    { type: 'push', side: 'first', distance: 2 },
+                    { type: 'spawn', side: 'second', kind: 'sting' },
+                    { type: 'push', side: 'first', distance: 3 },
                 ],
             },
             {
-                first: 'chaser',
+                first: 'sting',
                 second: 'you',
                 effects: [{ type: 'apply', side: 'second', status: 'ouch' }],
             },

@@ -71,7 +71,7 @@ export const game: GameDefinition = {
         buttons: ['#f0563f', '#12948f'],
     },
     instructions:
-        'Slide your thumb to run. The teal ones chase you, so lead them to a paint can. Step on it when they are inside its ring: splash!',
+        'Slide your thumb to run. Everyone chases you, so lead them to a paint can. Step on it when they are inside its ring: splash! Three touches and you are out.',
     floor: '#f6eedf',
     /** A playground, with a chalk game on it. */
     scene(g, u) {
@@ -132,6 +132,7 @@ export const game: GameDefinition = {
                 glow: '#ffc531',
             },
             skin: null,
+            sting: null,
             shelf: null,
             door: null,
             fastDoor: null,

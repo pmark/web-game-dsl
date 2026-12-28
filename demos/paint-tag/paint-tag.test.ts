@@ -1,6 +1,8 @@
+import { burstsFor } from '../../src/gamespec/bursts';
 import type { GameSnapshot } from '../../src/gamespec/simulation';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players } from './bot';
+import { game } from './game';
 import { ARENA, HEARTS, LEVELS, rules } from './spec';
 
 const SEEDS = 8;
@@ -59,24 +61,26 @@ test('a can splashes the whole gang at once, and sets off a can in its ring', ()
     expect(of(end, 'teal')).toHaveLength(0);
 });
 
-test('one touch costs one heart, however long it lasts', () => {
+test('every lost heart shows, and is followed by a safe moment', () => {
+    const lost: number[] = [];
+    const shown: number[] = [];
+    let before: GameSnapshot | undefined;
     const spec = rules(1);
-    const { end } = playOut(
-        {
-            ...spec,
-            spawns: [
-                { kind: 'you', tick: 0, at: { x: 9, y: 11 } },
-                ...[8, 9, 10].map((x) => ({
-                    kind: 'teal',
-                    tick: 0,
-                    at: { x, y: 9.5 },
-                })),
-            ],
-        },
-        () => undefined,
-        30,
-    );
-    expect(end.counters.hearts).toBe(HEARTS - 1);
+    playOut(spec, (now) => {
+        if (before && now.counters.hearts < before.counters.hearts)
+            lost.push(now.tick);
+        const { bursts } = game;
+        if (before && bursts)
+            for (const { burst } of burstsFor(spec, bursts, before, now))
+                if (burst === 'ouch') shown.push(now.tick);
+        before = now;
+        return undefined;
+    });
+    // The run stops at the third, which has the sound of a lost game.
+    expect(lost).toHaveLength(HEARTS - 1);
+    expect(shown).toHaveLength(HEARTS - 1);
+    shown.forEach((tick, i) => expect(tick - lost[i]).toBeLessThanOrEqual(2));
+    expect(lost[1] - lost[0]).toBeGreaterThanOrEqual(40);
 });
 
 test('a coral dot that is tagged turns teal', () => {
