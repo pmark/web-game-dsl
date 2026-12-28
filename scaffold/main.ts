@@ -266,11 +266,15 @@ function showPlaces() {
     if (!places || !game.places || !place) return;
     places.finish(won ? 'won' : 'lost');
     const { available, cleared, complete } = places.snapshot();
-    const open = game.places.nodes.filter(({ id }) => available.includes(id));
+    const played = place.id;
+    const open = game.places.nodes
+        .filter(({ id }) => available.includes(id))
+        // The one that was lost comes first.
+        .sort((a, b) => Number(b.id === played) - Number(a.id === played));
     const actions: MenuAction[] = complete
         ? [{ label: 'Play again', press: beginAgain }]
         : open.map(({ id, name }) => ({
-              label: won ? name : `Try ${name} again`,
+              label: id === played ? `Try ${name} again` : name,
               press: () => enterPlace(id),
           }));
     if (cleared.length && !complete)

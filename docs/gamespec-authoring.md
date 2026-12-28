@@ -262,7 +262,8 @@ export const game: GameDefinition = {
 
 - **A win shows a button for each place in `next`,** with its `about` above them. A place
   without a `next` ends the journey. Places that weren't chosen stay closed until the next one.
-- **A loss tries the same place again,** and so does Start over. What was won stays won.
+- **A loss offers the same place again,** and any other that was open beside it. Start over plays
+  the same place. What was won stays won.
 - **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all.
 - **Check every place with the bots.** Let `specFor` in `bot.ts` go through them in turn, as
   [Beacon Defense](../demos/beacon-campaign/bot.ts) does.

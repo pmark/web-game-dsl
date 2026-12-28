@@ -72,7 +72,7 @@ export type GameDefinition = Readonly<{
     next?: (level: number) => GameSpec | undefined;
     /**
      * A map of places, where a win opens the next ones and the player chooses
-     * between them. `spec` is the rules of its `start`. A lost place is tried again, and
+     * between them. `spec` is the rules of its `start`. A lost place can be tried again, and
      * Start over in the Pause menu starts only the place that is being played. Not
      * with `levels` or `next`.
      */
