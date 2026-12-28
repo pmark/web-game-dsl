@@ -26,6 +26,13 @@ npm run dev`;
 export const PROMPT =
     'Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then make a game where I herd fireflies into a jar while bats try to eat them. Start from the closest example, and check its frame rate before you show me.';
 
+/** The first change that llms.txt has an agent make to Lantern Dragon. */
+export const FIRE = `// one new line for the dragon's head
+emitter: { kind: 'spark', cooldown: 2 },
+
+// and for a spark, in place of 24
+lifetime: 90`;
+
 /** A whole game: walk to five coins. */
 export const first: GameSpec = {
     version: 1,
