@@ -1,3 +1,4 @@
+import { glowPicture } from '../../src/gamespec/scenery';
 import type { SoundTable } from '../../src/gamespec/sound';
 import type { SpriteTable } from '../../src/gamespec/sprites';
 
@@ -5,58 +6,48 @@ import type { SpriteTable } from '../../src/gamespec/sprites';
 const INK = { K: '#1b1626', W: '#ffffff' };
 const slime = { ...INK, G: '#36a76e', L: '#8fe3b0', D: '#227a4e' };
 
+/** Four rows of four for the sign on a keg. */
+const BULLSEYE = ['.WW.', 'WKKW', 'WKKW', '.WW.'];
+const DROP = ['.K..', '.KK.', 'KKKK', '.KK.'];
+const STAR = ['W..W', '.WW.', '.WW.', 'W..W'];
+const HORSESHOE = ['WW.W', 'W..W', 'W..W', '.WW.'];
+
+/** A keg in another color, with a sign that tells what is in it. */
+const keg = (
+    R: string,
+    L: string,
+    D: string,
+    Y: string,
+    sign: readonly string[],
+) => {
+    const row = (i: number) => sign[i].replaceAll('.', 'R');
+    return {
+        pixels: [
+            '...KKKKKKKK...',
+            '..KRRRRRRRRK..',
+            '.KLRRRRRRRRDK.',
+            '.KYYYYYYYYYYK.',
+            'KLRRRRRRRRRRDK',
+            `KLRRR${row(0)}RRRDK`,
+            `KLRRR${row(1)}RRRDK`,
+            `KLRRR${row(2)}RRRDK`,
+            `KLRRR${row(3)}RRRDK`,
+            'KLRRRRRRRRRRDK',
+            '.KYYYYYYYYYYK.',
+            '.KLRRRRRRRRDK.',
+            '..KRRRRRRRRK..',
+            '...KKKKKKKK...',
+        ],
+        colors: { ...INK, R, L, D, Y },
+    };
+};
+
 export const sprites: SpriteTable = {
     pictures: {
-        hero: {
-            pixels: [
-                '....KKKKKK....',
-                '..KKBBBBBBKK..',
-                '.KBBBBBBBBBBK.',
-                '.KBLLBBBBBBBK.',
-                'KBLLBBBBBBBBBK',
-                'KBBBSSSSSSSSSK',
-                'KBBSSSSSSSSSSK',
-                'KBBSSWKSSSWKSK',
-                'KBBSSWKSSSWKSK',
-                'KBBSSSSSSSSSSK',
-                '.KBBSSSKKKSSK.',
-                '.KDBBSSSSSSBK.',
-                '..KKDDDDDDKK..',
-                '....KKKKKK....',
-            ],
-            colors: {
-                ...INK,
-                B: '#3c8cff',
-                L: '#9cc8ff',
-                D: '#2257b8',
-                S: '#ffd9ae',
-            },
-        },
-        keg: {
-            pixels: [
-                '...KKKKKKKK...',
-                '..KRRRRRRRRK..',
-                '.KLRRRRRRRRDK.',
-                '.KYYYYYYYYYYK.',
-                'KLRRRRWWRRRRDK',
-                'KLRRRWWWWRRRDK',
-                'KLRRWWKKWWRRDK',
-                'KLRRWWKKWWRRDK',
-                'KLRRRWWWWRRRDK',
-                'KLRRRRWWRRRRDK',
-                '.KYYYYYYYYYYK.',
-                '.KLRRRRRRRRDK.',
-                '..KRRRRRRRRK..',
-                '...KKKKKKKK...',
-            ],
-            colors: {
-                ...INK,
-                R: '#d9483b',
-                L: '#ff8069',
-                D: '#9c2c2c',
-                Y: '#f2c14e',
-            },
-        },
+        keg: keg('#d9483b', '#ff8069', '#9c2c2c', '#f2c14e', BULLSEYE),
+        tar: keg('#5b5470', '#8d86a6', '#37314a', '#c9a27a', DROP),
+        sparkler: keg('#2f8fd0', '#8fd6ff', '#1c5c94', '#ffe58a', STAR),
+        magnet: keg('#a04bd0', '#dca2ff', '#692b91', '#ffffff', HORSESHOE),
         slime: {
             pixels: [
                 '................',
@@ -109,36 +100,6 @@ export const sprites: SpriteTable = {
             ],
             colors: { ...slime, G: '#7ddc9f', L: '#d3ffe2', D: '#4fae76' },
         },
-        gem: {
-            pixels: [
-                '..KKKKKK..',
-                '.KLLPPPPK.',
-                'KLLPPPPPPK',
-                'KLPPPPPDDK',
-                '.KLPPPDDK.',
-                '..KLPPDK..',
-                '...KPDK...',
-                '....KK....',
-            ],
-            colors: { ...INK, P: '#b05cff', L: '#ecd6ff', D: '#7a2fc4' },
-        },
-        gemGlint: {
-            pixels: [
-                '..KKKKKK..',
-                '.KLWWPPPK.',
-                'KLWWWWPPPK',
-                'KLPWWPPDDK',
-                '.KLPPPDDK.',
-                '..KLPPDK..',
-                '...KPDK...',
-                '....KK....',
-            ],
-            colors: { ...INK, P: '#b05cff', L: '#ecd6ff', D: '#7a2fc4' },
-        },
-        bolt: {
-            pixels: ['.YY.', 'YWWY', 'YWWY', '.YY.'],
-            colors: { ...INK, Y: '#ffd45e' },
-        },
         blast: {
             pixels: [
                 '.....O....O.....',
@@ -159,37 +120,37 @@ export const sprites: SpriteTable = {
             ],
             colors: { W: '#fffbe0', Y: '#ffd45e', O: '#ff7a2f' },
         },
+        ember: glowPicture('#ff9a3c', 0.85),
+        tarfire: glowPicture('#ff5a36', 0.9),
+        pop: glowPicture('#9dffc4', 0.9),
+        spark: { circle: '#fff3b0' },
+        pull: {
+            ring: '#dca2ffcc',
+            width: 0.14,
+            rings: 3,
+            arcs: 4,
+            turns: 14,
+        },
     },
     kinds: {
-        gem: { pictures: ['gem', 'gemGlint'], every: 6, size: 1.5 },
-        keg: 'keg',
+        pull: 'pull',
+        blaze: { pictures: ['tarfire', 'ember'], every: 2, size: 1.15 },
+        fire: { pictures: ['blast', 'ember'], every: 2, size: 1.1 },
+        puff: { pictures: ['pop', 'ember'], every: 2, size: 1.15 },
+        keg: { pictures: ['keg'], size: 1.2 },
+        tar: { pictures: ['tar'], size: 1.2 },
+        magnet: { pictures: ['magnet'], size: 1.2 },
+        sparkler: { pictures: ['sparkler'], size: 1.2 },
         slime: { pictures: ['slime', 'slimeLow'], every: 4, faces: 'left' },
+        hop: { pictures: ['slimelet'], size: 1.3, faces: 'left' },
         slimelet: { pictures: ['slimelet'], size: 1.2, faces: 'left' },
-        hero: { pictures: ['hero'], size: 1.1, faces: 'right' },
-        bolt: { pictures: ['bolt'], size: 1.2 },
-        blast: 'blast',
+        spark: 'spark',
+        finger: null,
     },
 };
 
 export const sound: SoundTable = {
     sounds: {
-        shoot: {
-            wave: 'square',
-            notes: [900],
-            slide: 0.4,
-            seconds: 0.08,
-            volume: 0.12,
-        },
-        hit: [
-            { wave: 'noise', notes: [2500], seconds: 0.07, volume: 0.3 },
-            {
-                wave: 'triangle',
-                notes: [260],
-                slide: 0.5,
-                seconds: 0.12,
-                volume: 0.5,
-            },
-        ],
         boom: [
             {
                 wave: 'noise',
@@ -213,10 +174,24 @@ export const sound: SoundTable = {
             seconds: 0.22,
             volume: 0.5,
         },
-        chime: {
+        fizz: {
+            wave: 'noise',
+            notes: [5000],
+            slide: 0.4,
+            seconds: 0.3,
+            volume: 0.2,
+        },
+        pull: {
+            wave: 'sine',
+            notes: [120],
+            slide: 3,
+            seconds: 0.4,
+            volume: 0.4,
+        },
+        enough: {
             wave: 'triangle',
-            notes: [988, 1319],
-            seconds: 0.26,
+            notes: [784, 988, 1319],
+            seconds: 0.4,
             volume: 0.5,
         },
         win: {
@@ -234,12 +209,13 @@ export const sound: SoundTable = {
         },
     },
     cues: [
-        { on: 'spawn', who: 'bolt', sound: 'shoot' },
-        { on: 'spawn', who: 'blast', sound: 'boom' },
-        { on: 'hurt', who: 'slime', sound: 'hit' },
+        { on: 'spawn', who: 'fire', sound: 'boom' },
+        { on: 'spawn', who: 'blaze', sound: 'boom' },
+        { on: 'defeat', who: 'sparkler', sound: 'fizz' },
+        { on: 'spawn', who: 'pull', sound: 'pull' },
         { on: 'defeat', who: 'slime', sound: 'splat' },
         { on: 'defeat', who: 'slimelet', sound: 'splat' },
-        { on: 'counter', counter: 'gems', sound: 'chime' },
+        { on: 'state', state: 'enough', sound: 'enough' },
         { on: 'won', sound: 'win' },
         { on: 'lost', sound: 'lose' },
     ],

@@ -598,7 +598,7 @@ A snapshot lists in `left` everything that left in its tick, as it was then, wit
 - `courierExample`: a tiny courier. Steering to the parcel, then the dropoff, gives
   `2: -parcel#2, carried 0→1, state pickup→deliver` · `4: delivered 0→1, state deliver→done, won`.
   Visiting the dropoff first scores nothing (the contact is gated to `deliver`). The one-shot deadline then gives `6: late 0→1, lost`.
-- `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](../../demos/chain-reaction/) stages it as a playable page.
+- `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](../../demos/chain-reaction/) is a newer one-tap game built on the same idea.
 
 ## Kitchen Sink
 

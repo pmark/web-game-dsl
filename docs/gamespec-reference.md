@@ -1686,7 +1686,7 @@ Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
 - `collectionExample`: Steer a cursor to two coins while a sprite patrols, flees when close, and a proximity counter tracks it.
 - `defenseExample`: A tower fires at the first raider in range; raiders wear down the gate.
 - `courierExample`: Pick up a parcel, then deliver it before the one-shot deadline fires.
-- `chainReactionExample`: Drops turn one shot into a chain: a bolt sets off a keg, its blast sets off the next keg, that blast splits a slime, and squashed slimelets leave gems. `demos/chain-reaction/` stages this exact spec.
+- `chainReactionExample`: Drops turn one shot into a chain: a bolt sets off a keg, its blast sets off the next keg, that blast splits a slime, and squashed slimelets leave gems. `demos/chain-reaction/` is a newer one-tap game built on the same idea.
 
 ## fields.ts
 

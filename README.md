@@ -249,7 +249,7 @@ Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
 | Game | What it shows |
 | --- | --- |
 | [Honey Hurry](demos/honey-hurry/README.md) | A growing swarm, a load worth risking, and ten levels |
-| [Chain Reaction](demos/chain-reaction/README.md) | Explosions that set off more, with pictures and sounds as data |
+| [Chain Reaction](demos/chain-reaction/README.md) | One tap that sets off a chain of explosions, with pictures and sounds as data |
 | [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine through tags and statuses |
 | [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |
 | [Map Sketch](demos/map-sketch/README.md) | A map drawn in letters |
