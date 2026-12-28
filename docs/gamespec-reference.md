@@ -13,6 +13,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | Idea | Feature |
 | --- | --- |
 | 3D backgrounds | [Look](#look) |
+| a pace car | [recordGhost](#recordghost) |
+| a rival to chase | [recordGhost](#recordghost) |
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -34,6 +36,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bay with treasure | [Cove](#cove) |
 | bell | [Tones](#tones) |
 | best time | [createBest](#createbest) |
+| best time on each level | [createGhosts](#createghosts) |
 | big thumbs | [createSticks](#createsticks) |
 | black hole | [Field](#field) |
 | black holes | [Push](#push) |
@@ -185,6 +188,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
+| ghost racing | [ghostAt](#ghostat) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
 | glowing hero | [Look](#look) |
@@ -295,6 +299,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | people who walk over hills | [Movement: flee and seek](#movement-flee-and-seek) |
 | permanent upgrade during a run | [Status](#status) |
 | personal best | [createBest](#createbest) |
+| personal best | [createGhosts](#createghosts) |
 | phases of a run | [Transition](#transition) |
 | pick up a companion | [ContactEffect: join](#contacteffect-join) |
 | pick up, then deliver | [Transition](#transition) |
@@ -329,9 +334,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
+| race a bot | [recordGhost](#recordghost) |
+| race a bot | [ghostAt](#ghostat) |
 | race track | [Path](#path) |
 | race track with jumps | [smooth](#smooth) |
 | race track with walls | [CanyonOptions](#canyonoptions) |
+| race your own best time | [ghostAt](#ghostat) |
+| race your own best time | [createGhosts](#createghosts) |
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
@@ -426,6 +435,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
+| speedrun | [ghostAt](#ghostat) |
 | speedrun time | [clock](#clock) |
 | splash | [Burst](#burst) |
 | splash | [SparkStyle](#sparkstyle) |
@@ -456,6 +466,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | thumb stick | [createJoystick](#createjoystick) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
+| time trial | [ghostAt](#ghostat) |
 | title screen | [createMenu](#createmenu) |
 | title screen | [mountOverlay](#mountoverlay) |
 | title screen | [createScreen](#createscreen) |
@@ -1848,6 +1859,64 @@ A small neural network that starts out knowing nothing, and learns from one play
 - `lessons: () => number` How many moments it has learned from.
 - `restart: () => void` Watches a new run with everything it knows.
 - `forget: () => void` Forgets everything, as for a new player.
+
+## ghosts.ts
+
+Source: [`src/gamespec/ghosts.ts`](../src/gamespec/ghosts.ts)
+
+### Ghost
+
+Where one thing was on every tick of a run: x and y in hundredths of an arena unit, from tick 0. It holds places and not input, so it still shows the same run after the rules change.
+
+```ts
+type Ghost = readonly number[]
+```
+
+### createGhostRecorder
+
+```ts
+createGhostRecorder(kind: string)
+```
+
+Notes where the first thing of a kind goes, for a ghost of the run being played. Pass `ticked` on from `play`. Each new run starts a new ghost.
+
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes one tick.
+- `ghost: () => Ghost` The run so far.
+
+### recordGhost
+
+```ts
+recordGhost(spec: GameSpec, kind: string, player: Player, most = MOST_TICKS): Ghost | undefined
+```
+
+Lets a bot play one run without a screen and returns its ghost, or undefined if it didn't win. Any bot that `playOut` or `play` takes will do.
+
+### ghostTicks
+
+```ts
+ghostTicks(ghost: Ghost, pace = 1): number
+```
+
+How many ticks a ghost takes. A `pace` of 0.5 is half as fast, which makes a rival that is too good fair to race.
+
+### ghostAt
+
+```ts
+ghostAt(ghost: Ghost, tick: number, pace = 1): Point | undefined
+```
+
+Where a ghost is at a time in ticks, such as a frame's `tick`, or undefined once it has finished. Draw it see-through, before the sprites. It is only a picture, so it can't touch anything or take what the player needs.
+
+### createGhosts
+
+```ts
+createGhosts(name?: string)
+```
+
+Keeps the quickest ghost of each level on this device, under a name that no other game uses. Change the name when the levels change, or an old ghost will swim through new walls. Without a name, or where a page may not store anything, ghosts last until the page closes.
+
+- `read: (level: number) => Ghost | undefined` The quickest run of a level so far.
+- `offer: (level: number, ghost: Ghost) => boolean` Keeps the ghost of a run that was won if it is the quickest, and returns whether it was.
 
 ## interpolate.ts
 
