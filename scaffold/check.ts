@@ -76,8 +76,6 @@ const list = (items: readonly string[], most = 5) =>
 const percent = (part: number, all: number) =>
     `${Math.round((100 * part) / Math.max(1, all))}%`;
 
-/** The kind that a thumb leads. */
-
 const isLed = (game: GameDefinition) => {
     const id = game.pilot?.kind ?? game.gun?.kind ?? ledKind(game.spec)?.id;
     return ({ kind }: { kind: string }) => kind === id;
