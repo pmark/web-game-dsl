@@ -4,14 +4,20 @@ import { svgPicture } from '../../src/gamespec/sprites';
 import { keeper } from './bot';
 import { LEVELS, WARNING, specFor } from './spec';
 
-const bee = (wing: number, more = '') =>
+/** The queen: light, crowned and sharply outlined. */
+const queen = (wing: number) =>
+    svgPicture(
+        48,
+        44,
+        `<g stroke="#3a2417" stroke-width="2"><ellipse cx="17" cy="${wing}" rx="10" ry="7.500" fill="#fff"/><ellipse cx="29" cy="${wing}" rx="10" ry="7.500" fill="#fff"/></g><ellipse cx="24" cy="29" rx="19" ry="12.500" fill="#ffe14a" stroke="#fff" stroke-width="5"/><ellipse cx="24" cy="29" rx="19" ry="12.500" fill="#ffe14a" stroke="#3a2417" stroke-width="2.500"/><path d="M15 19v20m9-22v24" stroke="#c4356b" stroke-width="5"/><circle cx="36" cy="27" r="3" fill="#3a2417"/><circle cx="37" cy="26" r="1" fill="#fff"/><path d="m28 17-3-12 6 5 4-8 4 8 7-4-4 13Z" fill="#fff06b" stroke="#8a4b12" stroke-width="2" stroke-linejoin="round"/>`,
+    );
+/** A worker: the same shape in quiet colors, so that a hundred of them don't shout. */
+const worker = (wing: number) =>
     svgPicture(
         48,
         40,
-        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#e1f5e9" stroke="#53726b" stroke-width="1.5"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#fffce2" stroke="#53726b" stroke-width="1.5"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#ffca54" stroke="#382e2a" stroke-width="2"/><path d="M17 15v20m9-21v23" stroke="#382e2a" stroke-width="5"/><circle cx="35" cy="23" r="2.5" fill="#382e2a"/><path d="m6 25-5 2 5 2" fill="#382e2a"/>${more}`,
+        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#cfe3d2"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#dce6c8"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#d9b04f"/><path d="M17 15v20m9-21v23" stroke="#7a6134" stroke-width="5"/><circle cx="35" cy="23" r="2.500" fill="#5a4a30"/>`,
     );
-const crown =
-    '<path d="m29 14-2-10 5 4 4-6 3 7 6-2-4 9Z" fill="#fff06b" stroke="#8a4b12" stroke-width="1.500"/>';
 const petals = Array.from(
     { length: 6 },
     (_, i) =>
@@ -69,10 +75,18 @@ const streak = svgPicture(
     40,
     `<path d="M2 14h10M0 24h9M3 33h10" stroke="#d9c8ff" stroke-width="3" stroke-linecap="round"/>`,
 );
-const hive = svgPicture(
-    60,
-    60,
-    `<ellipse cx="30" cy="50" rx="27" ry="7" fill="#193f35" opacity=".3"/><path d="M9 43C6 35 13 12 25 8c16-5 25 23 26 35Z" fill="#e5a641" stroke="#734d2c" stroke-width="2"/><path d="M16 20h28M12 28h36M10 37h40M11 44h38" stroke="#ba792e" stroke-width="3"/><ellipse cx="30" cy="41" rx="7" ry="9" fill="#513d2c"/><path d="M25 6h10" stroke="#63482c" stroke-width="4"/>`,
+const home = (door: string) =>
+    svgPicture(
+        60,
+        60,
+        `<ellipse cx="30" cy="50" rx="27" ry="7" fill="#193f35" opacity=".3"/><path d="M9 43C6 35 13 12 25 8c16-5 25 23 26 35Z" fill="#e5a641" stroke="#734d2c" stroke-width="2"/><path d="M16 20h28M12 28h36M10 37h40M11 44h38" stroke="#ba792e" stroke-width="3"/>${door}<path d="M25 6h10" stroke="#63482c" stroke-width="4"/>`,
+    );
+const hive = home(
+    '<ellipse cx="30" cy="41" rx="7" ry="9" fill="#a8702c" stroke="#734d2c" stroke-width="1.500"/><path d="M24 38h12M23.500 43h13" stroke="#734d2c" stroke-width="1.500"/>',
+);
+/** With light in the door, and honey running out of it. */
+const openHive = home(
+    '<ellipse cx="30" cy="41" rx="9" ry="11" fill="#fff3b8" stroke="#734d2c" stroke-width="1.500"/><path d="M22 46c0-5 16-5 16 0v7a2.500 2.500 0 0 1-5 0v-2a2 2 0 0 0-4 0v5a2.500 2.500 0 0 1-5 0v-5a2 2 0 0 1-2-2Z" fill="#ffb81f"/>',
 );
 const puffs = [
     [14, 20, 18],
@@ -99,12 +113,12 @@ const drop = svgPicture(
 );
 
 /** The seeds of levels 2 to 10, chosen because most of the bots can win each. */
-const MEADOWS = [16, 17, 25, 26, 34, 21, 36, 16, 17];
+const MEADOWS = [30, 10, 11, 19, 34, 14, 57, 16, 38];
 
 export const game: GameDefinition = {
     title: 'Honey Hurry',
     instructions:
-        'Slide your thumb to fly the swarm. Carry big loads to the hive before the rain washes them off. Slow down for brambles: they daze fast bees.',
+        'Slide your thumb to fly the queen, and her swarm follows. Only she can bring the honey home, so get back before the rain. Slow down for brambles: they daze fast bees.',
     ticksPerSecond: 20,
     page: '#0f2a2b',
     floor: '#101f2e',
@@ -128,10 +142,10 @@ export const game: GameDefinition = {
     },
     sprites: {
         pictures: {
-            bee: bee(8, crown),
-            beeUp: bee(4, crown),
-            worker: bee(8),
-            workerUp: bee(4),
+            queen: queen(11),
+            queenUp: queen(7),
+            worker: worker(8),
+            workerUp: worker(6),
             flower,
             gold: shine(20),
             goldUp: shine(27),
@@ -142,6 +156,7 @@ export const game: GameDefinition = {
             dazed,
             streak,
             hive,
+            openHive,
             cloud,
             drop,
         },
@@ -151,15 +166,13 @@ export const game: GameDefinition = {
                 every: 2,
                 size: 1.7,
                 faces: 'right',
+                recedes: 0.45,
+                sways: 0.16,
             },
-            bee: {
-                pictures: ['bee', 'beeUp'],
-                every: 2,
-                size: 2.4,
-                faces: 'right',
-            },
-            flower: { pictures: ['flower'], size: 1.3 },
+            // Over the workers, so that a big swarm never hides it.
             hive: { pictures: ['hive'], size: 1.4 },
+            openHive: { pictures: ['openHive'], size: 1.4, glow: '#ffcf62' },
+            flower: { pictures: ['flower'], size: 1.3 },
             cloud: { pictures: ['cloud'], size: 13 },
             drop: { pictures: ['drop'], size: 2.2 },
             stone: 'stone',
@@ -168,8 +181,17 @@ export const game: GameDefinition = {
             gold: { pictures: ['gold', 'goldUp'], every: 5, size: 1.7 },
             jelly: { pictures: ['jelly'], size: 1.5 },
             dazed: { pictures: ['dazed'], size: 1.8 },
-            dazedBee: { pictures: ['dazed'], size: 2.4 },
+            dazedBee: { pictures: ['dazed'], size: 2.6, glow: '#fff3b8' },
+            // Last, so that nothing ever covers her.
+            bee: {
+                pictures: ['queen', 'queenUp'],
+                every: 2,
+                size: 2.7,
+                faces: 'right',
+                glow: '#fff3b8',
+            },
             meadow: null,
+            court: null,
             crack: null,
             comb: null,
             rush: null,
@@ -206,6 +228,15 @@ export const game: GameDefinition = {
                 seconds: 1,
             },
             dazed: { colors: ['#d9808f'], count: 6, speed: 4, seconds: 0.4 },
+            // Only the queen opens the hive.
+            crown: {
+                colors: ['#fff06b', '#fff'],
+                count: 9,
+                ring: 2.4,
+                speed: 5,
+                size: 0.25,
+                seconds: 0.8,
+            },
             washed: {
                 colors: ['#a6d7ed'],
                 says: '-{lost} washed off',
@@ -217,9 +248,11 @@ export const game: GameDefinition = {
             bank: {
                 colors: ['#ffdc77'],
                 says: '+{honey}',
-                count: 14,
-                ring: 2,
-                seconds: 0.8,
+                count: 30,
+                ring: 3,
+                speed: 7,
+                falls: 14,
+                seconds: 1.1,
             },
         },
         cues: [
@@ -227,8 +260,9 @@ export const game: GameDefinition = {
             { on: 'remove', who: 'flower', burst: 'pollen' },
             { on: 'remove', who: 'gold', burst: 'gold' },
             { on: 'remove', who: 'jelly', burst: 'rush' },
-            { on: 'spawn', who: 'dazed', burst: 'dazed' },
-            { on: 'counter', counter: 'honey', at: 'hive', burst: 'bank' },
+            { on: 'status', status: 'stunned', burst: 'dazed' },
+            { on: 'status', status: 'asking', at: 'bee', burst: 'crown' },
+            { on: 'counter', counter: 'honey', at: 'home', burst: 'bank' },
         ],
     },
     sound: {
@@ -286,7 +320,7 @@ export const game: GameDefinition = {
             { on: 'spawn', who: 'cloud', sound: 'thunder' },
             { on: 'counter', counter: 'gold', sound: 'gold' },
             { on: 'counter', counter: 'jelly', sound: 'rush' },
-            { on: 'spawn', who: 'dazed', sound: 'daze' },
+            { on: 'status', status: 'stunned', sound: 'daze' },
             { on: 'counter', counter: 'shower', sound: 'rain' },
             { on: 'counter', counter: 'pollen', sound: 'pick' },
             { on: 'counter', counter: 'honey', sound: 'bank' },
