@@ -1023,6 +1023,18 @@ counts only frames that send new shapes to the graphics processor, as
 [Undertow](../demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
 doesn't replace trying a real phone.
 
+### Buttons in line
+
+`npm run check:fps` also looks at each game's arcade buttons, on eight screen sizes:
+at the start, while playing and in the Pause menu. It fails when two buttons of a row
+are not on one line, or when a button or its name is cut off. It also tries longer
+names than the game has, so a new name can't bring the fault back.
+
+The cabinet keeps the line by itself: a name grows downwards, and the ring above
+it stays where it is. Don't give a push button a layout, height or margin of its own.
+
+### Keep it smooth
+
 The scaffold already follows these rules. Keep to them in a custom page:
 
 - Step rules on a fixed tick and draw from one `requestAnimationFrame` loop.
