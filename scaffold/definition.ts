@@ -12,6 +12,7 @@ import type { Terrain } from '../src/gamespec/terrain.js';
 import type { Trail } from '../src/gamespec/trails.js';
 import type { Player } from '../src/gamespec/trials.js';
 import type { Layer, ViewOptions } from '../src/gamespec/view.js';
+import type { MapNode, WorldMap } from '../src/gamespec/worldMap.js';
 
 /** A button that gives one of the spec's commands. */
 export type Tool = Readonly<{
@@ -35,6 +36,19 @@ export type Tool = Readonly<{
     }>;
 }>;
 
+/** One place to play on a map of places. */
+export type Place = MapNode &
+    Readonly<{
+        /** What its button says, such as `West Shoals`. */
+        name: string;
+        /** One short sentence that helps to choose it. */
+        about: string;
+        /** Its rules. */
+        spec: GameSpec;
+        /** The player that shows it off when the page has `?autoplay`, if it isn't the game's `bot`. */
+        bot?: () => Player;
+    }>;
+
 /** What a game gives the scaffold. */
 export type GameDefinition = Readonly<{
     title: string;
@@ -56,6 +70,13 @@ export type GameDefinition = Readonly<{
      * `levels` instead.
      */
     next?: (level: number) => GameSpec | undefined;
+    /**
+     * A map of places, where a win opens the next ones and the player chooses
+     * between them. `spec` is the rules of its `start`. A lost place can be tried again, and
+     * Start over in the Pause menu starts only the place that is being played. Not
+     * with `levels` or `next`.
+     */
+    places?: WorldMap & Readonly<{ nodes: readonly Place[] }>;
     /**
      * The counter that says how well a run went, where more is better. The page
      * keeps the best of each level. Without it, the time that a win took counts.
@@ -92,6 +113,12 @@ export type GameDefinition = Readonly<{
     ticksPerSecond?: number;
     /** Shows a part of an arena that is larger than the screen, and follows a kind in it. */
     view?: ViewOptions;
+    /**
+     * Paints a world seen from above, such as a canyon, in arena units. It runs once
+     * for each level, and the view and the `radar` then show their part of the picture, so
+     * it may have as much in it as you like. Needs a `view`.
+     */
+    ground?: (g: CanvasRenderingContext2D, spec: GameSpec) => void;
     /** Scenery between the `scene` and the game, the farthest first. Needs a `view`. */
     layers?: readonly Layer[];
     /** The ground of a level, and its colors from the top down. The rules need the same one as circles. */
@@ -102,17 +129,19 @@ export type GameDefinition = Readonly<{
         line: string;
     }>;
     /**
-     * How a thumb steers the kind with `pointer` movement. A stick appears where
-     * the thumb lands, anywhere on the page. Holding still moves nothing, and
-     * sliding moves the kind that way. The arrow keys and WASD work too.
+     * How a thumb steers the kind with `pointer` movement. Leave it out, because
+     * the page can tell from the rules: a kind that slides along an `axis`, or
+     * that crosses the arena in one tick to be where a tap lands, follows the finger,
+     * and any other one gets the joystick. The joystick appears where the thumb lands, anywhere on
+     * the page. Holding still moves nothing, and sliding moves the kind that way.
+     * The arrow keys and WASD work too.
      *
-     * - `gradual`, the default, goes faster the farther the thumb slides.
-     * - `steady` always goes at full speed.
-     * - `finger` has no stick, and the kind goes to the finger, which then hides
-     *   it. It suits a paddle, and a kind that drops something where a tap lands.
-     *   It is the default for movement with a `route`, which a stick would ignore.
+     * - `gradual`, the joystick, goes faster the farther the thumb slides.
+     * - `steady` is the joystick at full speed always.
+     * - `finger` goes to the finger, which then hides the kind.
      *
-     * A game with a `pilot` or a `mind` has its own way to steer.
+     * A game with a `pilot`, a `gun` or a `mind` has its own way to steer. The guide's
+     * "Choose the controls" says which control fits which game.
      */
     steer?: 'gradual' | 'steady' | 'finger';
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */

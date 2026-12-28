@@ -440,9 +440,8 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
 
 const game = play(spec, {
     canvas,
-    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
-    player: 'sponge',
+    joystick: 'gradual',
     bot: autoplay ? chooseTarget : undefined,
     resize,
     draw,
@@ -528,6 +527,6 @@ if (autoplay) restart();
 else
     screen.show({
         title: 'You are the sponge',
-        text: 'Drag to move. Your bubbles fire by themselves at nearby grease. Dodge the grease, then wipe up the orange droplets before they grow back.',
+        text: 'Slide your thumb to move. Your bubbles fire by themselves at nearby grease. Dodge the grease, then wipe up the orange droplets before they grow back.',
         actions: [{ label: 'Start', press: restart }],
     });

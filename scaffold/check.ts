@@ -16,6 +16,7 @@ import type {
 } from '../src/gamespec/spec.js';
 import type { Player } from '../src/gamespec/trials.js';
 import type { GameDefinition } from './definition.js';
+import { ledKind, steersBy, suitsFinger } from './steer.js';
 
 /** What `bot.ts` exports. */
 export type Bots = Readonly<{
@@ -74,12 +75,6 @@ const list = (items: readonly string[], most = 5) =>
     (items.length > most ? `; and ${items.length - most} more` : '');
 const percent = (part: number, all: number) =>
     `${Math.round((100 * part) / Math.max(1, all))}%`;
-
-/** The kind that a thumb leads. */
-const ledKind = ({ kinds }: GameSpec) =>
-    kinds.find(({ movement }) =>
-        movement?.some(({ type }) => type === 'pointer'),
-    );
 
 const isLed = (game: GameDefinition) => {
     const id = game.pilot?.kind ?? game.gun?.kind ?? ledKind(game.spec)?.id;
@@ -785,23 +780,11 @@ export function checkGame(
 
     // 1. The finger hides the hero.
     const hero = ledKind(game.spec);
-    const pointer = hero?.movement?.find((rule) => rule.type === 'pointer');
-    const routed = pointer?.type === 'pointer' && pointer.route;
-    const follows =
-        pointer?.type === 'pointer' &&
-        !game.pilot &&
-        !game.gun &&
-        !game.mind &&
-        (game.steer ?? (routed ? 'finger' : 'gradual')) === 'finger';
-    // Something that is put down where a finger taps has to go there.
-    const taps = [game.tap, ...(game.tools ?? []).map(({ tap }) => tap)].some(
-        (tap) => tap && !tap.holds,
-    );
-    if (follows && !pointer.axis && !taps && !routed)
+    if (steersBy(game) === 'finger' && !suitsFinger(game.spec))
         report(
             'hero-under-finger',
             'fail',
-            `"${hero?.id}" goes to the finger, which then hides it. Leave out \`steer: 'finger'\` for a thumb stick.`,
+            `"${hero?.id}" goes to the finger, which then hides it. Leave out \`steer: 'finger'\` for the joystick.`,
         );
     else
         report('hero-under-finger', 'pass', 'The finger never hides the hero.');

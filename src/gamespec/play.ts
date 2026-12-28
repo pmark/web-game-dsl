@@ -1,4 +1,5 @@
 import { interpolate } from './interpolate.js';
+import { createJoystick } from './joystick.js';
 import { coreOf, gapTo } from './shape.js';
 import {
     type GameSnapshot,
@@ -6,7 +7,7 @@ import {
     createSimulation,
 } from './simulation.js';
 import type { GameSpec, Point } from './spec.js';
-import { touchLikeApp } from './touch.js';
+import { isControl, touchLikeApp } from './touch.js';
 
 /**
  * Where a run is: `ready` before it starts, `playing`, `paused`, or `over`
@@ -89,7 +90,18 @@ export type PlayOptions = Readonly<{
     surface?: HTMLElement;
     /** How fast the rules run. Drawing runs at the display's own rate. */
     ticksPerSecond: number;
-    /** The kind that arrow keys steer. Omit it for pointer input only. */
+    /**
+     * Steers the kind with `pointer` movement with the joystick that all games
+     * share, by a thumb anywhere on the page or with the arrow keys and WASD.
+     * `gradual` goes faster the farther the thumb slides, and `steady` always goes
+     * at full speed. `play` draws it and lets go of it. Leave out `player`,
+     * `surface` and `stick`.
+     */
+    joystick?: 'gradual' | 'steady';
+    /**
+     * The kind that arrow keys steer, in a game that follows the finger. Omit it
+     * for pointer input only.
+     */
     player?: string;
     /**
      * Turns a press, a pull back and a release into an order with an `aim`,
@@ -167,9 +179,6 @@ const LEAST_SHARP = 1.5;
 const REACH = 1000;
 /** A pull shorter than this part of a full one is let go without a flick. */
 const LEAST_PULL = 0.1;
-/** What a finger presses instead of the game. */
-const CONTROLS =
-    'a, button, input, label, select, textarea, [data-touch], [data-menu]';
 const ARROWS: Readonly<Record<string, Point>> = {
     ArrowLeft: { x: -1, y: 0 },
     ArrowRight: { x: 1, y: 0 },
@@ -210,6 +219,13 @@ export function play(first: GameSpec, options: PlayOptions) {
     let box = canvas.getBoundingClientRect();
     const held = new Set<string>();
     const listeners = new Set<() => void>();
+    const joystick =
+        options.joystick &&
+        createJoystick({
+            steady: options.joystick === 'steady',
+            playing: () => phase === 'playing',
+        });
+    const stick = joystick ? joystick.read : options.stick;
 
     /** Tells whoever subscribed, after the page itself has caught up. */
     function announce() {
@@ -222,6 +238,8 @@ export function play(first: GameSpec, options: PlayOptions) {
             pull = undefined;
             taps = [];
         }
+        // A thumb that stays down from one level to the next goes on steering.
+        if (next === 'paused' && joystick) joystick.release();
         options.changed?.(next);
         announce();
         wake();
@@ -256,7 +274,6 @@ export function play(first: GameSpec, options: PlayOptions) {
         previous = current;
         const tap = taps.shift();
         if (tap) sim.order(tap.order);
-        const { stick } = options;
         current = sim.step(
             bot?.(current) ?? (stick ? lean(stick()) : tap?.at ?? target),
         );
@@ -287,6 +304,8 @@ export function play(first: GameSpec, options: PlayOptions) {
         const moving = behind((layer) =>
             layer.draw(shown, phase === 'playing'),
         );
+        // A pull for a flick isn't the joystick's.
+        if (joystick) joystick.draw(pull !== undefined);
         return options.draw(shown) === true || moving === true;
     }
 
@@ -454,12 +473,13 @@ export function play(first: GameSpec, options: PlayOptions) {
     }
 
     touchLikeApp(canvas);
-    const surface = options.surface ?? canvas;
+    // A joystick listens to the whole page by itself.
+    const surface = (!joystick && options.surface) || canvas;
     /** Whether a finger that lands there is for the game. */
     const plays = ({ target: on }: Event) =>
         surface === canvas ||
         on === canvas ||
-        (phase === 'playing' && on instanceof Element && !on.closest(CONTROLS));
+        (phase === 'playing' && on instanceof Element && !isControl(on));
     if (surface !== canvas)
         surface.addEventListener(
             'touchstart',

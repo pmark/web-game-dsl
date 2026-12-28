@@ -139,8 +139,9 @@ function Welcome({ run, actions }: HudProps) {
             }
         >
             <p>
-                Five rooms, and one upgrade after each. Drag to move. You shoot
-                by yourself. Spend gold on totems that fight beside you.
+                Five rooms, and one upgrade after each. Slide your thumb to
+                move. You shoot by yourself. Spend gold on totems that fight
+                beside you.
             </p>
             <Progress save={save} />
             <SeedForm seed={plan.seed} begin={actions.begin} />

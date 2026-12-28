@@ -18,6 +18,21 @@ export type RadarOptions = Readonly<{
     dots: Readonly<Record<string, string>>;
 }>;
 
+/** Where the map goes on a canvas this wide, in whole pixels. */
+export function radarBox(across: number, height: number, unit: number) {
+    const inset = Math.round(0.6 * unit);
+    return {
+        /** From the top and the left of the canvas. */
+        edge: inset,
+        /** From side to side. */
+        width: across - 2 * inset,
+        /** From top to bottom. */
+        height: Math.round(height * unit),
+        /** The radius of its corners. */
+        round: 0.4 * unit,
+    };
+}
+
 /**
  * Draws the map across the top of the canvas. `unit` is canvas pixels for an
  * arena unit, and `sides` marks the part that the window shows. In an arena
@@ -36,9 +51,11 @@ export function drawRadar(
         bottom: number;
     }>,
     terrain?: Terrain,
+    /** The whole arena seen from above, to draw under the dots, as large as `radarBox` says. */
+    ground?: CanvasImageSource,
 ) {
-    const edge = 0.6 * unit;
-    const across = (g.canvas.width - 2 * edge) / arena.width;
+    const box = radarBox(g.canvas.width, height, unit);
+    const across = box.width / arena.width;
     /** The place at the left edge of the map. */
     const first =
         arena.loops === undefined
@@ -47,13 +64,18 @@ export function drawRadar(
     const top = arena.loopsY
         ? (sides.top + sides.bottom - arena.height) / 2
         : 0;
-    const down = (height * unit) / arena.height;
+    const down = box.height / arena.height;
+    /** Only then does the window's top and bottom say something. */
+    const tall = arena.loopsY || ground !== undefined;
     g.save();
-    g.setTransform(1, 0, 0, 1, edge, edge);
-    g.fillStyle = '#00000038';
-    g.beginPath();
-    g.roundRect(0, 0, arena.width * across, height * unit, 0.4 * unit);
-    g.fill();
+    g.setTransform(1, 0, 0, 1, box.edge, box.edge);
+    if (ground) g.drawImage(ground, 0, 0);
+    else {
+        g.fillStyle = '#00000038';
+        g.beginPath();
+        g.roundRect(0, 0, box.width, box.height, box.round);
+        g.fill();
+    }
     g.strokeStyle = line;
     g.lineWidth = Math.max(1, 0.07 * unit);
     if (terrain) {
@@ -68,9 +90,9 @@ export function drawRadar(
     }
     g.strokeRect(
         (sides.left - first) * across,
-        arena.loopsY ? (sides.top - top) * down : 0,
+        tall ? (sides.top - top) * down : 0,
         (sides.right - sides.left) * across,
-        arena.loopsY ? (sides.bottom - sides.top) * down : height * unit,
+        tall ? (sides.bottom - sides.top) * down : box.height,
     );
     for (const [kind, color] of Object.entries(dots)) {
         g.fillStyle = color;

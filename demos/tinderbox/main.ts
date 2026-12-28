@@ -104,7 +104,7 @@ function showStart() {
     load();
     screen.show({
         title: 'Tinderbox',
-        text: 'Drag to move. You shoot by yourself. Grab power-ups before enemies do.',
+        text: 'Slide your thumb to move. You shoot by yourself. Grab power-ups before enemies do.',
         content: choice,
         actions: [{ label: 'Start', press: start }],
     });
@@ -155,9 +155,8 @@ const scene = createScene(canvas, find('floor'), room(allPowers));
 
 const game = play(spec, {
     canvas,
-    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
-    player: 'hero',
+    joystick: 'gradual',
     bot: autoplay ? chooseTarget : undefined,
     resize: scene.resize,
     draw: (frame) => scene.draw(frame, boltLook()),

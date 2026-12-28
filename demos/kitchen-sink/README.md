@@ -11,7 +11,7 @@ node demos/kitchen-sink/build.mjs <new-directory>  # one self-contained file
 
 ## How to play
 
-Drag, move the mouse or use the arrow keys. Bubbles fire by themselves.
+Slide your thumb anywhere on the screen, or use the arrow keys or WASD. Bubbles fire by themselves.
 
 1. **Scrub.** Pop the brown grease, then wipe up the orange droplet it leaves.
    A droplet grows back into grease when its ring runs out. Wipe up 15.

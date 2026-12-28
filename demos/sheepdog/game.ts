@@ -34,8 +34,7 @@ const seed = Date.now() % 100_000;
 
 export const game: GameDefinition = {
     title: 'Sheepdog',
-    steer: 'finger',
-    instructions: `Drag to lead the dog. Sheep run from it, so get behind them and drive them into the pen at the top. Wolves slip out of the woods for the stragglers: touch one to chase it off, or bark to scare every wolf near you, though a bark scatters sheep too. Lose ${MOST_EATEN} sheep, or run out of daylight, and it is over.`,
+    instructions: `Slide your thumb to run the dog. Sheep flee from it, so get behind them and drive them into the pen at the top. Wolves slip out of the woods for the stragglers: touch one to chase it off, or bark to scare every wolf near you, though a bark scatters sheep too. Lose ${MOST_EATEN} sheep, or run out of daylight, and it is over.`,
     floor: '#86b35a',
     sprites: {
         pictures: {

@@ -125,6 +125,7 @@ handles drawing, input and frame rate.
 | Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](../demos/crater-post/README.md) |
 | Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](../demos/wrong-foot/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
+| Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -239,18 +240,37 @@ export const game: GameDefinition = {
   which level each player got to. A good player should get much further than a
   careless one, and one that does nothing should lose early.
 
-A game with places to choose between needs a map instead.
+## Places to choose from
 
-Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
-encounters into one campaign. Declare a starting node and the next node IDs for
-each encounter. Start only a currently available node, then report its outcome
-to the map. A win opens the node's exits. A loss leaves the cleared route
-unchanged. Only the exits of the last win are open, so earlier places and
-unchosen branches stay closed. An encounter with no exits ends the campaign when won. The map reads
-no input or clock. Each encounter still owns its own GameSpec simulation.
+For a journey, where a win opens the next places and the player picks one, give the
+scaffold `places`, and no `next` or `levels`:
 
-[Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
-complete campaign built from one defense encounter shape.
+```ts
+export const places = {
+    start: 'harbor',
+    nodes: [
+        { id: 'harbor', name: 'Harbor', about: 'Leave the harbor.', next: ['reef', 'strait'], spec: rules(harbor) },
+        { id: 'reef', name: 'Reef', about: 'Whirlpools.', next: [], spec: rules(reef) },
+        { id: 'strait', name: 'Strait', about: 'Hard wind.', next: [], spec: rules(strait) },
+    ],
+};
+export const game: GameDefinition = {
+    spec: rules(harbor), // The rules of its start.
+    places,
+    // ...
+};
+```
+
+- **A win shows a button for each place in `next`,** with its `about` above them. A place
+  without a `next` ends the journey. Places that weren't chosen stay closed until the next one.
+- **A loss offers the same place again,** and any other that was open beside it. Start over plays
+  the same place. What was won stays won.
+- **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all.
+- **Check every place with the bots.** Let `specFor` in `bot.ts` go through them in turn, as
+  [Beacon Defense](../demos/beacon-campaign/bot.ts) does.
+
+A page of your own can use the [world map](../src/gamespec/worldMap.ts) behind it. It only
+says which places are open: `enter` one, and `finish` it as won or lost.
 
 ## A world larger than the screen
 
@@ -290,6 +310,14 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   themselves. [Lambs Away](../demos/lambs-away/spec.ts) shows it.
   With `loopsY` too, it goes on in every direction, as the sea in
   [Polar Eddy](../demos/polar-eddy/spec.ts) does.
+- **A world seen from above** is a `ground`, painted once in arena units. The view and the
+  `radar` each show their part of that picture, so it can have as much in it as you like.
+- **A winding canyon, river or road** comes from
+  [createCanyon](gamespec-reference.md#createcanyon). Its `course` is a
+  [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
+  solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
+- **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
+  bends shots too, if they have a contact with it.
 - **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
   with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind
@@ -428,7 +456,7 @@ game, and a `WARN` is for you to look into.
 
 | Finding | What is wrong | Result |
 | --- | --- | --- |
-| `hero-under-finger` | The hero goes to the finger, which hides it. A paddle with an `axis` and a kind that drops things at a tap are fine | `FAIL` |
+| `hero-under-finger` | The hero goes to the finger, which hides it. [Choose the controls](#choose-the-controls) says what may | `FAIL` |
 | `quiet-start` | Nothing moves or appears in the first two seconds | `FAIL`, or `WARN` in a game of taps and flicks |
 | `never-ends` | A run goes on for ten minutes | `FAIL` for the thoughtful player, `WARN` for others |
 | `no-win`, `no-loss` | The thoughtful player never wins, or nobody ever loses | `FAIL` |
@@ -508,6 +536,48 @@ revision with `git archive <commit> | tar -x -C <empty-directory>`, run
 or adapt a spec in the source checkout, then generate a new directory. Keep the
 renderer limited to snapshot drawing and input.
 
+## Choose the controls
+
+New games use these controls, so a player who knows one game can play the next. A few older
+demos with loops of their own don't yet: don't copy the controls of Ghost Lure or Core Salvage.
+Ask what
+the player does, and take the first row that fits:
+
+| The player | Control | How to get it | Examples |
+| --- | --- | --- | --- |
+| Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
+| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox |
+| Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Beacon Defense, Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
+| Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
+| Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
+| Picks places or things, and leads nobody | Tap them | `tap`, or `tools` with a `tap` | Pond, Ember Rain, Ember Road |
+| Only decides when | Tap anywhere | `tap` with `holds` | Crater Post |
+
+- **A character never goes to the finger,** because the finger then hides it and what comes at
+  it. Only a paddle follows the finger, and an
+  unseen kind that is at a tap at once to put something down. `npm run check:game` refuses
+  any other game that does.
+- **If two rows fit,** take the one that keeps the thumb off what the player has to watch. If
+  both do, take the one that needs fewer thumbs.
+- **What is done now and then is a button,** beside any of these, such as Bark in Sheepdog. Use
+  `tools` for it. What is done all the time should happen by itself, such as shooting at whatever is near.
+- **A vehicle has the joystick too,** not buttons to turn and to go. The player points
+  where to go, and the pilot does the turning and the braking. Only a game that is about
+  handling the engine, as Featherdown is, needs controls of its own.
+- **Say it in the instructions** with the same words: "Slide your thumb to" run, fly or sail.
+
+The scaffold reads the rules and picks the control, so leave `steer` out. The joystick appears
+wherever the thumb lands on the page, also under the game. Holding still moves nothing, and
+sliding moves the kind that way. The arrow keys and WASD do the same. It goes faster the
+farther the thumb slides, up to the movement's `speed`. For a game about where to go and not
+how fast, `steer: 'steady'` always goes at full speed. A `route` is only for something that is
+sent to a place, such as an enemy or a bot, so walls need a [`push`](gamespec-reference.md#push) to stop
+whoever has the joystick.
+
+A page of your own gets the same joystick from `joystick: 'gradual'` in
+[play](gamespec-reference.md#play). It is one file, [joystick.ts](../src/gamespec/joystick.ts), so a
+change there reaches every game.
+
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
@@ -523,21 +593,8 @@ To stage a different definition without changing the renderer, export
 The definition may import the existing examples and GameSpec types from the
 source checkout. Staging validates the spec before creating output.
 
-A kind with `pointer` movement is steered with a thumb stick, and needs nothing more.
-The stick appears wherever the thumb lands on the page, also under the game, so touching and holding moves
-nothing, and sliding moves the kind that way. The arrow keys and WASD do the same. `steer`
-in the definition says how fast it goes:
-
-- `'gradual'`, the default, goes faster the farther the thumb slides, up to the
-  movement's `speed`.
-- `'steady'` always goes at full `speed`, for a game about where to go and not how fast.
-- `'finger'` goes to the finger itself, which hides it. Keep it for a paddle, or a kind
-  that drops something where a tap lands. Movement with a `route` does this unless you
-  say otherwise, because it needs a place to walk to.
-
-It stops when the thumb lifts. For something that drifts, falls or can't stop, use a
-[pilot](gamespec-reference.md#pilotoptions). A page of your own gives `play` the `read` of a
-[createStick](gamespec-reference.md#createstick) as its `stick`.
+How a thumb plays the game follows from its rules. [Choose the controls](#choose-the-controls)
+says which control fits which game, and how to get each one.
 
 For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge),
 add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
@@ -551,7 +608,7 @@ For buttons, a live count and a bot, add any of these to the definition.
 - `tools` puts buttons at the bottom of the screen, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
   give the command to an unseen kind whose `pointer` movement crosses the arena in
-  one tick, and set `steer: 'finger'`.
+  one tick.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of every counter. Five short
   labels fit in one line on a phone.
@@ -872,9 +929,8 @@ Its parts are children of `body`:
 ```ts
 import { createScreen } from '../../src/gamespec/screen.js';
 
-// A thumb under the game steers too.
-const surface = document.body;
-const game = play(spec, { canvas, surface, ticksPerSecond: 12, draw, changed });
+const joystick = 'gradual'; // Works anywhere on the page, also under the game.
+const game = play(spec, { canvas, joystick, ticksPerSecond: 12, draw, changed });
 const screen = createScreen({
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
@@ -899,8 +955,8 @@ function changed(phase: Phase) {
 
 - **Say how to play in two or three short sentences.** Long ones get smaller to fit a small
   phone, and few people read them.
-- **Let thumbs steer from beside the game**, so they needn't cover it. A stick from
-  `createStick(document.body)` does, and so does `surface: document.body` in `play`.
+- **Let thumbs steer from beside the game**, so they needn't cover it. The
+  `joystick` of `play` does. A game that follows the finger needs `surface: document.body`.
 - **Put anything longer in a menu of its own**, opened by an action in `paused`, as
   [Tinderbox](../demos/tinderbox/main.ts) does with its list of combinations.
 - **Look at 320 by 568, 390 by 664 and 667 by 375 pixels.** The second is what an iPhone's

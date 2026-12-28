@@ -5,6 +5,7 @@ import {
     createLevels,
 } from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { showSticks } from '../src/gamespec/joystick.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
     createPilot,
@@ -12,7 +13,7 @@ import {
     createSticks,
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
-import { drawRadar } from '../src/gamespec/radar.js';
+import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -28,9 +29,12 @@ import {
     createTally,
     readTally,
 } from '../src/gamespec/tally.js';
+import { isControl } from '../src/gamespec/touch.js';
 import { createTrails } from '../src/gamespec/trails.js';
 import { createView } from '../src/gamespec/view.js';
-import type { GameDefinition, Tool } from './definition.js';
+import { createWorldMap } from '../src/gamespec/worldMap.js';
+import type { GameDefinition, Place, Tool } from './definition.js';
+import { ledKind, steersBy } from './steer.js';
 
 const game: GameDefinition = definition;
 
@@ -58,7 +62,7 @@ const asked = new URLSearchParams(location.search);
 let watching = asked.has('demo') && game.bot !== undefined;
 document.body.classList.toggle('watching', watching);
 let autoplay = watching || asked.has('autoplay');
-const newBot = () => (autoplay ? game.bot?.() : undefined);
+const newBot = (make = game.bot) => (autoplay ? make?.() : undefined);
 let bot = newBot();
 
 /** Discs in the game's colors, for a game without pictures. */
@@ -92,63 +96,31 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-/** The kind that a thumb or a `mind` leads. */
-const led = game.spec.kinds.find(({ movement }) =>
-    movement?.some(({ type }) => type === 'pointer'),
-);
-// One that finds its own way around walls needs a place to go to.
-const routed = led?.movement?.some(
-    (rule) => rule.type === 'pointer' && rule.route,
-);
-const { steer = routed ? 'finger' : 'gradual' } = game;
-const steers =
-    led !== undefined &&
-    steer !== 'finger' &&
-    !game.pilot &&
-    !game.gun &&
-    !game.mind;
-const isButton = (target: EventTarget | null) =>
-    target instanceof Element && target.closest('button, a') !== null;
-
-/** How far a thumb slides for full speed, as wide as the rings in the page. */
-const SLIDE = 64;
 /** Thumbs may land anywhere on the page, so that they needn't cover the game. */
-const thumbs = game.gun && createSticks(document.body, SLIDE);
-const lead = steers
-    ? createStick(document.body, {
-          slide: SLIDE,
-          steady: steer === 'steady',
-          // A thumb that only rests there is never quite still.
-          slack: steer === 'steady' ? 0.2 : 0.08,
-          takes: ({ target }) => !isButton(target),
-      })
-    : undefined;
+const steer = steersBy(game);
+/** How far a thumb slides for full speed with two sticks. */
+const TWIN = 64;
+const thumbs = game.gun && createSticks(document.body, TWIN);
 /** A pilot's stick needs a shorter slide, for quick turns. */
 const FLIGHT = 52;
+/** The stick that flies the pilot. The joystick for walking is in `play`. */
 const stick =
     thumbs?.moves ??
-    lead ??
     (game.pilot &&
         createStick(document.body, {
             slide: FLIGHT,
-            takes: ({ target }) => !isButton(target),
+            takes: ({ target }) => !isControl(target),
         }));
 const trigger = thumbs?.aims;
-/** Whether the whole page is there for thumbs, as it is for every stick. */
-const wide = stick !== undefined;
-document.body.classList.toggle('twin', thumbs !== undefined);
-// While playing, a slide beside the game is a thumb's. Safari also has to be told
-// so when the touch starts.
-if (wide)
-    document.body.addEventListener(
-        'touchstart',
-        (event) => {
-            if (!document.body.classList.contains('playing')) return;
-            if (isButton(event.target)) return;
-            event.preventDefault();
-        },
-        { passive: false },
+const flying =
+    stick &&
+    showSticks(
+        document.body,
+        thumbs ? [thumbs.moves, thumbs.aims] : [stick],
+        thumbs ? TWIN : FLIGHT,
+        () => phase === 'playing',
     );
+document.body.classList.toggle('twin', thumbs !== undefined);
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
@@ -160,29 +132,6 @@ function order(given: Order) {
     if (given.command === game.pilot?.command)
         pushed = given.aim ?? { x: 0, y: 0 };
     run.order(given);
-}
-
-/** The sticks that can lie outside the canvas. */
-const rings = [stick, trigger].map((held) => {
-    const ring = document.createElement('div');
-    ring.className = 'thumb';
-    const reach = game.pilot && !thumbs ? FLIGHT : SLIDE;
-    ring.style.setProperty('--slide', `${reach}px`);
-    ring.append(document.createElement('i'));
-    if (wide) document.body.append(ring);
-    return { held, ring, knob: ring.firstElementChild as HTMLElement };
-});
-function showThumbs(hidden = false) {
-    for (const { held, ring, knob } of rings) {
-        const finger = hidden ? undefined : held?.finger();
-        ring.style.visibility = finger ? 'visible' : 'hidden';
-        if (!finger) continue;
-        const { from, to } = finger;
-        ring.style.transform = `translate(${from.x}px, ${from.y}px)`;
-        knob.style.transform = `translate(${to.x - from.x}px, ${
-            to.y - from.y
-        }px)`;
-    }
 }
 
 /** Aims where the second stick points, if it is held. */
@@ -230,6 +179,40 @@ function paintScene(spec: GameDefinition['spec']) {
     game.scene(required(scene.getContext('2d')), sceneUnit, spec);
 }
 
+/** The most dots in the picture of the ground, which a phone has to keep. */
+const MOST_DOTS = 6_000_000;
+let ground: HTMLCanvasElement | undefined;
+/** A small one for the map, so that no frame has to shrink the large one. */
+let chart: HTMLCanvasElement | undefined;
+/**
+ * Paints the whole world once, at the size it is shown. A frame then copies whole pixels,
+ * which costs a phone next to nothing. Shrinking or shifting them by a part of one does.
+ */
+function paintGround() {
+    if (!game.ground || !sceneUnit) return;
+    const dots = arena.width * arena.height;
+    const scale = Math.min(sceneUnit * closest, Math.sqrt(MOST_DOTS / dots));
+    const paint = (across: number, down: number, round = 0) => {
+        const picture = document.createElement('canvas');
+        picture.width = across;
+        picture.height = down;
+        const g = required(picture.getContext('2d'));
+        g.beginPath();
+        g.roundRect(0, 0, across, down, round);
+        g.clip();
+        g.scale(across / arena.width, down / arena.height);
+        game.ground?.(g, sceneSpec);
+        return picture;
+    };
+    ground = paint(
+        Math.round(arena.width * scale),
+        Math.round(arena.height * scale),
+    );
+    if (!game.radar) return;
+    const box = radarBox(canvas.width, game.radar.height, sceneUnit);
+    chart = paint(box.width, box.height, box.round);
+}
+
 /** Starts a level and says its number, if there is more than one. */
 function begin(made: LevelStart, spec: GameDefinition['spec']) {
     clearTimeout(next);
@@ -242,9 +225,10 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     trails?.clear();
     run.start(spec);
     paintScene(spec);
+    paintGround();
     screen.blend();
-    if (!levels && !game.next) return;
-    news.textContent = `Level ${made.level}`;
+    if (!levels && !game.next && !place) return;
+    news.textContent = place?.name ?? `Level ${made.level}`;
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
@@ -265,6 +249,55 @@ function playLevel(spec: GameDefinition['spec'], number = level) {
     begin({ level, seed: 1, carried: {} }, spec);
 }
 
+const places = game.places && createWorldMap(game.places);
+/** The place that is being played. */
+let place: Place | undefined;
+/** Starts one of the open places. */
+function enterPlace(id: string) {
+    if (!places?.enter(id)) return;
+    place = game.places?.nodes.find((node) => node.id === id);
+    if (place) playLevel(place.spec, 1);
+}
+
+/** Shows how a place went and where to go from there. */
+function showPlaces() {
+    const end = run.snapshot();
+    const won = end.status === 'won';
+    if (!places || !game.places || !place) return;
+    places.finish(won ? 'won' : 'lost');
+    const { available, cleared, complete } = places.snapshot();
+    const played = place.id;
+    const open = game.places.nodes
+        .filter(({ id }) => available.includes(id))
+        // The one that was lost comes first.
+        .sort((a, b) => Number(b.id === played) - Number(a.id === played));
+    const actions: MenuAction[] = complete
+        ? [{ label: 'Play again', press: beginAgain }]
+        : open.map(({ id, name }) => ({
+              label: id === played ? `Try ${name} again` : name,
+              press: () => enterPlace(id),
+          }));
+    if (cleared.length && !complete)
+        actions.push({
+            label: 'Start from the beginning',
+            press: beginAgain,
+            small: true,
+        });
+    screen.show({
+        title: complete ? 'You won!' : won ? `${place.name} clear!` : 'Game over',
+        text: won
+            ? open
+                  .map(({ name, about }) =>
+                      open.length > 1 ? `${name}: ${about}` : about,
+                  )
+                  .join('\n')
+            : undefined,
+        ...results(end),
+        actions: watching ? [] : actions,
+        ends: true,
+    });
+}
+
 /** Kept for the whole visit, because a page that may not store anything has only these. */
 const bests = new Map<string, ReturnType<typeof createBest>>();
 /** The best score or time of the level that is being played. */
@@ -273,6 +306,7 @@ function bestHere(timed = false) {
     const name = [
         game.title,
         ...(level > 1 ? [`level ${level}`] : []),
+        ...(place ? [place.name] : []),
         ...(timed ? ['time'] : []),
     ].join(' ');
     const kept = bests.get(name) ?? createBest(name, timed);
@@ -318,6 +352,7 @@ function results(end: GameSnapshot): Pick<Menu, 'lines' | 'note'> {
 
 /** Shows how a run went and what to do next. */
 function showEnding() {
+    if (places) return showPlaces();
     const end = run.snapshot();
     const won = end.status === 'won';
     const rules = sceneSpec;
@@ -435,6 +470,26 @@ function look(frame: Frame) {
     const target = followed?.at;
     view.move(seconds, target, target && land?.at(target.x));
     context.setTransform(1, 0, 0, 1, 0, 0);
+    if (ground) {
+        const { left, top } = view.sides();
+        const { zoom } = view.now();
+        const dots = ground.width / arena.width;
+        // As many pixels as the screen has, unless it is up close or had to be smaller.
+        const same = Math.abs(dots - unit * zoom) < 0.01;
+        const across = same ? canvas.width : (width / zoom) * dots;
+        const down = same ? canvas.height : (height / zoom) * dots;
+        context.drawImage(
+            ground,
+            Math.round(left * dots),
+            Math.round(top * dots),
+            across,
+            down,
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+        );
+    }
     for (const layer of game.layers ?? []) view.layer(context, layer, unit);
     if (land && game.land) {
         const { left, right } = view.sides();
@@ -499,11 +554,11 @@ function look(frame: Frame) {
 const run = play(game.spec, {
     canvas,
     // A stick listens to the whole page by itself.
-    surface: wide ? canvas : document.body,
+    surface: stick ? canvas : document.body,
     ticksPerSecond,
     view,
-    player: steers ? undefined : led?.id,
-    stick: steers ? () => stick?.read() : undefined,
+    joystick: steer === 'finger' ? undefined : steer,
+    player: steer === 'finger' ? ledKind(game.spec)?.id : undefined,
     flick: game.flick,
     tap: () =>
         chosen?.tap ? { ...chosen.tap, command: chosen.command } : game.tap,
@@ -526,6 +581,7 @@ const run = play(game.spec, {
         sprites.resize(unit * closest);
         sceneUnit = unit;
         paintScene(sceneSpec);
+        paintGround();
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -540,6 +596,7 @@ const run = play(game.spec, {
                 frame.unit,
                 view.sides(),
                 land,
+                chart,
             );
         const inside = () => {
             // Up close, pictures are drawn at the size that keeps them sharp.
@@ -570,7 +627,7 @@ const run = play(game.spec, {
                 busy = inside();
             });
         // A pull for a flick isn't the stick's.
-        if (wide) showThumbs(frame.flick !== undefined);
+        flying?.draw(frame.flick !== undefined);
         return busy || glows;
     },
     ticked(before, after) {
@@ -604,12 +661,12 @@ const run = play(game.spec, {
         document.body.classList.toggle('playing', phase !== 'ready');
         if (phase === 'ready') {
             tally.clear();
-            bot = newBot(); // One that remembers things starts afresh.
+            bot = newBot(place?.bot); // One that remembers things starts afresh.
         }
         if (phase !== 'playing') {
             stick?.release();
             thumbs?.release();
-            showThumbs();
+            flying?.draw();
         }
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
@@ -632,6 +689,9 @@ function beginAgain() {
         levels = newGame();
         thumbs?.forget();
         enterLevel();
+    } else if (game.places) {
+        places?.reset();
+        enterPlace(game.places.start);
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
@@ -645,12 +705,15 @@ const screen = createScreen({
         // A record counts, even when its game is given up.
         if (score !== undefined && !autoplay)
             bestHere().offer(run.snapshot().counters[score]);
-        beginAgain();
+        // What was won before stays.
+        if (place) playLevel(place.spec, 1);
+        else beginAgain();
     },
     sounds,
     paused: () => ({ text: game.instructions }),
     // Land and layers are drawn with the game, and nothing else is so far out.
-    beyond: game.view ? 'all' : 'still',
+    // The edge of a painted world changes as it moves by, so it isn't carried on.
+    beyond: game.view && !game.ground ? 'all' : 'still',
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
@@ -664,7 +727,7 @@ if (watching)
     window.addEventListener(
         'pointerdown',
         ({ target }) => {
-            if (watching && !isButton(target)) takeOver();
+            if (watching && !isControl(target)) takeOver();
         },
         true,
     );
@@ -679,7 +742,8 @@ document.addEventListener('visibilitychange', () => {
 });
 if (autoplay) beginAgain();
 else {
-    const record = score === undefined ? 0 : bestHere().read();
+    const record =
+        score === undefined || game.places ? 0 : bestHere().read();
     screen.show({
         title: game.title,
         text: game.instructions,

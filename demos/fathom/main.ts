@@ -39,9 +39,8 @@ const aiTicks = (to: number) =>
 art.load(floors[0]);
 const page = play(game(floors[0]), {
     canvas,
-    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
-    player: 'diver',
+    joystick: 'gradual',
     bot: ({ tick }) => steering[tick],
     resize: art.resize,
     draw({ entities, tick, seconds }) {
