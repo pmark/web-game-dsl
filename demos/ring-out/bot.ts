@@ -1,10 +1,10 @@
 /** Players that test the game: `npm run trials -- ring-out`. */
+import { createPilot } from '../../src/gamespec/pilot';
 import type { GameSnapshot } from '../../src/gamespec/simulation';
 import type { Point } from '../../src/gamespec/spec';
 import type { Player } from '../../src/gamespec/trials';
-import { createPilot } from '../../src/gamespec/pilot';
 import { createRivals, createThinker } from './rival';
-import { LEVELS, specFor as rules, pilot } from './spec';
+import { LEVELS, pilot, specFor as rules } from './spec';
 
 /** The first level where a careless player fails, in turn with the rest. The ones before it only teach. */
 const FROM = 6;

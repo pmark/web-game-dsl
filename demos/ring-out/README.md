@@ -24,9 +24,9 @@ from a few rules that everybody shares, the player and the rivals alike:
 | A shove goes through a whole bunch | `push` and `bounce` on both sides, each with a `share` |
 | Seals fly off while you skate on | A larger `share` for the seal than for the skater |
 | A bump has some pop | A small `launch` with `adds`, only above a `speed` |
-| Only what you set off scores | A `marked` status that goes from one to the next as they touch |
+| Only what you set off scores | A `marked` status that goes from one to the next as they touch, and `beaten` for a rival |
 | Several at once score more | Each one that falls in raises `chain`, and an unseen `beat` lowers it later |
-| Eating makes you grow | Whoever falls in drops a fish. Each `grown` status has a `size` and a tag that lets the next one in |
+| Eating makes you grow | A seal or rival that falls in drops a fish. Each `grown` status has a `size` and a tag that lets the next one in |
 | Big ones shove harder | One `launch` for each of those tags |
 | No round goes on for ever | Scheduled cracks turn into open water, from the edge inward |
 
@@ -40,8 +40,9 @@ one gives each rival the same order that the player's stick gives, so they skate
 same rules. Every few ticks a rival imagines skating each of 16 ways, or not at all, with everybody
 else sliding on and bumping into each other, and takes the way that ends best.
 
-- Nobody told them to send a seal at you, to step aside at the edge or to fetch a fish
-  first. That comes from looking.
+- They are told what is good, such as you in the water, a fish or a place behind you,
+  and what is bad, such as the edge, cracks and holes. No rule says how to get there or
+  when to send a seal at you. That comes from looking.
 - Before a charge they stop and glare, with a red `!`. That is the moment to move away.
 - `WITS` says how far ahead each kind looks, how often, and how fast it skates. The
   masked one also expects you to come straight at it, so go around.

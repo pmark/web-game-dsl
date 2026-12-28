@@ -1,9 +1,9 @@
-import type { GameSpec } from '../gamespec/spec';
-import type { Player } from '../gamespec/trials';
-import { type Bots, checkGame } from '../../scaffold/check';
-import type { GameDefinition } from '../../scaffold/definition';
 import * as henBots from '../../demos/hen-weather/bot';
 import { game as henWeather } from '../../demos/hen-weather/game';
+import { type Bots, checkGame } from '../../scaffold/check';
+import type { GameDefinition } from '../../scaffold/definition';
+import type { GameSpec } from '../gamespec/spec';
+import type { Player } from '../gamespec/trials';
 
 /** Bring five coins to the exit while a guard walks up and down. Rain washes coins off. */
 const spec: GameSpec = {
@@ -253,6 +253,34 @@ describe('a game is refused when', () => {
 
     test('nothing moves at first', () => {
         expect(found('fail', withoutKind('guard'))).toContain('quiet-start');
+    });
+
+    test('what the game itself moves counts, as on the page', () => {
+        const led = (of: GameSpec): GameSpec => ({
+            ...of,
+            kinds: of.kinds.map((kind) =>
+                kind.id === 'guard' ? { ...kind, movement: undefined } : kind,
+            ),
+            commands: [
+                {
+                    id: 'walk',
+                    target: 'guard',
+                    effects: [{ type: 'launch', side: 'first', speed: 0.3 }],
+                },
+            ],
+        });
+        const mind = (): Player => (now, order) => {
+            const guard = now.entities.find(({ kind }) => kind === 'guard');
+            if (guard)
+                order({
+                    command: 'walk',
+                    target: guard.id,
+                    aim: { x: 1, y: 0 },
+                });
+            return undefined;
+        };
+        expect(found('fail', led)).toContain('quiet-start');
+        expect(found('fail', led, { mind })).not.toContain('quiet-start');
     });
 
     test('nobody can win', () => {

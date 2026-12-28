@@ -251,6 +251,14 @@ const scored = (points: number): Drop[] => [
     { on: 'remove', kind: 'beat' },
 ];
 
+/** Whoever falls in soon after this counts for the player. */
+const marked = (who: string): ContactEffect[] =>
+    ['marked', ...(who === 'rival' ? ['beaten'] : [])].map((status) => ({
+        type: 'apply',
+        side: 'second',
+        status,
+    }));
+
 const meals = Array.from({ length: MEALS }, (_, i) => i + 1);
 const grown: Status[] = meals.map((n) => ({
     id: `grown${n}`,
@@ -277,6 +285,12 @@ export function specFor(level: number, seed = PLAN[level - 1].seed): GameSpec {
                 duration: 60,
                 tags: ['shoved'],
                 drops: scored(10),
+            },
+            // A rival is worth this as well, but only if the player had a part in it.
+            {
+                id: 'beaten',
+                duration: 60,
+                drops: [{ on: 'remove', counter: 'score', amount: 50 }],
             },
             { id: 'giant', duration: 150, size: 1.6, tags: ['huge'] },
             {
@@ -337,10 +351,7 @@ export function specFor(level: number, seed = PLAN[level - 1].seed): GameSpec {
                 radius,
                 tags: ['body', 'rival', 'eater', ...tags],
                 ...SKATER,
-                drops: [
-                    { on: 'remove', kind: 'fish' } as const,
-                    { on: 'remove', counter: 'score', amount: 50 } as const,
-                ],
+                drops: [{ on: 'remove', kind: 'fish' } as const],
             })),
             {
                 id: 'hero',
@@ -407,9 +418,7 @@ export function specFor(level: number, seed = PLAN[level - 1].seed): GameSpec {
                     (second): Contact => ({
                         first,
                         second,
-                        effects: [
-                            { type: 'apply', side: 'second', status: 'marked' },
-                        ],
+                        effects: marked(second),
                     }),
                 ),
             ),
@@ -464,9 +473,7 @@ export function specFor(level: number, seed = PLAN[level - 1].seed): GameSpec {
                 ] as const
             ).flatMap(([wave, ball, hit, marks]) =>
                 hit.flatMap((second): Contact[] => {
-                    const mark: ContactEffect[] = marks
-                        ? [{ type: 'apply', side: 'second', status: 'marked' }]
-                        : [];
+                    const mark = marks ? marked(second) : [];
                     return [
                         {
                             first: wave,

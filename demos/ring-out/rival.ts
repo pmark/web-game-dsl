@@ -1,8 +1,9 @@
 /**
  * How the rivals think. Each one looks a moment ahead: it imagines skating every
  * way it could, with everybody else sliding on and bumping into each other, and
- * takes the way that ends best. Nobody told it to dodge at the edge, to send a seal
- * at you or to go for the fish first. That comes from looking.
+ * takes the way that ends best. It is told what is good, such as you in the water, a
+ * fish or a place behind you, and what is bad, such as the edge. How to get there,
+ * and when to send a seal at you, comes from looking.
  *
  * Before it charges it stops and glares, so that whoever watches can step aside.
  */
@@ -269,22 +270,27 @@ function imagine(
 
 const TREATS = ['fish', 'star', 'horn', 'snow'];
 
+/** What all of them see alike, so that it is read once in a tick. */
+function readIce({ entities }: GameSnapshot) {
+    const water = readWater(entities);
+    const treats = entities
+        .filter(
+            ({ kind, at }) => TREATS.includes(kind) && !water.wet(at.x, at.y),
+        )
+        .map(({ at }) => at);
+    return { water, treats };
+}
+
 /** The best way to skate now. */
 export function choose(
-    now: GameSnapshot,
+    { water, treats }: ReturnType<typeof readIce>,
     bodies: readonly Body[],
     me: Body,
     wits: Pick<Wits, 'top' | 'ahead'>,
     { prey, fears }: Omit<Aims, 'treats'>,
     keeps?: Point,
 ): Fate & { way: Point } {
-    const water = readWater(now.entities);
     const others = bodies.filter(({ id }) => id !== me.id);
-    const treats = now.entities
-        .filter(
-            ({ kind, at }) => TREATS.includes(kind) && !water.wet(at.x, at.y),
-        )
-        .map(({ at }) => at);
     let best: (Fate & { way: Point }) | undefined;
     for (const way of WAYS) {
         const fate = imagine(me, others, way, wits, water, {
@@ -329,6 +335,7 @@ export function createRivals(): Player {
         then = tick;
         const bodies = watch(now);
         const hero = bodies.find(({ kind }) => kind === 'hero');
+        let ice: ReturnType<typeof readIce> | undefined;
         for (const me of bodies) {
             const wits = WITS[me.kind];
             if (!wits) continue;
@@ -360,6 +367,7 @@ export function createRivals(): Player {
             const top = mood.doing === 'charges' ? wits.charge : wits.top;
             if (tick >= mood.thinks) {
                 mood.thinks = tick + wits.every;
+                ice ??= readIce(now);
                 const seen = { top, ahead: wits.ahead };
                 const all = wits.reads
                     ? bodies.map((one) =>
@@ -368,7 +376,7 @@ export function createRivals(): Player {
                               : one,
                       )
                     : bodies;
-                const plan = choose(now, all, me, seen, wants, mood.way);
+                const plan = choose(ice, all, me, seen, wants, mood.way);
                 mood.way = plan.way;
                 if (
                     mood.doing === 'skates' &&
@@ -380,7 +388,7 @@ export function createRivals(): Player {
                 ) {
                     // Would a charge from here get somewhere?
                     const fast = { top: wits.charge, ahead: wits.ahead };
-                    const rush = choose(now, bodies, me, fast, wants);
+                    const rush = choose(ice, bodies, me, fast, wants);
                     if (rush.hits && rush.worth > 0) {
                         mood.doing = 'glares';
                         mood.until = tick + wits.glares;
@@ -426,7 +434,7 @@ export function createThinker(
                     kind === 'seal' ? 25 : kind === 'hero' ? 0 : 600,
                 fears: wits.fears,
             };
-            way = choose(now, bodies, me, seen, wants, way).way;
+            way = choose(readIce(now), bodies, me, seen, wants, way).way;
         }
         const aim = pushFor(me, way, HERO_TOP);
         if (aim.x || aim.y) order({ command: 'skate', target: me.id, aim });

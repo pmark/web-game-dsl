@@ -20,10 +20,16 @@ function ice(...things: [kind: string, x: number, y: number][]): GameSpec {
         ],
     };
 }
-/** Skates the hero one way for some ticks, and then lets go. */
-function skate(spec: GameSpec, aim: Point, push: number, ticks: number) {
+/** Skates the hero, or someone else, one way for some ticks, and then lets go. */
+function skate(
+    spec: GameSpec,
+    aim: Point,
+    push: number,
+    ticks: number,
+    who = 'hero',
+) {
     const sim = createSimulation(spec);
-    const hero = sim.snapshot().entities.find(({ kind }) => kind === 'hero');
+    const hero = sim.snapshot().entities.find(({ kind }) => kind === who);
     for (let tick = 0; tick < ticks; tick++) {
         if (tick < push)
             sim.order({ command: 'skate', target: hero?.id ?? 0, aim });
@@ -34,7 +40,7 @@ function skate(spec: GameSpec, aim: Point, push: number, ticks: number) {
 const right = { x: 1, y: 0 };
 const far = ['pup', -7, 0] as const;
 
-test('one shove travels through a row of seals, and the last one falls in', () => {
+test('one shove travels through a row of seals, and all of them fall in', () => {
     const row = ice(
         ['hero', 0, 0],
         ['seal', 3, 0],
@@ -42,17 +48,35 @@ test('one shove travels through a row of seals, and the last one falls in', () =
         ['seal', 7.4, 0],
         [...far],
     );
-    const end = skate(row, right, 6, 90);
-    expect(end.counters.score).toBeGreaterThanOrEqual(10);
+    const end = skate(row, right, 14, 90);
+    // 10, 20 and 30, because the player's mark went along the row.
+    expect(end.counters.score).toBe(60);
     expect(end.counters.lives).toBe(3);
-    expect(
-        end.entities.filter(({ kind }) => kind === 'seal').length,
-    ).toBeLessThan(3);
-    // It left a fish, back on the ice.
+    expect(end.entities.some(({ kind }) => kind === 'seal')).toBe(false);
+    // They left fish, back on the ice.
     const fish = end.entities.find(({ kind }) => kind === 'fish');
     expect(
         fish && Math.hypot(fish.at.x - MIDDLE.x, fish.at.y - MIDDLE.y),
     ).toBeLessThan(9.6);
+});
+
+test('a seal that is hit hands its speed on to the next one', () => {
+    const pair = ice(['hero', -3, 0], ['seal', 0, 0], ['seal', 3, 0], [...far]);
+    const seals = skate(pair, right, 4, 30)
+        .entities.filter(({ kind }) => kind === 'seal')
+        .map(({ at }) => at.x - MIDDLE.x);
+    // The second flies off, and the first stays behind. Without `bounce` they go side by side.
+    expect(Math.max(...seals)).toBeGreaterThan(6.5);
+    expect(Math.min(...seals)).toBeLessThan(2);
+});
+
+test('a rival counts only when the player had a part in it', () => {
+    const alone = ice(['hero', 0, 0], ['pup', 7, 0], ['pup', -7, 0]);
+    const walked = skate(alone, right, 60, 60, 'pup');
+    expect(walked.entities.filter(({ kind }) => kind === 'pup').length).toBe(1);
+    expect(walked.counters.score).toBe(0);
+    const pushed = ice(['hero', 3, 0], ['pup', 6.5, 0], ['pup', -7, 0]);
+    expect(skate(pushed, right, 14, 60).counters.score).toBe(60);
 });
 
 test('several in a row score more than the same ones apart', () => {
@@ -96,6 +120,38 @@ test('a horn blows the rivals away and spares the player', () => {
     expect(end.counters.lives).toBe(3);
 });
 
+test('a star makes a giant, who shoves much farther', () => {
+    const after = (...more: [string, number, number][]) => {
+        const end = skate(
+            ice(['hero', -6, 0], ['seal', 0, 0], ['pup', 0, -7], ...more),
+            right,
+            9,
+            20,
+        );
+        const of = (kind: string) =>
+            end.entities.find((one) => one.kind === kind);
+        return {
+            size: of('hero')?.radius ?? 0,
+            far: (of('seal')?.at.x ?? 99) - MIDDLE.x,
+        };
+    };
+    const [plain, giant] = [after(), after(['star', -6, 0])];
+    expect(giant.size).toBeGreaterThan(plain.size * 1.5);
+    expect(giant.far).toBeGreaterThan(plain.far + 2);
+});
+
+test('snowballs knock away who comes near, for the player', () => {
+    const around = (...more: [string, number, number][]) =>
+        skate(
+            ice(['hero', 0, 0], ['seal', 4, 0], ['pup', 0, -8], ...more),
+            right,
+            0,
+            90,
+        ).counters.score;
+    expect(around()).toBe(0);
+    expect(around(['snow', 0, 0])).toBeGreaterThanOrEqual(10);
+});
+
 test('growing never keeps anyone from falling in, whichever way they go', () => {
     for (const [x, y] of [
         [0, 6],
@@ -105,15 +161,34 @@ test('growing never keeps anyone from falling in, whichever way they go', () => 
         const aim = { x: x / 6.1, y: y / 6.1 };
         const feast = Array.from(
             { length: 5 },
-            () => ['fish', x, y] as [string, number, number],
+            // On the way there, so that it eats one after the other.
+            (_, i) =>
+                ['fish', x - aim.x * i * 1.4, y - aim.y * i * 1.4] as [
+                    string,
+                    number,
+                    number,
+                ],
         );
-        const end = skate(
-            ice(['hero', x, y], ...feast, ['star', x, y], ['pup', -x, -y]),
-            aim,
-            60,
-            60,
+        const spec = ice(
+            ['hero', x - aim.x * 7, y - aim.y * 7],
+            ...feast,
+            ['star', x, y],
+            ['pup', 7 * aim.y, -7 * aim.x],
         );
-        expect(end.counters.lives).toBe(2);
+        const sim = createSimulation(spec);
+        let largest = 0;
+        for (let tick = 0; tick < 100; tick++) {
+            const hero = sim
+                .snapshot()
+                .entities.find(({ kind }) => kind === 'hero');
+            if (sim.snapshot().counters.lives < 3) break;
+            largest = Math.max(largest, hero?.radius ?? 0);
+            sim.order({ command: 'skate', target: hero?.id ?? 0, aim });
+            sim.step();
+        }
+        // All four sizes and the star.
+        expect(largest).toBeGreaterThan(3.4);
+        expect(sim.snapshot().counters.lives).toBe(2);
     }
 });
 
@@ -137,6 +212,28 @@ test('a rival glares for a moment before it charges', () => {
     expect(charged).toBe(true);
     // At 20 ticks a second, longer than people need to react.
     expect(glared).toBeGreaterThanOrEqual(12);
+});
+
+test('rivals start each run with nothing on their mind', () => {
+    const run = (rivals: ReturnType<typeof createRivals>, ticks: number) => {
+        const sim = createSimulation(specFor(7));
+        const given: Order[] = [];
+        for (let tick = 0; tick < ticks; tick++) {
+            rivals(
+                sim.snapshot(),
+                (order) => {
+                    given.push(order);
+                    sim.order(order);
+                },
+                sim.can,
+            );
+            sim.step();
+        }
+        return given;
+    };
+    const used = createRivals();
+    run(used, 95);
+    expect(run(used, 60)).toEqual(run(createRivals(), 60));
 });
 
 test('the same level and the same moves play the same', () => {
