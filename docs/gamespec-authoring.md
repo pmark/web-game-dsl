@@ -16,6 +16,10 @@ Before you design anything, look at what the engine can do:
 5. When order matters, such as what a lethal hit and a pickup do in the same
    tick, read [the tick order](../src/gamespec/README.md#tick-order-and-same-tick-priority).
 
+If you are an agent making the game with someone, say "yes, and" to their ideas: take every one,
+offer one of your own that makes theirs stronger, ask one easy question, and build theirs without
+waiting. [The make-game skill](../template/skill/SKILL.md#find-the-fun-together) says how.
+
 Use only the code in `src/gamespec`. The JSX, Phaser and bitECS code in
 `src/deprecated` is an earlier prototype that GameSpec doesn't use.
 
