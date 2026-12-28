@@ -16,7 +16,9 @@ with a short brief from this folder:
 
 The make-game skill, in `.agents/skills/make-game/SKILL.md`, has what they need to know about
 games. The playtester does its step 7. You do steps 8 and 9 yourself: hand the game over, and
-learn from what the person says.
+learn from what the person says. You are also the one who talks with them, so read its "Find the
+fun together" before your first answer. Get next moves from the maker's ideas and from what the
+playtester said about the fun.
 
 ## Size up the work
 
