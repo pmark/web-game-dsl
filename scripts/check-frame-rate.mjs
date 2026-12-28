@@ -247,7 +247,9 @@ try {
         try {
             const url = open();
             result = await measure(browser, url);
-            faults = await buttonFaults(browser, url);
+            faults = await buttonFaults(browser, url).catch((error) => [
+                `could not be looked at: ${error.message}`,
+            ]);
         } catch (error) {
             // One broken game must not hide the results of the others.
             unmeasured++;

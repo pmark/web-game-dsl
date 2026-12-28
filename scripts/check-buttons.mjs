@@ -3,7 +3,8 @@
  *
  * `npm run check:fps` calls this for every game. It looks at the start screen,
  * the game and the Pause menu on several screens, each with the game's own
- * names and again with names of one, two and three lines.
+ * names and again with names of one, two and three lines. Each menu is also
+ * tried with six buttons, more than any game should have.
  */
 const SCREENS = [
     [390, 844],
@@ -17,19 +18,25 @@ const SCREENS = [
 ];
 
 /** Runs in the page. Returns what is wrong, in words. */
-function inspect(longNames) {
+function inspect({ longNames, extra }) {
     const faults = [];
     const cabinet = document.querySelector('[data-cabinet]');
     if (!cabinet) return faults;
-    const buttons = [
-        ...cabinet.querySelectorAll(
-            '[data-push], [data-menu] [data-actions] button',
-        ),
-    ].filter(
-        (button) =>
-            button.getClientRects().length &&
-            getComputedStyle(button).visibility !== 'hidden',
-    );
+    const shown = (button) =>
+        button.getClientRects().length &&
+        getComputedStyle(button).visibility !== 'hidden';
+    const all = '[data-push], [data-menu] [data-actions] button';
+    const row =
+        extra && [...cabinet.querySelectorAll('[data-actions]')].find(shown);
+    const added = [];
+    while (row && row.childElementCount < 6) {
+        added.push(row.lastElementChild.cloneNode(true));
+        row.append(added.at(-1));
+    }
+    // As a menu does when it is shown with this many.
+    const crowded = cabinet.hasAttribute('data-crowded');
+    if (row) cabinet.toggleAttribute('data-crowded', true);
+    const buttons = [...cabinet.querySelectorAll(all)].filter(shown);
     const names = buttons.map((button) => button.innerHTML);
     if (longNames)
         for (const [i, button] of buttons.entries())
@@ -53,12 +60,13 @@ function inspect(longNames) {
             Number.parseFloat(style.borderTopWidth) +
             Number.parseFloat(style.paddingTop) +
             Number.parseFloat(ring.marginTop);
+        // Six names, or longer ones, may need more room than there is.
+        const bottom = longNames || extra ? top + size : box.bottom;
         if (
-            !longNames &&
-            (top < -1 ||
-                box.left < -1 ||
-                box.right > innerWidth + 1 ||
-                box.bottom > innerHeight + 1)
+            top < -1 ||
+            box.left < -1 ||
+            box.right > innerWidth + 1 ||
+            bottom > innerHeight + 1
         )
             faults.push(`"${name}" is cut off`);
         return { name, top, bottom: top + size, middle: top + size / 2 };
@@ -79,6 +87,8 @@ function inspect(longNames) {
     if (longNames)
         for (const [i, button] of buttons.entries())
             button.innerHTML = names[i];
+    for (const button of added) button.remove();
+    cabinet.toggleAttribute('data-crowded', crowded);
     return faults;
 }
 
@@ -99,8 +109,12 @@ export async function buttonFaults(browser, url) {
                     ),
             );
             for (const longNames of [false, true])
-                for (const fault of await page.evaluate(inspect, longNames))
-                    faults.add(`${moment}, ${width}x${height}: ${fault}`);
+                for (const extra of [false, true])
+                    for (const fault of await page.evaluate(inspect, {
+                        longNames,
+                        extra,
+                    }))
+                        faults.add(`${moment}, ${width}x${height}: ${fault}`);
         }
     };
     try {

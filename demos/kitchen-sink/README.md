@@ -36,7 +36,7 @@ out or after three minutes.
 
 - The page ticks off each engine feature when it happens in play. The list is
   [`features.ts`](features.ts).
-- Pause and open the **Event log**, then use **Step one tick** to inspect a rule.
+- Pause, press **Features** and open the **Event log**, then use **Step one tick** to inspect a rule.
 - **Show hit circles and ranges** draws what the rules see.
 - Add `?autoplay` to the address to watch the bot from [`bot.ts`](bot.ts), which
   the tests also use. It plays the same winning run each time.

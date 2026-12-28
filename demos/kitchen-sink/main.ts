@@ -389,6 +389,46 @@ function swapOrder({ entities }: GameSnapshot) {
 const back = { label: 'Back', press: () => screen.changed('paused') };
 const tally = () => `Features ${seen.size}/${features.length}`;
 
+/** What the player has seen so far, and the tools for looking into the rules. */
+function showFeatures() {
+    screen.show({
+        title: tally(),
+        content: list,
+        actions: [
+            back,
+            { label: 'Event log', press: showLog, small: true },
+            {
+                label: () => `Hit circles: ${ranges ? 'on' : 'off'}`,
+                press() {
+                    ranges = !ranges;
+                    game.wake();
+                },
+                stays: true,
+                small: true,
+            },
+        ],
+    });
+}
+
+function showLog() {
+    log.textContent = lines.join('\n');
+    screen.show({
+        title: 'Newest first',
+        content: log,
+        actions: [
+            {
+                label: 'Step one tick',
+                press() {
+                    game.stepOnce();
+                    log.textContent = lines.join('\n');
+                },
+                stays: true,
+            },
+            { label: 'Back', press: showFeatures },
+        ],
+    });
+}
+
 function changed(phase: Phase) {
     screen.changed(phase);
     if (phase !== 'over') return;
@@ -484,48 +524,7 @@ const screen = createScreen({
     togglePause: game.togglePause,
     startOver: restart,
     paused: () => ({
-        actions: [
-            {
-                label: tally(),
-                press: () =>
-                    screen.show({
-                        title: tally(),
-                        content: list,
-                        actions: [back],
-                    }),
-            },
-            {
-                label: 'Event log',
-                press() {
-                    log.textContent = lines.join('\n');
-                    screen.show({
-                        title: 'Newest first',
-                        content: log,
-                        actions: [
-                            {
-                                label: 'Step one tick',
-                                press() {
-                                    game.stepOnce();
-                                    log.textContent = lines.join('\n');
-                                },
-                                stays: true,
-                            },
-                            back,
-                        ],
-                    });
-                },
-                small: true,
-            },
-            {
-                label: () => `Hit circles: ${ranges ? 'on' : 'off'}`,
-                press() {
-                    ranges = !ranges;
-                    game.wake();
-                },
-                stays: true,
-                small: true,
-            },
-        ],
+        actions: [{ label: tally(), press: showFeatures, small: true }],
     }),
 });
 

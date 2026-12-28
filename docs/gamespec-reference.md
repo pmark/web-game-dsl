@@ -2087,6 +2087,7 @@ How far `bodies` go in a tick, all by the same way. It uses up the whole of `pac
 
 Source: [`src/gamespec/menu.ts`](../src/gamespec/menu.ts)
 
+- `CROWD`: With this many buttons, a menu needs a cabinet's whole panel.
 ### MenuAction
 
 A button in a menu.
