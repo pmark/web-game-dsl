@@ -2,7 +2,7 @@
  * Honey Hurry: grow a swarm, and carry pollen home before the rain washes it off.
  *
  * Every flower turns out a worker that flies along, and all of them share one load,
- * which only the bee with the crown can bring home. Each flower
+ * which only the queen can bring home. Each flower
  * in a load is worth two more than the last, so a big load is worth far more than
  * two small ones, and there is more to lose. Speeds are arena units per tick and
  * durations are ticks, at 20 per second.
@@ -115,9 +115,14 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         sky: RAIN_EVERY,
     },
     limits: { entities: 140 },
-    statuses: [{ id: 'fast', duration: 3, speed: 1.8 }],
+    statuses: [
+        { id: 'fast', duration: 3, speed: 1.8 },
+        { id: 'asking', duration: 30 },
+    ],
     kinds: [
-        { id: 'hive', radius: 1.6 },
+        // Shut, until the queen comes near.
+        { id: 'hive', radius: 1.6, tags: ['home'] },
+        { id: 'openHive', radius: 1.6, tags: ['home'] },
         { id: 'stone', radius: 1.5, tags: ['solid'] },
         { id: 'bramble', radius: 1.3, tags: ['solid'] },
         {
@@ -153,13 +158,20 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         },
         // Unseen, and as wide as the meadow, so that it reaches every bee.
         { id: 'rush', radius: 11.9, lifetime: RUSH },
-        // The one with the crown, and the workers that fly as it does.
+        // The queen, and the workers that fly as it does.
         ...['bee', 'worker'].map((id) => ({
             id,
             radius: 0.6,
             tags: ['winged'],
             movement: [{ type: 'pointer', speed: 0.26 } as const],
+            ...(id === 'bee' && { carries: [{ kind: 'court' }] }),
         })),
+        // Unseen, around the queen. It keeps the swarm off her.
+        {
+            id: 'court',
+            radius: 2.2,
+            movement: [{ type: 'orbit', distance: 0.01, period: 20 }],
+        },
         // They hit a bramble too fast, and sit there until they can fly again.
         {
             id: 'dazed',
@@ -220,8 +232,8 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
             second,
             effects: [{ type: 'push', side: 'second' } as const],
         })),
-        // The workers make way for the one with the crown.
-        ...(['bee', 'worker'] as const).map((first) => ({
+        // The workers leave the queen some room, and each other a little.
+        ...(['court', 'worker'] as const).map((first) => ({
             first,
             second: 'worker',
             effects: [{ type: 'push', side: 'second' } as const],
@@ -261,12 +273,28 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         },
         {
             first: 'bee',
-            second: 'hive',
+            second: 'home',
             effects: [
                 { type: 'add', counter: 'honey', amount: 1, times: 'nectar' },
                 { type: 'set', counter: 'pollen', to: 0 },
                 { type: 'set', counter: 'nectar', to: 0 },
             ],
+        },
+        // Workers without her find it shut, and she is asked for.
+        {
+            first: 'worker',
+            second: 'hive',
+            effects: [{ type: 'apply', side: 'second', status: 'asking' }],
+        },
+    ],
+    proximity: [
+        // The hive only opens for the queen.
+        {
+            first: 'bee',
+            second: 'home',
+            range: 5,
+            enter: [{ type: 'become', side: 'second', kind: 'openHive' }],
+            leave: [{ type: 'become', side: 'second', kind: 'hive' }],
         },
     ],
     timers: [

@@ -89,6 +89,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | countdown | [TallyItem](#tallyitem) |
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
+| crowd that feels alive but stays in the background | [Look](#look) |
 | crowd that gathers people | [ContactEffect: join](#contacteffect-join) |
 | crowds | [Push](#push) |
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
@@ -169,6 +170,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | geyser | [Spray](#spray) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
+| glowing hero | [Look](#look) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
@@ -216,6 +218,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
+| leader that stands out from its swarm | [Look](#look) |
 | level clear | [createMenu](#createmenu) |
 | level completion screen | [createMenu](#createmenu) |
 | levels | [MapSpec](#mapspec) |
@@ -2854,6 +2857,9 @@ How a kind or status looks. A picture's name alone does for most.
 | `heads` | `true` | no | Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. |
 | `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
 | `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
+| `glow` | `string` | no | A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. |
+| `recedes` | `number` | no | Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. |
+| `sways` | `number` | no | Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. |
 
 ### SpriteTable
 

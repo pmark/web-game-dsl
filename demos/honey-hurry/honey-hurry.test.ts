@@ -27,7 +27,7 @@ test('every flower turns out a bee, and a load is worth its square', () => {
     const full = fly(sim, { x: 16, y: 12 }, 40);
     expect(count(full, 'worker')).toBe(4);
     expect(full.counters).toMatchObject({ nectar: 16, honey: 0 });
-    // Workers may pass the hive with it. Only the bee with the crown delivers.
+    // Workers may pass the hive with it. Only the queen delivers.
     const home = fly(sim, { x: 3, y: 12 }, 70);
     expect(home.counters).toMatchObject({ nectar: 0, honey: 16 });
 });
@@ -47,6 +47,39 @@ test('a worker at the hive brings nothing home', () => {
             ({ kind, at }) => kind === 'worker' && Math.abs(at.x - 3) < 2,
         ),
     ).toBe(true);
+});
+
+test('the hive opens for the queen, and asks for her when workers come alone', () => {
+    const sim = meadow(
+        put('hive', 3, 12),
+        put('bee', 14, 12),
+        put('worker', 7, 12),
+    );
+    const hive = () =>
+        sim.snapshot().entities.find(({ kind }) => /hive/i.test(kind));
+    fly(sim, { x: 3, y: 12 }, 10);
+    expect(hive()?.kind).toBe('hive');
+    expect(hive()?.statuses).toContain('asking');
+    fly(sim, { x: 3, y: 12 }, 30);
+    expect(hive()?.kind).toBe('openHive');
+    fly(sim, { x: 14, y: 12 }, 40);
+    expect(hive()?.kind).toBe('hive');
+});
+
+test('the swarm leaves the queen some room', () => {
+    const sim = meadow(
+        put('bee', 12, 12),
+        ...Array.from({ length: 30 }, (_, i) =>
+            put('worker', 6 + (i % 6) * 2, 6 + Math.floor(i / 6) * 2.5),
+        ),
+    );
+    const { entities } = fly(sim, { x: 12, y: 12 }, 80);
+    const nearest = Math.min(
+        ...entities
+            .filter(({ kind }) => kind === 'worker')
+            .map(({ at }) => Math.hypot(at.x - 12, at.y - 12)),
+    );
+    expect(nearest).toBeGreaterThan(2);
 });
 
 test('a golden flower counts as several', () => {
