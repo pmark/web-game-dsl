@@ -296,7 +296,9 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   slowly, so it looks far away. [ridge](gamespec-reference.md#ridge) makes hills and
   mountains (give a far one a `deep`, so a phone doesn't paint what nearer ones cover),
   [weather](gamespec-reference.md#weather) makes snow, rain or dust, and
-  [ripples](gamespec-reference.md#ripples) makes waves.
+  [ripples](gamespec-reference.md#ripples) makes waves that come and go, and its
+  `strength` keeps them off the land or gathers them under a moon.
+  They work without a `view` too. Give a function of the level's rules when levels differ.
   `paintSky` and `glowPicture` in the same file help with the rest.
 - **`land`** draws the ground. `at` gives its height, to put trees and houses on.
 - **People and cars** stay on the hills with `gravity`, a solid ground, and a `seek`,

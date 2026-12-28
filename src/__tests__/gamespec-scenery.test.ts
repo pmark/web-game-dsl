@@ -115,3 +115,84 @@ test('ripples fill what the view shows', () => {
         expect(Math.max(...places)).toBeGreaterThan(high - 4);
     }
 });
+
+/** Every wave that `layer` draws now, and how strong it is. */
+function waves(layer: ReturnType<typeof ripples>) {
+    const seen: { x: number; y: number; alpha: number }[] = [];
+    const g = {
+        globalAlpha: 1,
+        beginPath() {},
+        moveTo() {},
+        stroke() {},
+        quadraticCurveTo(x: number, _: number, __: number, y: number) {
+            seen.push({ x, y, alpha: this.globalAlpha });
+        },
+    };
+    layer.draw(g as unknown as CanvasRenderingContext2D, 0, 20, 20, 0);
+    expect(g.globalAlpha).toBe(1);
+    return seen;
+}
+
+describe('ripples over time', () => {
+    let now = 0;
+    beforeEach(() => {
+        now = 0;
+        jest.spyOn(performance, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => jest.restoreAllMocks());
+    const water = { depth: 1, color: '#fff', width: 0.1, every: 4 };
+
+    test('come and go without a jump', () => {
+        const layer = ripples(water);
+        let before = waves(layer);
+        const first = before;
+        for (let frame = 0; frame < 1200; frame++) {
+            now += 1000 / 60;
+            const after = waves(layer);
+            // A new wave starts, and an old one ends, too faint to see.
+            for (const [some, others] of [
+                [after, before],
+                [before, after],
+            ])
+                for (const { x, y, alpha } of some) {
+                    const same = others.find(
+                        (other) =>
+                            other.y === y && Math.abs(other.x - x) < 0.02,
+                    );
+                    expect(Math.abs(alpha - (same?.alpha ?? 0))).toBeLessThan(
+                        0.05,
+                    );
+                }
+            before = after;
+        }
+        const places = new Set(first.map(({ y }) => y));
+        expect(before.some(({ y }) => places.has(y))).toBe(false);
+    });
+
+    test('go on from where they were after a pause', () => {
+        const layer = ripples(water);
+        const before = waves(layer);
+        now += 60_000;
+        const after = waves(layer);
+        expect(after.length).toBeGreaterThan(before.length - 3);
+        for (const { y, alpha } of after)
+            expect(
+                Math.abs(
+                    alpha - (before.find((old) => old.y === y)?.alpha ?? 0),
+                ),
+            ).toBeLessThan(0.1);
+    });
+
+    test('stay off the land', () => {
+        const layer = ripples({
+            ...water,
+            strength: ({ x }) => (x < 10 ? 0 : 0.5),
+        });
+        const seen = waves(layer);
+        expect(seen.length).toBeGreaterThan(5);
+        for (const { x, alpha } of seen) {
+            expect(x).toBeGreaterThan(9);
+            expect(alpha).toBeLessThanOrEqual(0.5);
+        }
+    });
+});

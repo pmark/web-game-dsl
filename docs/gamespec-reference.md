@@ -269,6 +269,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
+| moonlight on water | [RippleOptions](#rippleoptions) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
 | next level button | [createMenu](#createmenu) |
@@ -2609,26 +2610,28 @@ Makes a `layer` of weather. Two with different depths look deep.
 
 ### RippleOptions
 
-Small waves on open water seen from above, for a layer. They repeat, and cost one line of drawing however many there are.
+Small waves on open water seen from above, for a layer. Each one fades in, drifts a little and fades out, and the next comes up somewhere else.
 
 ```ts
-{ depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+{ depth: 1, color: '#bfe8e855', width: 0.12, every: 5 }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `depth` | `number` | yes | How much they move with the game, from 0 to 1. |
-| `color` | `string` | yes | Their color, mostly see-through. |
+| `color` | `string` | yes | Their color when they are strongest, mostly see-through. |
 | `width` | `number` | yes | How thick the lines are, in arena units. |
 | `every` | `number` | yes | About how far apart they are, in arena units. |
+| `seconds` | `number` | no | About how many seconds each one takes to come and go. Defaults to 7, which is calm. |
+| `strength` | `(at: Point) => number` | no | How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or more near a light. It runs once for each new wave, so it may take its time. Its `y` is the layer's, so in an arena taller than the `view`, add the arena's height less the view's to get the place in the arena. |
 
 ### ripples
 
 ```ts
-ripples({ depth, color, width, every }: RippleOptions): Layer
+ripples({ depth, color, width, every, seconds = 7, strength = () => 1, }: RippleOptions): Layer
 ```
 
-Makes a layer of small waves.
+Makes a layer of small waves. They hold still for reduced motion.
 
 ### paintSky
 

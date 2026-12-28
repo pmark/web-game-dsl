@@ -106,7 +106,7 @@ export async function buildPage(definition) {
                     if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
                 }
                 const kinds = game.spec.kinds.map(({ id }) => id);
-                for (const part of ['layers', 'land', 'ground', 'exhaust', 'radar'])
+                for (const part of ['land', 'ground', 'exhaust', 'radar'])
                     if (game[part] && !game.view) throw new TypeError(\`Invalid \${part}: it needs a view\`);
                 if (game.ground && game.spec.arena.loops) throw new TypeError('Invalid ground: an arena that loops has no edges to paint it between');
                 if (game.exhaust && !game.pilot) throw new TypeError('Invalid exhaust: it needs a pilot');
