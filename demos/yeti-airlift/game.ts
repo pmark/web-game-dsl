@@ -72,7 +72,7 @@ export const game: GameDefinition = {
         weather({
             depth: 0.4,
             color: '#ffffff80',
-            count: 34,
+            count: 20,
             size: 0.16,
             speed: { x: -1.2, y: 2.4 },
         }),
@@ -80,7 +80,7 @@ export const game: GameDefinition = {
         weather({
             depth: 0.8,
             color: '#ffffffd0',
-            count: 22,
+            count: 12,
             size: 0.24,
             speed: { x: -2.4, y: 4.4 },
         }),
@@ -99,7 +99,7 @@ export const game: GameDefinition = {
                 weight: 0.3,
             },
         },
-        spray: { style: 'snow', spread: 0.5, speed: 9, count: 70, seconds: 1 },
+        spray: { style: 'snow', spread: 0.5, speed: 9, count: 40, seconds: 1 },
     },
     radar: {
         height: 3.4,
