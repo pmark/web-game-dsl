@@ -6,6 +6,7 @@ Describe a game as a short list of rules. The engine plays it, on a phone or a
 computer.
 
 **[Homepage](https://pmark.github.io/web-game-dsl/)** ·
+**[Use your coding agent](https://pmark.github.io/web-game-dsl/agents/)** ·
 **[Play the games](https://pmark.github.io/web-game-dsl/play/)** ·
 **[Guide](docs/gamespec-authoring.md)** ·
 **[Reference](docs/gamespec-reference.md)** ·
@@ -27,6 +28,8 @@ Give your agent this. Change the middle to the game you want.
 [llms.txt](llms.txt) tells the agent how to set up, where the guides are and which
 examples it can copy. First it opens a finished game that plays itself, and changes it
 while you watch. Then it makes yours, in its own folder.
+[Ask for a game](https://pmark.github.io/web-game-dsl/agents/) has the whole path, from
+that prompt to a game you can share.
 
 These help it get a game right:
 
