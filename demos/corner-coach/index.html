@@ -50,7 +50,9 @@
                 .planning p { font-size: 13px !important; line-height: 1.25 !important; }
                 .scouting { grid-template-columns: 66px 1fr; font-size: 13px; }
                 .scouting figcaption, .plan > label { display: none; }
-                .planning h2 { font-size: 1.25rem !important; }
+                .planning h2 { font-size: 1.1rem !important; }
+                .scouting li { margin-bottom: 0; }
+                .plan { margin-top: 4px; }
                 .settings { gap: 2px 6px; font-size: 12px; line-height: 1.2; }
                 [data-menu] .echo { display: none; }
             }
@@ -65,7 +67,7 @@
                 .planning .settings label { grid-column: span 3; }
                 .more { align-self: start; margin-top: 6px; }
             }
-            @media (max-height: 340px) { .planning [data-said] > p { font-size: 12px !important; } }
+            @media (max-height: 340px) { .planning [data-said] > p { font-size: 11px !important; } .planning h2 { font-size: 1rem !important; } .scouting { grid-template-columns: 44px 1fr; gap: 0 6px; margin-top: 4px; font-size: 12px; line-height: 1.2; } .scouting li { margin-bottom: 1px; } .planning:has(.scouting) [data-said] { grid-template-columns: 1.2fr 1fr; } }
             [data-said] ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; line-height: 1.35; }
             [data-said] li b { color: #ffb648; }
             .bar { display: grid; grid-template-columns: 5.5em 1fr 1.2em; gap: 8px; align-items: center; margin: 5px 0; text-align: left; }

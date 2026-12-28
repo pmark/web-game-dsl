@@ -110,7 +110,7 @@ function showStart() {
     });
 }
 
-const tally = () => `Combinations: ${seen.size} of ${discoveries.length}`;
+const tally = () => `Combos ${seen.size}/${discoveries.length}`;
 
 function showFound() {
     screen.show({

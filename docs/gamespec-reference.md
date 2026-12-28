@@ -1898,7 +1898,7 @@ Shows what the sticks do, and keeps the browser from using those touches itself.
 createJoystick({ area = document.body, steady = false, playing, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; }>)
 ```
 
-The joystick for a kind with `pointer` movement. It appears wherever a thumb lands on the page, so that the thumb never covers the game. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
+The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, or one appears under the thumb on a page without a cabinet. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
 
 - `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
@@ -2057,7 +2057,7 @@ Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
 createMenu(host: HTMLElement, makeRoom?: (roomy: boolean) => void)
 ```
 
-Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button. `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button on a page without a [cabinet](#cabinet). `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
 
 - `show: (menu: Menu) => void` Shows it in place of the one before.
 - `hide: () => void` Takes it away, or stops it from appearing.

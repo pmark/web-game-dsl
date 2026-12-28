@@ -149,8 +149,6 @@ function enter() {
     art.load(site);
     find('score').textContent = String(trip.score);
     find('place').textContent = `Landing ${trip.landings + 1}`;
-    const { sky } = art.look();
-    document.body.style.background = sky[0];
     page.start(game(site, trip.fuel));
     // Whoever left between two places finds the next one waiting.
     if (document.hidden) page.togglePause();

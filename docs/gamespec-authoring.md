@@ -566,8 +566,8 @@ the player does, and take the first row that fits:
   handling the engine, as Featherdown is, needs controls of its own.
 - **Say it in the instructions** with the same words: "Slide your thumb to" run, fly or sail.
 
-The scaffold reads the rules and picks the control, so leave `steer` out. The joystick appears
-wherever the thumb lands on the page, also under the game. Holding still moves nothing, and
+The scaffold reads the rules and picks the control, so leave `steer` out. The thumb may
+land anywhere on the page, also under the game, and the panel's joystick leans with it. Holding still moves nothing, and
 sliding moves the kind that way. The arrow keys and WASD do the same. It goes faster the
 farther the thumb slides, up to the movement's `speed`. For a game about where to go and not
 how fast, `steer: 'steady'` always goes at full speed. A `route` is only for something that is

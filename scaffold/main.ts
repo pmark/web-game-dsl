@@ -279,7 +279,11 @@ function showPlaces() {
             small: true,
         });
     screen.show({
-        title: complete ? 'You won!' : won ? `${place.name} clear!` : 'Game over',
+        title: complete
+            ? 'You won!'
+            : won
+              ? `${place.name} clear!`
+              : 'Game over',
         text: won
             ? open
                   .map(({ name, about }) =>
@@ -424,7 +428,9 @@ const buttons = tools.map((tool) => {
         showTools();
     };
     // An arcade button works as it goes down. Only a key has to click it.
-    button.addEventListener('pointerdown', use);
+    button.addEventListener('pointerdown', (event) => {
+        if (event.button === 0) use();
+    });
     button.addEventListener('click', (event) => {
         if (event.isTrusted && event.detail === 0) use();
     });
@@ -741,8 +747,7 @@ document.addEventListener('visibilitychange', () => {
 });
 if (autoplay) beginAgain();
 else {
-    const record =
-        score === undefined || game.places ? 0 : bestHere().read();
+    const record = score === undefined || game.places ? 0 : bestHere().read();
     screen.show({
         title: game.title,
         text: game.instructions,
