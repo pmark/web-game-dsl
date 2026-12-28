@@ -2,15 +2,18 @@
 import { createScreen } from '../../src/gamespec/screen';
 import type { GameSnapshot } from '../../src/gamespec/simulation';
 import { touchLikeApp } from '../../src/gamespec/touch';
+import { DOTS } from './art';
 import {
     ARENA,
     DECOY_RANGE,
+    KID_SPEED,
     NEEDED,
     QUICK_FEET_SPEED,
-    WISP_SPEED,
     YARD_TICKS,
 } from './game';
+import { showHow } from './how';
 import { type Choice, RunController } from './run';
+import { createScene } from './scene';
 
 const TICK_MS = 1000 / 12;
 const $ = <T extends HTMLElement>(id: string) => {
@@ -25,9 +28,12 @@ if (!ctx) throw new Error('No 2D canvas context');
 const g: CanvasRenderingContext2D = ctx;
 const words = $('words');
 const ctrl = new RunController();
-canvas.width = 600;
-canvas.height = 600;
-const scale = canvas.width / ARENA.width;
+const ground = $<HTMLCanvasElement>('ground');
+for (const layer of [canvas, ground]) {
+    layer.width = ARENA.width * DOTS;
+    layer.height = ARENA.height * DOTS;
+}
+const scene = createScene(g, ground);
 
 let prev: GameSnapshot | undefined;
 let tickAt = performance.now();
@@ -77,49 +83,15 @@ setInterval(() => {
     const before = ctrl.snapshot;
     const epoch = ctrl.epoch;
     ctrl.tick();
+    if (ctrl.snapshot && ctrl.snapshot !== before) scene.ticked(ctrl);
     // Interpolate only within one yard: not across start, choice, win, loss or restart.
     prev = before && epoch === ctrl.epoch ? before : undefined;
     tickAt = performance.now();
     render();
 }, TICK_MS);
 
-function lerp(a: number, b: number, t: number) {
-    return a + (b - a) * t;
-}
-
-function draw(alpha: number) {
-    const snap = ctrl.snapshot;
-    g.clearRect(0, 0, canvas.width, canvas.height);
-    g.fillStyle = '#10141f';
-    g.fillRect(0, 0, canvas.width, canvas.height);
-    if (!snap) return;
-    for (const e of snap.entities) {
-        const old = prev?.entities.find((candidate) => candidate.id === e.id);
-        const x = old ? lerp(old.at.x, e.at.x, alpha) : e.at.x;
-        const y = old ? lerp(old.at.y, e.at.y, alpha) : e.at.y;
-        g.beginPath();
-        if (e.kind === 'salt') {
-            g.fillStyle = 'rgba(210, 230, 255, 0.22)';
-            g.strokeStyle = '#d2e6ff';
-            g.lineWidth = 3;
-            g.arc(x * scale, y * scale, e.radius * scale, 0, Math.PI * 2);
-            g.fill();
-            g.stroke();
-            continue;
-        }
-        g.fillStyle =
-            e.kind === 'ghost'
-                ? '#b9a6ff'
-                : e.kind === 'lantern'
-                  ? '#ffd166'
-                  : '#7ef0ff';
-        g.arc(x * scale, y * scale, e.radius * scale, 0, Math.PI * 2);
-        g.fill();
-    }
-}
-
 const HOW =
-    'Drag or tap to set where your wisp drifts. Ghosts drift toward it, and touching one ends the run. Lead a ghost into a salt circle to catch it. Each circle works once.';
+    "Drag or tap to walk. Ghosts love your lantern and follow it. Lead them over a trap, and don't let one touch you.";
 
 function describe(): string {
     const snap = ctrl.snapshot;
@@ -136,11 +108,11 @@ function showMenu() {
             title: 'Yard one cleared',
             text: `Pick one upgrade for yard two.
 
-Quick Feet: your wisp moves about ${Math.round(
-                (QUICK_FEET_SPEED / WISP_SPEED - 1) * 100,
+Quick Feet: running shoes that make you about ${Math.round(
+                (QUICK_FEET_SPEED / KID_SPEED - 1) * 100,
             )}% faster.
 
-Decoy Lantern: ghosts within ${DECOY_RANGE} units of the lantern go to it before they go for you.`,
+Decoy Lantern: ghosts within ${DECOY_RANGE} steps of it go there before they go for you.`,
             actions: [
                 {
                     label: 'Take Quick Feet',
@@ -156,7 +128,7 @@ Decoy Lantern: ghosts within ${DECOY_RANGE} units of the lantern go to it before
     else if (ctrl.phase === 'won')
         screen.show({
             title: 'You won!',
-            text: 'Unlocked: a second salt circle appears in yard two of later runs, until you close the page.',
+            text: 'Unlocked: one more ghost trap in yard two of later runs, until you close the page.',
             actions: [{ label: 'Play again', press: begin }],
             ends: true,
         });
@@ -172,6 +144,8 @@ Decoy Lantern: ghosts within ${DECOY_RANGE} units of the lantern go to it before
 }
 
 let shown = ctrl.epoch;
+/** Set while the last catch or the fright plays out before a menu covers it. */
+let finale = false;
 function render() {
     words.replaceChildren(
         ...describe()
@@ -185,13 +159,23 @@ function render() {
     if (shown === ctrl.epoch) return;
     shown = ctrl.epoch;
     const playing = ctrl.phase === 'yard-one' || ctrl.phase === 'yard-two';
-    screen.changed(playing ? 'playing' : 'over');
-    showMenu();
+    if (playing) {
+        scene.begin();
+        screen.changed('playing');
+    }
+    finale = !playing;
 }
 
 function frame(now: number) {
     const alpha = prev ? Math.min(1, Math.max(0, (now - tickAt) / TICK_MS)) : 1;
-    draw(alpha);
+    // Everything stands still behind the Pause menu.
+    if (!paused) scene.draw(ctrl, prev, alpha, now);
+    else scene.wait(now);
+    if (finale && scene.settled()) {
+        finale = false;
+        screen.changed('over');
+        showMenu();
+    }
     requestAnimationFrame(frame);
 }
 const screen = createScreen({
@@ -208,11 +192,12 @@ const screen = createScreen({
     status: $('status'),
     togglePause,
     startOver: begin,
-    paused: () => ({ text: HOW }),
+    paused: () => ({ text: HOW, content: showHow() }),
 });
 screen.show({
     title: 'Ghost Lure',
-    text: `${HOW} Catch ${NEEDED.one} in each of two yards before time runs out.`,
+    text: `${HOW} Catch ${NEEDED.one} in each yard before time runs out.`,
+    content: showHow(),
     actions: [{ label: 'Start run', press: begin }],
 });
 requestAnimationFrame(frame);

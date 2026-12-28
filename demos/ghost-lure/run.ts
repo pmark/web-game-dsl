@@ -38,7 +38,7 @@ export class RunController {
         this.upgrade = 'none';
         this.begin(
             'yard-one',
-            yardSpec(1, { upgrade: 'none', secondCircle: false }),
+            yardSpec(1, { upgrade: 'none', extraTrap: false }),
         );
     }
 
@@ -47,11 +47,11 @@ export class RunController {
         this.upgrade = choice;
         this.begin(
             'yard-two',
-            yardSpec(2, { upgrade: choice, secondCircle: this.unlocked }),
+            yardSpec(2, { upgrade: choice, extraTrap: this.unlocked }),
         );
     }
 
-    /** Sets the wisp destination. Applied before the next tick; the last destination persists. */
+    /** Sets the kid destination. Applied before the next tick; the last destination persists. */
     steer(at: Point | null): void {
         if (this.phase !== 'yard-one' && this.phase !== 'yard-two') return;
         this.pointer = at === null ? null : { x: at.x, y: at.y };

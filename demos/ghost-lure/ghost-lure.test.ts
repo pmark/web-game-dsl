@@ -1,10 +1,11 @@
 import type { GameSnapshot } from '../../src/gamespec/simulation';
+import { PARTS, catchesIn, poseAt } from './capture';
 import { type Loadout, NEEDED, YARD_TICKS, yardSpec } from './game';
 import { type Route, finalOf, playRoute, winRate } from './route';
 import {
     DECOY_LANTERN_ROUTE,
     QUICK_FEET_ROUTE,
-    SECOND_CIRCLE_ROUTE,
+    SECOND_TRAP_ROUTE,
     YARD_ONE_ROUTE,
 } from './routes';
 import { RunController } from './run';
@@ -15,12 +16,12 @@ const TRIALS = 200;
 const INTENDED_MIN = 0.8;
 const OTHER_MAX = 0.2;
 
-const none: Loadout = { upgrade: 'none', secondCircle: false };
-const quick: Loadout = { upgrade: 'quick', secondCircle: false };
-const decoy: Loadout = { upgrade: 'decoy', secondCircle: false };
-const quickWithSecond: Loadout = { upgrade: 'quick', secondCircle: true };
-const salts = (spec: ReturnType<typeof yardSpec>) =>
-    spec.spawns.filter((s) => s.kind === 'salt').length;
+const none: Loadout = { upgrade: 'none', extraTrap: false };
+const quick: Loadout = { upgrade: 'quick', extraTrap: false };
+const decoy: Loadout = { upgrade: 'decoy', extraTrap: false };
+const quickWithExtra: Loadout = { upgrade: 'quick', extraTrap: true };
+const traps = (spec: ReturnType<typeof yardSpec>) =>
+    spec.spawns.filter((s) => s.kind === 'trap').length;
 
 /** Feeds a route through the controller, one steer per waypoint tick. */
 function driveRoute(ctrl: RunController, route: Route, ticks: number) {
@@ -59,7 +60,7 @@ describe('the central rule: a yard is won by catching ghosts, not by surviving',
             ['yard one', none, YARD_ONE_ROUTE, 1],
             ['quick feet', quick, QUICK_FEET_ROUTE, 2],
             ['decoy lantern', decoy, DECOY_LANTERN_ROUTE, 2],
-            ['second circle', quickWithSecond, SECOND_CIRCLE_ROUTE, 2],
+            ['extra trap', quickWithExtra, SECOND_TRAP_ROUTE, 2],
         ];
         for (const [, loadout, route, yard] of wins) {
             const final = finalOf(
@@ -73,18 +74,18 @@ describe('the central rule: a yard is won by catching ghosts, not by surviving',
         }
     });
 
-    test('the wisp crosses salt safely and a circle is spent by one catch', () => {
+    test('the kid crosses a trap safely and a trap is spent by one catch', () => {
         const spec = yardSpec(1, none);
-        const circle = spec.spawns.find((s) => s.kind === 'salt');
-        if (!circle) throw new Error('no circle');
+        const trap = spec.spawns.find((s) => s.kind === 'trap');
+        if (!trap) throw new Error('no trap');
         const quiet = {
             ...spec,
             spawns: spec.spawns.filter((s) => s.kind !== 'ghost'),
         };
-        const parked = playRoute(quiet, [{ tick: 1, to: circle.at }], 40);
+        const parked = playRoute(quiet, [{ tick: 1, to: trap.at }], 40);
         const last = finalOf(parked);
         expect(last.counters.touched).toBe(0);
-        expect(last.entities.filter((e) => e.kind === 'salt')).toHaveLength(2);
+        expect(last.entities.filter((e) => e.kind === 'trap')).toHaveLength(2);
         const withGhosts = playRoute(
             spec,
             [{ tick: 1, to: { x: 2, y: 5 } }],
@@ -93,7 +94,7 @@ describe('the central rule: a yard is won by catching ghosts, not by surviving',
         const afterCatch = finalOf(withGhosts);
         expect(afterCatch.counters.caught).toBe(1);
         expect(
-            afterCatch.entities.filter((e) => e.kind === 'salt'),
+            afterCatch.entities.filter((e) => e.kind === 'trap'),
         ).toHaveLength(1);
     });
 });
@@ -135,7 +136,7 @@ describe('bar 2: each yard-two upgrade has its own route', () => {
             YARD_ONE_ROUTE,
             QUICK_FEET_ROUTE,
             DECOY_LANTERN_ROUTE,
-            SECOND_CIRCLE_ROUTE,
+            SECOND_TRAP_ROUTE,
         ])
             expect(route.length).toBeLessThanOrEqual(5);
     });
@@ -170,30 +171,25 @@ describe('bar 2: each yard-two upgrade has its own route', () => {
     });
 });
 
-describe('bar 3: the unlocked second circle changes where a route can go', () => {
-    test('the same route and deadline win with the extra circle and lose without it', () => {
+describe('bar 3: the unlocked extra trap changes where a route can go', () => {
+    test('the same route and deadline win with the extra trap and lose without it', () => {
         expect(
-            winRate(
-                yardSpec(2, quickWithSecond),
-                SECOND_CIRCLE_ROUTE,
-                T2,
-                TRIALS,
-            ),
+            winRate(yardSpec(2, quickWithExtra), SECOND_TRAP_ROUTE, T2, TRIALS),
         ).toBeGreaterThanOrEqual(INTENDED_MIN);
         expect(
-            winRate(yardSpec(2, quick), SECOND_CIRCLE_ROUTE, T2, TRIALS),
+            winRate(yardSpec(2, quick), SECOND_TRAP_ROUTE, T2, TRIALS),
         ).toBeLessThanOrEqual(OTHER_MAX);
-        expect(salts(yardSpec(2, quickWithSecond))).toBe(3);
-        expect(salts(yardSpec(2, quick))).toBe(2);
+        expect(traps(yardSpec(2, quickWithExtra))).toBe(3);
+        expect(traps(yardSpec(2, quick))).toBe(2);
     });
 
-    test('the two loadouts differ only in the extra circle', () => {
-        const withCircle = yardSpec(2, quickWithSecond);
+    test('the two loadouts differ only in the extra trap', () => {
+        const withExtra = yardSpec(2, quickWithExtra);
         const without = yardSpec(2, quick);
-        expect(withCircle.outcomes).toEqual(without.outcomes);
-        expect(withCircle.kinds).toEqual(without.kinds);
-        expect(withCircle.spawns.filter((s) => s.kind !== 'salt')).toEqual(
-            without.spawns.filter((s) => s.kind !== 'salt'),
+        expect(withExtra.outcomes).toEqual(without.outcomes);
+        expect(withExtra.kinds).toEqual(without.kinds);
+        expect(withExtra.spawns.filter((s) => s.kind !== 'trap')).toEqual(
+            without.spawns.filter((s) => s.kind !== 'trap'),
         );
     });
 
@@ -216,9 +212,9 @@ describe('bar 4: identical inputs replay to identical snapshots', () => {
         ['quick feet route', yardSpec(2, quick), QUICK_FEET_ROUTE, T2],
         ['decoy route', yardSpec(2, decoy), DECOY_LANTERN_ROUTE, T2],
         [
-            'second circle route',
-            yardSpec(2, quickWithSecond),
-            SECOND_CIRCLE_ROUTE,
+            'extra trap route',
+            yardSpec(2, quickWithExtra),
+            SECOND_TRAP_ROUTE,
             T2,
         ],
     ])('%s replays identically', (_, spec, route, ticks) => {
@@ -267,7 +263,7 @@ describe('run flow and unlock', () => {
         expect(ctrl.unlocked).toBe(true);
         expect(ctrl.snapshot?.tick).toBe(0);
         expect(
-            ctrl.snapshot?.entities.filter((e) => e.kind === 'salt'),
+            ctrl.snapshot?.entities.filter((e) => e.kind === 'trap'),
         ).toHaveLength(3);
     });
 
@@ -288,18 +284,80 @@ describe('run flow and unlock', () => {
         expect(lostYardTwo.unlocked).toBe(false);
     });
 
-    test('repeated wins cannot stack the second circle', () => {
+    test('repeated wins cannot stack the extra trap', () => {
         const ctrl = new RunController();
         for (let run = 0; run < 3; run++) {
             ctrl.start();
             driveRoute(ctrl, YARD_ONE_ROUTE, T1);
             ctrl.choose('quick');
             expect(
-                ctrl.snapshot?.entities.filter((e) => e.kind === 'salt'),
+                ctrl.snapshot?.entities.filter((e) => e.kind === 'trap'),
             ).toHaveLength(run === 0 ? 2 : 3);
             driveRoute(ctrl, QUICK_FEET_ROUTE, T2);
             expect(ctrl.phase).toBe('won');
         }
         expect(ctrl.unlocked).toBe(true);
+    });
+});
+
+describe('a catch that can be seen', () => {
+    /** The yard-one route up to the tick of its first catch. */
+    const caught = () => {
+        const ctrl = new RunController();
+        ctrl.start();
+        for (let tick = 0; tick < T1; tick++) {
+            if (tick === 0) ctrl.steer(YARD_ONE_ROUTE[0].to);
+            ctrl.tick();
+            if (ctrl.snapshot?.counters.caught) return ctrl.snapshot;
+        }
+        throw new Error('nothing was caught');
+    };
+
+    test('pairs the ghost with the trap that it touched', () => {
+        const [catchOne, ...more] = catchesIn(caught().left, 3);
+        expect(more).toHaveLength(0);
+        expect(catchOne.trap).toEqual({ x: 5, y: 4 });
+        expect(catchOne.since).toBe(3);
+        const { ghost, trap } = catchOne;
+        expect(Math.hypot(ghost.x - trap.x, ghost.y - trap.y)).toBeLessThan(5);
+        expect(catchesIn(undefined, 0)).toHaveLength(0);
+    });
+
+    test('two ghosts caught in one tick each get their own trap', () => {
+        const gone = (id: number, kind: string, x: number) =>
+            ({
+                id,
+                kind,
+                radius: 1,
+                at: { x, y: 5 },
+                cause: 'remove',
+            }) as const;
+        const both = catchesIn(
+            [
+                gone(1, 'ghost', 14),
+                gone(2, 'ghost', 6),
+                gone(3, 'trap', 3),
+                gone(4, 'trap', 17),
+            ],
+            0,
+        );
+        expect(both.map(({ id, trap }) => [id, trap.x])).toEqual([
+            [1, 17],
+            [2, 3],
+        ]);
+    });
+
+    test('pulls the ghost in, holds it, and only then winks away', () => {
+        const places = { ghost: { x: 9, y: 4 }, trap: { x: 5, y: 4 } };
+        const start = poseAt(places, 0);
+        expect(start?.ghost).toMatchObject({ at: places.ghost, size: 1 });
+        expect(start?.trap).toMatchObject({ doors: 1, full: false });
+        const held = poseAt(places, (PARTS.slam + PARTS.struggle) / 2);
+        expect(held?.ghost).toBeUndefined();
+        expect(held?.trap).toMatchObject({ doors: 0, full: true, size: 1 });
+        const winking = poseAt(places, (PARTS.fold + PARTS.wink) / 2);
+        expect(winking?.trap.size).toBe(0);
+        expect(winking?.wink).toBeCloseTo(0.5);
+        expect(poseAt(places, PARTS.wink)).toBeUndefined();
     });
 });
