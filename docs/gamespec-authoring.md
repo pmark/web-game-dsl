@@ -131,6 +131,7 @@ handles drawing, input and frame rate.
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
 | Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |

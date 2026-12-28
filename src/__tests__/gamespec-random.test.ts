@@ -306,6 +306,7 @@ function randomSpec(seed: number): GameSpec {
             'launch',
             ...(joins ? (['join', 'join'] as const) : []),
             'push',
+            'swap',
             'remove',
             ...(hurts ? (['damage', 'damage', 'heal'] as const) : []),
         ] as const);
@@ -358,6 +359,8 @@ function randomSpec(seed: number): GameSpec {
                 return chance(0.5)
                     ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
                     : { type, side, share: 0, distance: between(-3, 3) };
+            case 'swap':
+                return { type };
             case 'join':
             case 'remove':
                 return { type, side };
@@ -394,7 +397,8 @@ function randomSpec(seed: number): GameSpec {
             (item) =>
                 item.type === 'add' ||
                 item.type === 'set' ||
-                (item.side === 'first' &&
+                (item.type !== 'swap' &&
+                    item.side === 'first' &&
                     // An order aims it instead.
                     !('way' in item) &&
                     item.type !== 'bounce' &&
@@ -403,14 +407,21 @@ function randomSpec(seed: number): GameSpec {
         );
     const command = (id: string) => {
         const target = pick(selectors);
+        const other = pick(selectors);
+        const pairs = chance(0.5);
         return {
             id,
             target,
+            ...(pairs && { with: other }),
             ...(chance(0.3) && { state: pick(['calm', 'busy']) }),
             ...(chance(0.5) && {
                 cost: { counter: 'c0', amount: whole(1, 3) },
             }),
-            effects: effectsOn(target),
+            effects: pairs
+                ? some(3, () => ({ ...effect(target, other), ...luck() }))
+                      // An order aims it instead.
+                      .filter((item) => !('way' in item))
+                : effectsOn(target),
         };
     };
 
@@ -580,6 +591,7 @@ type Turn = Readonly<{
     orders: readonly Readonly<{
         command: string;
         place: number;
+        other: number;
         aim?: Point;
     }>[];
 }>;
@@ -591,6 +603,7 @@ function randomInputs(seed: number): Turn[] {
         const orders = some(2, () => ({
             command: pick(commandIds),
             place: whole(0, 20),
+            other: whole(0, 20),
             ...(chance(0.6) && {
                 aim: { x: between(-1.5, 1.5), y: between(-1.5, 1.5) },
             }),
@@ -607,11 +620,12 @@ type Player = ReturnType<typeof createSimulation>;
 /** The orders of a turn, for the entities that are there now. */
 function ordersOf(sim: Player, { orders }: Turn) {
     const { entities } = sim.snapshot();
-    return orders.map(({ command, place, aim }) => ({
+    return orders.map(({ command, place, other, aim }) => ({
         command,
         aim,
         // Past the end of the list, it names an entity that isn't there.
         target: entities[place]?.id ?? 0,
+        with: entities[other]?.id ?? 0,
     }));
 }
 
@@ -744,6 +758,7 @@ const selectorFields = [
     'together',
     'turns',
     'walls',
+    'with',
 ];
 
 /** Points every rule at a tag that only one kind has, instead of at that kind. */
@@ -847,26 +862,25 @@ describe('random games', () => {
             SEEDS.map(randomSpec),
         );
         // Add whatever is named here to `randomSpec`.
-        // The rest can't be used: commands and timers have no second side.
-        expect(unused).toEqual(
-            ['commands', 'timers'].flatMap((rules) =>
-                [
-                    'apply.side = second',
-                    'become.side = second',
-                    'bounce',
-                    'clear.side = second',
-                    'damage|heal.side = second',
-                    'join',
-                    // Only an order can aim one.
-                    rules === 'timers' ? 'launch' : 'launch.side = second',
-                    ...(rules === 'timers' ? [] : ['launch.way']),
-                    'push',
-                    'remove.side = second',
-                    'spawn.side = second',
-                    ...(rules === 'timers' ? ['spawn.speed'] : []),
-                ].map((option) => `${rules}[].effects[].${option}`),
-            ),
-        );
+        // The rest can't be used: timers have no second side, and only an
+        // order can aim a launch or a spawn.
+        expect(unused).toEqual([
+            'commands[].effects[].launch.way',
+            ...[
+                'apply.side = second',
+                'become.side = second',
+                'bounce',
+                'clear.side = second',
+                'damage|heal.side = second',
+                'join',
+                'launch',
+                'push',
+                'remove.side = second',
+                'spawn.side = second',
+                'spawn.speed',
+                'swap',
+            ].map((option) => `timers[].effects[].${option}`),
+        ]);
         // A new one goes in `selectorFields`.
         expect(selectors).toEqual(selectorFields);
         // `take` should use anything new here, as a player would.

@@ -213,6 +213,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | harbor | [Cove](#cove) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
+| heal a chosen friend | [Command](#command) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
 | helicopter | [PilotOptions](#pilotoptions) |
@@ -263,9 +264,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magnets | [Push](#push) |
 | marching army | [Movement: march](#movement-march) |
 | marquee | [Cabinet](#cabinet) |
+| match-three swap | [ContactEffect: swap](#contacteffect-swap) |
 | maze ghosts | [Movement: prowl](#movement-prowl) |
 | maze runner | [PilotOptions](#pilotoptions) |
 | mazes | [MapSpec](#mapspec) |
+| merge two pieces | [Command](#command) |
 | minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
@@ -413,10 +416,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
+| sliding puzzle | [ContactEffect: swap](#contacteffect-swap) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
 | smash through at speed | [Contact](#contact) |
@@ -459,9 +464,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
+| swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
+| switch party members | [ContactEffect: swap](#contacteffect-swap) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | tap a friend to help it | [Tap](#tap) |
+| tap one thing and then another | [Command](#command) |
 | tap to catch | [Tap](#tap) |
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
@@ -489,6 +497,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | town on a hill | [Flat](#flat) |
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
+| trade places with an enemy | [ContactEffect: swap](#contacteffect-swap) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train car | [Box](#box) |
 | train of wagons | [Movement: follow](#movement-follow) |
@@ -886,7 +895,7 @@ type Side = 'first' | 'second'
 
 ### ContactEffect
 
-What a contact or proximity rule does to its pair, or a timer or command to its `target`. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
+What a contact or proximity rule does to its pair, a timer to its `target`, or a command to its `target` and what it names `with` it. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
 
 #### ContactEffect: add
 
@@ -1007,7 +1016,7 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 
 #### ContactEffect: join
 
-Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers or commands.
+Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers, or commands without a `with`.
 
 ```ts
 { type: 'join', side: 'second' }
@@ -1017,6 +1026,18 @@ Makes that `side` belong to the other at the end of the tick, and leave with it.
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of joining. Defaults to 1. |
+
+#### ContactEffect: swap
+
+The two trade places at the end of the tick. Everything else about them stays, such as their emitters' cooldowns. Does nothing if either is removed in that tick or in an orbit. A contact that lasts trades them again on every tick, so use it in a command or a proximity rule's `enter`. Not for timers, or commands without a `with`.
+
+```ts
+{ type: 'swap' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `chance` | `Chance` | no | Probability of trading places. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 
@@ -1104,7 +1125,7 @@ Acts once when a pair comes into range and once when it parts again. If one of t
 
 ### Command
 
-Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved.
+Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved. With a `with` it takes two things, such as two towers that trade places.
 
 ```ts
 { id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
@@ -1114,11 +1135,12 @@ Something the player can order one entity to do. Give it with the simulation's [
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name, which the order uses. |
 | `target` | `Selector` | yes | What the order can be given to. |
+| `with` | `Selector` | no | A second thing that the order must name, as its own `with`. It is side `second`, and can't be the target itself. |
 | `state` | `string` | no | Only works in this state. |
 | `cost` | `object` | no | Taken from a counter. The order does nothing if there isn't enough. |
 | `cost.counter` | `string` | yes | The counter that pays. |
 | `cost.amount` | `number` | yes | How much it takes, above 0. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`. Without a `with` there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. |
 
 ### Timer
 
@@ -1134,7 +1156,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
 | `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
 
 ### Condition
 
@@ -1284,6 +1306,7 @@ Gives one of the spec's commands to one entity.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `target` | `number` | yes | The entity's `id`, from a snapshot. |
+| `with` | `number` | no | The `id` of the second entity, for a command that has a `with`. |
 | `aim` | `Point` | no | Which way a `launch` sends it, and how hard: a length of 1 is full strength, and longer counts as 1. It must be finite. |
 
 ### GameSnapshot
