@@ -13,7 +13,7 @@
             #health { letter-spacing: 0; white-space: nowrap; color: #ff8fb1; }
             #stage { background: #dfe9ec; }
             /* Its room is always there, so that the sink never changes size in the middle of a fight. */
-            .away #swap { visibility: hidden; }
+            .away :is(#swap, #dodge) { visibility: hidden; }
             :focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
             #features { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; font-size: 14px; line-height: 1.4; }
             #features li { color: #a9c3cc; }
@@ -38,6 +38,7 @@
         </div>
         <div id="tools" class="away">
             <button id="swap" type="button">Tablet<small>100 points</small></button>
+            <button id="dodge" type="button">Dodge<small>20 points</small></button>
         </div>
         <script type="module" src="./main.ts"></script>
     </body>

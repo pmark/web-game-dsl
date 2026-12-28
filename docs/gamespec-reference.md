@@ -218,6 +218,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | harbor | [Cove](#cove) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
+| heal a chosen friend | [Command](#command) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
 | helicopter | [PilotOptions](#pilotoptions) |
@@ -268,14 +269,18 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magnets | [Push](#push) |
 | marching army | [Movement: march](#movement-march) |
 | marquee | [Cabinet](#cabinet) |
+| match-three swap | [ContactEffect: swap](#contacteffect-swap) |
 | maze ghosts | [Movement: prowl](#movement-prowl) |
 | maze runner | [PilotOptions](#pilotoptions) |
 | mazes | [MapSpec](#mapspec) |
+| merge two pieces | [Command](#command) |
 | minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
+| moonlight on water | [RippleOptions](#rippleoptions) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
+| new random level | [createDice](#createdice) |
 | next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
 | no scrolling | [createScreen](#createscreen) |
@@ -323,6 +328,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platform | [Box](#box) |
 | platforms over a drop | [Ground](#ground) |
+| play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | plow | [Movement: mount](#movement-mount) |
@@ -350,6 +356,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
+| random seed | [createDice](#createdice) |
 | random spawns | [Emitter](#emitter) |
 | range of a tower | [RingPicture](#ringpicture) |
 | ranks of invaders | [Movement: march](#movement-march) |
@@ -376,6 +383,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | roads | [MapPath](#mappath) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| roll the dice | [createDice](#createdice) |
 | rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
 | rolling hills | [RidgeOptions](#ridgeoptions) |
@@ -403,6 +411,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
 | shape made of several circles | [Movement: mount](#movement-mount) |
+| share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
@@ -416,10 +425,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
+| sliding puzzle | [ContactEffect: swap](#contacteffect-swap) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
 | slow turn of a heavy thing | [Turns](#turns) |
@@ -463,12 +474,15 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
+| swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
+| switch party members | [ContactEffect: swap](#contacteffect-swap) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | sword or shield held in front | [Movement: mount](#movement-mount) |
 | tail that hurts | [Movement: mount](#movement-mount) |
 | tank | [Turns](#turns) |
 | tap a friend to help it | [Tap](#tap) |
+| tap one thing and then another | [Command](#command) |
 | tap to catch | [Tap](#tap) |
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
@@ -496,6 +510,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | town on a hill | [Flat](#flat) |
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
+| trade places with an enemy | [ContactEffect: swap](#contacteffect-swap) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train car | [Box](#box) |
 | train of wagons | [Movement: follow](#movement-follow) |
@@ -513,6 +528,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
+| type a seed | [createDice](#createdice) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | upgrade choices | [Menu](#menu) |
@@ -923,7 +939,7 @@ type Side = 'first' | 'second'
 
 ### ContactEffect
 
-What a contact or proximity rule does to its pair, or a timer or command to its `target`. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
+What a contact or proximity rule does to its pair, a timer to its `target`, or a command to its `target` and what it names `with` it. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
 
 #### ContactEffect: add
 
@@ -1044,7 +1060,7 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 
 #### ContactEffect: join
 
-Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers or commands.
+Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers, or commands without a `with`.
 
 ```ts
 { type: 'join', side: 'second' }
@@ -1054,6 +1070,18 @@ Makes that `side` belong to the other at the end of the tick, and leave with it.
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of joining. Defaults to 1. |
+
+#### ContactEffect: swap
+
+The two trade places at the end of the tick. Everything else about them stays, such as their emitters' cooldowns. Does nothing if either is removed in that tick or in an orbit. A contact that lasts trades them again on every tick, so use it in a command or a proximity rule's `enter`. Not for timers, or commands without a `with`.
+
+```ts
+{ type: 'swap' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `chance` | `Chance` | no | Probability of trading places. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 
@@ -1141,7 +1169,7 @@ Acts once when a pair comes into range and once when it parts again. If one of t
 
 ### Command
 
-Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved.
+Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved. With a `with` it takes two things, such as two towers that trade places.
 
 ```ts
 { id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
@@ -1151,11 +1179,12 @@ Something the player can order one entity to do. Give it with the simulation's [
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name, which the order uses. |
 | `target` | `Selector` | yes | What the order can be given to. |
+| `with` | `Selector` | no | A second thing that the order must name, as its own `with`. It is side `second`, and can't be the target itself. |
 | `state` | `string` | no | Only works in this state. |
 | `cost` | `object` | no | Taken from a counter. The order does nothing if there isn't enough. |
 | `cost.counter` | `string` | yes | The counter that pays. |
 | `cost.amount` | `number` | yes | How much it takes, above 0. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`. Without a `with` there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. |
 
 ### Timer
 
@@ -1171,7 +1200,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
 | `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
 
 ### Condition
 
@@ -1321,6 +1350,7 @@ Gives one of the spec's commands to one entity.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `target` | `number` | yes | The entity's `id`, from a snapshot. |
+| `with` | `number` | no | The `id` of the second entity, for a command that has a `with`. |
 | `aim` | `Point` | no | Which way a `launch` sends it, and how hard: a length of 1 is full strength, and longer counts as 1. It must be finite. |
 
 ### GameSnapshot
@@ -1807,6 +1837,39 @@ What `createCanyon` returns.
 ```ts
 type Canyon = ReturnType<typeof createCanyon>
 ```
+
+## dice.ts
+
+Source: [`src/gamespec/dice.ts`](../src/gamespec/dice.ts)
+
+### DiceOptions
+
+What to say beside the die, and what to do with the number.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | What the number is, in the game's own words, such as `Keep number`. Players don't know the word "seed". |
+| `about` | `string` | yes | What it does, in a sentence or two, such as `Every number builds a different keep.` |
+| `seed` | `number` | yes | The number to show first. |
+| `start` | `(seed: number) => void` | yes | Starts the game made from the number, when Enter or the `go` button is pressed. |
+| `go` | `string` | no | The name of a button that calls `start`. Leave it out if the menu has a button that starts the number in `seed()`. |
+
+### Dice
+
+What `createDice` makes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `element` | `HTMLFormElement` | yes | Goes in a menu, as its `content` or in React. |
+| `seed` | `() => number` | yes | The number that is showing now. |
+
+### createDice
+
+```ts
+createDice(options: DiceOptions): Dice
+```
+
+Lets a player choose the number that a random level or run is made from: type one that a friend gave them, or roll the die for a surprise. Any game that shows its seed should use this, so that nobody has to think of a number. Rolling only changes the number, so it never ends the game being played.
 
 ## examples.ts
 
@@ -2654,26 +2717,28 @@ Makes a `layer` of weather. Two with different depths look deep.
 
 ### RippleOptions
 
-Small waves on open water seen from above, for a layer. They repeat, and cost one line of drawing however many there are.
+Small waves on open water seen from above, for a layer. Each one fades in, drifts a little and fades out, and the next comes up somewhere else.
 
 ```ts
-{ depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+{ depth: 1, color: '#bfe8e855', width: 0.12, every: 5 }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `depth` | `number` | yes | How much they move with the game, from 0 to 1. |
-| `color` | `string` | yes | Their color, mostly see-through. |
+| `color` | `string` | yes | Their color when they are strongest, mostly see-through. |
 | `width` | `number` | yes | How thick the lines are, in arena units. |
 | `every` | `number` | yes | About how far apart they are, in arena units. |
+| `seconds` | `number` | no | About how many seconds each one takes to come and go. Defaults to 7, which is calm. |
+| `strength` | `(at: Point) => number` | no | How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or more near a light. It runs once for each new wave, so it may take its time. Its place is the layer's. With a `depth` of 1 that is the arena's, but where the arena is taller than the `view` and has no `loopsY`, add the arena's height less the view's to its `y`. |
 
 ### ripples
 
 ```ts
-ripples({ depth, color, width, every }: RippleOptions): Layer
+ripples({ depth, color, width, every, seconds = 7, strength = () => 1, }: RippleOptions): Layer
 ```
 
-Makes a layer of small waves.
+Makes a layer of small waves. They hold still for reduced motion.
 
 ### paintSky
 

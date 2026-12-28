@@ -383,14 +383,23 @@ export const kitchenSink = {
         // Two seconds into the finale, whenever that is.
         { state: 'clog', kind: 'soap', tick: 24, at: { x: 15.4, y: 18 } },
     ],
-    // Pressing the button spends points on one more round of fizz.
     commands: [
+        // Pressing the button spends points on one more round of fizz.
         {
             id: 'swap',
             target: 'soap',
             state: 'clog',
             cost: { counter: 'score', amount: 100 },
             effects: [{ type: 'become', side: 'first', kind: 'tablet' }],
+        },
+        // The sponge trades places with a cork, away from the clog.
+        {
+            id: 'dodge',
+            target: 'sponge',
+            with: 'cork',
+            state: 'clog',
+            cost: { counter: 'score', amount: 20 },
+            effects: [{ type: 'swap' }],
         },
     ],
     contacts: [

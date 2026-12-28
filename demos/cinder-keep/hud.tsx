@@ -4,7 +4,9 @@
  * Everything on screen that isn't the room itself: hearts, gold, buttons,
  * upgrade choices and menus. `main.ts` keeps the run, and this only shows it.
  */
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { createDice } from '../../src/gamespec/dice.js';
 import { Menu, useGame, useGameValue } from '../../src/gamespec/overlay.js';
 import type { Game } from '../../src/gamespec/play.js';
 import {
@@ -131,7 +133,8 @@ export function readyOrder(game: Game, action: Action) {
 }
 
 function Welcome({ run, actions }: HudProps) {
-    const { plan, save } = run();
+    const { save } = run();
+    const keep = useKeepNumber(run, actions.begin);
     return (
         <Menu
             title='Cinder Keep'
@@ -139,7 +142,7 @@ function Welcome({ run, actions }: HudProps) {
                 <Choice
                     first
                     name='Enter'
-                    onClick={() => actions.begin(plan.seed)}
+                    onClick={() => actions.begin(keep.seed())}
                 />
             }
         >
@@ -149,7 +152,7 @@ function Welcome({ run, actions }: HudProps) {
                 beside you.
             </p>
             <Progress save={save} />
-            <SeedForm seed={plan.seed} begin={actions.begin} />
+            {keep.box}
         </Menu>
     );
 }
@@ -157,6 +160,7 @@ function Welcome({ run, actions }: HudProps) {
 function Paused({ run, actions }: HudProps) {
     const { togglePause } = useGame();
     const { plan, save } = run();
+    const keep = useKeepNumber(run, actions.begin, 'Play this keep');
     return (
         <Menu
             title='Paused'
@@ -182,35 +186,28 @@ function Paused({ run, actions }: HudProps) {
             )}
             <Help />
             <Progress save={save} />
-            <SeedForm seed={plan.seed} begin={actions.begin} />
+            {keep.box}
         </Menu>
     );
 }
 
-/** Starts a run that someone has played before. */
-function SeedForm({
-    seed,
-    begin,
-}: { seed: number } & Pick<RunActions, 'begin'>) {
-    return (
-        <form
-            onSubmit={(event) => {
-                event.preventDefault();
-                const typed = new FormData(event.currentTarget).get('seed');
-                begin(Math.trunc(Number(typed)) || 0);
-            }}
-        >
-            <label htmlFor='seed'>Seed</label>
-            <input
-                id='seed'
-                name='seed'
-                inputMode='numeric'
-                autoComplete='off'
-                defaultValue={seed}
-            />
-            <button type='submit'>Start this seed</button>
-        </form>
+/** The number that this run's rooms are made from, with a die to roll another. */
+function useKeepNumber(
+    run: () => Run,
+    begin: RunActions['begin'],
+    go?: string,
+) {
+    const [dice] = useState(() =>
+        createDice({
+            label: 'Keep number',
+            about: 'Every number builds its own keep. Share it, and a friend gets the same rooms.',
+            seed: run().plan.seed,
+            start: begin,
+            go,
+        }),
     );
+    const box = <div ref={(slot) => slot?.replaceChildren(dice.element)} />;
+    return { box, seed: dice.seed };
 }
 
 function Help() {

@@ -335,3 +335,69 @@ test('one that joins is in its place at once, and hits nothing on the way', () =
     expect(place().x).toBeCloseTo(-6);
     expect(sim.snapshot().counters.hits).toBe(0);
 });
+
+test('it starts out facing the way it is launched, and turns from there', () => {
+    const [plow, blade] = spec({ most: 10 }).kinds;
+    const {
+        sim,
+        heading,
+        blade: place,
+    } = start(
+        world({
+            kinds: [{ ...plow, movement: undefined }, blade],
+            spawns: [
+                {
+                    kind: 'plow',
+                    tick: 0,
+                    at: { x: 20, y: 20 },
+                    velocity: { x: 0, y: -1 },
+                },
+            ],
+            contacts: [],
+        }),
+    );
+    expect(heading()).toBeCloseTo(-90);
+    expect(place().y).toBeCloseTo(-2);
+    sim.step(go(0, 0));
+    expect(heading()).toBeCloseTo(-90);
+});
+
+test('what gains or loses a heading between ticks is drawn facing the newer way', () => {
+    const snapshot = start(spec({ most: 30 })).sim.snapshot();
+    const [plow] = snapshot.entities;
+    const { heading: _, ...plain } = plow;
+    const show = (from: typeof plow, to: typeof plow) =>
+        interpolate(
+            { ...snapshot, entities: [from] },
+            { ...snapshot, entities: [to] },
+            0.5,
+        )[0].heading;
+    expect(show(plain, { ...plow, heading: 2 })).toBe(2);
+    expect(show({ ...plow, heading: 2 }, plain)).toBeUndefined();
+});
+
+test('a mount on something in an orbit keeps to the same side', () => {
+    const [plow, blade] = spec().kinds;
+    const { sim, find } = start(
+        world({
+            kinds: [
+                { ...plow, movement: undefined, carries: [{ kind: 'moon' }] },
+                {
+                    id: 'moon',
+                    radius: 0.5,
+                    movement: [{ type: 'orbit', distance: 6, period: 12 }],
+                    carries: [{ kind: 'blade' }],
+                },
+                blade,
+            ],
+            spawns: [{ kind: 'plow', tick: 0, at: { x: 20, y: 20 } }],
+            contacts: [],
+        }),
+    );
+    for (let i = 0; i < 5; i++) {
+        sim.step(go(0, 0));
+        const [moon, part] = [find('moon').at, find('blade').at];
+        expect(part.x - moon.x).toBeCloseTo(2);
+        expect(part.y - moon.y).toBeCloseTo(0);
+    }
+});

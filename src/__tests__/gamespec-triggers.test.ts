@@ -407,7 +407,7 @@ describe('messages say how to fix the rule', () => {
             effect({ type: 'apply', side: 'first', status: 'slow' }),
         ],
         [
-            'contacts[0].effects[0].type: expected add, set, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join or push, but got "kill"',
+            'contacts[0].effects[0].type: expected add, set, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join, swap or push, but got "kill"',
             effect({ type: 'kill', side: 'first' }),
         ],
         [

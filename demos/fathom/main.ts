@@ -269,7 +269,7 @@ const screen = createScreen({
 show();
 screen.show({
     title: 'Fathom',
-    text: `Ten floors, dug from the number ${seed}.
+    text: `Ten floors of reef.
 Take every pearl to open the hatch. Blue jets make you fast enough to smash coral, urchins and jellies.
 Race the ghosts: the AI's, and your own best on each floor.`,
     actions: dives('Dive'),
