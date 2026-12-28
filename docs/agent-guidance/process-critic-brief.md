@@ -3,7 +3,7 @@
 
 > This Project does not deliver arcadia-process-critic or its runtime dependencies. The linked source is a reviewed snapshot for reference. Do not run those workflows here; use the configured Arcadia source checkout with its skills and runtime available. This reference grants no authority.
 
-Read before running the [arcadia-process-critic](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-process-critic/SKILL.md)
+Read before running the [arcadia-process-critic](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-process-critic/SKILL.md)
 skill. A Process Critic is a plan-critic specialization, not an eighth role; it
 is read-only and grants no authority.
 
