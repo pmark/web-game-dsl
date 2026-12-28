@@ -114,6 +114,8 @@ async function takePicture(browser, origin, { id, picture = {} }) {
             type: 'jpeg',
             quality: 82,
             clip: box,
+            // A short game may be over by now, but its picture is of the game.
+            style: '[data-menu] { display: none !important; }',
         });
         if (errors.length) throw new Error(errors.join('\n'));
         return title;

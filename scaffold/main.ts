@@ -5,7 +5,7 @@ import {
     createLevels,
 } from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
-import { type Ending, clock, createEnding } from '../src/gamespec/ending.js';
+import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
     createPilot,
     createStick,
@@ -14,6 +14,7 @@ import {
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar } from '../src/gamespec/radar.js';
 import { createScanner } from '../src/gamespec/scanner.js';
+import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
 import { createSounds } from '../src/gamespec/sound.js';
 import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
@@ -22,8 +23,11 @@ import {
     createSprites,
     drawAim,
 } from '../src/gamespec/sprites.js';
-import { createStartOver } from '../src/gamespec/startOver.js';
-import { createTally, readTally } from '../src/gamespec/tally.js';
+import {
+    type TallyItem,
+    createTally,
+    readTally,
+} from '../src/gamespec/tally.js';
 import { createTrails } from '../src/gamespec/trails.js';
 import { createView } from '../src/gamespec/view.js';
 import type { GameDefinition, Tool } from './definition.js';
@@ -40,11 +44,6 @@ const find = <T extends Element>(selector: string) =>
 
 const canvas = find<HTMLCanvasElement>('#arena');
 const context = required(canvas.getContext('2d'));
-const status = find<HTMLOutputElement>('output');
-const start = find<HTMLButtonElement>('#start');
-const mute = find<HTMLButtonElement>('#mute');
-find('h1').textContent = game.title;
-find('#instructions').textContent = game.instructions;
 document.title = game.title;
 if (game.page)
     for (const part of [document.documentElement, document.body])
@@ -52,10 +51,8 @@ if (game.page)
 const { arena } = game.spec;
 const { width, height } = game.view ?? arena;
 const ticksPerSecond = game.ticksPerSecond ?? 12;
-canvas.style.aspectRatio = `${width} / ${height}`;
 const stage = find<HTMLElement>('#stage');
 if (game.floor) stage.style.background = game.floor;
-document.body.style.setProperty('--shape', String(width / height));
 const asked = new URLSearchParams(location.search);
 /** With `?demo` the bot plays until someone touches the game, and then it is theirs. */
 let watching = asked.has('demo') && game.bot !== undefined;
@@ -126,24 +123,28 @@ const lead = steers
           takes: ({ target }) => !isButton(target),
       })
     : undefined;
-const stick = thumbs?.moves ?? lead ?? (game.pilot && createStick(canvas));
+/** A pilot's stick needs a shorter slide, for quick turns. */
+const FLIGHT = 52;
+const stick =
+    thumbs?.moves ??
+    lead ??
+    (game.pilot &&
+        createStick(document.body, {
+            slide: FLIGHT,
+            takes: ({ target }) => !isButton(target),
+        }));
 const trigger = thumbs?.aims;
-/** Whether the whole page is there for thumbs. */
-const wide = thumbs !== undefined || steers;
+/** Whether the whole page is there for thumbs, as it is for every stick. */
+const wide = stick !== undefined;
 document.body.classList.toggle('twin', thumbs !== undefined);
-document.body.classList.toggle('steered', steers);
-// While playing, a slide beside the game is a thumb's and never scrolls. Safari
-// also has to be told so when the touch starts.
+// While playing, a slide beside the game is a thumb's. Safari also has to be told
+// so when the touch starts.
 if (wide)
     document.body.addEventListener(
         'touchstart',
         (event) => {
             if (!document.body.classList.contains('playing')) return;
             if (isButton(event.target)) return;
-            // The screen at the end may have to scroll on a small phone.
-            const { target } = event;
-            if (target instanceof Element && target.closest('[data-ending]'))
-                return;
             event.preventDefault();
         },
         { passive: false },
@@ -165,6 +166,8 @@ function order(given: Order) {
 const rings = [stick, trigger].map((held) => {
     const ring = document.createElement('div');
     ring.className = 'thumb';
+    const reach = game.pilot && !thumbs ? FLIGHT : SLIDE;
+    ring.style.setProperty('--slide', `${reach}px`);
     ring.append(document.createElement('i'));
     if (wide) document.body.append(ring);
     return { held, ring, knob: ring.firstElementChild as HTMLElement };
@@ -205,19 +208,14 @@ let phase: Phase = 'ready';
 const BETWEEN_MS = 1500;
 /** How long a lost game stays up before the bot plays the next one. */
 const AGAIN_MS = 2500;
-/** Taps this soon after the button changed were meant for what it said before. */
-const TOO_SOON_MS = 350;
-let changedAt = Number.NEGATIVE_INFINITY;
 /** The counter to keep a best of. */
 const score = game.levels?.score ?? game.score;
 const best = createBest(game.title);
-const ending = createEnding(document.body);
 const news = find('#news');
 const newGame = () =>
     game.levels &&
     createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000);
 let levels = newGame();
-document.body.classList.toggle('arcade', levels !== undefined);
 let next: ReturnType<typeof setTimeout> | undefined;
 
 let sceneSpec = game.spec;
@@ -244,6 +242,7 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     trails?.clear();
     run.start(spec);
     paintScene(spec);
+    screen.blend();
     if (!levels && !game.next) return;
     news.textContent = `Level ${made.level}`;
     next = setTimeout(() => {
@@ -287,7 +286,7 @@ function compare(
     value: number,
     kept: ReturnType<typeof createBest>,
     write: (value: number) => string,
-): Pick<Ending, 'lines' | 'note'> {
+): Pick<Menu, 'lines' | 'note'> {
     const before = kept.read();
     const record = !autoplay && kept.offer(value);
     const lines: [string, string][] = [[label, write(value)]];
@@ -297,7 +296,7 @@ function compare(
 }
 
 /** How a run went: by its score, by the time a win took, or by how close it came. */
-function results(end: GameSnapshot): Pick<Ending, 'lines' | 'note'> {
+function results(end: GameSnapshot): Pick<Menu, 'lines' | 'note'> {
     if (score !== undefined)
         return compare('Score', end.counters[score], bestHere(), String);
     const won = end.status === 'won';
@@ -323,7 +322,7 @@ function showEnding() {
     const won = end.status === 'won';
     const rules = sceneSpec;
     const after = won ? game.next?.(level + 1) : undefined;
-    const actions = [
+    const actions: MenuAction[] = [
         {
             label: won || levels ? 'Play again' : 'Try again',
             press: () => (levels ? beginAgain() : playLevel(rules)),
@@ -337,10 +336,11 @@ function showEnding() {
     if (level > 1)
         actions.push({ label: 'Back to level 1', press: beginAgain });
     const clear = game.next ? `Level ${level} clear!` : 'You won!';
-    ending.show({
+    screen.show({
         title: won ? clear : 'Game over',
         ...results(end),
         actions: watching ? [] : actions,
+        ends: true,
     });
 }
 
@@ -349,21 +349,31 @@ function finishLevel() {
     clearTimeout(next);
     news.textContent = '';
     if (levels?.finish(run.snapshot())) {
-        start.textContent = 'Next level';
         news.textContent = 'Level clear!';
         next = setTimeout(() => {
-            // With nobody watching, the button starts it once they are back.
             if (!document.hidden) enterLevel();
+            // With nobody there, the next level waits until they are back.
+            else if (!watching)
+                screen.show({
+                    title: 'Level clear!',
+                    actions: [{ label: 'Next level', press: enterLevel }],
+                });
         }, BETWEEN_MS);
         return;
     }
     showEnding();
 }
 
-const tally = game.tally && createTally(find('#tally'), game.spec, game.tally);
+/** What to read while playing. Without a `tally` it is every counter by its name. */
+const counted: readonly TallyItem[] =
+    game.tally ??
+    Object.keys(game.spec.counters).map((counter) => ({
+        label: counter[0].toUpperCase() + counter.slice(1),
+        counter,
+    }));
+const tally = createTally(find('#tally'), game.spec, counted, ticksPerSecond);
 
 const tools = game.tools ?? [];
-document.body.classList.toggle('tooled', tools.length > 0);
 /** What a tap does now. */
 let chosen = tools.find(({ tap }) => tap?.stays);
 
@@ -402,25 +412,8 @@ function showTools() {
 }
 
 function showStatus() {
-    const { tick, counters, state, status: result } = run.snapshot();
     showTools();
-    if (tally) {
-        tally.show(run.snapshot());
-        const words = {
-            won: levels ? '' : 'You won!',
-            lost: levels ? 'Game over' : 'You lost.',
-            running: '',
-        };
-        status.textContent = phase === 'paused' ? 'Paused' : words[result];
-        return;
-    }
-    const totals = Object.entries(counters).map(
-        ([key, value]) => `${key}: ${value}`,
-    );
-    const now = phase === 'paused' ? phase : result;
-    status.textContent = [`Tick ${tick}`, ...totals, state, now]
-        .filter(Boolean)
-        .join(' · ');
+    tally.show(run.snapshot());
 }
 
 /** How fast the pilot's kind goes, where 1 is its top speed. */
@@ -505,6 +498,8 @@ function look(frame: Frame) {
 
 const run = play(game.spec, {
     canvas,
+    // A stick listens to the whole page by itself.
+    surface: wide ? canvas : document.body,
     ticksPerSecond,
     view,
     player: steers ? undefined : led?.id,
@@ -576,7 +571,6 @@ const run = play(game.spec, {
             });
         // A pull for a flick isn't the stick's.
         if (wide) showThumbs(frame.flick !== undefined);
-        else stick?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },
     ticked(before, after) {
@@ -606,14 +600,10 @@ const run = play(game.spec, {
         showStatus();
     },
     changed(now) {
-        // Leaving the page pauses, so the button has to bring the run back.
         phase = now;
-        changedAt = performance.now();
-        // The screen at the end covers the page, so nothing moves under it.
         document.body.classList.toggle('playing', phase !== 'ready');
-        if (phase !== 'over') ending.hide();
         if (phase === 'ready') {
-            tally?.clear();
+            tally.clear();
             bot = newBot(); // One that remembers things starts afresh.
         }
         if (phase !== 'playing') {
@@ -621,25 +611,17 @@ const run = play(game.spec, {
             thumbs?.release();
             showThumbs();
         }
-        if (phase === 'paused') start.textContent = 'Resume';
-        else if (phase === 'playing') start.textContent = 'Pause';
-        else if (phase === 'over') start.textContent = 'Play again';
+        // A demo has no menus, as nobody would press their buttons.
+        if (watching) screen.hide();
+        else screen.changed(phase);
         if (phase === 'over') finishLevel();
-        if (watching) {
-            start.textContent = 'Play';
-            // A lost level or a finished game would wait for a person.
-            if (
-                phase === 'over' &&
-                (!levels || run.snapshot().status === 'lost')
-            )
-                setTimeout(() => watching && beginAgain(), AGAIN_MS);
-        }
-        again.show(
-            !watching &&
-                (phase === 'playing' ||
-                    phase === 'paused' ||
-                    (levels !== undefined && run.snapshot().status === 'won')),
-        );
+        // A lost level or a finished game would wait for a person.
+        if (
+            watching &&
+            phase === 'over' &&
+            (!levels || run.snapshot().status === 'lost')
+        )
+            setTimeout(() => watching && beginAgain(), AGAIN_MS);
         if (phase !== 'ready') showStatus();
     },
 });
@@ -652,11 +634,23 @@ function beginAgain() {
         enterLevel();
     } else playLevel(game.spec, 1);
 }
-const again = createStartOver(find('#again'), () => {
-    // A record counts, even when its game is given up.
-    if (score !== undefined && !autoplay)
-        bestHere().offer(run.snapshot().counters[score]);
-    beginAgain();
+const screen = createScreen({
+    stage,
+    shape: width / height,
+    status: find<HTMLElement>('#tally'),
+    tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
+    thumbs: thumbs && find<HTMLElement>('#pad'),
+    togglePause: run.togglePause,
+    startOver() {
+        // A record counts, even when its game is given up.
+        if (score !== undefined && !autoplay)
+            bestHere().offer(run.snapshot().counters[score]);
+        beginAgain();
+    },
+    sounds,
+    paused: () => ({ text: game.instructions }),
+    // Land and layers are drawn with the game, and nothing else is so far out.
+    beyond: game.view ? 'all' : 'still',
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
@@ -670,37 +664,10 @@ if (watching)
     window.addEventListener(
         'pointerdown',
         ({ target }) => {
-            const button =
-                target instanceof Element && target.closest('button');
-            // The Start button takes over when it is clicked, and others keep working.
-            if (watching && !button) takeOver();
+            if (watching && !isButton(target)) takeOver();
         },
         true,
     );
-start.addEventListener('click', () => {
-    if (watching) {
-        takeOver();
-        return;
-    }
-    if (performance.now() - changedAt < TOO_SOON_MS) return;
-    if (phase === 'paused' || phase === 'playing') run.togglePause();
-    else if (game.levels) {
-        // Between two levels it only skips the wait.
-        if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
-        else enterLevel();
-    } else playLevel(sceneSpec);
-});
-if (sounds) {
-    const label = () => {
-        mute.textContent = `Sound: ${sounds.muted() ? 'off' : 'on'}`;
-    };
-    mute.hidden = false;
-    mute.addEventListener('click', () => {
-        sounds.mute(!sounds.muted());
-        label();
-    });
-    label();
-}
 showStatus();
 // Leaving the page pauses, and nobody would press the button for the bot.
 document.addEventListener('visibilitychange', () => {
@@ -710,5 +677,13 @@ document.addEventListener('visibilitychange', () => {
     else if (phase === 'over' && run.snapshot().status === 'won' && levels)
         enterLevel();
 });
-if (watching) beginAgain();
-else if (bot) start.click();
+if (autoplay) beginAgain();
+else {
+    const record = score === undefined ? 0 : bestHere().read();
+    screen.show({
+        title: game.title,
+        text: game.instructions,
+        lines: record ? [['Best', String(record)]] : [],
+        actions: [{ label: 'Play', press: beginAgain }],
+    });
+}

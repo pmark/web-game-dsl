@@ -1,10 +1,10 @@
 import { interpolate } from '../../src/gamespec/interpolate.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import {
     type GameSnapshot,
     createSimulation,
 } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { touchLikeApp } from '../../src/gamespec/touch.js';
 import { createWorldMap } from '../../src/gamespec/worldMap.js';
 import { encounter, sites, tickRate, world } from './campaign.js';
@@ -16,13 +16,9 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 const campaign = createWorldMap(world);
-const ports = element<HTMLOListElement>('ports');
-const mapPanel = element('map');
-const battle = element('battle');
-const message = element('message');
-const location = element('location');
-const reset = element<HTMLButtonElement>('reset');
-const hud = element<HTMLOutputElement>('hud');
+/** The way to the outer light. It goes in the menu between battles. */
+const ports = document.createElement('ol');
+ports.id = 'ports';
 const arena = element<HTMLCanvasElement>('arena');
 const context = arena.getContext('2d');
 if (!context) throw new Error('Canvas unavailable');
@@ -43,14 +39,8 @@ let last = 0;
 let elapsed = 0;
 let request = 0;
 
-function showMap(text: string) {
+function showMap(title: string, text: string) {
     const { available, cleared, complete } = campaign.snapshot();
-    mapPanel.hidden = false;
-    battle.hidden = true;
-    message.textContent = text;
-    reset.hidden = !complete;
-    defendAgain.show(false);
-    newCampaign.show(cleared.length > 0 && !complete);
     ports.replaceChildren(
         ...sites.map((site) => {
             const item = document.createElement('li');
@@ -67,6 +57,7 @@ function showMap(text: string) {
                 : availableHere
                   ? 'Ready'
                   : 'Locked';
+            button.type = 'button';
             button.disabled = !availableHere;
             item.dataset.state = state.textContent;
             button.append(title, summary, state);
@@ -75,23 +66,36 @@ function showMap(text: string) {
             return item;
         }),
     );
+    screen.show({
+        title,
+        text,
+        content: ports,
+        actions:
+            cleared.length > 0
+                ? [
+                      {
+                          label: complete ? 'New campaign' : 'Start over',
+                          press: restart,
+                          small: !complete,
+                      },
+                  ]
+                : [],
+    });
 }
 
-let here = sites[0];
-/** Loses only this defense. What was won before stays. */
-const defendAgain = createStartOver(element('top'), () => defend(here));
-
+let here: (typeof sites)[number] = sites[0];
 function start(site: (typeof sites)[number]) {
-    if (campaign.enter(site.id)) defend(site);
+    if (!campaign.enter(site.id)) return;
+    screen.hide();
+    defend(site);
 }
 
 /** Starts the defense of a place, or starts it over. */
 function defend(site: (typeof sites)[number]) {
     here = site;
-    defendAgain.show(true);
-    mapPanel.hidden = true;
-    battle.hidden = false;
-    location.textContent = site.name;
+    paused = false;
+    screen.changed('playing');
+    element('location').textContent = site.name;
     seconds = site.seconds;
     sim = createSimulation(encounter(site));
     last = performance.now();
@@ -102,6 +106,25 @@ function defend(site: (typeof sites)[number]) {
     cancelAnimationFrame(request);
     request = requestAnimationFrame(frame);
 }
+
+function put(id: string, text: string) {
+    const part = element(id);
+    if (part.textContent !== text) part.textContent = text;
+}
+
+let paused = false;
+function togglePause() {
+    if (!sim) return;
+    paused = !paused;
+    screen.changed(paused ? 'paused' : 'playing');
+    cancelAnimationFrame(request);
+    if (paused) return;
+    last = performance.now();
+    request = requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !paused) togglePause();
+});
 
 function draw(snapshot: GameSnapshot) {
     ctx.clearRect(0, 0, arena.width, arena.height);
@@ -126,8 +149,10 @@ function draw(snapshot: GameSnapshot) {
         }
     }
     const time = Math.max(0, seconds - Math.floor(snapshot.tick / tickRate));
-    const text = `Gate ${snapshot.counters.charge}/3 · Deflected ${snapshot.counters.deflected} · ${time}s`;
-    if (hud.value !== text) hud.value = text;
+    const { charge, deflected } = snapshot.counters;
+    put('gate', `Gate ${charge}/3`);
+    put('deflected', `Deflected ${deflected}`);
+    put('time', `${time} s`);
 }
 
 function frame(now: number) {
@@ -155,13 +180,15 @@ function frame(now: number) {
     }
     sim = null;
     campaign.finish(state.status);
+    screen.changed('over');
+    const won = state.status === 'won';
     if (campaign.snapshot().complete)
-        showMap('Campaign complete. The Outer Light is shining.');
-    else if (state.status === 'won')
-        showMap(`${location.textContent} held. Choose the next defense.`);
+        showMap('The Outer Light is shining', 'Campaign complete.');
+    else if (won) showMap(`${here.name} held`, 'Choose the next defense.');
     else
         showMap(
-            `${location.textContent} went dark. Your route is unchanged. Try again.`,
+            `${here.name} went dark`,
+            'Your route is unchanged. Try again.',
         );
 }
 
@@ -174,17 +201,30 @@ function aim(event: PointerEvent) {
 }
 
 touchLikeApp(arena);
-arena.addEventListener('pointerdown', (event) => {
+// A thumb may rest under the sea and not cover it.
+document.body.addEventListener('pointerdown', (event) => {
+    if ((event.target as Element).closest('button, [data-menu]')) return;
     arena.setPointerCapture(event.pointerId);
     aim(event);
 });
 arena.addEventListener('pointermove', (event) => {
     if (arena.hasPointerCapture(event.pointerId)) aim(event);
 });
+const HOW = 'Tap or drag to move the beacon. It fires at nearby drifters.';
+const screen = createScreen({
+    stage: element('stage'),
+    shape: arena.width / arena.height,
+    status: element('status'),
+    togglePause,
+    // Loses only this defense. What was won before stays.
+    startOver: () => defend(here),
+    paused: () => ({ text: HOW }),
+});
 function restart() {
     campaign.reset();
-    showMap('Defend the harbor to open the coastal routes.');
+    showMap(
+        'Beacon Defense',
+        `Defend the harbor to open the coastal routes. ${HOW}`,
+    );
 }
-reset.addEventListener('click', restart);
-const newCampaign = createStartOver(element('again'), restart);
-showMap('Defend the harbor to open the coastal routes.');
+restart();

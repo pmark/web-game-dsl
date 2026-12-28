@@ -81,6 +81,12 @@ export type Tap = Readonly<{
 export type PlayOptions = Readonly<{
     /** Its CSS sets the size on screen. `play` sets its pixels to match. */
     canvas: HTMLCanvasElement;
+    /**
+     * Where fingers steer and pull, if not only on the canvas, such as
+     * `document.body`. A thumb can then rest under the game and not cover it.
+     * Buttons in it still work, and a tap that gives an order must be on the canvas.
+     */
+    surface?: HTMLElement;
     /** How fast the rules run. Drawing runs at the display's own rate. */
     ticksPerSecond: number;
     /** The kind that arrow keys steer. Omit it for pointer input only. */
@@ -150,10 +156,20 @@ export type PlayOptions = Readonly<{
 
 /** Longest gap to catch up on, so a hidden tab resumes instead of racing ahead. */
 const MAX_GAP_MS = 250;
+/**
+ * A game that fills a phone would draw more dots than a slow one can manage in
+ * time. This many still look sharp there.
+ */
+const MOST_PIXELS = 750_000;
+/** Dots for each CSS pixel, at least, on a large screen that has as many. */
+const LEAST_SHARP = 1.5;
 /** How far ahead of the player the arrow keys point. */
 const REACH = 1000;
 /** A pull shorter than this part of a full one is let go without a flick. */
 const LEAST_PULL = 0.1;
+/** What a finger presses instead of the game. */
+const CONTROLS =
+    'a, button, input, label, select, textarea, [data-touch], [data-menu]';
 const ARROWS: Readonly<Record<string, Point>> = {
     ArrowLeft: { x: -1, y: 0 },
     ArrowRight: { x: 1, y: 0 },
@@ -340,10 +356,13 @@ export function play(first: GameSpec, options: PlayOptions) {
     /** Matches the canvas to its size on screen, when that or the arena changed. */
     function fit() {
         box = canvas.getBoundingClientRect();
-        const ratio = Math.min(devicePixelRatio || 1, 2);
-        const width = Math.round(canvas.clientWidth * ratio);
-        if (!width || (unit > 0 && width === canvas.width)) return;
         const shown = options.view ?? arena;
+        const across = canvas.clientWidth;
+        const area = (across * across * shown.height) / shown.width;
+        const affordable = Math.max(LEAST_SHARP, Math.sqrt(MOST_PIXELS / area));
+        const ratio = Math.min(devicePixelRatio || 1, 2, affordable);
+        const width = Math.round(across * ratio);
+        if (!width || (unit > 0 && width === canvas.width)) return;
         unit = width / shown.width;
         canvas.width = width;
         canvas.height = Math.round(shown.height * unit);
@@ -435,7 +454,22 @@ export function play(first: GameSpec, options: PlayOptions) {
     }
 
     touchLikeApp(canvas);
-    canvas.addEventListener('pointerdown', (event) => {
+    const surface = options.surface ?? canvas;
+    /** Whether a finger that lands there is for the game. */
+    const plays = ({ target: on }: Event) =>
+        surface === canvas ||
+        on === canvas ||
+        (phase === 'playing' && on instanceof Element && !on.closest(CONTROLS));
+    if (surface !== canvas)
+        surface.addEventListener(
+            'touchstart',
+            // Safari starts selecting on a held touch unless it is claimed.
+            (event) => plays(event) && event.preventDefault(),
+            { passive: false },
+        );
+    surface.addEventListener('pointerdown', (event) => {
+        if (!plays(event)) return;
+        const onGame = surface === canvas || event.target === canvas;
         // A second finger must not start or shift the pull.
         if (pull && event.pointerId !== puller) return;
         pull = undefined;
@@ -448,18 +482,19 @@ export function play(first: GameSpec, options: PlayOptions) {
             puller = event.pointerId;
             return;
         }
-        const tap = event.button ? undefined : press(from);
+        const tap = event.button || !onGame ? undefined : press(from);
         if (tap?.holds) tapper = event.pointerId;
         else if (!tap) target = from;
     });
-    canvas.addEventListener('pointermove', (event) => {
+    surface.addEventListener('pointermove', (event) => {
+        if (!plays(event)) return;
         if (tapper !== undefined && event.pointerId === tapper) return;
         if (pull) {
             if (event.pointerId === puller) stretch(event);
         } else if (event.buttons > 0 || event.pointerType === 'mouse')
             target = place(event);
     });
-    canvas.addEventListener('pointerup', (event) => {
+    surface.addEventListener('pointerup', (event) => {
         if (event.pointerId === tapper) tapper = undefined;
         if (!pull || event.pointerId !== puller) return;
         stretch(event);
@@ -474,7 +509,7 @@ export function play(first: GameSpec, options: PlayOptions) {
     const measure = () => {
         box = canvas.getBoundingClientRect();
     };
-    canvas.addEventListener('pointerenter', measure);
+    surface.addEventListener('pointerenter', measure);
     addEventListener('scroll', measure, { passive: true });
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;

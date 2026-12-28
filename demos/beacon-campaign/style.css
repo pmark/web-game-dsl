@@ -1,25 +1,15 @@
-:root {
-    color-scheme: dark;
-    font: 16px/1.45 system-ui, sans-serif;
-    background: #0b2029;
-    color: #ecf7f2;
-}
-
-body { margin: 0; }
-main { box-sizing: border-box; max-width: 540px; margin: auto; padding: 24px 16px; }
-header { text-align: center; padding-bottom: 12px; border-bottom: 1px solid #335258; }
-h1 { margin: 0; font: 700 clamp(2rem, 8vw, 3rem)/1 Georgia, serif; color: #ffe3a1; }
-header p { color: #9bd8c9; margin: 8px 0 0; }
-h2 { margin: 12px 0 4px; }
-.hint { margin: 0 0 9px; color: #b9d9d1; }
-#message { min-height: 3em; margin: 13px 0 0; }
+:root { color-scheme: dark; }
+body { font: 16px/1.45 system-ui, sans-serif; background: #0b2029; color: #ecf7f2; --accent: #ffe3a1; --on-accent: #0b2029; }
+[data-menu] h2 { font-family: Georgia, serif; color: #ffe3a1; }
+#status { font-variant-numeric: tabular-nums; line-height: 1.25; }
+#stage { background: radial-gradient(ellipse at bottom, #214f53, #17313f 55%, #122638); }
 #ports {
-    margin: 0;
+    margin: 16px 0 0;
     padding: 0;
     list-style: none;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 10px;
+    gap: 14px 10px;
 }
 #ports li { position: relative; min-width: 0; }
 #ports li:first-child, #ports li:last-child { grid-column: 1 / -1; }
@@ -51,9 +41,12 @@ h2 { margin: 12px 0 4px; }
     gap: 4px;
     align-content: start;
     text-align: left;
-    padding: 12px;
+    padding: 9px 11px;
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.3;
 }
-button {
+#ports button {
     border-radius: 10px;
     background: #173d46;
     border: 1px solid #77bbaa;
@@ -61,22 +54,14 @@ button {
     font: inherit;
     cursor: pointer;
 }
-button:disabled { opacity: .64; cursor: default; }
-button:focus-visible { outline: 2px solid #ffe3a1; outline-offset: 2px; }
-strong { color: #ffdf9e; }
-button small { color: #a6e9d4; }
-#reset { margin-top: 14px; padding: 10px 12px; }
-.start-over { min-height: 44px; padding: 8px 14px; }
-#top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-#again { margin-top: 14px; }
-#hud { display: block; margin-bottom: 7px; font-variant-numeric: tabular-nums; }
-canvas {
-    display: block;
-    width: min(100%, 400px);
-    margin: 0 auto;
-    height: auto;
-    border-radius: 14px;
-    touch-action: none;
-    background: radial-gradient(ellipse at bottom, #214f53, #17313f 55%, #122638);
+#ports button:disabled { opacity: .64; cursor: default; }
+#ports button:focus-visible { outline: 2px solid #ffe3a1; outline-offset: 2px; }
+#ports strong, #location { color: #ffdf9e; }
+#ports small { color: #a6e9d4; }
+/* A small phone, or one on its side, has little room for words. */
+@media (max-height: 620px) {
+    #ports, [data-menu] p { margin-top: 6px; line-height: 1.3; }
+    #ports { gap: 8px; }
+    #ports span { display: none; }
+    #ports button { grid-template-columns: 1fr auto; align-items: center; padding: 4px 11px; }
 }
-[hidden] { display: none !important; }

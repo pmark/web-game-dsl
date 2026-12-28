@@ -3,10 +3,10 @@
  * rule lives in `game.ts`.
  */
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
 import { drawAim } from '../../src/gamespec/sprites.js';
-import { createStartOver } from '../../src/gamespec/startOver.js';
 import { FLICKS, REACH, TICKS_PER_SECOND, tables } from './game.js';
 
 type Entity = GameSnapshot['entities'][number];
@@ -33,7 +33,6 @@ function brush(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 const canvas = find<HTMLCanvasElement>('arena');
 /** Nothing here moves, so it is painted once. */
 const space = find<HTMLCanvasElement>('space');
-const start = find<HTMLButtonElement>('start');
 const g = brush(canvas);
 
 let table = 0;
@@ -324,44 +323,54 @@ function ticked(before: GameSnapshot, after: GameSnapshot) {
     showText(after);
 }
 
+const HOW = `Pull back and let go to flick the comet. Knock every moon into a black hole. Sink several with one flick and each scores more. You have ${FLICKS} flicks, and each moon gives one back.`;
+
 function changed(phase: Phase) {
-    find('cover').hidden = phase === 'playing';
-    again.show(phase === 'playing' || phase === 'paused');
     const now = page.snapshot();
     const { status, counters } = now;
     showText(now);
-    const down = `${counters.moons} of ${moons()} moons`;
-    const more = table + 1 < tables.length;
+    screen.changed(phase);
+    if (phase !== 'over') return;
+    const next = tables[table + 1];
     const record = best();
     const won = status === 'won';
     if (won && counters.score > record) saveBest(counters.score);
-    const result =
-        counters.score > record
-            ? `${counters.score} points, your best on this table.`
-            : `${counters.score} points. Your best here is ${record}.`;
-    const [title, story, button] =
-        phase === 'paused'
-            ? ['Paused', '', 'Resume']
-            : won
-              ? [
-                      more ? 'All down!' : 'Every table cleared!',
-                      result,
-                      more ? `Next: ${tables[table + 1].name}` : 'Play again',
-                  ]
-              : status === 'lost'
-                  ? ['Out of flicks', `You sank ${down}.`, 'Try again']
-                  : [
-                          'Pocket Comet',
-                          `Pull back and let go to flick the comet. Knock every moon into a black hole. Sink several with one flick and each scores more. You have ${FLICKS} flicks, and each moon gives one back.`,
-                          'Start',
-                      ];
-    find('title').textContent = title;
-    find('story').textContent = story;
-    start.textContent = button;
+    screen.show(
+        won
+            ? {
+                  title: next ? 'All down!' : 'Every table cleared!',
+                  text: `${counters.score} points.`,
+                  note:
+                      counters.score > record
+                          ? 'Your best on this table!'
+                          : `Your best here is ${record}.`,
+                  actions: [
+                      {
+                          label: next ? `Next: ${next.name}` : 'Play again',
+                          press() {
+                              table = (table + 1) % tables.length;
+                              paintSpace();
+                              begin();
+                          },
+                      },
+                      ...(next
+                          ? [{ label: 'Play this one again', press: begin }]
+                          : []),
+                  ],
+                  ends: true,
+              }
+            : {
+                  title: 'Out of flicks',
+                  text: `You sank ${counters.moons} of ${moons()} moons.`,
+                  actions: [{ label: 'Try again', press: begin }],
+                  ends: true,
+              },
+    );
 }
 
 const page = play(tables[table].spec, {
     canvas,
+    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
     flick: { command: 'flick', reach: REACH },
     resize,
@@ -373,21 +382,19 @@ const page = play(tables[table].spec, {
 function begin() {
     rings = [];
     page.start(tables[table].spec);
+    screen.blend();
 }
-const again = createStartOver(find('top'), begin);
-changed('ready');
-// `play` covers the arena. Holding the cover must not open a menu either.
-find('stage').addEventListener('contextmenu', (event) =>
-    event.preventDefault(),
-);
-start.addEventListener('click', () => {
-    if (page.phase() === 'paused') {
-        page.togglePause();
-        return;
-    }
-    if (page.snapshot().status === 'won') {
-        table = (table + 1) % tables.length;
-        paintSpace();
-    }
-    begin();
+const screen = createScreen({
+    stage: find('stage'),
+    shape: width / height,
+    status: find('status'),
+    togglePause: page.togglePause,
+    startOver: begin,
+    paused: () => ({ text: HOW }),
+});
+showText(page.snapshot());
+screen.show({
+    title: 'Pocket Comet',
+    text: HOW,
+    actions: [{ label: 'Start', press: begin }],
 });

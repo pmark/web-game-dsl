@@ -144,11 +144,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | fan or geyser | [Launch](#launch) |
 | far city | [Layer](#layer) |
 | far mountains | [RidgeOptions](#ridgeoptions) |
+| feel like a native app | [createScreen](#createscreen) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
 | find runs that never end | [runTrials](#runtrials) |
 | find the way home | [RadarOptions](#radaroptions) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
+| fit the phone | [createScreen](#createscreen) |
 | flames on a burning enemy | [Look](#look) |
 | flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
@@ -159,14 +161,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
 | frightened enemies that run about | [Movement: prowl](#movement-prowl) |
+| full screen game | [createScreen](#createscreen) |
 | game over | [Outcome](#outcome) |
-| game over screen | [createEnding](#createending) |
+| game over screen | [createMenu](#createmenu) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
-| give up a run | [createStartOver](#createstartover) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
 | goal that unlocks later | [Transition](#transition) |
@@ -214,8 +216,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
-| level clear | [createEnding](#createending) |
-| level completion screen | [createEnding](#createending) |
+| level clear | [createMenu](#createmenu) |
+| level completion screen | [createMenu](#createmenu) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | line that splits when it is hit | [Movement: march](#movement-march) |
@@ -241,9 +243,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
-| new game | [createStartOver](#createstartover) |
-| next level button | [createEnding](#createending) |
+| next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
+| no scrolling | [createScreen](#createscreen) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
 | one hit per approach | [Proximity](#proximity) |
@@ -261,7 +263,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | path of a thrown ball | [Trail](#trail) |
 | patrol route with corners | [Path](#path) |
 | patrol that circles a corner | [Movement: prowl](#movement-prowl) |
+| pause button | [createScreen](#createscreen) |
+| pause menu | [createMenu](#createmenu) |
 | pause menu | [mountOverlay](#mountoverlay) |
+| pause menu | [createScreen](#createscreen) |
+| pause menu in React | [Menu](#menu) |
 | people who walk over hills | [Movement: flee and seek](#movement-flee-and-seek) |
 | permanent upgrade during a run | [Status](#status) |
 | personal best | [createBest](#createbest) |
@@ -299,7 +305,6 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
-| quit without losing | [createStartOver](#createstartover) |
 | race track | [Path](#path) |
 | race track with jumps | [smooth](#smooth) |
 | radar | [RadarOptions](#radaroptions) |
@@ -314,12 +319,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
-| replay a level | [createEnding](#createending) |
+| replay a level | [createMenu](#createmenu) |
 | repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
-| reset the game | [createStartOver](#createstartover) |
-| restart button | [createStartOver](#createstartover) |
-| results | [createEnding](#createending) |
+| restart button | [createScreen](#createscreen) |
+| results | [createMenu](#createmenu) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | ripples | [RippleOptions](#rippleoptions) |
@@ -339,6 +343,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | routes to draw | [MapPath](#mappath) |
 | ruins | [Scenery](#scenery) |
 | run out of lives | [Condition: counter](#condition-counter) |
+| safe area and notch | [createScreen](#createscreen) |
 | sand dunes from above | [RippleOptions](#rippleoptions) |
 | sand or ice underfoot | [Status](#status) |
 | score | [ContactEffect: add](#contacteffect-add) |
@@ -400,7 +405,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
 | stars that pass by | [WeatherOptions](#weatheroptions) |
-| start over | [createStartOver](#createstartover) |
+| start over | [createScreen](#createscreen) |
 | starting layout | [Spawn](#spawn) |
 | stone floors | [Ground](#ground) |
 | stop pull to refresh | [touchLikeApp](#touchlikeapp) |
@@ -421,7 +426,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | thrust | [Launch](#launch) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
+| title screen | [createMenu](#createmenu) |
 | title screen | [mountOverlay](#mountoverlay) |
+| title screen | [createScreen](#createscreen) |
+| title screen in React | [Menu](#menu) |
 | too many enemies | [Condition: count](#condition-count) |
 | torchlight | [Glow](#glow) |
 | tornado | [Launch](#launch) |
@@ -451,12 +459,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [createSticks](#createsticks) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
+| upgrade choices | [Menu](#menu) |
 | use up a bullet | [ContactEffect: remove](#contacteffect-remove) |
 | valley | [HillOptions](#hilloptions) |
 | vapor trail | [Trail](#trail) |
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
-| victory screen | [createEnding](#createending) |
+| victory screen | [createMenu](#createmenu) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk faster the farther a thumb slides | [Stick](#stick) |
@@ -1608,42 +1617,6 @@ A camera that directs itself from what happens in the game. It follows the playe
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notices hits, wins and losses. Call it after each tick.
 - `move: ({ entities, tick, seconds, }: Omit<Frame, 'unit'>) => CameraView` Moves on by one display frame.
 
-## ending.ts
-
-Source: [`src/gamespec/ending.ts`](../src/gamespec/ending.ts)
-
-### Ending
-
-What the screen says, and what can be done next.
-
-| Option | Type | Needed | What it does |
-| --- | --- | --- | --- |
-| `title` | `string` | yes | Such as `Level 2 clear!`. |
-| `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
-| `note` | `string` | no | One more thing to be glad about, such as a new best. |
-| `actions` | `list` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
-| `actions[].label` | `string` | yes | What the button says. |
-| `actions[].press` | `() => void` | yes | Runs when it is pressed, after the screen is gone. |
-
-### clock
-
-```ts
-clock(seconds: number): string
-```
-
-Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
-
-### createEnding
-
-```ts
-createEnding(host: HTMLElement)
-```
-
-The screen at the end of a level or a game. It covers the whole page, so it fits a game of any shape. It says how the run went and offers what to do next. It waits a moment, so that the last thing that happened can be seen, and it ignores a tap that was still meant for the game. Pressing a button hides it. Call `hide` when a run starts in any other way. The scaffold has it already, and `next` in a game's definition adds a **Next level** button to it. Use this for a page of your own. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
-
-- `show: ({ title, lines, note, actions }: Ending) => void` Shows it after a moment, in place of the one before.
-- `hide: () => void` Takes it away, or stops it from appearing.
-
 ## examples.ts
 
 Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
@@ -1863,6 +1836,54 @@ marched(bodies: readonly Body[], walls: readonly Body[], march: March, pace: num
 
 How far `bodies` go in a tick, all by the same way. It uses up the whole of `pace`, also round a corner, so that a line of them keeps its spacing.
 
+## menu.ts
+
+Source: [`src/gamespec/menu.ts`](../src/gamespec/menu.ts)
+
+### MenuAction
+
+A button in a menu.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string \| (() => string)` | yes | What the button says. A function is read again after each press. |
+| `press` | `() => void` | yes | Runs when it is pressed, after the menu is gone. |
+| `stays` | `boolean` | no | The menu stays open, as for a setting. |
+| `small` | `boolean` | no | Shares a row with another small one. |
+
+### Menu
+
+What a menu says, and what can be done next.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `title` | `string` | yes | Such as `Level 2 clear!`. |
+| `text` | `string` | no | A few short sentences, such as how to play. They should fit a small phone. |
+| `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
+| `note` | `string` | no | One more thing to be glad about, such as a new best. |
+| `content` | `Element` | no | Something of the page's own, such as a choice of powers. |
+| `actions` | `readonly MenuAction[]` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
+| `ends` | `boolean` | no | For the end of a level or a game. It waits a moment, so that the last thing that happened can be seen, and ignores a tap that was still meant for the game. |
+
+### clock
+
+```ts
+clock(seconds: number): string
+```
+
+Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
+
+### createMenu
+
+```ts
+createMenu(host: HTMLElement)
+```
+
+Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button. `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+
+- `show: (menu: Menu) => void` Shows it in place of the one before.
+- `hide: () => void` Takes it away, or stops it from appearing.
+
 ## moments.ts
 
 Source: [`src/gamespec/moments.ts`](../src/gamespec/moments.ts)
@@ -1936,6 +1957,24 @@ useGameValue<T>(read: (game: Game) => T): T
 ```
 
 Reads what a component shows. `read` runs after each tick and change of phase, but the component renders again only when the answer differs, so return just the values on show and not a whole snapshot. It can also read the page's own variables, if `ticked` or `changed` is what changes them. Replace a list or object there instead of changing it in place, and return plain data, not a new Map or Set.
+
+### MenuProps
+
+What a menu in React holds.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `title` | `string` | yes | Such as `Paused`. |
+| `actions` | `ReactNode` | no | Its buttons, the most likely one first. |
+| `children` | `ReactNode` | no | What it says. |
+
+### Menu
+
+```ts
+Menu(props: MenuProps): ReactNode
+```
+
+A menu of your own in React that looks and works like those of `createScreen`: it covers the screen, with the buttons in `actions` where the thumbs are. Show it only while it is needed. The page needs `createScreen` too, with `paused: false` if this is its Pause menu.
 
 ## pace.ts
 
@@ -2084,6 +2123,7 @@ What a page tells `play` about its game.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
+| `surface` | `HTMLElement` | no | Where fingers steer and pull, if not only on the canvas, such as `document.body`. A thumb can then rest under the game and not cover it. Buttons in it still work, and a tap that gives an order must be on the canvas. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
@@ -2343,6 +2383,61 @@ glowPicture(color: string, strength = 1): ImagePicture
 ```
 
 A soft round light as a picture for `sprites`. `strength` is how solid its middle is, from 0 to 1.
+
+## screen.ts
+
+Source: [`src/gamespec/screen.ts`](../src/gamespec/screen.ts)
+
+### ScreenOptions
+
+What `createScreen` puts on the screen, and what its Pause menu does.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `stage` | `HTMLElement` | yes | Holds the game's canvases, which fill it. Its size is set here. |
+| `shape` | `number \| (() => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. |
+| `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
+| `tools` | `HTMLElement` | no | Buttons that are needed while playing. They go to the bottom, for the thumbs. |
+| `thumbs` | `HTMLElement` | no | Keeps room for two thumbs under the game on a phone held upright. |
+| `togglePause` | `() => void` | yes | Pauses the game, or goes on with it. |
+| `startOver` | `() => void` | yes | Ends the run and starts a new one. Do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. |
+| `sounds` | `object` | no | Adds a switch for the sound to the menus. |
+| `sounds.muted` | `() => boolean` | yes | Whether the sound is off. |
+| `sounds.mute` | `(off: boolean) => void` | yes | Turns the sound off or on. |
+| `paused` | `false \| (() => Partial<Menu>)` | no | What else the Pause menu holds, such as how to play. It is read each time. `false` is for a page that shows a Pause menu of its own, such as with React. |
+| `beyond` | `'still' \| 'all' \| false` | no | Carries the colors at the game's edges on to the edges of the screen. With `still` they come from the canvases in the stage that are marked `aria-hidden`, which hold what stands still, and with `all` from every canvas. Without such a canvas they come from the stage's own background. `false` leaves the page's background. |
+
+### ScreenFit
+
+Where the game goes on a screen.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `layout` | `'above' \| 'beside'` | yes | `above` when its score is above it, `beside` when its score is beside it. |
+| `width` | `number` | yes | How wide the game is, in CSS pixels. |
+| `height` | `number` | yes | How tall the game is, in CSS pixels. |
+
+### fitScreen
+
+```ts
+fitScreen(room: Readonly<{ width: number; height: number }>, shape: number, taken: Readonly<{ above: number; under: number }>): ScreenFit
+```
+
+Where the game goes, and how large it is there. It goes under its score, or beside it if that makes the game larger.
+
+### createScreen
+
+```ts
+createScreen(options: ScreenOptions)
+```
+
+Makes a page feel like an app. The game is as large as the device allows, with its score above it or beside it and its buttons at the bottom, and nothing scrolls. A Pause button in the corner opens a menu with Resume, Start over and the sound. All other words belong in menus, which lie over the whole screen. The parts must be children of the page's `body`. Call `changed` when the game's phase changes, `show` for the menus before and after a run, and `blend` when a level with other scenery starts. The page's viewport tag should have `viewport-fit=cover`. The scaffold does all of this already.
+
+- `show: (shown: Menu) => void` Shows a menu. One that doesn't end anything also has the switch for the sound.
+- `hide: () => void` Hides the menu that is open.
+- `changed: (phase: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
+- `blend: () => void` Carries the game's edges on, once what is there now has been drawn.
+- `fit: () => void` Lays the screen out again, after `shape` changed.
 
 ## shape.ts
 
@@ -2810,20 +2905,6 @@ Draws a game's entities from its table of pictures. Pass `resize` and `ticked` o
 - `heading: (id: number, tick: number) => number` Which way something looks at a `tick` with a fraction, in radians, turning smoothly. 0 is right.
 - `draw: (g: CanvasRenderingContext2D, { entities, tick }: Frame) => void` Draws every entity. Clear the canvas first.
 
-## startOver.ts
-
-Source: [`src/gamespec/startOver.ts`](../src/gamespec/startOver.ts)
-
-### createStartOver
-
-```ts
-createStartOver(place: Element, begin: () => void)
-```
-
-Makes the button that every game needs: it ends a run that is under way and starts a new one, without losing first. It goes at the end of `place`, which should be beside the Pause or sound button and never over the game. It takes two taps, so that a stray thumb can't end a good run. The first one asks for another, and the game goes on meanwhile. It also works while another finger steers. The page's own CSS says how it looks. `begin` runs after the second tap. It should do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. The scaffold has this button already. Every other page needs it, or a Start over in the menu that its Pause button opens.
-
-- `show: (shows: boolean) => void` Shows it while there is a run to give up, also while that is paused or between two levels. Before and after a run, Start and Play again do the same. It starts out hidden.
-
 ## tally.ts
 
 Source: [`src/gamespec/tally.ts`](../src/gamespec/tally.ts)
@@ -2987,7 +3068,7 @@ Makes a page treat touches the way an app does. Holding a finger down never sele
 tapWithAnyFinger(ours: (button: HTMLButtonElement) => boolean, signal?: AbortSignal)
 ```
 
-Browsers don't click a button while two fingers are down, but a player who steers with one thumb presses buttons with the other. This clicks it for them, for each button that `ours` accepts. It listens to the whole page, because the other finger may rest beside the game. Abort `signal` to stop it. `mountOverlay` and `createStartOver` call this for their own buttons.
+Browsers don't click a button while two fingers are down, but a player who steers with one thumb presses buttons with the other. This clicks it for them, for each button that `ours` accepts. It listens to the whole page, because the other finger may rest beside the game. Abort `signal` to stop it. `mountOverlay` and `createScreen` call this for their own buttons.
 
 
 ## trace.ts

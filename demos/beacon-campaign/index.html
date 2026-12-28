@@ -2,29 +2,22 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <title>Beacon Defense · The Outer Light</title>
         <link rel="stylesheet" href="./style.css" />
     </head>
     <body>
-        <main>
-            <header>
-                <h1>Beacon Defense</h1>
-                <p>The Outer Light</p>
-            </header>
-            <section id="map" aria-label="World map">
-                <p id="message" role="status">Defend the harbor to open the coastal routes.</p>
-                <ol id="ports"></ol>
-                <button id="reset" type="button" hidden>Start a new campaign</button>
-                <div id="again"></div>
-            </section>
-            <section id="battle" aria-label="Harbor defense" hidden>
-                <div id="top"><h2 id="location"></h2></div>
-                <p class="hint">Tap or drag to move the beacon. It fires at nearby drifters.</p>
-                <output id="hud" aria-live="off"></output>
-                <canvas id="arena" width="360" height="432" aria-label="Defense arena"></canvas>
-            </section>
-        </main>
+        <div id="status">
+            <strong id="location"></strong>
+            <div data-row>
+                <span id="gate"></span>
+                <span id="deflected"></span>
+                <span id="time"></span>
+            </div>
+        </div>
+        <div id="stage"><canvas id="arena" width="360" height="432" aria-label="Defense arena"></canvas></div>
         <script type="module" src="./main.ts"></script>
     </body>
 </html>

@@ -38,6 +38,7 @@ export type Tool = Readonly<{
 /** What a game gives the scaffold. */
 export type GameDefinition = Readonly<{
     title: string;
+    /** How to play, in two or three short sentences. It is on the title and Pause menus. */
     instructions: string;
     /** The rules. With `levels`, its first level, such as `levels.spec({ level: 1, seed, carried: {} })`. */
     spec: GameSpec;
@@ -85,7 +86,7 @@ export type GameDefinition = Readonly<{
     flick?: PlayOptions['flick'];
     /** What every tap on the game does, with no button to choose it. */
     tap?: Tap;
-    /** Buttons under the game. The first with `tap.stays` starts chosen. */
+    /** Buttons at the bottom of the screen. The first with `tap.stays` starts chosen. */
     tools?: readonly Tool[];
     /** How often the rules run. Defaults to 12. Flying needs about 30. */
     ticksPerSecond?: number;
@@ -151,7 +152,7 @@ export type GameDefinition = Readonly<{
     radar?: RadarOptions;
     /** The `scene` fades into `floor` as this counter falls from `from` to 0, such as a day that ends. */
     fades?: Readonly<{ counter: string; from: number }>;
-    /** What to count above the game, in place of a line with every counter. */
+    /** What to count above the game, in place of every counter by its name. */
     tally?: readonly TallyItem[];
     /** Makes the player that shows the game off when the page has `?autoplay`. */
     bot?: () => Player;

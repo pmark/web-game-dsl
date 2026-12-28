@@ -55,7 +55,7 @@ export function touchLikeApp(surface: HTMLElement) {
  * them, for each button that `ours` accepts. It listens to the whole page,
  * because the other finger may rest beside the game. Abort `signal` to stop it.
  *
- * `mountOverlay` and `createStartOver` call this for their own buttons.
+ * `mountOverlay` and `createScreen` call this for their own buttons.
  *
  * @ideas press a button while steering; buttons for two thumbs
  */

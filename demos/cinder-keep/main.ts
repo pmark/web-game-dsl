@@ -5,6 +5,7 @@
 import { createElement } from 'react';
 import { mountOverlay } from '../../src/gamespec/overlay.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { createScreen } from '../../src/gamespec/screen.js';
 import { allPowers } from '../tinderbox/game.js';
 import { createScene } from '../tinderbox/scene.js';
 import { chooseMove, chooseOrder } from './bot.js';
@@ -78,6 +79,7 @@ function clearRoom() {
 
 /** Runs before the overlay hears of the change, so it shows the new run. */
 function changed(phase: Phase) {
+    screen.changed(phase);
     markSpots();
     if (phase !== 'over') return;
     if (game.snapshot().status === 'won') clearRoom();
@@ -148,6 +150,7 @@ const scene = createScene(
 
 const game = play(keepRoom(run.plan), {
     canvas,
+    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
     player: 'hero',
     bot: autoplay
@@ -176,9 +179,21 @@ const game = play(keepRoom(run.plan), {
     changed,
 });
 
+const { arena } = keepRoom(run.plan);
+const screen = createScreen({
+    stage: find('stage'),
+    shape: arena.width / arena.height,
+    status: find('status'),
+    tools: find('tools'),
+    togglePause: game.togglePause,
+    startOver: beginNew,
+    // The menus are in `hud.tsx`, and the 3D scene is already behind everything.
+    paused: false,
+    beyond: false,
+});
 mountOverlay(
     game,
-    find('stage'),
+    document.body,
     createElement(Hud, {
         run: () => run,
         actions: { begin, beginNew, choose, act },

@@ -16,16 +16,16 @@ Winning a run unlocks a third salt circle in yard two for later runs in the same
 ## Browser QA
 
 Coordinates are percentages of the square arena from its top-left corner. A tap or drag sets a destination;
-the wisp keeps moving to the last one. The game runs at 12 ticks per second. Wait for the status line, not the clock.
+the wisp keeps moving to the last one. The game runs at 12 ticks per second. Wait for the words above the arena, not the clock.
 
-1. Press Start run. Do nothing. Within about three seconds the status reads "Lost: a ghost touched you. Caught 0/2".
-2. Press Start run. Tap (10%, 25%). Wait for "caught 1/2" (about two seconds). Tap (87.5%, 80%).
-   The status should read "Yard one cleared" with the two upgrade buttons, each at least 44 px tall.
-3. Tap Take Quick Feet. The status reads "Yard two · Quick Feet · caught 0/2". Tap (92.5%, 40%), wait for "caught 1/2", then tap (90%, 80%). The status reads "You won".
-4. The unlock line changes from "Win once to unlock" to "Unlocked". Press Restart run and repeat step 2, then Take Quick Feet:
+1. Press Start run. Do nothing. Within about three seconds a menu says "A ghost touched you" and "caught 0/2".
+2. Press Try again. Tap (10%, 25%). Wait for "caught 1/2" (about two seconds). Tap (87.5%, 80%).
+   A menu should say "Yard one cleared" with the two upgrade buttons, each at least 44 px tall.
+3. Tap Take Quick Feet. The words read "Yard two" and "caught 0/2". Tap (92.5%, 40%), wait for "caught 1/2", then tap (90%, 80%). The menu says "You won!".
+4. It also says that a second salt circle is unlocked. Press Play again and repeat step 2, then Take Quick Feet:
    a third salt circle now sits at the centre of the arena, at (55%, 50%). Tap (90%, 80%) once: you win in about a second.
 5. On a fresh page load (no unlock), the same single tap at (90%, 80%) in yard two loses, because the extra circle is missing.
 6. Take Decoy Lantern instead in a fresh page: a yellow lantern appears near (65%, 20%). Tap (90%, 80%) once and you win.
-7. Phone check at 390 px wide: no horizontal scroll, buttons at least 44 px.
+7. Phone check, upright and on its side: nothing scrolls, and buttons are at least 44 px.
 
-An automated version of these steps ran in headless Chrome with touch input; its result is in RECORD.md.
+An automated version of these steps, before the menus were added, ran in headless Chrome with touch input; its result is in RECORD.md.

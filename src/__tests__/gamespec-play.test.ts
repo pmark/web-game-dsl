@@ -23,6 +23,18 @@ const spec: GameSpec = {
 
 type Listener = (event: object) => void;
 
+/** A page around the canvas, which hears what lands beside it. */
+function beside() {
+    const listeners = new Map<string, Listener>();
+    return {
+        surface: {
+            addEventListener: (type: string, listener: Listener) =>
+                listeners.set(type, listener),
+        } as unknown as HTMLElement,
+        heard: (type: string, event: object) => listeners.get(type)?.(event),
+    };
+}
+
 /** The few parts of a browser that `play` uses, with a clock the test moves. */
 function browser() {
     const listeners = new Map<string, Listener[]>();
@@ -221,6 +233,42 @@ test('a touch steers only while it is down, and a bot replaces the person', () =
     robot.send('pointerdown', { ...touch, pointerId: 1 });
     robot.frame(100);
     expect(robot.x()).toBe(9);
+});
+
+test('a large game draws fewer dots for each pixel, but never looks coarse', () => {
+    const { canvas, resize } = open();
+    const dots = [100, 390, 900].map((width) => {
+        canvas.clientWidth = width;
+        resize();
+        return canvas.width / width;
+    });
+    expect(dots[0]).toBe(2);
+    expect(dots[1]).toBeCloseTo(1.57, 2);
+    expect(dots[2]).toBe(1.5);
+});
+
+test('a thumb beside the game steers too, but not one on a button', () => {
+    const page = globalThis as { Element?: unknown };
+    const before = page.Element;
+    class Part {
+        constructor(readonly control: boolean) {}
+        closest = () => (this.control ? this : null);
+    }
+    page.Element = Part;
+    try {
+        const { surface, heard } = beside();
+        const wide = open({ surface });
+        wide.game.start();
+        const thumb = { clientX: 110, clientY: 300, pointerId: 1 };
+        heard('pointerdown', { ...thumb, target: new Part(true) });
+        wide.frame(100);
+        expect(wide.x()).toBe(10);
+        heard('pointerdown', { ...thumb, target: new Part(false) });
+        wide.frame(100);
+        expect(wide.x()).toBeGreaterThan(10);
+    } finally {
+        page.Element = before;
+    }
 });
 
 test('a stick steers in place of the finger, and letting go stops', () => {
@@ -442,7 +490,7 @@ test('every game page has touches like that', () => {
     expect(without).toEqual([]);
 });
 
-test('every game can be started over without losing first', () => {
+test('every game fills the screen and can be started over without losing first', () => {
     // Undertow has nothing to win or lose. Its X button takes everything away.
     const toys = ['demos/undertow/main.ts'];
     const without = gamePages().filter((file) => {
@@ -451,7 +499,7 @@ test('every game can be started over without losing first', () => {
         const hud = join(dirname(file), 'hud.tsx');
         return existsSync(hud)
             ? !readFileSync(hud, 'utf8').includes("name='Start over'")
-            : !readFileSync(file, 'utf8').includes('createStartOver(');
+            : !readFileSync(file, 'utf8').includes('createScreen(');
     });
     expect(without).toEqual([]);
 });

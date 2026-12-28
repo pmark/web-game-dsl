@@ -75,7 +75,7 @@ there is no browser.
   moves and it can't be lost. A copied example without a `bot.ts` is refused until you write one. Fix the game, not the check.
 - Run `npm run check` before you show the game, and say what frame rate it measured.
   Under 50 is a defect. If the check can't run, say so.
-- The page already turns off text selection, zoom and scrolling while someone plays.
-  Keep it that way, and keep buttons at least 44 pixels high.
+- The page already fills the screen like an app, and turns off text selection, zoom and
+  scrolling. Keep it that way, and keep buttons at least 44 pixels high.
 - Don't edit anything in `node_modules`. If the library is missing something, tell the
   person, and offer to report it at https://github.com/pmark/web-game-dsl/issues.
