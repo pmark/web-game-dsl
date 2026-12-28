@@ -116,7 +116,7 @@ button.play:hover { background: #fff; color: #211a35; }
 .plain { display: grid; grid-template-columns: 1fr; gap: 10px; padding-left: 22px; list-style: disc; }
 .plain a { display: inline; text-decoration: underline; }
 .plain li::marker { color: #ff7c56; }
-p code, li code { color: #ffd166; font-size: .88em; }
+:is(p, li) > code { color: #ffd166; font-size: .88em; }
 section > h2 + .reasons { margin-top: 28px; }
 @media (min-width: 760px) {
     .stage { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 26px; }
