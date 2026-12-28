@@ -16,6 +16,7 @@ import {
 import { type Capture, PARTS, catchesIn, poseAt } from './capture';
 import {
     ARENA,
+    DECOY_RANGE,
     LANTERN_LIFETIME,
     TRAP_RADIUS,
     YARD_ONE_GHOSTS,
@@ -116,7 +117,7 @@ export function createScene(
         for (const ghost of of('ghost')) {
             const from = place(ghost);
             const far = (to: Point) => Math.hypot(to.x - from.x, to.y - from.y);
-            const goal = pulled && far(pulled) < far(heart) ? pulled : heart;
+            const goal = pulled && far(pulled) <= DECOY_RANGE ? pulled : heart;
             const away = far(goal) || 1;
             at(from, () =>
                 drawGhost(g, {

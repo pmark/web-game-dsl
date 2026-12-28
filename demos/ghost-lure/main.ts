@@ -68,7 +68,9 @@ function begin() {
 }
 let paused = false;
 function togglePause() {
-    if (ctrl.phase !== 'yard-one' && ctrl.phase !== 'yard-two') return;
+    // The last catch can be paused too.
+    if (ctrl.phase !== 'yard-one' && ctrl.phase !== 'yard-two' && !finale)
+        return;
     paused = !paused;
     // Nothing moves until the next tick.
     prev = undefined;
@@ -81,11 +83,10 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
     if (paused) return;
     const before = ctrl.snapshot;
-    const epoch = ctrl.epoch;
     ctrl.tick();
     if (ctrl.snapshot && ctrl.snapshot !== before) scene.ticked(ctrl);
-    // Interpolate only within one yard: not across start, choice, win, loss or restart.
-    prev = before && epoch === ctrl.epoch ? before : undefined;
+    // A new yard clears this, so nothing slides from one yard into the next.
+    prev = before;
     tickAt = performance.now();
     render();
 }, TICK_MS);
@@ -171,7 +172,7 @@ function frame(now: number) {
     // Everything stands still behind the Pause menu.
     if (!paused) scene.draw(ctrl, prev, alpha, now);
     else scene.wait(now);
-    if (finale && scene.settled()) {
+    if (finale && !paused && scene.settled()) {
         finale = false;
         screen.changed('over');
         showMenu();

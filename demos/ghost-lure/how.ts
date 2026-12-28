@@ -32,14 +32,18 @@ export function showHow(): HTMLCanvasElement {
         'A child with a lantern leads a ghost over a trap, and the trap pulls it in',
     );
     const g = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
     let seen = false;
     function frame(now: number) {
         // Once its menu is hidden it must stop, or it slows the game down.
         if (canvas.getClientRects().length) seen = true;
         else if (seen) return;
-        requestAnimationFrame(frame);
-        const time = Math.max(0, now - started) / 1000;
+        if (!still) requestAnimationFrame(frame);
+        // The one picture that says the most has the trap pulling at the ghost.
+        const time = still
+            ? CAUGHT + PARTS.grab
+            : Math.max(0, now - started) / 1000;
         const t = time % ROUND;
         const y = 2.9;
         const x = Math.min(PACE * t, WIDE - 2.2);
