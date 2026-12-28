@@ -344,12 +344,12 @@ async function writeHome(browser, origin, published, rules) {
 }
 
 /** Writes the page about making a game with a coding agent, from nothing to a link. */
-function writeAgents({ PROMPT, SWARM }) {
+function writeAgents({ PROMPT, RAIN }) {
     const title = 'Ask for a game';
     const about =
         'How to make a game with your own coding agent, from the first prompt to a link you can share.';
     mkdirSync(join(destination, 'agents'));
-    cpSync(join(root, 'site/swarm.jpg'), join(destination, 'agents/swarm.jpg'));
+    cpSync(join(root, 'site/rain.jpg'), join(destination, 'agents/rain.jpg'));
     writePage('agents.html', 'agents', {
         TITLE: title,
         ABOUT: about,
@@ -362,7 +362,7 @@ function writeAgents({ PROMPT, SWARM }) {
         REPOSITORY: repository,
         DOCS: `${repository}/blob/main/docs/`,
         PROMPT: escapeHtml(PROMPT),
-        SWARM: code(SWARM),
+        RAIN: code(RAIN),
     });
 }
 

@@ -24,7 +24,7 @@ export const games = [
     {
         id: 'honey-hurry',
         featured: true,
-        about: 'Carry pollen home before the rain. Each extra flower is worth more than the last, so watch the sky: one more, or home now?',
+        about: 'Every flower turns out another bee. Steer the swarm around stones and through tight gaps, and bring one big load home before the rain.',
         picture: { open: '?autoplay', seconds: 9 },
     },
     {

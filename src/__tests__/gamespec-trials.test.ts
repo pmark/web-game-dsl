@@ -142,6 +142,16 @@ describe('tally', () => {
         ]);
     });
 
+    test('a goal can be a counter, for levels that ask for more', () => {
+        const spec = { ...race(5), counters: { gems: 0, need: 7 } };
+        const items = [{ label: 'Gems', counter: 'gems', goal: 'need' }];
+        const { end } = playOut(spec, () => undefined);
+        expect(readTally(spec, items, end)[0].text).toBe('0 / 7');
+        expect(() =>
+            checkTally(spec, [{ ...items[0], goal: 'needs' }]),
+        ).toThrow('tally[0]: expected a counter of the game, but got "needs"');
+    });
+
     test('refuses what the game does not have', () => {
         expect(() => checkTally(spec, items)).not.toThrow();
         const wrong = (item: TallyItem) => () => checkTally(spec, [item]);

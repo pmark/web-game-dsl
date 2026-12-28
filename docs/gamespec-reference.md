@@ -2924,7 +2924,7 @@ One thing to count. Give it exactly one of `of`, `counter` and `until`.
 | `counter` | `string` | no | Shows this counter. |
 | `until` | `number` | no | Counts down to this tick, in seconds. |
 | `color` | `string` | no | The color of its dot. Leave it out for no dot. |
-| `goal` | `number` | no | Shows `/ goal` after the number. |
+| `goal` | `number \| string` | no | Shows `/ goal` after the number. Name a counter that holds it when each level asks for more. |
 | `low` | `number` | no | Warns when the number is this or less. |
 | `high` | `number` | no | Warns when the number is this or more. |
 | `trend` | `true` | no | Shows an arrow while the number is rising or falling. |

@@ -1,70 +1,122 @@
 import { createSimulation } from '../../src/gamespec/simulation';
-import type { GameSpec } from '../../src/gamespec/spec';
+import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { RAIN_EVERY, WARNING } from './spec';
+import { GOLD, LEVELS, RAIN_EVERY, WARNING, goalOf } from './spec';
 
-const wins = (name: keyof typeof players) =>
-    runTrials({ spec: specFor, player: players[name], seeds: 20 }).won;
+const put = (kind: string, x: number, y: number): Spawn => ({
+    kind,
+    tick: 0,
+    at: { x, y },
+});
+/** The first level with only these in it. */
+const meadow = (...spawns: Spawn[]) =>
+    createSimulation({ ...specFor(1), spawns });
+const fly = (sim: ReturnType<typeof meadow>, to: Point, ticks: number) => {
+    for (let i = 0; i < ticks; i++) sim.step(to);
+    return sim.snapshot();
+};
+const count = (now: ReturnType<typeof fly>, wanted: string) =>
+    now.entities.filter(({ kind }) => kind === wanted).length;
 
-/** The first day with only the bee, its hive and flowers in a row to its right. */
-function row(flowers: number) {
-    const spec = specFor(1);
-    const only: GameSpec = {
-        ...spec,
-        spawns: [
-            { kind: 'hive', tick: 0, at: { x: 4, y: 12 } },
-            { kind: 'bee', tick: 0, at: { x: 8, y: 12 } },
-            ...Array.from({ length: flowers }, (_, i) => ({
-                kind: 'flower',
-                tick: 0,
-                at: { x: 10 + i * 1.5, y: 12 },
-            })),
-        ],
-    };
-    return createSimulation(only);
-}
+const row = [10, 11.5, 13, 14.5].map((x) => put('flower', x, 12));
 
-test('a load of flowers is worth its square, once it is home', () => {
-    const sim = row(4);
-    for (let i = 0; i < 40; i++) sim.step({ x: 16, y: 12 });
-    expect(sim.snapshot().counters).toMatchObject({ nectar: 16, honey: 0 });
-    for (let i = 0; i < 60; i++) sim.step({ x: 4, y: 12 });
-    expect(sim.snapshot().counters).toMatchObject({ nectar: 0, honey: 16 });
+test('every flower turns out a bee, and a load is worth its square', () => {
+    const sim = meadow(put('hive', 3, 12), put('bee', 8, 12), ...row);
+    const full = fly(sim, { x: 16, y: 12 }, 40);
+    expect(count(full, 'worker')).toBe(4);
+    expect(full.counters).toMatchObject({ nectar: 16, honey: 0 });
+    // Workers may pass the hive with it. Only the bee with the crown delivers.
+    const home = fly(sim, { x: 3, y: 12 }, 70);
+    expect(home.counters).toMatchObject({ nectar: 0, honey: 16 });
 });
 
-test('rain washes off the load, and not the honey at home', () => {
-    const sim = row(3);
-    let now = sim.snapshot();
-    while (now.tick < RAIN_EVERY) now = sim.step({ x: 16, y: 12 });
-    expect(now.counters).toMatchObject({ nectar: 0, lost: 9, honey: 0 });
+test('a worker at the hive brings nothing home', () => {
+    const sim = meadow(
+        put('hive', 3, 12),
+        put('bee', 14, 20),
+        put('worker', 8, 12),
+        put('flower', 6.5, 12),
+    );
+    for (let i = 0; i < 25; i++) sim.step({ way: { x: -1, y: 0 } });
+    const now = sim.snapshot();
+    expect(now.counters).toMatchObject({ nectar: 1, honey: 0 });
+    expect(
+        now.entities.some(
+            ({ kind, at }) => kind === 'worker' && Math.abs(at.x - 3) < 2,
+        ),
+    ).toBe(true);
 });
 
-test('the clouds come well before the rain', () => {
-    let seen = 0;
-    playOut(specFor(1), (now) => {
-        if (!seen && now.entities.some(({ kind }) => kind === 'cloud'))
-            seen = now.tick;
-        return undefined;
-    });
-    expect(RAIN_EVERY - seen).toBeGreaterThanOrEqual(WARNING - 1);
+test('a golden flower counts as several', () => {
+    const now = fly(
+        meadow(put('bee', 8, 12), put('gold', 10, 12)),
+        { x: 12, y: 12 },
+        20,
+    );
+    expect(now.counters.nectar).toBe(GOLD ** 2);
 });
 
-test('small loads never win, and watching the sky wins most often', () => {
+test('the swarm parts around a stone', () => {
+    const bees = [10.5, 11.7, 12.9, 14.1].map((y) => put('worker', 4, y));
+    const sim = meadow(...bees, put('stone', 10, 12.2));
+    let nearest = 9;
+    for (let i = 0; i < 80; i++) {
+        const { entities } = sim.step({ way: { x: 1, y: 0 } });
+        for (const { kind, at } of entities)
+            if (kind === 'worker')
+                nearest = Math.min(nearest, Math.hypot(at.x - 10, at.y - 12.2));
+    }
+    expect(nearest).toBeGreaterThan(1.7);
+    const beyond = sim
+        .snapshot()
+        .entities.filter(({ kind, at }) => kind === 'worker' && at.x > 13);
+    expect(beyond).toHaveLength(4);
+});
+
+test('brambles daze only bees in a rush, and for a while', () => {
+    const into = (...more: Spawn[]) =>
+        meadow(put('bee', 5, 12), put('bramble', 12, 12.3), ...more);
+    const slow = fly(into(), { x: 12, y: 12 }, 60);
+    expect(count(slow, 'dazedBee')).toBe(0);
+    const sim = into(put('jelly', 6.5, 12));
+    expect(count(fly(sim, { x: 12, y: 12 }, 30), 'dazedBee')).toBe(1);
+    const later = fly(sim, { x: 5, y: 12 }, 60);
+    expect(count(later, 'dazedBee')).toBe(0);
+    expect(count(later, 'bee')).toBe(1);
+});
+
+test('rain washes off the load, after clouds that come well before it', () => {
+    const washed = fly(
+        meadow(put('bee', 8, 12), ...row),
+        { x: 16, y: 12 },
+        RAIN_EVERY,
+    );
+    expect(washed.counters).toMatchObject({ nectar: 0, lost: 16 });
+    const clouds = specFor(1).spawns.filter(({ kind }) => kind === 'cloud');
+    expect(RAIN_EVERY - clouds[0].tick).toBe(WARNING);
+});
+
+test('watching the sky wins more often than any habit', () => {
+    const wins = (name: keyof typeof players) =>
+        runTrials({ spec: specFor, player: players[name], seeds: 10 }).won;
     expect(wins('idle')).toBe(0);
-    expect(wins('three')).toBe(0);
-    expect(wins('keeper')).toBeGreaterThan(wins('greedy'));
-    expect(wins('keeper')).toBeGreaterThanOrEqual(17);
-});
+    expect(wins('one')).toBe(0);
+    const keeper = wins('keeper');
+    expect(keeper).toBeGreaterThanOrEqual(8);
+    expect(keeper).toBeGreaterThan(wins('circler'));
+}, 60_000);
 
-test('there are ten days, and each can be won', () => {
-    const days = Array.from({ length: 11 }, (_, i) => game.next?.(i + 1));
-    expect(days[10]).toBeUndefined();
-    for (const day of days.slice(1, 10)) {
-        const won = Object.values(players).some(
-            (player) => day && playOut(day, player()).end.status === 'won',
+test('each level asks for more, and can be won', () => {
+    expect(game.next?.(LEVELS + 1)).toBeUndefined();
+    for (let level = 2; level <= LEVELS; level++) {
+        const spec = game.next?.(level);
+        expect(spec?.counters.goal).toBe(goalOf(level));
+        expect(goalOf(level)).toBeGreaterThan(goalOf(level - 1));
+        const won = [players.keeper, players.slow, players.greedy].some(
+            (player) => spec && playOut(spec, player()).end.status === 'won',
         );
         expect(won).toBe(true);
     }
-});
+}, 60_000);

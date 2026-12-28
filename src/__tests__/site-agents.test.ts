@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { SWARM } from '../../site/home-rules';
+import { RAIN } from '../../site/home-rules';
 
 const root = resolve(__dirname, '../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -50,7 +50,7 @@ test('names only commands and notes that a new game has', () => {
 
 test('shows the first change that llms.txt makes', () => {
     const guide = read('llms.txt');
-    for (const line of SWARM.split('\n'))
+    for (const line of RAIN.split('\n'))
         if (line && !line.startsWith('//')) expect(guide).toContain(line);
 });
 

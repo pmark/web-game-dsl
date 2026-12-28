@@ -1,11 +1,19 @@
 # Honey Hurry
 
-Fly a bee through the flowers and carry the pollen home. A big load is worth far more
-than two small ones, but rain washes it off, so watch the sky: one more flower, or
-home now? There are ten days, and each is two seconds shorter than the last.
+Steer a swarm that grows. Every flower turns out another bee, and they all share one
+load. Only the bee with the crown can bring it home. A big load is worth far more than two small ones, but rain washes it off, so
+watch the sky: one more flower, or home now? Each of the ten levels asks for more
+honey, and the first six put more in the way.
+
+- **Stones and logs** part the swarm, and it closes up again behind them.
+- **Golden flowers** count as four. They grow only in tight gaps between brambles,
+  which a big swarm has to squeeze through.
+- **Royal jelly** makes every bee fast for six seconds.
+- **Brambles** are harmless to a slow bee, and daze a fast one for three seconds. So
+  jelly makes the way to the gold risky.
 
 A new game folder starts from this one, and [`llms.txt`](../../llms.txt) has an agent
-turn its bee into a swarm.
+make flowers bloom where its rain lands.
 
 [`spec.ts`](spec.ts) holds the rules, [`game.ts`](game.ts) the looks, sounds and
 levels, and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
@@ -14,20 +22,21 @@ levels, and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
 npm run scaffold:stage -- /tmp/honey-hurry demos/honey-hurry/game.ts
 ```
 
-Open `/tmp/honey-hurry/index.html` and press Start. Add `?autoplay` to watch the bot.
+Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 
 ## What comes from what
 
 | In the game | The rule |
 | --- | --- |
+| A swarm that flies as one | The `bee` and every `worker` have `pointer` movement, and a `push` keeps them apart |
+| It flows around things | A `push` from anything with the tag `solid` |
 | Each flower is worth two more than the last | `add` with `times` on the flowers carried so far |
 | Rain washes off the load | A timer that sets the load to 0 |
 | Clouds, a dark sky and first drops before it | A counter that runs down, `fades` in `game.ts`, and spawns with a `tick` |
-| Flowers grow anywhere | An unseen `meadow` whose `emitter` has the `place` `anywhere` |
-| Ten days, each a little shorter | `next` in `game.ts` |
+| Jelly reaches every bee, also a new one | An unseen circle as wide as the meadow, which applies `fast` while it lasts |
+| Only a rush is dangerous | `speed: { above }` on the contact with a bramble |
+| Dazed bees come back | `become` a kind whose `lifetime` ends in a `drop` of the old one |
+| Each level asks for more honey | `next` in `game.ts`, and a `goal` counter that the page shows |
 
-## Does thinking matter?
-
-`npm run trials -- honey-hurry 40` plays the first day 40 times with each bot. One
-flower at a time, or three, never wins. Loads of five win 25 times. The keeper, which
-fills up to seven and goes home when the sky darkens, wins 38.
+`npm run trials -- honey-hurry 20` plays the first level with each bot. The keeper
+gathers until the sky darkens or the load is enough, and keeps away from gold in a rush.

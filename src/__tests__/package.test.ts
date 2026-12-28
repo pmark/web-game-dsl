@@ -49,55 +49,36 @@ describe('llms.txt', () => {
     });
 
     test('has a first change that does what it says', () => {
+        const [, was, is] = text.match(/`drop`, change `(.*)` to `(.*)`/) ?? [];
         const rules = read('demos/honey-hurry/spec.ts');
-        const [, picked, line] = text.match(/under `(.*),`, add `(.*),`/) ?? [];
-        const [, apart] = text.match(/top of `contacts`, add `(.*),`/) ?? [];
-        const [, slow, fast] =
-            text.match(/`meadow`, change `(.*)` to `(.*)`/) ?? [];
-        // Each place to change is there once.
-        for (const place of [picked, slow, 'contacts: ['])
-            expect(rules.split(place)).toHaveLength(2);
-        const value = (code: string) => new Function(`return ${code}`)();
+        expect(rules.split(`id: 'drop', radius: 0.3, ${was} }`)).toHaveLength(
+            2,
+        );
         const spec = specFor(1);
-        const changed = {
-            ...spec,
-            kinds: spec.kinds.map((kind) =>
-                kind.id === 'meadow' && kind.emitter
-                    ? {
-                          ...kind,
-                          emitter: { ...kind.emitter, ...value(`{${fast}}`) },
-                      }
-                    : kind,
-            ),
-            contacts: [
-                value(apart),
-                ...spec.contacts.map((rule) =>
-                    rule.second === 'bloom'
-                        ? { ...rule, effects: [...rule.effects, value(line)] }
-                        : rule,
-                ),
-            ],
-        };
-        /** The most bees at once in ten seconds, and how far apart they get. */
-        const swarm = (played: typeof spec) => {
+        const kinds = spec.kinds.map((kind) =>
+            kind.id === 'drop'
+                ? { ...kind, ...new Function(`return {${is}}`)() }
+                : kind,
+        );
+        /** The most flowers and the most workers there are at once in 15 seconds. */
+        const most = (played: typeof spec) => {
             const { step, snapshot, order, can } = createSimulation(played);
             const player = players.keeper();
-            let [most, wide] = [0, 0];
-            for (let tick = 0; tick < 200; tick++) {
+            const seen = { flower: 0, worker: 0 };
+            for (let tick = 0; tick < 300; tick++) {
                 const { entities } = step(player(snapshot(), order, can));
-                const bees = entities.filter(({ kind }) => kind === 'bee');
-                const across = bees.map(({ at }) => at.x);
-                most = Math.max(most, bees.length);
-                wide = Math.max(
-                    wide,
-                    Math.max(...across) - Math.min(...across),
-                );
+                for (const id of ['flower', 'worker'] as const)
+                    seen[id] = Math.max(
+                        seen[id],
+                        entities.filter(({ kind }) => kind === id).length,
+                    );
             }
-            return { most, wide };
+            return seen;
         };
-        expect(swarm(spec)).toEqual({ most: 1, wide: 0 });
-        expect(swarm(changed).most).toBeGreaterThan(15);
-        expect(swarm(changed).wide).toBeGreaterThan(4);
+        const before = most(spec);
+        const after = most({ ...spec, kinds });
+        expect(after.flower).toBeGreaterThan(before.flower * 3);
+        expect(after.worker).toBeGreaterThan(before.worker * 1.5);
     });
 
     test('links to files that exist', () => {
