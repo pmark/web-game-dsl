@@ -8,7 +8,7 @@ coordinator (Role `lead`). Signal is a supervisor relationship under Decisions 0
 and 0121, not a registered role. It grants no authority.
 
 Before running or resuming Signal, load the
-[arcadia-signal skill](https://github.com/pmark/arcadia/blob/699b2b8ec1a8152cff64230da4115ce70ce4b78a/.agents/skills/arcadia-signal/SKILL.md). It holds:
+[arcadia-signal skill](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/.agents/skills/arcadia-signal/SKILL.md). It holds:
 - what Signal is and how it relates to Rowan, Relay and helpers;
 - the start-or-resume checklist;
 - Signal's duties;

@@ -152,6 +152,21 @@ describe('the make-game skill', () => {
         ).toContain('(.agents/skills/make-game/SKILL.md)');
     });
 
+    test('has an agent build on ideas, whichever file it starts from', () => {
+        for (const start of [
+            'llms.txt',
+            'template/AGENTS.md',
+            'template/skill/SKILL.md',
+            'docs/gamespec-authoring.md',
+            '.agents/skills/gamespec-build/SKILL.md',
+        ]) {
+            const text = read(start).replace(/\s+/g, ' ');
+            expect([start, /yes, and/i.test(text)]).toEqual([start, true]);
+            expect(text).toMatch(/one easy question|Ask one question/);
+            expect(text).toMatch(/without waiting/);
+        }
+    });
+
     test('names sections that the guides have', () => {
         const guides =
             read('docs/gamespec-authoring.md') +
