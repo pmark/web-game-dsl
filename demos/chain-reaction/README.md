@@ -13,8 +13,8 @@ out, and set off as many as the level asks for. Nothing in the rules says how lo
 | Purple magnet | Pulls everything near it toward its fire |
 
 The first level teaches this without words, for a child who can't read yet. A
-hand points at a curl of kegs that lie still, and a tap nearly anywhere sets
-them all off one after another. The match goes to the tap and burns up. Every
+hand points at a curl of kegs that lie still, and a tap in most places sets
+them all off one after another. The match goes to the tap and burns up. A
 tap after that gets only smoke, and changes nothing.
 
 Each thing in a chain scores 10 more than the one before it. A level is won

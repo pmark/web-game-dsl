@@ -85,7 +85,7 @@ describe('Chain Reaction', () => {
         expect(smoke).toBeGreaterThan(5);
     });
 
-    it('teaches with a first level that nearly any tap wins', () => {
+    it('teaches with a first level that a tap in most places wins', () => {
         let won = 0;
         for (let i = 0; i < 100; i++) {
             const at = {

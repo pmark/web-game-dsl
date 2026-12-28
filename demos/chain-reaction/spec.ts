@@ -161,7 +161,7 @@ export function rules({ seed, goal, cargo }: Level): GameSpec {
 
 /**
  * The first level teaches without words. Nothing drifts, a hand shows where to
- * tap, and the kegs lie in a curl, so one tap nearly anywhere sets them all off
+ * tap, and the kegs lie in a curl, so one tap in most places sets them all off
  * one after another.
  */
 export function lesson(): GameSpec {
