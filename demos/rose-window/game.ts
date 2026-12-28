@@ -177,9 +177,14 @@ const thud = (note: number, ...more: Tones): Tones => [
 
 export const game: GameDefinition = {
     title: 'Rose Window',
+    cabinet: {
+        panel: '#c25a86',
+        trim: '#1b1630',
+        marquee: '#ffe0c4',
+        buttons: ['#7a3fc0', '#ffc91f'],
+    },
     instructions:
         'Slide to move the lamp under the light. Its left side sends the light left, and its right side sends it right. Clear out all the old glass to let the morning in. Red glass burns, frost lets the light straight through, and hot cinders shrink your lamp.',
-    page: '#1b1630',
     floor: '#1b1630',
     ticksPerSecond: TICKS_PER_SECOND,
     scene,

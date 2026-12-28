@@ -34,6 +34,12 @@ const body = (b: string, l: string, t: string) => ({
 
 export const game: GameDefinition = {
     title: 'Pond',
+    cabinet: {
+        panel: '#4fae8f',
+        trim: '#0e2c3a',
+        marquee: '#d8f7c8',
+        buttons: ['#e0692a', '#3f86d8'],
+    },
     instructions:
         'Keep algae, minnows and pike alive together for three minutes. Minnows eat algae, pike eat minnows, and whatever eats well has young. Tap the pond to drop food for minnows, or choose the net and tap a fish to take it out. Watch the arrows: a crowd today is a famine soon.',
     floor: '#17506b',

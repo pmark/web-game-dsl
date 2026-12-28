@@ -39,9 +39,14 @@ const CAUGHT =
 
 export const game: GameDefinition = {
     title: 'Lambs Away',
+    cabinet: {
+        panel: '#5fb39a',
+        trim: '#10262f',
+        marquee: '#fff3cf',
+        buttons: ['#d9534a', '#ffc91f'],
+    },
     instructions:
         'Hold and slide to fly around a little round world. Near a saucer or a ram, you shoot the way you face. Saucers beam up your flock, and the beam bends your shots too. Shoot a saucer with a lamb inside, catch the lamb and set it down on the grass. If one gets away, an angry ram comes back.',
-    page: '#10262f',
     floor: '#0d1f28',
     ticksPerSecond: TICKS_PER_SECOND,
     view: {

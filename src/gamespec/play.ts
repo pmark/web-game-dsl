@@ -511,7 +511,12 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (tapper !== undefined && event.pointerId === tapper) return;
         if (pull) {
             if (event.pointerId === puller) stretch(event);
-        } else if (event.buttons > 0 || event.pointerType === 'mouse')
+        } else if (
+            event.buttons > 0 ||
+            // Beside the game, a mouse may only be on its way to a button.
+            (event.pointerType === 'mouse' &&
+                (surface === canvas || event.target === canvas))
+        )
             target = place(event);
     });
     surface.addEventListener('pointerup', (event) => {

@@ -37,6 +37,12 @@ const pot = (paint: string, shade: string): PixelPicture => ({
 
 export const game: GameDefinition = {
     title: 'Paint Tag',
+    cabinet: {
+        panel: '#f0b84a',
+        trim: '#2a2030',
+        marquee: '#fff1cf',
+        buttons: ['#12948f', '#f0563f'],
+    },
     instructions:
         'Coral is outnumbered, and you are its captain. Dots repaint each other when they fight, and paint pots keep making more, so break the three teal pots and paint every teal dot. Slide your thumb to move: nobody can paint you, so stand in a gap to block it. A spark either raises your flag, which calls coral dots in and mends them, or gives one dot a thick coat. Press Coat, then tap a coral dot.',
     floor: '#efe6d6',

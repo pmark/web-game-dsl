@@ -35,9 +35,14 @@ const TURNS = [0, 15, 30, 45, 60, 75, 90, 105];
 
 export const game: GameDefinition = {
     title: 'Polar Eddy',
+    cabinet: {
+        panel: '#4d9fd0',
+        trim: '#0c2038',
+        marquee: '#e8f7ff',
+        buttons: ['#e5582a', '#ffc91f'],
+    },
     instructions:
         'Hold and slide to sail. The sea goes on in every direction, and you shoot whatever is near and ahead of your bow. When radar arcs pulse there, turn to the ice that is near. Ice splits when it breaks. Whirlpools drag your ship, your shots and the ice, and crush what reaches the middle. Pick up the seals. Each one is worth more than the last.',
-    page: '#0c2038',
     floor: '#0c2038',
     ticksPerSecond: TICKS_PER_SECOND,
     view: {

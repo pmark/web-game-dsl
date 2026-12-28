@@ -2,6 +2,7 @@
 /** @jsxImportSource react */
 /** Everything on screen that isn't the room: briefings, the plan and results. */
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Menu as Cover, useGameValue } from '../../src/gamespec/overlay.js';
 import {
     PRICES,
@@ -83,7 +84,10 @@ export function Hud({ store, actions }: { store: Store; actions: Actions }) {
     );
 }
 
-/** Lies over the room while the agent fights. */
+/** Where the page keeps room for the score and the button. */
+const place = (id: string) => document.getElementById(id) as HTMLElement;
+
+/** Goes around the room while the agent fights. */
 function Status({ view, actions }: Props) {
     const { room } = view.contest;
     const now = useGameValue((game) => {
@@ -102,35 +106,41 @@ function Status({ view, actions }: Props) {
         };
     });
     const full = fullHealth(room.upgrades);
+    const score = (
+        <div className='status'>
+            <span
+                className='hearts'
+                role='img'
+                aria-label={`Health ${now.health} of ${full}`}
+            >
+                {'♥'.repeat(now.health)}
+                <i>{'♥'.repeat(Math.max(0, full - now.health))}</i>
+            </span>
+            <span className='gold'>{now.gold} gold</span>
+            <span className='place'>
+                Room {room.room} of {ROOMS}, wave {now.wave} of {WAVES.length},{' '}
+                {Math.floor(now.seconds / 60)}:
+                {String(now.seconds % 60).padStart(2, '0')} left
+            </span>
+        </div>
+    );
+    const corner = (
+        <>
+            <p>{now.plan}</p>
+            <button
+                type='button'
+                disabled={!now.playing || !view.timeout}
+                onClick={actions.callTimeout}
+            >
+                Timeout
+                <small>{view.timeout ? 'one a fight' : 'used'}</small>
+            </button>
+        </>
+    );
     return (
         <>
-            <div className='status'>
-                <span
-                    className='hearts'
-                    role='img'
-                    aria-label={`Health ${now.health} of ${full}`}
-                >
-                    {'♥'.repeat(now.health)}
-                    <i>{'♥'.repeat(Math.max(0, full - now.health))}</i>
-                </span>
-                <span className='gold'>{now.gold} gold</span>
-                <span className='place'>
-                    Room {room.room} of {ROOMS}, wave {now.wave} of{' '}
-                    {WAVES.length}, {Math.floor(now.seconds / 60)}:
-                    {String(now.seconds % 60).padStart(2, '0')} left
-                </span>
-            </div>
-            <div className='corner'>
-                <p>{now.plan}</p>
-                <button
-                    type='button'
-                    disabled={!now.playing || !view.timeout}
-                    onClick={actions.callTimeout}
-                >
-                    Timeout
-                    <small>{view.timeout ? 'one a fight' : 'used'}</small>
-                </button>
-            </div>
+            {createPortal(score, place('status'))}
+            {createPortal(corner, place('tools'))}
         </>
     );
 }
@@ -174,7 +184,7 @@ function Welcome({ actions }: Props) {
             actions={
                 <Choice
                     first
-                    name='Meet your agent'
+                    name='Meet agent'
                     onClick={() => actions.begin()}
                 />
             }
@@ -203,14 +213,7 @@ const counted = (kind: string, count: number) =>
 
 /** Gives this run up for a new one. */
 function StartOver({ actions }: Props) {
-    return (
-        <Choice
-            name='Start over'
-            about='A new run, from room 1'
-            small
-            onClick={() => actions.begin()}
-        />
-    );
+    return <Choice name='Start over' small onClick={() => actions.begin()} />;
 }
 
 function Planning({ view, actions }: Props) {
@@ -474,28 +477,21 @@ function After({ view, actions }: Props) {
                             <Choice
                                 key={id}
                                 name={upgrades[id].name}
-                                about={upgrades[id].about}
                                 onClick={() => actions.choose(id)}
                             />
                         ))}
                     {!won && !over && (
-                        <Choice
-                            first
-                            name='Same room, new plan'
-                            onClick={actions.retry}
-                        />
+                        <Choice first name='New plan' onClick={actions.retry} />
                     )}
                     {over && (
                         <>
                             <Choice
                                 first
                                 name='New run'
-                                about='Different rooms'
                                 onClick={() => actions.begin()}
                             />
                             <Choice
-                                name='Same run again'
-                                about='The same rooms, from the first'
+                                name='Same run'
                                 onClick={() => actions.begin(contest.room.seed)}
                             />
                         </>
@@ -516,7 +512,18 @@ function After({ view, actions }: Props) {
             </p>
             <Judgement verdict={verdict} hearts={hearts} />
             {over && record.length > 0 && <Record record={record} />}
-            {won && !over && <p>It rests up. Choose one upgrade for it:</p>}
+            {won && !over && (
+                <>
+                    <p>It rests up. Choose one upgrade for it:</p>
+                    <ul>
+                        {upgradesFor(contest).map((id) => (
+                            <li key={id}>
+                                <b>{upgrades[id].name}</b> {upgrades[id].about}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
         </Menu>
     );
 }
@@ -578,23 +585,20 @@ const focus = (button: HTMLButtonElement | null) => {
 
 function Choice(props: {
     name: string;
-    about?: string;
     /** Takes the focus, so that Enter picks it. */
     first?: boolean;
-    /** Shares a row with another small one. */
+    /** A small white button, for what is pressed less often. */
     small?: boolean;
     onClick: () => void;
 }) {
     return (
         <button
             type='button'
-            className='choice'
             data-small={props.small ? '' : undefined}
             ref={props.first ? focus : undefined}
             onClick={props.onClick}
         >
-            <b>{props.name}</b>
-            {props.about}
+            {props.name}
         </button>
     );
 }

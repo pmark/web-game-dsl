@@ -108,6 +108,12 @@ export const courier = {
 
 export const game = {
     title: 'Courier Run',
+    cabinet: {
+        panel: '#c9683a',
+        trim: '#22140f',
+        marquee: '#ffe2a6',
+        buttons: ['#1f6fc4', '#ffc91f'],
+    },
     instructions: `Slide your thumb to run the blue courier. Grab both gold parcels, dodge the red patrols, and reach the green exit in ${SECONDS} seconds.`,
     colors: {
         courier: '#3ca8ff',

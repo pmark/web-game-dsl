@@ -7,35 +7,17 @@
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <title>Cinder Keep</title>
         <style>
-            body { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #1b1720; color: #f6ecdc; --accent: #ffb648; --on-accent: #2a1a08; }
+            body { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; background: #1b1720; color: #f6ecdc; }
             /* The 3D scene fills the screen, behind everything. */
             #backdrop { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
             #backdrop[hidden] { display: none; }
-            /* The page keeps these two places free, and hud.tsx fills them. */
-            #status { height: 56px; }
-            #tools { height: 72px; }
             [data-overlay] { z-index: 1; }
-            .status {
-                position: absolute; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: calc(56px + env(safe-area-inset-right));
-                display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px;
-                padding: 6px 0 0 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-            }
+            #status { font-weight: 700; font-variant-numeric: tabular-nums; }
+            .status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
             .hearts { flex: 1 1 60%; color: #ff8a5c; font-size: 16px; line-height: 1.1; overflow-wrap: anywhere; }
             .hearts i { color: #6d5c78; font-style: normal; }
             .gold { color: #ffb648; font-size: 16px; white-space: nowrap; }
             .place { flex: 1 0 100%; font-size: 13px; }
-            .status { text-shadow: 0 1px 2px #1b1720, 0 0 5px #1b1720; }
-            .orders {
-                position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-                box-sizing: border-box; width: min(100%, 34rem); padding: 0 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-            }
-            .orders button { height: 60px; padding: 4px; border: 0; border-radius: 16px; background: #ffb648; color: #2a1a08; font: inherit; font-weight: 700; cursor: pointer; }
-            .orders button:disabled { background: #2f2637; color: #a99fb1; cursor: default; }
-            .orders small { display: block; font-weight: 400; }
-            /* On its side, a phone has room beside the room. */
-            [data-screen=beside] .status { right: auto; width: 92px; flex-direction: column; }
-            [data-screen=beside] .orders { left: auto; right: env(safe-area-inset-right); transform: none; width: 100px; padding: 0 6px; grid-template-columns: 1fr; }
-            @media (min-width: 900px) { [data-screen=beside] .status, [data-screen=beside] .orders { width: 11rem; } }
             .help { font-size: 14px !important; opacity: 0.85; }
             @media (hover: none) { .keys { display: none; } }
             [data-said] ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px; }
@@ -43,9 +25,6 @@
             form { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; margin-top: 14px; }
             input { font: inherit; width: 90px; min-height: 44px; box-sizing: border-box; padding: 8px; border: 2px solid #54455c; border-radius: 12px; background: #2a2331; color: inherit; }
             form button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 12px; background: #54455c; color: inherit; font: inherit; cursor: pointer; }
-            [data-actions] .choice { line-height: 1.25; }
-            [data-actions] .choice b { display: block; font-size: 1.1rem; }
-            [data-actions] .choice { font-size: .9rem !important; font-weight: 400 !important; }
             @media (max-height: 500px) { [data-said] p { font-size: .9rem !important; } [data-said] h2 { font-size: 1.4rem !important; } form { margin-top: 6px; } .help { display: none; } }
             :focus-visible { outline: 3px solid #ffb648; outline-offset: 2px; }
         </style>

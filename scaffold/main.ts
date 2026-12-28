@@ -49,9 +49,6 @@ const find = <T extends Element>(selector: string) =>
 const canvas = find<HTMLCanvasElement>('#arena');
 const context = required(canvas.getContext('2d'));
 document.title = game.title;
-if (game.page)
-    for (const part of [document.documentElement, document.body])
-        part.style.background = game.page;
 const { arena } = game.spec;
 const { width, height } = game.view ?? arena;
 const ticksPerSecond = game.ticksPerSecond ?? 12;
@@ -120,7 +117,6 @@ const flying =
         thumbs ? TWIN : FLIGHT,
         () => phase === 'playing',
     );
-document.body.classList.toggle('twin', thumbs !== undefined);
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
 const sparks = game.exhaust && createSparks(game.exhaust.styles);
@@ -226,7 +222,6 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     run.start(spec);
     paintScene(spec);
     paintGround();
-    screen.blend();
     if (!levels && !game.next && !place) return;
     news.textContent = place?.name ?? `Level ${made.level}`;
     next = setTimeout(() => {
@@ -274,17 +269,21 @@ function showPlaces() {
     const actions: MenuAction[] = complete
         ? [{ label: 'Play again', press: beginAgain }]
         : open.map(({ id, name }) => ({
-              label: id === played ? `Try ${name} again` : name,
+              label: id === played ? 'Try again' : name,
               press: () => enterPlace(id),
           }));
     if (cleared.length && !complete)
         actions.push({
-            label: 'Start from the beginning',
+            label: 'From the start',
             press: beginAgain,
             small: true,
         });
     screen.show({
-        title: complete ? 'You won!' : won ? `${place.name} clear!` : 'Game over',
+        title: complete
+            ? 'You won!'
+            : won
+              ? `${place.name} clear!`
+              : 'Game over',
         text: won
             ? open
                   .map(({ name, about }) =>
@@ -419,7 +418,7 @@ const takerOf = ({ command }: Tool) =>
 const buttons = tools.map((tool) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.addEventListener('click', () => {
+    const use = () => {
         if (tool.tap) {
             chosen = chosen === tool && !tool.tap.stays ? undefined : tool;
         } else {
@@ -427,6 +426,13 @@ const buttons = tools.map((tool) => {
             if (taker) run.order({ command: tool.command, target: taker.id });
         }
         showTools();
+    };
+    // An arcade button works as it goes down. Only a key has to click it.
+    button.addEventListener('pointerdown', (event) => {
+        if (event.button === 0) use();
+    });
+    button.addEventListener('click', (event) => {
+        if (event.isTrusted && event.detail === 0) use();
     });
     find('#tools').append(button);
     return button;
@@ -695,11 +701,13 @@ function beginAgain() {
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
+    title: game.title,
+    cabinet: game.cabinet,
+    sticks: thumbs ? 2 : stick || (steer && steer !== 'finger') ? 1 : 0,
     stage,
     shape: width / height,
     status: find<HTMLElement>('#tally'),
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
-    thumbs: thumbs && find<HTMLElement>('#pad'),
     togglePause: run.togglePause,
     startOver() {
         // A record counts, even when its game is given up.
@@ -711,9 +719,6 @@ const screen = createScreen({
     },
     sounds,
     paused: () => ({ text: game.instructions }),
-    // Land and layers are drawn with the game, and nothing else is so far out.
-    // The edge of a painted world changes as it moves by, so it isn't carried on.
-    beyond: game.view && !game.ground ? 'all' : 'still',
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
@@ -742,8 +747,7 @@ document.addEventListener('visibilitychange', () => {
 });
 if (autoplay) beginAgain();
 else {
-    const record =
-        score === undefined || game.places ? 0 : bestHere().read();
+    const record = score === undefined || game.places ? 0 : bestHere().read();
     screen.show({
         title: game.title,
         text: game.instructions,

@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GameDefinition } from '../../scaffold/definition';
 import { steersBy } from '../../scaffold/steer';
-import { createJoystick } from '../gamespec/joystick';
+import { addPanelStick, createJoystick } from '../gamespec/joystick';
 
 const demos = join(process.cwd(), 'demos');
 
@@ -108,6 +108,22 @@ describe('the joystick', () => {
         joystick.release();
         expect(ring.style.visibility).toBe('hidden');
         expect(joystick.read()).toBeUndefined();
+    });
+
+    test('leans the stick on a cabinet, and then shows none under the thumb', () => {
+        const { joystick, send, ring } = open();
+        const stick = addPanelStick(
+            document.querySelector('main') as HTMLElement,
+            0,
+        );
+        const ball = stick.lastElementChild as HTMLElement;
+        send('pointerdown', 100);
+        send('pointermove', 164);
+        joystick.draw();
+        expect(ring.style.visibility).not.toBe('visible');
+        expect(ball.style.transform).toBe('translate(20px, 0px)');
+        joystick.release();
+        expect(ball.style.transform).toBe('translate(0px, 0px)');
     });
 
     test('stays with the first thumb while another finger taps, and goes to one that slides', () => {

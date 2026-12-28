@@ -18,6 +18,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
 | air hockey | [Bounce](#bounce) |
 | alarm for a new phase | [Cue: state](#cue-state) |
+| arcade cabinet | [Cabinet](#cabinet) |
+| arcade cabinet | [createCabinet](#createcabinet) |
+| arcade cabinet | [createScreen](#createscreen) |
+| arcade push button | [createCabinet](#createcabinet) |
+| arcade push buttons | [Cabinet](#cabinet) |
 | asteroids | [Scenery](#scenery) |
 | attack | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | aura | [CirclePicture](#circlepicture) |
@@ -220,6 +225,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | income from each building | [Timer](#timer) |
 | jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
+| joystick on screen | [Cabinet](#cabinet) |
+| joystick on screen | [createCabinet](#createcabinet) |
 | joystick or directional pad for the hero | [Stick](#stick) |
 | juice | [Burst](#burst) |
 | knockback | [Push](#push) |
@@ -251,6 +258,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
 | marching army | [Movement: march](#movement-march) |
+| marquee | [Cabinet](#cabinet) |
 | maze ghosts | [Movement: prowl](#movement-prowl) |
 | maze runner | [PilotOptions](#pilotoptions) |
 | mazes | [MapSpec](#mapspec) |
@@ -341,6 +349,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | restart button | [createScreen](#createscreen) |
 | results | [createMenu](#createmenu) |
+| retro arcade look | [Cabinet](#cabinet) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | ripples | [RippleOptions](#rippleoptions) |
@@ -1585,6 +1594,50 @@ Draws a game's bursts. Pass `ticked` on from `play`. In its `draw`, call `shake`
 - `shake: (g: CanvasRenderingContext2D, { unit, seconds }: Frame, inside: () => void) => void` Runs `inside` with the whole picture shifted, if something shakes it now.
 - `draw: (g: CanvasRenderingContext2D, { unit, seconds }: Frame) => boolean` Moves them on and draws them. Returns whether any are left.
 
+## cabinet.ts
+
+Source: [`src/gamespec/cabinet.ts`](../src/gamespec/cabinet.ts)
+
+### Cabinet
+
+How a game's cabinet looks. Without a color it gets the usual one.
+
+```ts
+{ panel: '#f0a92b', trim: '#3b1f10', marquee: '#ffd65c' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `panel` | `string` | no | The color of the control panel. |
+| `trim` | `string` | no | The dark color of the case, its edges and the words on the panel. |
+| `marquee` | `string` | no | The color of the lit sign with the game's name. |
+| `art` | `string` | no | A picture that repeats over the panel, as a CSS `url(...)`. |
+| `buttons` | `readonly string[]` | no | The colors of the action buttons, in order. The first is also the start button's. |
+
+- `BEZEL`: Black frame on each side of the screen.
+### CabinetRoom
+
+How much of the screen a cabinet's parts take, in CSS pixels.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `sign` | `number` | yes | The height of the sign over the score. |
+| `under` | `number` | yes | The height of the panel under the game. |
+| `side` | `number` | yes | The least width of the panel on each side of a game that has it beside it. |
+
+- `ROOM`: The room that a cabinet takes.
+- `SLIM`: The same for a game that needs the height itself.
+### createCabinet
+
+```ts
+createCabinet(host: HTMLElement, title: string, { look = {}, sticks }: Readonly<{ look?: Cabinet; sticks: number }>)
+```
+
+Puts the parts of a cabinet around a game: the lit sign, the black frame of the screen, and the control panel with its joysticks. `createScreen` calls it and lays everything out, so use that instead. Any button with a `data-push` attribute in it is an arcade push button. Set its color with `--push`, and add `data-small` for the size of a start button.
+
+- `push: (button: HTMLButtonElement, at?: number) => void` Makes a button an arcade push button in the panel's next color.
+- `place: (stage: HTMLElement) => void` Tells the menus where the screen and the free part of the panel are.
+
 ## camera.ts
 
 Source: [`src/gamespec/camera.ts`](../src/gamespec/camera.ts)
@@ -1812,13 +1865,30 @@ Entities to draw part-way between two consecutive ticks, for display only. `prog
 
 Source: [`src/gamespec/joystick.ts`](../src/gamespec/joystick.ts)
 
+### addPanelStick
+
+```ts
+addPanelStick(host: HTMLElement, which: number): HTMLElement
+```
+
+Puts a joystick on a cabinet's control panel. `createCabinet` calls it. It leans by itself with the thumb, because `showSticks` finds it on the page.
+
+### leanStick
+
+```ts
+leanStick(stick: Element | null, way: Point = { x: 0, y: 0 })
+```
+
+Leans a joystick on the cabinet's panel. `showSticks` does this for its own sticks. Use it for a control that a page made itself, so that the panel shows it.
+
+
 ### showSticks
 
 ```ts
-showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStick>, 'finger'>[], slide: number, playing: () => boolean)
+showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStick>, 'finger' | 'read'>[], slide: number, playing: () => boolean)
 ```
 
-Shows sticks under the thumbs that hold them, anywhere on `area`, and keeps the browser from using those touches itself. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
+Shows what the sticks do, and keeps the browser from using those touches itself. The joysticks of an arcade cabinet lean. On a page without one, the sticks appear under the thumbs that hold them, anywhere on `area`. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
 
 - `draw: (hidden?: boolean) => void` Moves the sticks to their thumbs, or hides them while nothing is played. Call it in every frame. `hidden` is for while a finger does something else.
 
@@ -1828,7 +1898,7 @@ Shows sticks under the thumbs that hold them, anywhere on `area`, and keeps the 
 createJoystick({ area = document.body, steady = false, playing, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; }>)
 ```
 
-The joystick for a kind with `pointer` movement. It appears wherever a thumb lands on the page, so that the thumb never covers the game. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
+The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, or one appears under the thumb on a page without a cabinet. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
 
 - `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
@@ -1984,13 +2054,14 @@ Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
 ### createMenu
 
 ```ts
-createMenu(host: HTMLElement)
+createMenu(host: HTMLElement, makeRoom?: (roomy: boolean) => void)
 ```
 
-Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button. `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+Menus that lie over the whole screen, with their buttons where the thumbs are: near the bottom of a phone held upright, and on the right of one on its side. The words above them give way, so the buttons are always in sight. Pressing a button hides the menu, unless the button `stays`. Call `hide` when play goes on in any other way. `--accent` and `--on-accent` in the page's CSS color the first button on a page without a [cabinet](#cabinet). `createScreen` has one, and the scaffold too. Use this alone only for a page that lays itself out. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
 
 - `show: (menu: Menu) => void` Shows it in place of the one before.
 - `hide: () => void` Takes it away, or stops it from appearing.
+- `fit: () => void` Makes long words smaller on a small phone, so that nobody has to scroll.
 
 ## moments.ts
 
@@ -2517,18 +2588,19 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
+| `title` | `string` | yes | The game's name, for the cabinet's lit sign. |
+| `cabinet` | `Cabinet` | no | The colors of this game's cabinet. |
+| `sticks` | `number` | no | How many joysticks the panel has: 1 unless told otherwise, 0 for a game that is tapped, 2 for one that aims too. |
 | `stage` | `HTMLElement` | yes | Holds the game's canvases, which fill it. Its size is set here. |
 | `shape` | `number \| (() => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. |
 | `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
-| `tools` | `HTMLElement` | no | Buttons that are needed while playing. They go to the bottom, for the thumbs. |
-| `thumbs` | `HTMLElement` | no | Keeps room for two thumbs under the game on a phone held upright. |
+| `tools` | `HTMLElement` | no | Buttons that are needed while playing. They become arcade push buttons on the control panel. |
 | `togglePause` | `() => void` | yes | Pauses the game, or goes on with it. |
 | `startOver` | `() => void` | yes | Ends the run and starts a new one. Do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. |
 | `sounds` | `object` | no | Adds a switch for the sound to the menus. |
 | `sounds.muted` | `() => boolean` | yes | Whether the sound is off. |
 | `sounds.mute` | `(off: boolean) => void` | yes | Turns the sound off or on. |
 | `paused` | `false \| (() => Partial<Menu>)` | no | What else the Pause menu holds, such as how to play. It is read each time. `false` is for a page that shows a Pause menu of its own, such as with React. |
-| `beyond` | `'still' \| 'all' \| false` | no | Carries the colors at the game's edges on to the edges of the screen. With `still` they come from the canvases in the stage that are marked `aria-hidden`, which hold what stands still, and with `all` from every canvas. Without such a canvas they come from the stage's own background. `false` leaves the page's background. |
 
 ### ScreenFit
 
@@ -2543,10 +2615,10 @@ Where the game goes on a screen.
 ### fitScreen
 
 ```ts
-fitScreen(room: Readonly<{ width: number; height: number }>, shape: number, taken: Readonly<{ above: number; under: number }>): ScreenFit
+fitScreen(room: Readonly<{ width: number; height: number }>, shape: number, taken: Readonly<{ above: number; under: number; side: number }>): ScreenFit
 ```
 
-Where the game goes, and how large it is there. It goes under its score, or beside it if that makes the game larger.
+Where the game goes, and how large it is there. It goes between its score and the control panel, or has them beside it if that makes the game larger.
 
 ### createScreen
 
@@ -2554,12 +2626,11 @@ Where the game goes, and how large it is there. It goes under its score, or besi
 createScreen(options: ScreenOptions)
 ```
 
-Makes a page feel like an app. The game is as large as the device allows, with its score above it or beside it and its buttons at the bottom, and nothing scrolls. A Pause button in the corner opens a menu with Resume, Start over and the sound. All other words belong in menus, which lie over the whole screen. The parts must be children of the page's `body`. Call `changed` when the game's phase changes, `show` for the menus before and after a run, and `blend` when a level with other scenery starts. The page's viewport tag should have `viewport-fit=cover`. The scaffold does all of this already.
+Makes a page feel like an app that is an arcade cabinet: a lit sign with the game's name, the score and the game on a black screen, and a control panel with a joystick and push buttons where the hands are. The game is as large as the device allows, and nothing scrolls. A Pause button opens a menu with Resume, Start over and the sound. All other words belong in menus, which show their words on the screen and their buttons on the panel. The parts must be children of the page's `body`. Call `changed` when the game's phase changes and `show` for the menus before and after a run. The joystick leans by itself. The page's viewport tag should have `viewport-fit=cover`. The scaffold does all of this already.
 
 - `show: (shown: Menu) => void` Shows a menu. One that doesn't end anything also has the switch for the sound.
 - `hide: () => void` Hides the menu that is open.
 - `changed: (phase: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
-- `blend: () => void` Carries the game's edges on, once what is there now has been drawn.
 - `fit: () => void` Lays the screen out again, after `shape` changed.
 
 ## shape.ts

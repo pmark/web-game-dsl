@@ -1,0 +1,233 @@
+/** Dresses the screen of a game as a retro arcade cabinet, with push buttons and a joystick. */
+import { addPanelStick } from './joystick.js';
+
+/**
+ * How a game's cabinet looks. Without a color it gets the usual one.
+ *
+ * @ideas arcade cabinet; retro arcade look; arcade push buttons; joystick on screen; marquee
+ * @example { panel: '#f0a92b', trim: '#3b1f10', marquee: '#ffd65c' }
+ */
+export type Cabinet = Readonly<{
+    /** The color of the control panel. */
+    panel?: string;
+    /** The dark color of the case, its edges and the words on the panel. */
+    trim?: string;
+    /** The color of the lit sign with the game's name. */
+    marquee?: string;
+    /** A picture that repeats over the panel, as a CSS `url(...)`. */
+    art?: string;
+    /** The colors of the action buttons, in order. The first is also the start button's. */
+    buttons?: readonly string[];
+}>;
+
+const BUTTONS = ['#e5281f', '#ffc91f', '#1f7de5', '#25a84a'];
+/** Black frame on each side of the screen. */
+export const BEZEL = 8 satisfies number;
+
+/**
+ * How much of the screen a cabinet's parts take, in CSS pixels.
+ *
+ * @plain
+ */
+export type CabinetRoom = Readonly<{
+    /** The height of the sign over the score. */
+    sign: number;
+    /** The height of the panel under the game. */
+    under: number;
+    /** The least width of the panel on each side of a game that has it beside it. */
+    side: number;
+}>;
+/** The room that a cabinet takes. */
+export const ROOM = {
+    sign: 54,
+    under: 136,
+    side: 130,
+} satisfies CabinetRoom;
+/** The same for a game that needs the height itself. */
+export const SLIM = {
+    sign: 38,
+    under: 116,
+    side: 130,
+} satisfies CabinetRoom;
+
+/** An arcade push button is any button with `data-push`, or one in a cabinet's menu. */
+const PUSH = ':is([data-push], [data-menu] [data-actions] button)';
+const STYLE = `
+[data-cabinet][data-screen] { background: var(--case); color: #fff; }
+[data-cabinet] ${PUSH}${PUSH} { display: flex; flex: 0 1 auto; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; width: auto; min-width: var(--least, 76px); min-height: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 12px; background: none; color: var(--case); font: 800 var(--words, 14px)/1.1 ui-rounded, system-ui, sans-serif; overflow-wrap: anywhere; opacity: 1; cursor: pointer; touch-action: manipulation; }
+/* The ring that is screwed to the panel, and the plunger in it. */
+[data-cabinet] ${PUSH}${PUSH}::before { content: ""; display: block; flex: none; box-sizing: border-box; width: var(--size, 68px); height: var(--size, 68px); margin: 0; border: calc(var(--size, 68px) * .11) solid var(--push, var(--start)); border-radius: 50%; background: radial-gradient(circle at 50% 118%, #ffffff59, #fff0 56%), radial-gradient(circle at 50% 0, #0000004d, #0000 62%), var(--push, var(--start)); box-shadow: inset 0 0 0 2px #00000059, inset 0 5px 7px #0000004d, 0 0 0 2px #0000004d, 0 4px 0 1px #00000073, 0 8px 10px #0006; }
+[data-cabinet] ${PUSH}${PUSH}:active { transform: none; }
+[data-cabinet] ${PUSH}${PUSH}:active::before { transform: translateY(3px) scale(.985); filter: brightness(.86); box-shadow: inset 0 0 0 2px #00000073, inset 0 9px 10px #00000080, 0 0 0 2px #0000004d, 0 1px 0 1px #00000073; }
+[data-cabinet] ${PUSH}${PUSH}:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+[data-cabinet] :is([data-push], [data-actions] button)[data-small] { --size: 46px; --push: #f4f1e8; --least: 64px; --words: 12px; }
+[data-cabinet] ${PUSH}${PUSH}[hidden] { display: none; }
+[data-cabinet] [data-menu] [data-actions] button:first-of-type { --size: 84px; --push: var(--start); --least: 84px; --words: 15px; flex-shrink: 0; }
+/* A name of two lines has to fit on a slim panel too. */
+[data-cabinet][data-slim] [data-menu] [data-actions] button:first-of-type { --size: 70px; --words: 14px; max-width: 100px; }
+/* An early start button was lit, and blinked until it was pressed. */
+[data-cabinet] [data-menu] [data-actions] button:first-of-type::before { animation: lit 1.1s steps(2, jump-none) infinite; }
+@keyframes lit { to { filter: brightness(1.3) saturate(1.1); } }
+[data-cabinet] > [data-part=marquee] { display: grid; place-items: center; box-sizing: border-box; min-width: 0; height: ${
+    ROOM.sign - 8
+}px; margin: 4px 6px; padding: 2px 12px; border: 3px solid #000; border-radius: 6px; background: radial-gradient(ellipse at 50% 45%, #fff, #fff0 72%), var(--sign); box-shadow: 0 0 16px var(--sign); overflow: hidden; }
+[data-cabinet][data-slim] > [data-part=marquee] { height: ${SLIM.sign - 6}px; margin: 3px 6px; }
+[data-slim] > [data-part=marquee] > b { font-size: clamp(9px, var(--letters), 24px); -webkit-text-stroke-width: 4px; }
+[data-part=marquee] > b { max-width: 100%; color: var(--start); font: italic 900 clamp(9px, var(--letters), 34px)/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; letter-spacing: .01em; white-space: nowrap; text-transform: uppercase; -webkit-text-stroke: 5px var(--case); paint-order: stroke fill; }
+[data-cabinet] > [data-part=bezel] { z-index: -1; background: #0b0b0e; border-radius: 14px; box-shadow: inset 0 0 0 1px #ffffff1f, inset 0 3px 12px #000; }
+[data-cabinet] > [data-part=stage] { border-radius: 8px; box-shadow: 0 0 0 1px #000, 0 0 12px #000; }
+[data-cabinet] > [data-part=panel] { z-index: -1; min-width: 0; background: linear-gradient(#ffffff40, #fff0 26%, #0000 60%, #0000002e), var(--art, none), var(--panel); border-top: 5px solid #0000004d; box-shadow: 0 -2px 0 #ffffff59 inset; }
+[data-cabinet] > [data-part=joystick] { align-self: center; justify-self: center; }
+[data-cabinet] [data-push][aria-pressed=true]::before { filter: brightness(1.25) saturate(1.2); outline: 3px solid #fff; outline-offset: 3px; }
+[data-cabinet] ${PUSH}${PUSH}:disabled { opacity: .5; cursor: default; }
+[data-cabinet] [data-push] > small { font-weight: 600; font-size: .86em; margin-top: -5px; }
+/* Many buttons, such as one for each tower, are smaller. */
+[data-cabinet] > [data-many] { --size: 50px; --least: 52px; --words: 12px; }
+[data-cabinet][data-screen=above] > [data-many] { padding: 0; gap: 0; }
+[data-cabinet][data-screen=beside] > [data-many] { padding-top: 76px; }
+/* A menu with many buttons needs the joystick's place too. */
+[data-cabinet][data-screen=above]:has([data-menu]:not([hidden]) [data-actions] button:nth-of-type(4)) { --panel-x: 0px !important; --panel-w: 100vw !important; }
+[data-cabinet][data-screen=above]:has([data-menu]:not([hidden]) [data-actions] button:nth-of-type(4)) > [data-part=joystick] { visibility: hidden; }
+[data-cabinet] > [data-part=pause][data-push][data-push] { align-self: center; justify-self: center; margin: 0 6px; }
+[data-cabinet] > [data-part=tools] { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; align-self: center; }
+[data-cabinet][data-screen=above] { grid-template: auto auto auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; }
+[data-cabinet][data-screen=above] > :is([data-part=marquee], [data-part=status], [data-part=bezel], [data-part=stage], [data-part=panel]) { grid-column: 1/-1; }
+[data-cabinet][data-screen=above] > [data-part=marquee] { grid-row: 1; }
+[data-cabinet][data-screen=above] > [data-part=status] { grid-row: 2; display: flex; flex-direction: column; justify-content: center; min-height: var(--bar); padding: 3px ${
+    BEZEL + 8
+}px; }
+[data-cabinet][data-screen=above] > [data-part=stage] { grid-row: 3; margin-bottom: ${BEZEL}px; }
+[data-cabinet][data-screen=above] > [data-part=bezel] { grid-row: 2/4; margin: 0 1px 2px; }
+[data-cabinet][data-screen=above] > :is([data-part=panel], [data-part=joystick], [data-part=pause], [data-part=tools]) { grid-row: 4; }
+[data-cabinet][data-screen=above] > [data-part=joystick] { grid-column: 1; margin: 0 4px; }
+[data-cabinet][data-screen=above] > [data-part=tools] { grid-column: 2; }
+[data-cabinet][data-screen=above] > [data-part=pause] { grid-column: 3; }
+[data-cabinet][data-screen=above] > [data-part=panel] { margin-bottom: calc(-1 * env(safe-area-inset-bottom)); }
+[data-cabinet][data-screen=above][data-sticks="2"] > [data-part=pause] { grid-column: 2; }
+[data-cabinet][data-screen=above] > [data-which="1"] { grid-column: 3; }
+[data-cabinet][data-screen=beside] { grid-template: auto auto minmax(0, 1fr) / minmax(${
+    SLIM.side
+}px, 1fr) auto minmax(${SLIM.side}px, 1fr); }
+[data-cabinet][data-screen=beside] > [data-part=panel] { grid-area: 1/1/4/4; border: 0; }
+[data-cabinet][data-screen=beside] > [data-part=bezel] { grid-area: 1/2/4/3; }
+[data-cabinet][data-screen=beside] > [data-part=stage] { grid-area: 1/2/4/3; align-self: center; margin: 0 ${BEZEL}px; }
+[data-cabinet][data-screen=beside] > [data-part=marquee] { grid-area: 1/1; }
+[data-cabinet][data-screen=beside] > [data-part=status] { grid-area: 2/1; margin: 4px 6px; padding: 6px 10px; border-radius: 8px; background: #0b0b0e; }
+[data-cabinet][data-screen=beside] [data-tally] { flex-flow: row wrap; gap: 2px 6px; }
+[data-cabinet][data-screen=beside] > [data-part=joystick] { grid-area: 3/1; }
+[data-cabinet][data-screen=beside] > [data-which="1"] { grid-area: 3/3; }
+[data-cabinet][data-screen=beside] > [data-part=pause][data-push][data-push] { grid-area: 1/3/3/4; align-self: start; justify-self: end; margin: 10px 8px 0; }
+[data-cabinet][data-screen=beside] > [data-part=tools] { grid-area: 1/3/4/4; align-self: end; flex-wrap: wrap; padding: 84px 0 12px; gap: 8px 2px; }
+[data-cabinet][data-screen=beside] > [data-part=status]:empty { display: none; }
+[data-cabinet] [data-tally] { justify-content: space-between; }
+[data-cabinet] [data-tally] dt { color: #ff6a5e; font-weight: 700; opacity: 1; }
+[data-cabinet] [data-tally] dd { font-family: ui-monospace, Menlo, monospace; }
+/* The menu's buttons need the place of the second stick. */
+[data-cabinet] > [data-which="1"][inert] { visibility: hidden; }
+/* A menu with much to say covers the score too. */
+[data-cabinet][data-roomy] > [data-part=status][inert] { visibility: hidden; }
+[data-cabinet] [data-menu] p { font-size: clamp(1.05em, calc(var(--screen-w) * .034), 1.7em); }
+/* A menu's words are on the screen, and its buttons on the panel. */
+[data-cabinet] [data-menu][data-menu] { display: block; padding: 0; background: none; }
+[data-cabinet] [data-menu][hidden][hidden] { display: none; }
+[data-cabinet] [data-menu] > [data-said] { position: absolute; left: var(--screen-x); top: var(--screen-y); box-sizing: border-box; width: var(--screen-w); height: var(--screen-h); padding: 12px 18px; border-radius: 8px; background: #06080fc4; }
+[data-cabinet] [data-menu] > [data-actions][data-actions] { position: absolute; left: var(--panel-x); top: var(--panel-y); box-sizing: border-box; width: var(--panel-w); height: var(--panel-h); padding: 6px 8px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 10px 6px; }
+[data-cabinet] [data-menu] [data-actions] button:not(:first-of-type, [data-small]) { --push: var(--second); --size: 60px; --least: 72px; --words: 13px; }
+[data-cabinet] [data-menu] [data-actions] button:not(:first-of-type) { max-width: calc(var(--least) + 14px); }
+[data-cabinet][data-screen=above] [data-menu] > [data-actions][data-actions] { flex-wrap: nowrap; }
+:is([data-cabinet][data-roomy], [data-cabinet] [data-overlay]) [data-menu] > [data-said] { left: var(--frame-x); top: var(--frame-y); width: var(--frame-w); height: var(--frame-h); padding: 8px 12px; background: #06080fe6; }
+@media (max-width: 359px) { [data-cabinet] > [data-part=joystick] { zoom: .8; } [data-cabinet][data-screen=above] > [data-part=pause][data-push][data-push] { margin: 0; } [data-cabinet] > [data-many] { --size: 42px; --least: 46px; --words: 11px; } [data-cabinet] > [data-part=tools]:not([data-many]) { --size: 56px; --least: 60px; --words: 12px; gap: 0; padding: 0; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 6px 2px; padding: 4px; } [data-cabinet] [data-menu] [data-actions] button:first-of-type { --size: 62px; --least: 64px; --words: 12px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 46px; --least: 56px; --words: 11px; max-width: 70px; } }
+@media (max-height: 420px) { [data-cabinet] [data-menu] [data-actions] button:first-of-type { --size: 72px; } }
+@media (max-height: 340px) { [data-cabinet] > [data-part=joystick] { zoom: .64; } [data-cabinet][data-screen=beside] > [data-part=status] { margin-block: 0; padding-block: 3px; } [data-cabinet] > [data-many] { --size: 40px; --least: 42px; --words: 11px; padding: 0 0 6px !important; gap: 4px 0 !important; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 4px; padding: 4px; } [data-cabinet] [data-menu] [data-actions] button:first-of-type { --size: 56px; --least: 60px; --words: 13px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 44px; --least: 56px; --words: 11px; } [data-cabinet] [data-menu][data-menu] > [data-said][data-said] { padding-block: 2px; } }
+@media (prefers-reduced-motion: reduce) { [data-cabinet] [data-actions] button::before { animation: none !important; } }`;
+
+/**
+ * Puts the parts of a cabinet around a game: the lit sign, the black frame of
+ * the screen, and the control panel with its joysticks. `createScreen` calls it
+ * and lays everything out, so use that instead.
+ *
+ * Any button with a `data-push` attribute in it is an arcade push button. Set
+ * its color with `--push`, and add `data-small` for the size of a start button.
+ *
+ * @ideas arcade cabinet; arcade push button; joystick on screen
+ */
+export function createCabinet(
+    /** The page's `body`. */
+    host: HTMLElement,
+    /** The game's name, for the sign. */
+    title: string,
+    /** Its colors, and how many joysticks it has. */
+    { look = {}, sticks }: Readonly<{ look?: Cabinet; sticks: number }>,
+) {
+    const { panel = '#d8342b', trim = '#17121c', marquee = '#ffd65c' } = look;
+    const colors = look.buttons ?? BUTTONS;
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    document.head.append(style);
+    host.dataset.cabinet = '';
+    host.dataset.sticks = String(sticks);
+    const set = (name: string, value: string) =>
+        host.style.setProperty(name, value);
+    // In place of the page's color, also where the phone shows its own bars.
+    for (const part of [document.documentElement, host])
+        part.style.background = trim;
+    set('--panel', panel);
+    set('--case', trim);
+    set('--sign', marquee);
+    set('--start', colors[0]);
+    set('--second', colors[1] ?? colors[0]);
+    if (look.art) set('--art', look.art);
+
+    const add = (name: string) => {
+        const part = document.createElement('div');
+        part.dataset.part = name;
+        host.append(part);
+        return part;
+    };
+    const sign = document.createElement('b');
+    sign.textContent = title;
+    const lit = add('marquee');
+    lit.append(sign);
+    const board = add('panel');
+    const bezel = add('bezel');
+    const balls = Array.from({ length: sticks }, (_, which) =>
+        addPanelStick(host, which),
+    );
+
+    /** Makes a button an arcade push button in the panel's next color. */
+    function push(button: HTMLButtonElement, at = 0) {
+        button.dataset.push = '';
+        button.style.setProperty('--push', colors[at % colors.length]);
+    }
+    /** Tells the menus where the screen and the free part of the panel are. */
+    function place(stage: HTMLElement) {
+        const beside = host.dataset.screen === 'beside';
+        const screen = stage.getBoundingClientRect();
+        const frame = bezel.getBoundingClientRect();
+        const all = board.getBoundingClientRect();
+        const left = beside
+            ? frame.right
+            : balls[0]?.getBoundingClientRect().right ?? all.left;
+        const places = {
+            screen,
+            frame,
+            panel: {
+                x: left,
+                y: all.top,
+                width: all.right - left,
+                height: all.height,
+            },
+        };
+        for (const [name, { x, y, width, height }] of Object.entries(places))
+            for (const [side, size] of Object.entries({
+                x,
+                y,
+                w: width,
+                h: height,
+            }))
+                set(`--${name}-${side}`, `${size}px`);
+        const { width } = lit.getBoundingClientRect();
+        set('--letters', `${(width - 26) / (title.length * 0.76)}px`);
+    }
+    return { push, place };
+}

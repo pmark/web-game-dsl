@@ -57,7 +57,10 @@ function showText() {
     element('sector').textContent = `Sector ${
         run.phase === 'second' || run.phase === 'won' ? 2 : 1
     }`;
-    element('left').textContent = `${windowOf(run) - snapshot.tick} ticks left`;
+    element('left').textContent = `${Math.max(
+        0,
+        windowOf(run) - snapshot.tick,
+    )} ticks left`;
     element('cores').textContent = `Cores ${snapshot.counters.cores}/2`;
 }
 
@@ -190,6 +193,14 @@ setInterval(() => {
     }
 }, TICK_MS);
 const screen = createScreen({
+    title: 'Core Salvage',
+    sticks: 0,
+    cabinet: {
+        panel: '#3f78a8',
+        trim: '#101827',
+        marquee: '#d0f3ff',
+        buttons: ['#e58a1f', '#77dcff'],
+    },
     stage: element('stage'),
     shape: canvas.width / canvas.height,
     status: element('status'),

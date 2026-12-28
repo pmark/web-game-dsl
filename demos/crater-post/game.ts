@@ -35,9 +35,15 @@ const drone = (blink: string) =>
 
 export const game: GameDefinition = {
     title: 'Crater Post',
+    cabinet: {
+        panel: '#d9643f',
+        trim: '#24132f',
+        marquee: '#ffd9a0',
+        buttons: ['#7a3fb0', '#ffc91f'],
+    },
     instructions:
         'Tap to jump. The mail buggy drives by itself, faster downhill, and shoots at boulders ahead and drones above. Clear the craters and boulders and reach the next post office. Drones drop bombs, and every bomb leaves a new crater. Little moons hold you up for longer.',
-    page: '#24132f',
+    tools: [{ command: 'jump', label: 'Jump' }],
     floor: '#1c0f26',
     ticksPerSecond: TICKS_PER_SECOND,
     // It looks far ahead, so the buggy keeps to the left.

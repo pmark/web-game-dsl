@@ -112,9 +112,14 @@ const PALE = ['#7d86b8', '#e8f0ff'] as const;
 
 export const game: GameDefinition = {
     title: 'Moth Hour',
+    cabinet: {
+        panel: '#8a72c9',
+        trim: '#1c1b3a',
+        marquee: '#ffe9a3',
+        buttons: ['#e8842a', '#ffe28a'],
+    },
     instructions:
         'Slide the way you want to go. The moth takes the next turn that way. Gather all the pollen before the spiders catch you. Each has its own way to hunt: the red one follows you, the pink one cuts you off, the teal one comes from the other side, and the purple one is shy up close. Touch a lamp to light it. Spiders are helpless in its glow, and only there, so lead them into it and then turn around.',
-    page: '#232447',
     floor: '#232447',
     ticksPerSecond: TICKS_PER_SECOND,
     scene,

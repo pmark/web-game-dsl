@@ -144,6 +144,12 @@ export const huddle: GameSpec = {
 
 export const game = {
     title: 'Huddle',
+    cabinet: {
+        panel: '#7cc4d8',
+        trim: '#142a3a',
+        marquee: '#f4fbff',
+        buttons: ['#e5483a', '#ffc91f'],
+    },
     instructions:
         'Slide your thumb to push the white spoon. Two of the same color merge into the next size. Make the big gold one within 90 seconds. Any left too long turn to stone, and only a big merge breaks stones.',
     colors: {

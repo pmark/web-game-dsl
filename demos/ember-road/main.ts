@@ -69,9 +69,9 @@ function put(id: string, text: string) {
 /** A button's name, and what it costs or does under it. */
 function label(id: string, name: string, about: string) {
     if (find(id).textContent === name + about) return;
-    const line = document.createElement('b');
-    line.textContent = name;
-    find(id).replaceChildren(line, about);
+    const small = document.createElement('small');
+    small.textContent = about;
+    find(id).replaceChildren(name, small);
 }
 function enable(button: HTMLButtonElement, on: boolean) {
     if (button.disabled === on) button.disabled = !on;
@@ -81,9 +81,9 @@ const buildButtons = new Map(
     towerIds.map((id, index) => {
         const button = document.createElement('button');
         button.type = 'button';
-        const name = document.createElement('b');
-        name.textContent = towers[id].name;
-        button.append(name, `${towers[id].price} gold`);
+        const price = document.createElement('small');
+        price.textContent = `${towers[id].price} gold`;
+        button.append(towers[id].name, price);
         button.title = `Key ${index + 1}`;
         button.addEventListener('click', () => give(`build-${id}`));
         find('build').append(button);
@@ -323,6 +323,14 @@ addEventListener('keydown', (event) => {
 });
 
 const screen = createScreen({
+    title: 'Ember Road',
+    cabinet: {
+        panel: '#b5532e',
+        trim: '#1b1720',
+        marquee: '#ffd08a',
+        buttons: ['#e5281f', '#ffb648'],
+    },
+    sticks: 0,
     stage: find('stage'),
     shape: ARENA.width / ARENA.height,
     status: find('status'),

@@ -210,6 +210,12 @@ export const ringOut = {
 
 export const game = {
     title: 'Ring Out',
+    cabinet: {
+        panel: '#8054c2',
+        trim: '#17102c',
+        marquee: '#ffd9f2',
+        buttons: ['#e5385f', '#ffc91f'],
+    },
     instructions:
         'Slide your thumb to steer. Nobody gets hurt here, only shoved. Sink 35 foes in the whirlpools within 90 seconds, and don\u2019t get shoved in yourself. Yellow stars give you bumpers. Blue horns blow everyone back.',
     colors: {

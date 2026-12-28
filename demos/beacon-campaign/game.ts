@@ -146,9 +146,14 @@ const drifter = (open: number) =>
 
 export const game: GameDefinition = {
     title: 'Beacon Defense',
+    cabinet: {
+        panel: '#2f7f86',
+        trim: '#0b2029',
+        marquee: '#ffe3a1',
+        buttons: ['#e0573a', '#ffc91f'],
+    },
     instructions:
         'The lamp barge never stops. Slide your thumb to sail the beacon, which shoots at whatever is near. Break the wrecks ahead of the barge, and be back before the drifters get to it. Embers double your fire.',
-    page: '#231f3d',
     floor: '#231f3d',
     ticksPerSecond: TICKS_PER_SECOND,
     view: { width: 28, height: 42, follows: 'beacon', ahead: 0.6 },

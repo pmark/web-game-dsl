@@ -27,8 +27,6 @@ type Scene = Readonly<{
     burning: boolean;
     /** How fast the lander moves, per tick. */
     speed: number;
-    /** Where a finger steers from, and how far it leans, in canvas pixels. */
-    stick?: Readonly<{ from: Point; lean: number }>;
 }>;
 
 function hill(
@@ -486,33 +484,6 @@ export function createArt(sky: HTMLCanvasElement) {
         }
     }
 
-    function drawStick(
-        g: CanvasRenderingContext2D,
-        { from, lean }: NonNullable<Scene['stick']>,
-    ) {
-        const size = unit * 1.9;
-        g.setTransform(1, 0, 0, 1, from.x, from.y);
-        g.lineCap = 'round';
-        g.strokeStyle = look.hull;
-        g.lineWidth = unit * 0.12;
-        g.globalAlpha = 0.35;
-        g.beginPath();
-        g.arc(0, 0, size, -Math.PI / 2 - 1, -Math.PI / 2 + 1);
-        g.stroke();
-        g.globalAlpha = 0.9;
-        g.fillStyle = look.pad;
-        g.beginPath();
-        g.arc(
-            Math.sin(lean) * size,
-            -Math.cos(lean) * size,
-            unit * 0.32,
-            0,
-            TURN,
-        );
-        g.fill();
-        g.globalAlpha = 1;
-    }
-
     return {
         load,
         look: () => look,
@@ -617,7 +588,6 @@ export function createArt(sky: HTMLCanvasElement) {
                 g.restore();
             }
             if (at) drawLander(g, at, scene);
-            if (scene.stick) drawStick(g, scene.stick);
             return alive || shake > 0;
         },
     };

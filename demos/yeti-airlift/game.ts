@@ -36,9 +36,14 @@ const yeti = (arms: string) =>
 
 export const game: GameDefinition = {
     title: 'Yeti Airlift',
+    cabinet: {
+        panel: '#5a93bd',
+        trim: '#16304a',
+        marquee: '#f2fbff',
+        buttons: ['#e0482e', '#ffc91f'],
+    },
     instructions:
         'Hold and slide to fly. Come down gently beside hikers and they climb in, until four are aboard. Take them to the lodge before the storm. Your rotor blows down: hover over a yeti to drop its own snowballs on it, or over a snowman to free who is inside.',
-    page: '#16304a',
     floor: '#5c7690',
     ticksPerSecond: TICKS_PER_SECOND,
     view: {
