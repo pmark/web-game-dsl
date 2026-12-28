@@ -704,3 +704,53 @@ describe('validation', () => {
         ).toThrow('Invalid GameSpec at arena');
     });
 });
+
+describe('a stick', () => {
+    const steered = (rule: object = {}, more: Partial<GameSpec> = {}) =>
+        createSimulation({
+            version: 1,
+            arena: { width: 20, height: 20 },
+            counters: {},
+            kinds: [
+                {
+                    id: 'hero',
+                    radius: 1,
+                    movement: [{ type: 'pointer', speed: 1, ...rule }],
+                },
+            ],
+            spawns: [{ kind: 'hero', tick: 0, at: { x: 10, y: 18.5 } }],
+            contacts: [],
+            outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 99 } }],
+            ...more,
+        } as GameSpec);
+    const at = (sim: ReturnType<typeof steered>, x: number, y: number) =>
+        sim.step({ way: { x, y } }).entities[0].at;
+
+    test('moves at a part of the speed, slides along an edge, and rests', () => {
+        const sim = steered();
+        expect(at(sim, 0.5, 0)).toEqual({ x: 10.5, y: 18.5 });
+        // The way down is blocked after half a unit, and the way along isn't.
+        expect(at(sim, 0.6, 0.8)).toEqual({ x: 11.1, y: 19 });
+        expect(at(sim, 0.6, 0.8).x).toBeCloseTo(11.7);
+        expect(at(sim, 0, 0).x).toBeCloseTo(11.7);
+        // Never faster than the rule says, and it goes on until told otherwise.
+        expect(at(sim, -5, 0).x).toBeCloseTo(10.7);
+        expect(sim.step().entities[0].at.x).toBeCloseTo(9.7);
+        expect(() => at(sim, Number.NaN, 0)).toThrow(TypeError);
+    });
+
+    test('keeps to an axis, and goes over the seam of a world that loops', () => {
+        expect(at(steered({ axis: 'x' }), 0.6, -0.8)).toEqual({
+            x: 10.6,
+            y: 18.5,
+        });
+        const round = steered(
+            {},
+            {
+                arena: { width: 20, height: 20, loops: 'hero' },
+                spawns: [{ kind: 'hero', tick: 0, at: { x: 19.5, y: 10 } }],
+            },
+        );
+        expect(at(round, 1, 0).x).toBe(20.5);
+    });
+});

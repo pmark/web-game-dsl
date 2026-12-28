@@ -3,6 +3,15 @@
 The game is a short list of rules, written as data in `game.ts`. The library plays
 it, draws it and handles touch. Don't write an engine, a game loop or a renderer.
 
+To make or change a game, follow [the make-game skill](.agents/skills/make-game/SKILL.md).
+It says what order to work in, and how to find out whether the game is any good.
+
+Read these first in every session, and keep them short:
+
+- `NOTES.md`: this game's goal, what playtests taught and what is next.
+- `../GAME-TASTE.md`: what the person likes in any game. All their games share it. There is
+  none until they have said something to put in it.
+
 ## Before you design
 
 Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.

@@ -1,7 +1,7 @@
 import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
-import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
+import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
 import type { SoundTable } from '../src/gamespec/sound.js';
 import type { SparkStyle, Spray } from '../src/gamespec/sparks.js';
@@ -43,6 +43,24 @@ export type GameDefinition = Readonly<{
     spec: GameSpec;
     /** Makes it an arcade game: levels that go on until one is lost, and a best score. */
     levels?: Levels;
+    /**
+     * Offers **Next level** after a win, and gives the rules of that level, from 2
+     * up. Level 1 is `spec`. The usual way is one function that makes both, and
+     * changes one number a little each time. It could as well pick from a list of
+     * levels, bring in a new enemy or draw a map from the level's number.
+     *
+     * Return `undefined` after the last level. Leave `next` out for a game that is
+     * one level, which then only offers to play it again. A lost level is played
+     * again. For a game where the score goes on until a level is lost, use
+     * `levels` instead.
+     */
+    next?: (level: number) => GameSpec | undefined;
+    /**
+     * The counter that says how well a run went, where more is better. The page
+     * keeps the best of each level. Without it, the time that a win took counts.
+     * With `levels`, theirs counts.
+     */
+    score?: string;
     /** A disc of this color for each kind, when there are no `sprites`. */
     colors?: Readonly<Record<string, string>>;
     /** Pictures for each kind. */
@@ -82,6 +100,20 @@ export type GameDefinition = Readonly<{
         /** The color of its edge. */
         line: string;
     }>;
+    /**
+     * How a thumb steers the kind with `pointer` movement. A stick appears where
+     * the thumb lands, anywhere on the page. Holding still moves nothing, and
+     * sliding moves the kind that way. The arrow keys and WASD work too.
+     *
+     * - `gradual`, the default, goes faster the farther the thumb slides.
+     * - `steady` always goes at full speed.
+     * - `finger` has no stick, and the kind goes to the finger, which then hides
+     *   it. It suits a paddle, and a kind that drops something where a tap lands.
+     *   It is the default for movement with a `route`, which a stick would ignore.
+     *
+     * A game with a `pilot` or a `mind` has its own way to steer.
+     */
+    steer?: 'gradual' | 'steady' | 'finger';
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
     /**
@@ -96,7 +128,7 @@ export type GameDefinition = Readonly<{
     gun?: Readonly<{ kind: string; command: string }>;
     /**
      * An opponent that thinks outside the rules, made once for each game, so it
-     * remembers from level to level. It plays beside the person: where it points
+     * remembers from level to level. Playing a level again makes a new one. It plays beside the person: where it points
      * is where the kind with `pointer` movement goes, and it can give orders.
      * `createForesight` makes one that learns.
      */

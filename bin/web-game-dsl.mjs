@@ -46,6 +46,28 @@ const examples = readdirSync(join(root, 'demos')).filter(
         ),
 );
 
+/**
+ * Puts the skill where coding agents look for one. Claude Code looks in a folder
+ * of its own, so that gets a pointer: links between folders don't work everywhere.
+ */
+function addSkill(target) {
+    // A clone on Windows may have other line endings.
+    const skill = readFileSync(
+        join(root, 'template/skill/SKILL.md'),
+        'utf8',
+    ).replaceAll('\r\n', '\n');
+    const [heading] = skill.match(/^---\n[\s\S]*?\n---\n/);
+    const texts = {
+        '.agents': skill,
+        '.claude': `${heading}\nRead \`.agents/skills/make-game/SKILL.md\` in this game's folder, and follow it.\n`,
+    };
+    for (const [place, text] of Object.entries(texts)) {
+        const folder = join(target, place, 'skills/make-game');
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'SKILL.md'), text);
+    }
+}
+
 function create(folder, from) {
     if (!folder) fail('Pass a folder for the new game');
     const target = resolve(folder);
@@ -63,6 +85,8 @@ function create(folder, from) {
     mkdirSync(target, { recursive: true });
     for (const name of ['AGENTS.md', 'CLAUDE.md', 'tsconfig.json'])
         cpSync(join(root, 'template', name), join(target, name));
+    addSkill(target);
+    cpSync(join(root, 'template/NOTES.md'), join(target, 'NOTES.md'));
     // npm leaves out a file with this name when it publishes a package.
     writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n');
     if (from === undefined)

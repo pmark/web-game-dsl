@@ -1,6 +1,11 @@
 import { game as definition } from '#game-definition';
-import { createBest, createLevels } from '../src/gamespec/arcade.js';
+import {
+    type LevelStart,
+    createBest,
+    createLevels,
+} from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { type Ending, clock, createEnding } from '../src/gamespec/ending.js';
 import {
     createPilot,
     createStick,
@@ -8,9 +13,9 @@ import {
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar } from '../src/gamespec/radar.js';
+import { createScanner } from '../src/gamespec/scanner.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
 import { createSounds } from '../src/gamespec/sound.js';
-import { createScanner } from '../src/gamespec/scanner.js';
 import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
 import {
     type SpriteTable,
@@ -18,9 +23,9 @@ import {
     drawAim,
 } from '../src/gamespec/sprites.js';
 import { createStartOver } from '../src/gamespec/startOver.js';
-import { createTally } from '../src/gamespec/tally.js';
-import { createView } from '../src/gamespec/view.js';
+import { createTally, readTally } from '../src/gamespec/tally.js';
 import { createTrails } from '../src/gamespec/trails.js';
+import { createView } from '../src/gamespec/view.js';
 import type { GameDefinition, Tool } from './definition.js';
 
 const game: GameDefinition = definition;
@@ -90,20 +95,54 @@ const largest = Math.max(
 let land = game.land?.of({ level: 1, seed: 1, carried: {} });
 sprites.land(land);
 
-/** Two thumbs may land anywhere on the page, so that they needn't cover the game. */
-const thumbs = game.gun && createSticks(document.body, 64);
-const stick = thumbs?.moves ?? (game.pilot && createStick(canvas));
+/** The kind that a thumb or a `mind` leads. */
+const led = game.spec.kinds.find(({ movement }) =>
+    movement?.some(({ type }) => type === 'pointer'),
+);
+// One that finds its own way around walls needs a place to go to.
+const routed = led?.movement?.some(
+    (rule) => rule.type === 'pointer' && rule.route,
+);
+const { steer = routed ? 'finger' : 'gradual' } = game;
+const steers =
+    led !== undefined &&
+    steer !== 'finger' &&
+    !game.pilot &&
+    !game.gun &&
+    !game.mind;
+const isButton = (target: EventTarget | null) =>
+    target instanceof Element && target.closest('button, a') !== null;
+
+/** How far a thumb slides for full speed, as wide as the rings in the page. */
+const SLIDE = 64;
+/** Thumbs may land anywhere on the page, so that they needn't cover the game. */
+const thumbs = game.gun && createSticks(document.body, SLIDE);
+const lead = steers
+    ? createStick(document.body, {
+          slide: SLIDE,
+          steady: steer === 'steady',
+          // A thumb that only rests there is never quite still.
+          slack: steer === 'steady' ? 0.2 : 0.08,
+          takes: ({ target }) => !isButton(target),
+      })
+    : undefined;
+const stick = thumbs?.moves ?? lead ?? (game.pilot && createStick(canvas));
 const trigger = thumbs?.aims;
+/** Whether the whole page is there for thumbs. */
+const wide = thumbs !== undefined || steers;
 document.body.classList.toggle('twin', thumbs !== undefined);
+document.body.classList.toggle('steered', steers);
 // While playing, a slide beside the game is a thumb's and never scrolls. Safari
 // also has to be told so when the touch starts.
-if (thumbs)
+if (wide)
     document.body.addEventListener(
         'touchstart',
         (event) => {
-            const { target } = event;
             if (!document.body.classList.contains('playing')) return;
-            if (target instanceof Element && target.closest('button, a'))
+            if (isButton(event.target)) return;
+            // The screen at the end may have to scroll on a small phone.
+            const { target } = event;
+            if (target instanceof Element && target.closest('[data-ending]'))
                 return;
             event.preventDefault();
         },
@@ -122,17 +161,17 @@ function order(given: Order) {
     run.order(given);
 }
 
-/** The sticks of a game with two, which can lie outside the canvas. */
+/** The sticks that can lie outside the canvas. */
 const rings = [stick, trigger].map((held) => {
     const ring = document.createElement('div');
     ring.className = 'thumb';
     ring.append(document.createElement('i'));
-    if (thumbs) document.body.append(ring);
+    if (wide) document.body.append(ring);
     return { held, ring, knob: ring.firstElementChild as HTMLElement };
 });
-function showThumbs() {
+function showThumbs(hidden = false) {
     for (const { held, ring, knob } of rings) {
-        const finger = held?.finger();
+        const finger = hidden ? undefined : held?.finger();
         ring.style.visibility = finger ? 'visible' : 'hidden';
         if (!finger) continue;
         const { from, to } = finger;
@@ -169,7 +208,10 @@ const AGAIN_MS = 2500;
 /** Taps this soon after the button changed were meant for what it said before. */
 const TOO_SOON_MS = 350;
 let changedAt = Number.NEGATIVE_INFINITY;
+/** The counter to keep a best of. */
+const score = game.levels?.score ?? game.score;
 const best = createBest(game.title);
+const ending = createEnding(document.body);
 const news = find('#news');
 const newGame = () =>
     game.levels &&
@@ -190,32 +232,123 @@ function paintScene(spec: GameDefinition['spec']) {
     game.scene(required(scene.getContext('2d')), sceneUnit, spec);
 }
 
-/** Starts the level that `levels` has reached. */
-function enterLevel() {
-    if (!levels) return;
+/** Starts a level and says its number, if there is more than one. */
+function begin(made: LevelStart, spec: GameDefinition['spec']) {
     clearTimeout(next);
     bursts?.clear();
     sparks?.clear();
     pilot?.reset();
     view?.reset();
-    land = game.land?.of(levels.start());
+    land = game.land?.of(made);
     sprites.land(land);
     trails?.clear();
-    const spec = levels.spec();
     run.start(spec);
     paintScene(spec);
-    news.textContent = `Level ${levels.level()}`;
+    if (!levels && !game.next) return;
+    news.textContent = `Level ${made.level}`;
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
 }
 
+/** Starts the level that `levels` has reached. */
+function enterLevel() {
+    if (levels) begin(levels.start(), levels.spec());
+}
+
+/** The level of a game without `levels`. */
+let level = 1;
+/** Starts that level, or another one that `next` made. */
+function playLevel(spec: GameDefinition['spec'], number = level) {
+    // An opponent remembers from level to level, but not from one try to the next.
+    if (number === level) mind = game.mind?.();
+    level = number;
+    begin({ level, seed: 1, carried: {} }, spec);
+}
+
+/** Kept for the whole visit, because a page that may not store anything has only these. */
+const bests = new Map<string, ReturnType<typeof createBest>>();
+/** The best score or time of the level that is being played. */
+function bestHere(timed = false) {
+    if (levels) return best;
+    const name = [
+        game.title,
+        ...(level > 1 ? [`level ${level}`] : []),
+        ...(timed ? ['time'] : []),
+    ].join(' ');
+    const kept = bests.get(name) ?? createBest(name, timed);
+    bests.set(name, kept);
+    return kept;
+}
+
+/** Keeps a score or a time if it is the best, and says how it compares. */
+function compare(
+    label: string,
+    value: number,
+    kept: ReturnType<typeof createBest>,
+    write: (value: number) => string,
+): Pick<Ending, 'lines' | 'note'> {
+    const before = kept.read();
+    const record = !autoplay && kept.offer(value);
+    const lines: [string, string][] = [[label, write(value)]];
+    // The first one has nothing to compare with.
+    if (before) lines.push(['Best', write(kept.read())]);
+    return { lines, note: record && before ? 'Your best yet!' : undefined };
+}
+
+/** How a run went: by its score, by the time a win took, or by how close it came. */
+function results(end: GameSnapshot): Pick<Ending, 'lines' | 'note'> {
+    if (score !== undefined)
+        return compare('Score', end.counters[score], bestHere(), String);
+    const won = end.status === 'won';
+    // Holding out until a set time always takes the same time.
+    const timed = !sceneSpec.outcomes.some(
+        ({ result, when }) => result === 'won' && when.type === 'tick',
+    );
+    if (won && timed)
+        return compare(
+            'Time',
+            end.tick / ticksPerSecond,
+            bestHere(true),
+            clock,
+        );
+    const items = (game.tally ?? []).filter(({ goal }) => won || goal);
+    const counts = readTally(game.spec, items, end, ticksPerSecond);
+    return { lines: counts.map(({ label, text }) => [label, text]) };
+}
+
+/** Shows how a run went and what to do next. */
+function showEnding() {
+    const end = run.snapshot();
+    const won = end.status === 'won';
+    const rules = sceneSpec;
+    const after = won ? game.next?.(level + 1) : undefined;
+    const actions = [
+        {
+            label: won || levels ? 'Play again' : 'Try again',
+            press: () => (levels ? beginAgain() : playLevel(rules)),
+        },
+    ];
+    if (after)
+        actions.unshift({
+            label: 'Next level',
+            press: () => playLevel(after, level + 1),
+        });
+    if (level > 1)
+        actions.push({ label: 'Back to level 1', press: beginAgain });
+    const clear = game.next ? `Level ${level} clear!` : 'You won!';
+    ending.show({
+        title: won ? clear : 'Game over',
+        ...results(end),
+        actions: watching ? [] : actions,
+    });
+}
+
 /** Goes on to the next level, or ends the game and shows how it went. */
 function finishLevel() {
-    if (!levels || !game.levels) return;
-    const end = run.snapshot();
     clearTimeout(next);
-    if (levels.finish(end)) {
+    news.textContent = '';
+    if (levels?.finish(run.snapshot())) {
         start.textContent = 'Next level';
         news.textContent = 'Level clear!';
         next = setTimeout(() => {
@@ -224,11 +357,7 @@ function finishLevel() {
         }, BETWEEN_MS);
         return;
     }
-    const score = end.counters[game.levels.score];
-    const record = !autoplay && best.offer(score);
-    news.textContent = `${score}\n${
-        record ? 'Your best yet!' : `Your best is ${best.read()}`
-    }`;
+    showEnding();
 }
 
 const tally = game.tally && createTally(find('#tally'), game.spec, game.tally);
@@ -378,9 +507,8 @@ const run = play(game.spec, {
     canvas,
     ticksPerSecond,
     view,
-    player: game.spec.kinds.find(({ movement }) =>
-        movement?.some(({ type }) => type === 'pointer'),
-    )?.id,
+    player: steers ? undefined : led?.id,
+    stick: steers ? () => stick?.read() : undefined,
     flick: game.flick,
     tap: () =>
         chosen?.tap ? { ...chosen.tap, command: chosen.command } : game.tap,
@@ -446,7 +574,8 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
-        if (thumbs) showThumbs();
+        // A pull for a flick isn't the stick's.
+        if (wide) showThumbs(frame.flick !== undefined);
         else stick?.draw(context, canvas.width / canvas.clientWidth);
         return busy || glows;
     },
@@ -480,12 +609,9 @@ const run = play(game.spec, {
         // Leaving the page pauses, so the button has to bring the run back.
         phase = now;
         changedAt = performance.now();
-        document.body.classList.toggle(
-            'playing',
-            phase === 'playing' ||
-                phase === 'paused' ||
-                (levels !== undefined && phase === 'over'),
-        );
+        // The screen at the end covers the page, so nothing moves under it.
+        document.body.classList.toggle('playing', phase !== 'ready');
+        if (phase !== 'over') ending.hide();
         if (phase === 'ready') {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
@@ -524,19 +650,12 @@ function beginAgain() {
         levels = newGame();
         thumbs?.forget();
         enterLevel();
-    } else {
-        bursts?.clear();
-        sparks?.clear();
-        pilot?.reset();
-        view?.reset();
-        trails?.clear();
-        run.start();
-    }
+    } else playLevel(game.spec, 1);
 }
 const again = createStartOver(find('#again'), () => {
     // A record counts, even when its game is given up.
-    if (game.levels && !autoplay)
-        best.offer(run.snapshot().counters[game.levels.score]);
+    if (score !== undefined && !autoplay)
+        bestHere().offer(run.snapshot().counters[score]);
     beginAgain();
 });
 /** Hands the game from the bot to whoever touched it. */
@@ -569,7 +688,7 @@ start.addEventListener('click', () => {
         // Between two levels it only skips the wait.
         if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
         else enterLevel();
-    } else beginAgain();
+    } else playLevel(sceneSpec);
 });
 if (sounds) {
     const label = () => {

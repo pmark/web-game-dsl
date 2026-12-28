@@ -50,13 +50,25 @@ export async function buildPage(definition) {
                 for (const kind of Object.keys(game.trails ?? {}))
                     if (!game.spec.kinds.some(({ id }) => id === kind))
                         throw new TypeError(\`Invalid trails: the game has no kind "\${kind}"\`);
+                const named = ({ kinds, statuses = [], counters, arena }) =>
+                    [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
+                if (game.score !== undefined && !Object.hasOwn(game.spec.counters, game.score))
+                    throw new TypeError(\`Invalid score: the game has no counter "\${game.score}"\`);
+                if (game.levels && (game.next || game.score !== undefined))
+                    throw new TypeError(\`Invalid \${game.next ? 'next' : 'score'}: a game with levels has its own\`);
+                if (game.next)
+                    for (let level = 2; level <= 30; level++) {
+                        const spec = game.next(level);
+                        if (!spec) break;
+                        createSimulation(spec);
+                        if (named(spec) !== named(game.spec))
+                            throw new TypeError(\`Invalid next: level \${level} needs the same kinds, statuses, counters and arena as the first\`);
+                    }
                 if (game.levels) {
                     const { carries, score } = game.levels;
                     for (const name of [...carries, score])
                         if (!Object.hasOwn(game.spec.counters, name))
                             throw new TypeError(\`Invalid levels: the game has no counter "\${name}"\`);
-                    const named = ({ kinds, statuses = [], counters, arena }) =>
-                        [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
                     const levels = createLevels(game.levels, 1);
                     for (let level = 1; level <= 30; level++) {
                         const spec = levels.spec();

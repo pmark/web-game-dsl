@@ -114,11 +114,12 @@ export function playLevels(
 
 /**
  * Keeps the best score on this device, under a name that no other game uses.
- * Where a page may not store anything, it lasts until the page closes.
+ * Where a page may not store anything, it lasts until the page closes. With
+ * `lowest`, less is better, as it is for a time.
  *
- * @ideas high score; personal best
+ * @ideas high score; personal best; best time
  */
-export function createBest(name: string) {
+export function createBest(name: string, lowest = false) {
     const key = `gamespec-best-${name}`;
     let best = 0;
     try {
@@ -129,9 +130,10 @@ export function createBest(name: string) {
     return {
         /** The best so far, or 0. */
         read: () => best,
-        /** Keeps `score` if it beats the best, and returns whether it did. */
+        /** Keeps `score` if it beats the best or is the first above 0, and returns whether it did. */
         offer(score: number): boolean {
-            if (!(score > best)) return false;
+            const beats = lowest && best > 0 ? score < best : score > best;
+            if (!beats) return false;
             best = score;
             try {
                 localStorage.setItem(key, String(score));

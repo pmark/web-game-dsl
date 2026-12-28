@@ -141,6 +141,7 @@ const note = svgPicture(
 
 export const game: GameDefinition = {
     title: 'Brass Parade',
+    steer: 'finger',
     instructions:
         'Slide to move. The cannon shoots by itself when something is above it. Stop the tin band before it reaches the dotted line. Toys that you knock loose can take others with them, and you can catch them for points. Drummers keep the band quick. Small notes can be shot down, big ones can’t.',
     page: '#152429',

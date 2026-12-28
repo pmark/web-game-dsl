@@ -68,7 +68,7 @@ import type { GameDefinition } from 'web-game-dsl';
 
 export const game: GameDefinition = {
     title: 'Fox and Fire',
-    instructions: 'Drag to walk. Touch all five coins.',
+    instructions: 'Slide your thumb to walk. Touch all five coins.',
     ticksPerSecond: 20,
     colors: {
         hero: '#4f7cc4',

@@ -1,10 +1,10 @@
 import { interpolate } from './interpolate.js';
+import { coreOf, gapTo } from './shape.js';
 import {
     type GameSnapshot,
     type Order,
     createSimulation,
 } from './simulation.js';
-import { coreOf, gapTo } from './shape.js';
 import type { GameSpec, Point } from './spec.js';
 import { touchLikeApp } from './touch.js';
 
@@ -113,6 +113,13 @@ export type PlayOptions = Readonly<{
      */
     bot?: (snapshot: GameSnapshot) => Point | undefined;
     /**
+     * Steers with a thumb stick, such as the `read` of `createStick`, in place
+     * of going to the finger. It says which way and how hard, at most 1 long.
+     * With it, leave out `player`, because the stick reads the arrow keys. It
+     * rests while a flick is pulled.
+     */
+    stick?: () => Point | undefined;
+    /**
      * The part of the arena that the canvas shows, for one larger than the
      * screen, such as what `createView` returns with its `width` and `height`.
      * `unit` is then for the window's width.
@@ -170,6 +177,8 @@ export function play(first: GameSpec, options: PlayOptions) {
     let previous = current;
     let phase: Phase = 'ready';
     let target: Point | undefined;
+    /** Whether the stick has steered in this run, so that letting go stops. */
+    let sticks = false;
     let pull: { target: number; from: Point; aim: Point } | undefined;
     /** The finger that pulls. */
     let puller: number | undefined;
@@ -220,11 +229,21 @@ export function play(first: GameSpec, options: PlayOptions) {
         }
     }
 
+    /** What the stick tells the rules. Nothing, until it is first used. */
+    function lean(way: Point | undefined) {
+        if (way) sticks = true;
+        if (!sticks) return undefined;
+        return { way: (!pull && way) || { x: 0, y: 0 } };
+    }
+
     function tick() {
         previous = current;
         const tap = taps.shift();
         if (tap) sim.order(tap.order);
-        current = sim.step(bot?.(current) ?? tap?.at ?? target);
+        const { stick } = options;
+        current = sim.step(
+            bot?.(current) ?? (stick ? lean(stick()) : tap?.at ?? target),
+        );
         // Where the finger went after the tap still counts, a tick later.
         if (!tap?.at) target = undefined;
         options.ticked?.(previous, current);
@@ -289,6 +308,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         current = sim.reset();
         previous = current;
         target = undefined;
+        sticks = false;
         pull = undefined;
         taps = [];
         sinceTick = 0;

@@ -4,6 +4,7 @@
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
+    cpSync,
     existsSync,
     mkdirSync,
     mkdtempSync,
@@ -132,6 +133,94 @@ test('the starter and every example build and have right types in a folder of th
     expect(types.stdout).toBe('');
 }, 120_000);
 
+describe('the make-game skill', () => {
+    const at = (place: string) =>
+        readFileSync(
+            join(scratch, 'skilled', place, 'skills/make-game/SKILL.md'),
+            'utf8',
+        );
+    beforeAll(() => {
+        cli(scratch, 'new', 'skilled');
+    });
+
+    test('is where agents look, with one name and description', () => {
+        const heading = /^---\nname: make-game\ndescription: .+\n---\n/;
+        expect(at('.agents')).toBe(read('template/skill/SKILL.md'));
+        expect(at('.agents').match(heading)?.[0]).toBeDefined();
+        expect(at('.claude').match(heading)?.[0]).toBe(
+            at('.agents').match(heading)?.[0],
+        );
+        expect(at('.claude')).toContain('.agents/skills/make-game/SKILL.md');
+        expect(
+            readFileSync(join(scratch, 'skilled/AGENTS.md'), 'utf8'),
+        ).toContain('(.agents/skills/make-game/SKILL.md)');
+    });
+
+    test('names sections that the guides have', () => {
+        const guides =
+            read('docs/gamespec-authoring.md') +
+            read('docs/gamespec-reference.md');
+        const named = [
+            ...(at('.agents') + read('template/AGENTS.md')).matchAll(
+                /(?:guide's|reference's|read|search)\s+"([^"]+)"/gi,
+            ),
+        ].map(([, name]) => name.replace(/\s+/g, ' '));
+        expect(named.length).toBeGreaterThan(3);
+        expect(named.filter((name) => !guides.includes(`# ${name}\n`))).toEqual(
+            [],
+        );
+    });
+
+    test('is made from a clone with Windows line endings too', () => {
+        const clone = join(scratch, 'windows');
+        for (const part of ['bin', 'template'])
+            cpSync(join(root, part), join(clone, part), { recursive: true });
+        cpSync(join(root, 'package.json'), join(clone, 'package.json'));
+        mkdirSync(join(clone, 'demos'));
+        const skill = join(clone, 'template/skill/SKILL.md');
+        writeFileSync(
+            skill,
+            readFileSync(skill, 'utf8').replaceAll('\n', '\r\n'),
+        );
+        const { status } = spawnSync(process.execPath, [
+            join(clone, 'bin/web-game-dsl.mjs'),
+            'new',
+            join(scratch, 'from-windows'),
+        ]);
+        expect(status).toBe(0);
+        expect(
+            readFileSync(
+                join(scratch, 'from-windows/.agents/skills/make-game/SKILL.md'),
+                'utf8',
+            ),
+        ).toBe(at('.agents'));
+    });
+
+    test('sends nobody to tools that only this repository has', () => {
+        const told =
+            at('.agents') +
+            read('template/AGENTS.md') +
+            read('template/NOTES.md') +
+            read('template/GAME-TASTE.md');
+        expect(told).not.toMatch(/arcadia|tailnet|scaffold:stage/i);
+    });
+
+    test('has bots that fit the starter, and says rightly how they do', () => {
+        const folder = join(scratch, 'skilled');
+        const [, code] = at('.agents').match(/```ts\n([\s\S]*?)```/) ?? [];
+        writeFileSync(join(folder, 'bot.ts'), code);
+        const { stdout } = cli(folder, 'trials', 'bot.ts', '3');
+        expect(stdout).toMatch(/idle +won 0, lost 0, stuck 3/);
+        expect(stdout).toMatch(/collector +won 3, lost 0, stuck 0/);
+        const types = spawnSync(
+            process.execPath,
+            [join(root, 'node_modules/typescript/bin/tsc'), '-p', folder],
+            { encoding: 'utf8' },
+        );
+        expect(types.stdout).toBe('');
+    });
+});
+
 test('a game made in a clone copies the package, and never links to the clone', () => {
     // A link would lead an agent to the clone's AGENTS.md, about Arcadia.
     cli(scratch, 'new', 'copied');
@@ -147,6 +236,28 @@ test('a new game never overwrites a folder with files in it', () => {
     writeFileSync(join(folder, 'notes.txt'), 'mine');
     expect(cli(scratch, 'new', 'taken').status).toBe(1);
     expect(readdirSync(folder)).toEqual(['notes.txt']);
+});
+
+test('a new game writes nothing outside its own folder', () => {
+    const games = join(scratch, 'games');
+    mkdirSync(games);
+    expect(cli(games, 'new', 'one').status).toBe(0);
+    expect(cli(games, 'new', 'two', '--from', 'pond').status).toBe(0);
+    expect(readdirSync(games).sort()).toEqual(['one', 'two']);
+    for (const id of ['one', 'two'])
+        expect(readFileSync(join(games, id, 'NOTES.md'), 'utf8')).toBe(
+            read('template/NOTES.md'),
+        );
+    // The agent makes the shared file from this one, when there is something to write.
+    const skill = readFileSync(
+        join(games, 'two/.agents/skills/make-game/SKILL.md'),
+        'utf8',
+    );
+    const [, from] =
+        skill.match(/node_modules\/web-game-dsl\/(\S+\.md)`/) ?? [];
+    expect(existsSync(join(root, from))).toBe(true);
+    for (const text of [skill, read('template/AGENTS.md')])
+        expect(text).toContain('`../GAME-TASTE.md`');
 });
 
 test('a wrong flag or a file in the way is explained in one line', () => {
@@ -234,6 +345,28 @@ test('a mistake in the rules is explained, and nothing is built', () => {
     expect(existsSync(join(scratch, 'mistaken/dist'))).toBe(false);
 });
 
+test('a later level that the page could not draw is refused', () => {
+    cli(scratch, 'new', 'levels');
+    const game = join(scratch, 'levels/game.ts');
+    const good = readFileSync(game, 'utf8');
+    const build = (next: string) => {
+        writeFileSync(
+            game,
+            good.replace('    spec: {', `    next: ${next},\n    spec: {`),
+        );
+        return cli(join(scratch, 'levels'), 'build');
+    };
+    expect(
+        build('(n) => (n < 4 ? { ...game.spec, seed: n } : undefined)').status,
+    ).toBe(0);
+    expect(
+        build('(n) => ({ ...game.spec, counters: { coins: 0, extra: n } })')
+            .stderr,
+    ).toBe(
+        'TypeError: Invalid next: level 2 needs the same kinds, statuses, counters and arena as the first\n',
+    );
+});
+
 test('the npm package has everything a game needs and no tests', () => {
     const [{ files }] = JSON.parse(
         execFileSync(
@@ -265,7 +398,10 @@ test('the npm package has everything a game needs and no tests', () => {
             'scripts/trials.mjs',
             'src/gamespec/simulation.ts',
             'template/AGENTS.md',
+            'template/NOTES.md',
+            'template/GAME-TASTE.md',
             'template/game.ts',
+            'template/skill/SKILL.md',
         ]),
     );
     expect(paths.filter((path) => /\.test\.|deprecated/.test(path))).toEqual(

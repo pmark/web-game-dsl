@@ -223,6 +223,32 @@ test('a touch steers only while it is down, and a bot replaces the person', () =
     expect(robot.x()).toBe(9);
 });
 
+test('a stick steers in place of the finger, and letting go stops', () => {
+    let way: { x: number; y: number } | undefined;
+    const { game, frame, send, x } = open({
+        player: undefined,
+        stick: () => way,
+    });
+    game.start();
+    send('pointerdown', {
+        clientX: 110,
+        clientY: 100,
+        pointerType: 'touch',
+        pointerId: 1,
+    });
+    frame(100);
+    expect(x()).toBe(10);
+    way = { x: -0.5, y: 0 };
+    frame(100);
+    expect(x()).toBe(9.5);
+    way = { x: -3, y: 0 };
+    frame(100);
+    expect(x()).toBe(8.5);
+    way = undefined;
+    frame(100);
+    expect(x()).toBe(8.5);
+});
+
 test('a finished run stops drawing, and starting again plays a fresh one', () => {
     const { game, frame, frames, phases, ticks } = open();
     game.start();

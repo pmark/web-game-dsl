@@ -197,6 +197,20 @@ describe('two sticks on one screen', () => {
         expect(stick.read()?.x).toBe(0.5);
     });
 
+    test('a resting thumb points nowhere, and a steady stick is all or nothing', () => {
+        const area = screen();
+        const gradual = createStick(area, { slide: 100, slack: 0.1 });
+        const steady = createStick(area, { slack: 0.25, steady: true });
+        touch(area, 'pointerdown', 1, 0);
+        expect(gradual.read()).toEqual({ x: 0, y: 0 });
+        expect(steady.read()).toEqual({ x: 0, y: 0 });
+        touch(area, 'pointermove', 1, 4);
+        expect(gradual.read()).toEqual({ x: 0, y: 0 });
+        touch(area, 'pointermove', 1, 55);
+        expect(gradual.read()?.x).toBeCloseTo(0.5);
+        expect(steady.read()).toEqual({ x: 1, y: 0 });
+    });
+
     test('a stick of its own takes every key and the newest finger', () => {
         const area = screen();
         const stick = createStick(area);

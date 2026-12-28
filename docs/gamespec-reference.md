@@ -27,6 +27,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bell | [Tones](#tones) |
+| best time | [createBest](#createbest) |
 | big thumbs | [createSticks](#createsticks) |
 | black hole | [Field](#field) |
 | black holes | [Push](#push) |
@@ -159,6 +160,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | freezing sound | [Cue: status](#cue-status) |
 | frightened enemies that run about | [Movement: prowl](#movement-prowl) |
 | game over | [Outcome](#outcome) |
+| game over screen | [createEnding](#createending) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
@@ -188,6 +190,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
 | helicopter | [PilotOptions](#pilotoptions) |
+| hero steered with a thumb stick or joystick | [Movement: pointer](#movement-pointer) |
 | high score | [Levels](#levels) |
 | high score | [createBest](#createbest) |
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
@@ -200,6 +203,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | income from each building | [Timer](#timer) |
 | jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
+| joystick or directional pad for the hero | [Stick](#stick) |
 | juice | [Burst](#burst) |
 | knockback | [Push](#push) |
 | lake | [RippleOptions](#rippleoptions) |
@@ -210,6 +214,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | last one standing | [Condition: count](#condition-count) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
+| level clear | [createEnding](#createending) |
+| level completion screen | [createEnding](#createending) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | line that splits when it is hit | [Movement: march](#movement-march) |
@@ -236,6 +242,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
 | new game | [createStartOver](#createstartover) |
+| next level button | [createEnding](#createending) |
 | next wave horn | [Cue: state](#cue-state) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
@@ -307,10 +314,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| replay a level | [createEnding](#createending) |
 | repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | reset the game | [createStartOver](#createstartover) |
 | restart button | [createStartOver](#createstartover) |
+| results | [createEnding](#createending) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
 | ripples | [RippleOptions](#rippleoptions) |
@@ -355,6 +364,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shop | [Command](#command) |
 | shots straight ahead | [Emitter](#emitter) |
 | shoving | [Push](#push) |
+| show how long a run took | [clock](#clock) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
@@ -382,6 +392,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
+| speedrun time | [clock](#clock) |
 | splash | [Burst](#burst) |
 | splash | [SparkStyle](#sparkstyle) |
 | splash where a shot lands | [BurstCue](#burstcue) |
@@ -445,8 +456,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | vapor trail | [Trail](#trail) |
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
+| victory screen | [createEnding](#createending) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
+| walk faster the farther a thumb slides | [Stick](#stick) |
 | walk over a coin | [Contact](#contact) |
 | walk with one thumb and aim with the other | [createSticks](#createsticks) |
 | wall | [Box](#box) |
@@ -502,7 +515,7 @@ One way a kind can move. A kind lists several in order, and each tick the first 
 
 #### Movement: pointer
 
-Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies while there is a pointer, and stays inside the arena.
+Moves toward the player's pointer at `speed` (above 0) and stops on it. Applies while there is a pointer, and stays inside the arena. A page can steer it with a thumb stick instead, as the scaffold does, and then it goes the way the stick points, at up to `speed`, without a `route`.
 
 ```ts
 { type: 'pointer', speed: 0.5 }
@@ -1190,6 +1203,16 @@ An entity that left the world, as it was then. Sounds and effects use it to tell
 | `statuses` | `readonly string[]` | no | Present only if it had a status, in the order they began. |
 | `cause` | `RemovalCause` | yes | Why it left. |
 
+### Stick
+
+A thumb stick, which steers kinds with `pointer` movement in place of a point. `way` is where it points and how hard, at most 1 long. Half as long is half the speed, and 0 stands still.
+
+```ts
+{ way: { x: 0.5, y: 0 } }
+```
+
+Options: `way: Point`
+
 ### Order
 
 Gives one of the spec's commands to one entity.
@@ -1228,7 +1251,7 @@ createSimulation(data: unknown)
 
 Starts a run of a spec at tick 0. Throws a `TypeError` if the spec isn't valid. The spec's `seed` controls randomness, so the same spec and inputs always give the same run.
 
-- `step: (input?: Point | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, `null` lifts it, and no argument leaves it where it was. A point that isn't finite throws a `TypeError`. After a win or a loss it changes nothing.
+- `step: (input?: Point | Stick | null) => GameSnapshot` Advances one tick and returns the new snapshot. A point in arena units moves the pointer there, a `Stick` steers in its place, `null` lifts it, and no argument leaves it as it was. A point that isn't finite throws a `TypeError`. After a win or a loss it changes nothing.
 - `reset: () => GameSnapshot` Goes back to tick 0 and returns the starting snapshot.
 - `snapshot: () => GameSnapshot` The current tick again, without changing anything.
 - `order: (next: Order) => void` Gives an order, which runs in the next step if it still can.
@@ -1296,13 +1319,13 @@ Plays whole games without a screen, one for each seed, and says how far each one
 ### createBest
 
 ```ts
-createBest(name: string)
+createBest(name: string, lowest = false)
 ```
 
-Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes.
+Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
 
 - `read: () => number` The best so far, or 0.
-- `offer: (score: number) => boolean` Keeps `score` if it beats the best, and returns whether it did.
+- `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
 
 ## backdrop.ts
 
@@ -1584,6 +1607,42 @@ A camera that directs itself from what happens in the game. It follows the playe
 - `load: (next: GameSpec) => void` Goes to the start of a run: above the middle, and higher than usual.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notices hits, wins and losses. Call it after each tick.
 - `move: ({ entities, tick, seconds, }: Omit<Frame, 'unit'>) => CameraView` Moves on by one display frame.
+
+## ending.ts
+
+Source: [`src/gamespec/ending.ts`](../src/gamespec/ending.ts)
+
+### Ending
+
+What the screen says, and what can be done next.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `title` | `string` | yes | Such as `Level 2 clear!`. |
+| `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
+| `note` | `string` | no | One more thing to be glad about, such as a new best. |
+| `actions` | `list` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
+| `actions[].label` | `string` | yes | What the button says. |
+| `actions[].press` | `() => void` | yes | Runs when it is pressed, after the screen is gone. |
+
+### clock
+
+```ts
+clock(seconds: number): string
+```
+
+Writes a time the way a player reads it, such as `41.5 s` or `1:05.0`.
+
+### createEnding
+
+```ts
+createEnding(host: HTMLElement)
+```
+
+The screen at the end of a level or a game. It covers the whole page, so it fits a game of any shape. It says how the run went and offers what to do next. It waits a moment, so that the last thing that happened can be seen, and it ignores a tap that was still meant for the game. Pressing a button hides it. Call `hide` when a run starts in any other way. The scaffold has it already, and `next` in a game's definition adds a **Next level** button to it. Use this for a page of your own. `host` should be the page's `body`, because everything else in it can't be pressed meanwhile.
+
+- `show: ({ title, lines, note, actions }: Ending) => void` Shows it after a moment, in place of the one before.
+- `hide: () => void` Takes it away, or stops it from appearing.
 
 ## examples.ts
 
@@ -1935,12 +1994,14 @@ What a stick listens to, for a page that shares its screen between several.
 | --- | --- | --- | --- |
 | `slide` | `number` | no | How far a finger slides for full speed, in CSS pixels. A longer slide is steadier for big thumbs. Defaults to 52. |
 | `keys` | `'wasd' \| 'arrows'` | no | Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. |
+| `slack` | `number` | no | The part of a full slide, from 0 to 1, that a thumb can move before it counts. Defaults to 0. |
+| `steady` | `boolean` | no | Always points at full strength, however far the finger slides. |
 | `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes the newest one. |
 
 ### createStick
 
 ```ts
-createStick(area: HTMLElement, { slide = SLIDE, keys: reads, takes }: StickOptions = {})
+createStick(area: HTMLElement, { slide = SLIDE, keys: reads, slack = 0, steady, takes }: StickOptions = {})
 ```
 
 A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
@@ -2031,6 +2092,7 @@ What a page tells `play` about its game.
 | `tap` | `() => Tap \| undefined` | no | What a tap does now, for a game with things to press or places to put something. A tap gives `command` to the nearest entity that can take it, no farther from the tap than `reach` if there is one. Unless the tap `holds`, the pointer goes there in the same tick, so a kind with fast `pointer` movement can take an order that drops something at the tap. Return nothing to only steer. |
 | `tapped` | `(order: Order) => void` | no | Runs after a tap gave an order. |
 | `bot` | `(snapshot: GameSnapshot) => Point \| undefined` | no | Chooses where to go in place of the person, for demos and tests. When it returns undefined, the person steers. |
+| `stick` | `() => Point \| undefined` | no | Steers with a thumb stick, such as the `read` of `createStick`, in place of going to the finger. It says which way and how hard, at most 1 long. With it, leave out `player`, because the stick reads the arrow keys. It rests while a flick is pulled. |
 | `view` | `object` | no | The part of the arena that the canvas shows, for one larger than the screen, such as what `createView` returns with its `width` and `height`. `unit` is then for the window's width. |
 | `view.width` | `number` | yes | Described above. |
 | `view.height` | `number` | yes | Described above. |

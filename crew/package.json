@@ -1,0 +1,20 @@
+{
+    "name": "web-game-crew",
+    "version": "0.1.0",
+    "private": true,
+    "description": "A small crew of coding agents for games made with Web Game DSL: a lead, a maker, a playtester and an investigator.",
+    "type": "module",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/pmark/web-game-dsl.git",
+        "directory": "crew"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "bin": {
+        "web-game-crew": "bin/add.mjs"
+    },
+    "files": ["bin", "skill"],
+    "license": "MIT"
+}
