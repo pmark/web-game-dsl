@@ -101,7 +101,8 @@ handles drawing, input and frame rate.
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
-| Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| Shoves that knock on through a cluster, growing by eating, and rivals that think ahead | [Ring Out](../demos/ring-out/README.md) |
+| Solid things, crowds and knockback | [Ring Out](../demos/ring-out/README.md) |
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
 | A leader that stands out from its swarm | [Honey Hurry](#a-leader-that-stands-out-from-its-swarm) |

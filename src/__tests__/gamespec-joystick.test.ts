@@ -38,7 +38,6 @@ test('every character is led with the joystick, and only the listed games follow
         'honey-hurry',
         'huddle',
         'paint-tag',
-        'ring-out',
         'sheepdog',
     ]);
 });
