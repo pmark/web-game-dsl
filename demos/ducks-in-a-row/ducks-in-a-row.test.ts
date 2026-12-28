@@ -131,6 +131,74 @@ test('a fox carries a duckling off, and drops it when it is scared', () => {
     expect(go(caught(), 140).counters.taken).toBe(1);
 });
 
+test('a thief drops one duckling, however many scare it at once', () => {
+    const sim = meadow(
+        put('den', 1.3, 4),
+        ...[8, 9, 10].map((x) => put('peep', x, 20)),
+        put('thief', 9, 18),
+    );
+    const now = go(sim, 4);
+    expect(of(now, 'lost')).toHaveLength(1);
+    expect(of(now, 'spooked')).toHaveLength(1);
+});
+
+test('a fox takes one duckling, even from two that it touches at once', () => {
+    const sim = meadow(
+        put('den', 1.3, 4),
+        put('duckling', 9, 20),
+        put('duckling', 9.2, 20),
+        put('fox', 9, 18.7),
+    );
+    const now = go(sim, 2);
+    expect(of(now, 'thief')).toHaveLength(1);
+    expect(of(now, 'duckling')).toHaveLength(1);
+});
+
+test('a quack in the tick of a theft still saves the duckling', () => {
+    for (let y = 16; y < 18; y += 0.1) {
+        const sim = meadow(
+            put('den', 1.3, 4),
+            put('duckling', 9, 20),
+            put('fox', 9, y),
+            // Loud at just the time that the fox gets there.
+            {
+                ...put('quack', 9, 20),
+                tick: Math.ceil((20 - 1.35 - y) / 0.2),
+            },
+        );
+        const now = go(sim, 24);
+        expect(of(now, 'duckling').length + of(now, 'lost').length).toBe(1);
+        expect(of(now, 'spooked').length + of(now, 'thief').length).toBe(1);
+    }
+});
+
+test('a duckling that was called walks in line like the others', () => {
+    const sim = meadow(
+        put('mother', 9, 20),
+        put('bread', 9, 20),
+        ...[5, 6, 7].map((x) => put('lost', x, 20)),
+    );
+    go(sim, 14);
+    const now = go(sim, 16, { x: 17, y: 20 });
+    const line = of(now, 'duckling');
+    expect(line).toHaveLength(3);
+    line.forEach(({ at }, i) =>
+        expect(gap(at, (line[i - 1] ?? of(now, 'mother')[0]).at)).toBeCloseTo(
+            1.15,
+        ),
+    );
+});
+
+test('stepping out of the pond and back goes on with the same row', () => {
+    const sim = meadow(put('pond', 9, 6), put('mother', 9, 20), ...row);
+    go(sim, 25, { x: 2, y: 20 });
+    while (sim.snapshot().counters.score === 0) sim.step({ x: 9, y: 6 });
+    go(sim, 14, { x: 9, y: 20 });
+    expect(of(sim.snapshot(), 'duckling').length).toBeGreaterThan(0);
+    const home = go(sim, 60, { x: 9, y: 6 });
+    expect(home.counters.score).toBe(150);
+});
+
 test('bread calls every lost duckling', () => {
     const sim = meadow(
         put('mother', 9, 20),
@@ -154,7 +222,7 @@ test('a golden egg makes her a goose that scares foxes without quacking', () => 
     expect(of(go(sim, 150), 'mother')[0].statuses ?? []).not.toContain('goose');
 });
 
-test('careful play wins every level, and later ones need the quack', () => {
+test('careful play wins, and later levels hardly forgive silence', () => {
     const wins = (name: keyof typeof players, level: number) =>
         runTrials({
             spec: (seed) => specFor(seed, level),
@@ -166,8 +234,9 @@ test('careful play wins every level, and later ones need the quack', () => {
     expect(wins('slow', 1)).toBe(8);
     expect(wins('idle', 1)).toBe(0);
     expect(wins('camper', 1)).toBe(0);
+    expect(wins('circler', 4)).toBe(0);
     expect(wins('one', 6)).toBe(0);
-    expect(wins('silent', LEVELS)).toBeLessThanOrEqual(1);
+    expect(wins('silent', LEVELS)).toBeLessThanOrEqual(2);
 });
 
 test('each level that the page offers can be won, and asks for more', () => {

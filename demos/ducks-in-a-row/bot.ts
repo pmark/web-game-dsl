@@ -83,6 +83,19 @@ export const players = {
             if (voice && can(quack)) order(quack);
             return { x: POND.x, y: POND.y + 1 };
         },
+    /** Goes around the pond, quacks all the time and dips in now and then. */
+    circler:
+        (): Player =>
+        ({ tick, entities }, order, can) => {
+            const voice = entities.find(({ kind }) => kind === 'voice');
+            const quack = { command: 'quack', target: voice?.id ?? -1 };
+            if (voice && can(quack)) order(quack);
+            const far = tick % 80 < 20 ? 0 : 4.5;
+            return {
+                x: POND.x + far * Math.cos(tick / 12),
+                y: POND.y + far * Math.sin(tick / 12),
+            };
+        },
     one: (): Player => leader(1, true),
     three: (): Player => leader(3, true),
     five: (): Player => leader(5, true),

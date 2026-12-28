@@ -20,12 +20,12 @@ Open `/tmp/ducks/index.html` and press Play.
 | In the game | The rule |
 | --- | --- |
 | A duckling lines up behind you | `join`, then `become` a kind with a `follow` that has `trail` |
-| A long row is worth much more | The pond adds 1 to `row`, then 10 `times` it. Coming near the pond uses `set` to start a new row |
+| A long row is worth much more | The pond adds 1 to `row`, then 10 `times` it. Two `states` follow whether anyone is in the row, and the first to join uses `set` to start a new row |
 | She quacks again only after a breath | The command goes to her unseen `voice`, which it removes. She `carries` a new one after `BREATH` ticks |
 | The row answers, one after another | Three unseen rings, each a `drop` of the last, reach farther down the row and `apply` the status `peeping` |
 | Foxes run from quacks, peeps and the goose | One rule: what is `loud` scares what is `sly` |
 | Lost ducklings run to a quack | What is `loud` also gives them a status with a `seek` |
-| A stolen duckling can be saved | The fox turns into a `thief` that seeks its den. Scared, it leaves a lost duckling behind |
+| A stolen duckling can be saved | The fox gives way to a `thief` that seeks its den. Scared, it leaves a lost duckling behind |
 | Bread calls every duckling | An unseen `smell` with a range as wide as the arena |
 | A golden egg makes her a goose | A status that makes her fast and `carries` something `loud` |
 
@@ -33,10 +33,14 @@ No rule says that a long row protects itself. Every duckling in it is `loud` whe
 it answers, so a long row reaches farther than she does, and picks up more lost
 ducklings on the way. It also takes longer to gather and has more for foxes to take.
 
+A thief and a scared fox are each a new entity: `spawn` and then `remove`. With
+`become`, which waits for the end of the tick, three peeps at once would each make
+the same thief drop a duckling.
+
 ## Levels
 
-Each level asks for 150 points more, and foxes come 5% sooner. Dens open in level 3
-and level 5. The first level can be won without a quack and the last one can't:
+Each level asks for 150 points more, and foxes come 10% sooner. Dens open in level 3
+and level 5. The first level can be won without a quack, and the last one hardly ever:
 
 ```sh
 npm run trials -- ducks-in-a-row   # goes through the levels in turn

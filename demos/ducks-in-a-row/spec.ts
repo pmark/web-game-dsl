@@ -25,10 +25,14 @@ const DENS = [
     { x: 1.3, y: 22 },
 ];
 
-/** It lets go of whatever it has and runs for its den. */
+/**
+ * It runs for its den. The fox is removed at once and another kind takes its place,
+ * so nothing else that it touches in the same tick finds it. `become` would wait
+ * for the end of the tick, and let two peeps scare one fox twice.
+ */
 const spook: ContactEffect[] = [
-    { type: 'apply', side: 'second', status: 'frightened' },
-    { type: 'become', side: 'second', kind: 'spooked' },
+    { type: 'spawn', side: 'second', kind: 'spooked' },
+    { type: 'remove', side: 'second' },
 ];
 
 export const specFor = (seed: number, level = 1): GameSpec => {
@@ -43,6 +47,8 @@ export const specFor = (seed: number, level = 1): GameSpec => {
         seed,
         arena: { width: 18, height: 26 },
         counters: { score: 0, goal: goalOf(level), row: 0, found: 0, taken: 0 },
+        // A row lasts from the first duckling that joins until none is left in it.
+        states: ['alone', 'leading'],
         limits: { entities: 160 },
         statuses: [
             // Her wings are out and her beak is open.
@@ -52,10 +58,6 @@ export const specFor = (seed: number, level = 1): GameSpec => {
             { id: 'alarmed', duration: 24 },
             // A fox is near, and she has the breath to do something about it.
             { id: 'urging', duration: 40 },
-            // For the page to show and sound: a scare, a theft and a rescue.
-            { id: 'frightened', duration: 10 },
-            { id: 'stealing', duration: 10 },
-            { id: 'dropping', duration: 10 },
             // It has heard its mother, or smells bread.
             {
                 id: 'called',
@@ -106,7 +108,7 @@ export const specFor = (seed: number, level = 1): GameSpec => {
                 radius: 0.1,
                 emitter: {
                     kind: 'peeking',
-                    cooldown: Math.round(130 * 0.95 ** (level - 1)),
+                    cooldown: Math.round(130 * 0.9 ** (level - 1)),
                 },
             },
             { id: 'bread', radius: 0.8, lifetime: 220, tags: ['stray'] },
@@ -194,6 +196,8 @@ export const specFor = (seed: number, level = 1): GameSpec => {
                 tags: ['loud'],
                 movement: [{ type: 'orbit', distance: 0.01, period: 20 }],
             },
+            // Unseen, where a thief let go, for the page to show.
+            { id: 'rescue', radius: 0.1, lifetime: 1 },
             // Unseen. The smell of bread, everywhere for a moment.
             { id: 'smell', radius: 0.1, lifetime: 2 },
             {
@@ -224,10 +228,24 @@ export const specFor = (seed: number, level = 1): GameSpec => {
             put('egg', 480, 13, 20),
         ],
         contacts: [
+            // Lost ducklings come running to whatever is loud.
+            {
+                first: 'loud',
+                second: 'lost',
+                effects: [{ type: 'apply', side: 'second', status: 'called' }],
+            },
+            {
+                state: 'alone',
+                first: 'mother',
+                second: 'lost',
+                effects: [{ type: 'set', counter: 'row', to: 0 }],
+            },
+            // In the row it walks in line, and no longer runs to her.
             {
                 first: 'mother',
                 second: 'lost',
                 effects: [
+                    { type: 'clear', side: 'second', status: 'called' },
                     { type: 'join', side: 'second' },
                     { type: 'become', side: 'second', kind: 'duckling' },
                     { type: 'add', counter: 'found', amount: 1 },
@@ -249,8 +267,8 @@ export const specFor = (seed: number, level = 1): GameSpec => {
                 second: 'duckling',
                 effects: [
                     { type: 'remove', side: 'second' },
-                    { type: 'apply', side: 'first', status: 'stealing' },
-                    { type: 'become', side: 'first', kind: 'thief' },
+                    { type: 'spawn', side: 'first', kind: 'thief' },
+                    { type: 'remove', side: 'first' },
                 ],
             },
             {
@@ -278,21 +296,15 @@ export const specFor = (seed: number, level = 1): GameSpec => {
                             kind: 'lost',
                         } as const,
                         {
-                            type: 'apply',
+                            type: 'spawn',
                             side: 'second',
-                            status: 'dropping',
+                            kind: 'rescue',
                         } as const,
                         ...spook,
                     ],
                 },
                 { first, second: 'fox', effects: spook },
             ]),
-            // Lost ducklings come running to whatever is loud.
-            {
-                first: 'loud',
-                second: 'lost',
-                effects: [{ type: 'apply', side: 'second', status: 'called' }],
-            },
             {
                 first: 'quack',
                 second: 'mother',
@@ -337,13 +349,6 @@ export const specFor = (seed: number, level = 1): GameSpec => {
             })),
         ],
         proximity: [
-            // Each visit to the pond counts a row of its own.
-            {
-                first: 'mother',
-                second: 'pond',
-                range: 5,
-                enter: [{ type: 'set', counter: 'row', to: 0 }],
-            },
             ...(
                 [
                     ['near', 3],
@@ -382,6 +387,16 @@ export const specFor = (seed: number, level = 1): GameSpec => {
                 enter: [{ type: 'apply', side: 'second', status: 'alarmed' }],
             },
         ],
+        transitions: (
+            [
+                ['alone', 'leading', 'at-least', 1],
+                ['leading', 'alone', 'at-most', 0],
+            ] as const
+        ).map(([from, to, comparison, value]) => ({
+            from,
+            to,
+            when: { type: 'count', of: 'duckling', comparison, value },
+        })),
         commands: [
             {
                 id: 'quack',
