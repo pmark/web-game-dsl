@@ -36,6 +36,7 @@ const canvas = find<HTMLCanvasElement>('arena');
 /** The sink never moves, so it has its own canvas and is painted once. */
 const sink = find<HTMLCanvasElement>('sink');
 const swapButton = find<HTMLButtonElement>('swap');
+const dodgeButton = find<HTMLButtonElement>('dodge');
 /** Whether to show hit circles and ranges. */
 let ranges = false;
 const context = canvas.getContext('2d');
@@ -376,6 +377,7 @@ function showText(current: GameSnapshot) {
     );
     find('tools').classList.toggle('away', current.state !== 'clog');
     swapButton.disabled = !swapOrder(current);
+    dodgeButton.disabled = !dodgeOrder(current);
     for (const label of seen) rows.get(label)?.classList.add('seen');
 }
 
@@ -383,6 +385,20 @@ function showText(current: GameSnapshot) {
 function swapOrder({ entities }: GameSnapshot) {
     return entities
         .map(({ id }) => ({ command: 'swap', target: id }))
+        .find(game.can);
+}
+
+/** Trades places with the cork farthest from the clog, if that can be done now. */
+function dodgeOrder({ entities }: GameSnapshot) {
+    const of = (name: string) => entities.filter(({ kind }) => kind === name);
+    const [sponge] = of('sponge');
+    const [clog] = of('clog');
+    if (!sponge || !clog) return undefined;
+    const far = ({ at }: (typeof entities)[number]) =>
+        Math.hypot(at.x - clog.at.x, at.y - clog.at.y);
+    return of('cork')
+        .sort((a, b) => far(b) - far(a))
+        .map(({ id }) => ({ command: 'dodge', target: sponge.id, with: id }))
         .find(game.can);
 }
 
@@ -467,6 +483,10 @@ addEventListener('keydown', (event) => {
 });
 swapButton.addEventListener('click', () => {
     const order = swapOrder(game.snapshot());
+    if (order) game.order(order);
+});
+dodgeButton.addEventListener('click', () => {
+    const order = dodgeOrder(game.snapshot());
     if (order) game.order(order);
 });
 const screen = createScreen({

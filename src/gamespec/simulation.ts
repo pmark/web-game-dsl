@@ -182,6 +182,8 @@ export type Order = Readonly<{
     command: string;
     /** The entity's `id`, from a snapshot. */
     target: number;
+    /** The `id` of the second entity, for a command that has a `with`. */
+    with?: number;
     /**
      * Which way a `launch` sends it, and how hard: a length of 1 is full
      * strength, and longer counts as 1. It must be finite.
@@ -498,6 +500,7 @@ export function createSimulation(data: unknown) {
     let orders: Order[];
     let turning: { entity: Entity; kind: string }[];
     let joining: { entity: Entity; to: Entity }[];
+    let trading: (readonly [Entity, Entity])[];
     let shoves: Shove[];
     /** Those that march together, by what they share, and how far they go in a tick. */
     const marches = new Map<
@@ -574,7 +577,11 @@ export function createSimulation(data: unknown) {
 
     /** Moves it wholly into the arena, along with whatever circles it. */
     function bringInside(entity: Entity) {
-        const { x, y } = inside(entity.at, entity);
+        moveTo(entity, inside(entity.at, entity));
+    }
+
+    /** Puts something elsewhere, with whatever circles it. */
+    function moveTo(entity: Entity, { x, y }: Point) {
         const by = { x: x - entity.at.x, y: y - entity.at.y };
         if (by.x === 0 && by.y === 0) return;
         const shift = (one: Entity) => {
@@ -810,6 +817,7 @@ export function createSimulation(data: unknown) {
         applied = [];
         born = [];
         joining = [];
+        trading = [];
         left = [];
         turning = [];
         orders = [];
@@ -1481,6 +1489,11 @@ export function createSimulation(data: unknown) {
                 change(effect);
                 continue;
             }
+            if (effect.type === 'swap') {
+                if (!first.removed && !second.removed)
+                    trading.push([first, second]);
+                continue;
+            }
             const [target, other] =
                 effect.side === 'first' ? [first, second] : [second, first];
             // A spawn only needs a place, so a killing blow can still leave a spark.
@@ -1681,6 +1694,18 @@ export function createSimulation(data: unknown) {
                 y: at.y + owner.at.y - old.y,
             };
         }
+    }
+
+    /** Lets pairs trade places, in the order it was asked for. Orbits go along. */
+    function trade() {
+        for (const [one, two] of trading) {
+            if (one === two || one.removed || two.removed) continue;
+            if (one.circling || two.circling) continue;
+            const { at } = one;
+            moveTo(one, kept(one, two.at));
+            moveTo(two, kept(two, at));
+        }
+        trading = [];
     }
 
     /** Puts pairs with something that can't be moved last, so it always holds. */
@@ -2298,11 +2323,22 @@ export function createSimulation(data: unknown) {
         if (!command)
             throw new TypeError(`Unknown command ${String(order.command)}`);
         const target = entities.find(({ id }) => id === order.target);
+        const other =
+            command.with === undefined
+                ? target
+                : entities.find(({ id }) => id === order.with);
         if (
             status !== 'running' ||
             !target ||
             target.removed ||
             !target.traits.has(command.target) ||
+            !other ||
+            (command.with !== undefined &&
+                (other === target ||
+                    other.removed ||
+                    !other.traits.has(command.with))) ||
+            (command.effects.some(({ type }) => type === 'swap') &&
+                (target.circling || other.circling)) ||
             (command.state !== undefined && command.state !== state) ||
             (command.cost &&
                 counters[command.cost.counter] <
@@ -2316,7 +2352,7 @@ export function createSimulation(data: unknown) {
                 !readAim(order.aim))
         )
             return undefined;
-        return { command, target };
+        return { command, target, other };
     }
 
     /** Whether an order would work now, for a button that shows it. */
@@ -2329,12 +2365,13 @@ export function createSimulation(data: unknown) {
         const busy = new Set<Entity>();
         for (const order of orders) {
             const found = read(order);
-            if (!found || busy.has(found.target)) continue;
-            const { command, target } = found;
-            busy.add(target);
+            if (!found || busy.has(found.target) || busy.has(found.other))
+                continue;
+            const { command, target, other } = found;
+            busy.add(target).add(other);
             if (command.cost)
                 counters[command.cost.counter] -= command.cost.amount;
-            applyEffects(command.effects, target, target, {
+            applyEffects(command.effects, target, other, {
                 aim: readAim(order.aim),
             });
         }
@@ -2344,9 +2381,14 @@ export function createSimulation(data: unknown) {
     /** Gives an order, which runs in the next step if it still can. */
     function order(next: Order) {
         read(next); // Throws if the command has a wrong name.
-        const { command, target, aim } = next;
+        const { command, target, with: other, aim } = next;
         readAim(aim); // Throws here, not in the middle of a step.
-        orders.push({ command, target, ...(aim && { aim: { ...aim } }) });
+        orders.push({
+            command,
+            target,
+            ...(other !== undefined && { with: other }),
+            ...(aim && { aim: { ...aim } }),
+        });
     }
 
     /** Changes kinds. The last change wins, so an entity turns once a tick. */
@@ -2570,6 +2612,7 @@ export function createSimulation(data: unknown) {
         runStatuses();
         runTimers();
         resolvePushes();
+        trade();
         turn();
         join();
         placeBirths();

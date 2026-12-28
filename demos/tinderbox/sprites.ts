@@ -136,7 +136,8 @@ function glow(g: CanvasRenderingContext2D) {
 }
 
 /** Drawn at one arena unit of radius unless a kind's own radius is passed. */
-const paints: Record<string, Paint> = {
+/** Every picture, so another game can draw a kind of its own the same way. */
+export const paints: Record<string, Paint> = {
     slime,
     slimelet: slime,
     hero(g) {
