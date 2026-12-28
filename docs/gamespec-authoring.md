@@ -423,7 +423,7 @@ game, and a `WARN` is for you to look into.
 
 | Finding | What is wrong | Result |
 | --- | --- | --- |
-| `hero-under-finger` | The hero goes to the finger, which hides it. A paddle with an `axis` and a kind that drops things at a tap are fine | `FAIL` |
+| `hero-under-finger` | The hero goes to the finger, which hides it. [Choose the controls](#choose-the-controls) says what may | `FAIL` |
 | `quiet-start` | Nothing moves or appears in the first two seconds | `FAIL`, or `WARN` in a game of taps and flicks |
 | `never-ends` | A run goes on for ten minutes | `FAIL` for the thoughtful player, `WARN` for others |
 | `no-win`, `no-loss` | The thoughtful player never wins, or nobody ever loses | `FAIL` |
@@ -503,6 +503,45 @@ revision with `git archive <commit> | tar -x -C <empty-directory>`, run
 or adapt a spec in the source checkout, then generate a new directory. Keep the
 renderer limited to snapshot drawing and input.
 
+## Choose the controls
+
+All games share these controls, so a player who knows one game can play the next. Ask what
+the player does, and take the first row that fits:
+
+| The player | Control | How to get it | Examples |
+| --- | --- | --- | --- |
+| Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
+| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox |
+| Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
+| Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
+| Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
+| Picks places or things, and leads nobody | Tap them | `tap`, or `tools` with a `tap` | Pond, Ember Rain, Ember Road |
+| Only decides when | Tap anywhere | `tap` with `holds` | Crater Post |
+
+- **A character never goes to the finger,** because the finger then hides it and what comes at
+  it. Only the rows about one line and about taps follow the finger. `npm run check:game` refuses
+  any other game that does.
+- **If two rows fit,** take the one that keeps the thumb off what the player has to watch. If
+  both do, take the one that needs fewer thumbs.
+- **What is done now and then is a button,** beside any of these, such as Bark in Sheepdog. Use
+  `tools` for it. What is done all the time should happen by itself, such as shooting at whatever is near.
+- **A vehicle has the joystick too,** not buttons to turn and to go. The player points
+  where to go, and the pilot does the turning and the braking. Only a game that is about
+  handling the engine, as Featherdown is, needs controls of its own.
+- **Say it in the instructions** with the same words: "Slide your thumb to" run, fly or sail.
+
+The scaffold reads the rules and picks the control, so leave `steer` out. The joystick appears
+wherever the thumb lands on the page, also under the game. Holding still moves nothing, and
+sliding moves the kind that way. The arrow keys and WASD do the same. It goes faster the
+farther the thumb slides, up to the movement's `speed`. For a game about where to go and not
+how fast, `steer: 'steady'` always goes at full speed. A `route` is only for something that is
+sent to a place, such as an enemy or a bot, so walls need a [`push`](gamespec-reference.md#push) to stop
+whoever has the joystick.
+
+A page of your own gets the same joystick from `joystick: 'gradual'` in
+[play](gamespec-reference.md#play). It is one file, [joystick.ts](../src/gamespec/joystick.ts), so a
+change there reaches every game.
+
 ## Change the game
 
 Edit `scaffold/game.ts` in the source checkout to change the spec, title,
@@ -518,21 +557,8 @@ To stage a different definition without changing the renderer, export
 The definition may import the existing examples and GameSpec types from the
 source checkout. Staging validates the spec before creating output.
 
-A kind with `pointer` movement is steered with a thumb stick, and needs nothing more.
-The stick appears wherever the thumb lands on the page, also under the game, so touching and holding moves
-nothing, and sliding moves the kind that way. The arrow keys and WASD do the same. `steer`
-in the definition says how fast it goes:
-
-- `'gradual'`, the default, goes faster the farther the thumb slides, up to the
-  movement's `speed`.
-- `'steady'` always goes at full `speed`, for a game about where to go and not how fast.
-- `'finger'` goes to the finger itself, which hides it. Keep it for a paddle, or a kind
-  that drops something where a tap lands. Movement with a `route` does this unless you
-  say otherwise, because it needs a place to walk to.
-
-It stops when the thumb lifts. For something that drifts, falls or can't stop, use a
-[pilot](gamespec-reference.md#pilotoptions). A page of your own gives `play` the `read` of a
-[createStick](gamespec-reference.md#createstick) as its `stick`.
+How a thumb plays the game follows from its rules. [Choose the controls](#choose-the-controls)
+says which control fits which game, and how to get each one.
 
 For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-friction-and-edge),
 add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
@@ -546,7 +572,7 @@ For buttons, a live count and a bot, add any of these to the definition.
 - `tools` puts buttons at the bottom of the screen, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
   give the command to an unseen kind whose `pointer` movement crosses the arena in
-  one tick, and set `steer: 'finger'`.
+  one tick.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of every counter. Five short
   labels fit in one line on a phone.
@@ -842,9 +868,8 @@ Its parts are children of `body`:
 ```ts
 import { createScreen } from '../../src/gamespec/screen.js';
 
-// A thumb under the game steers too.
-const surface = document.body;
-const game = play(spec, { canvas, surface, ticksPerSecond: 12, draw, changed });
+const joystick = 'gradual'; // Works anywhere on the page, also under the game.
+const game = play(spec, { canvas, joystick, ticksPerSecond: 12, draw, changed });
 const screen = createScreen({
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
@@ -869,8 +894,8 @@ function changed(phase: Phase) {
 
 - **Say how to play in two or three short sentences.** Long ones get smaller to fit a small
   phone, and few people read them.
-- **Let thumbs steer from beside the game**, so they needn't cover it. A stick from
-  `createStick(document.body)` does, and so does `surface: document.body` in `play`.
+- **Let thumbs steer from beside the game**, so they needn't cover it. The
+  `joystick` of `play` does. A game that follows the finger needs `surface: document.body`.
 - **Put anything longer in a menu of its own**, opened by an action in `paused`, as
   [Tinderbox](../demos/tinderbox/main.ts) does with its list of combinations.
 - **Look at 320 by 568, 390 by 664 and 667 by 375 pixels.** The second is what an iPhone's

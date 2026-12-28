@@ -11,7 +11,7 @@ node demos/fathom/practice.mjs [seed]       # let the AI practice, a few minutes
 node demos/fathom/film.mjs <video.mp4>      # record its best dive, needs ffmpeg
 ```
 
-Drag, move the mouse or use the arrow keys.
+Slide your thumb anywhere on the screen, or use the arrow keys or WASD.
 
 ## What to look for
 

@@ -9,7 +9,7 @@ npx vite --open /demos/tinderbox/              # play it
 node demos/tinderbox/build.mjs <new-directory> # one self-contained file
 ```
 
-Drag, move the mouse or use the arrow keys. You shoot by yourself. Add
+Slide your thumb anywhere on the screen, or use the arrow keys or WASD. You shoot by yourself. Add
 `?autoplay` to the address to watch the bot from [`bot.ts`](bot.ts).
 
 ## What to look for

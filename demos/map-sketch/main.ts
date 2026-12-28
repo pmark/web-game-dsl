@@ -125,9 +125,8 @@ function changed(phase: Phase) {
 
 const page = play(game(rows), {
     canvas,
-    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
-    player: 'hero',
+    joystick: 'gradual',
     resize: (size) => {
         unit = size;
         paintGround();
@@ -209,6 +208,6 @@ drawing.rows = rows.length + 1;
 redraw();
 screen.show({
     title: 'Map Sketch',
-    text: 'Drag to walk. Collect every gem. Lure beetles through fire, or slow them in the bog.',
+    text: 'Slide your thumb to walk. Collect every gem. Lure beetles through fire, or slow them in the bog.',
     actions: [{ label: 'Play', press: begin }, edit],
 });

@@ -52,6 +52,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | burning creatures | [Glow](#glow) |
 | burning, poison or bleeding | [Status](#status) |
 | button that uses an ability | [Command](#command) |
+| buttons beside the game | [isControl](#iscontrol) |
 | buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
@@ -98,12 +99,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | delivery cart | [Movement: path](#movement-path) |
 | depth | [Layer](#layer) |
 | difficulty curve | [Levels](#levels) |
+| directional pad | [createJoystick](#createjoystick) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door | [Box](#box) |
 | door that opens | [ContactEffect: become](#contacteffect-become) |
 | downloaded art pack | [ImagePicture](#imagepicture) |
 | drag to steer | [Movement: pointer](#movement-pointer) |
 | dragon | [PilotOptions](#pilotoptions) |
+| draw both thumb sticks | [showSticks](#showsticks) |
 | driving on bumpy ground | [createTerrain](#createterrain) |
 | drone | [PilotOptions](#pilotoptions) |
 | drop what you carry | [ContactEffect: set](#contacteffect-set) |
@@ -154,6 +157,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | flames on a burning enemy | [Look](#look) |
 | flick | [Launch](#launch) |
 | floating islands | [Scenery](#scenery) |
+| floating joystick | [createJoystick](#createjoystick) |
 | floating joystick | [createStick](#createstick) |
 | floor | [Box](#box) |
 | flying over hills | [createTerrain](#createterrain) |
@@ -369,6 +373,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shop | [Command](#command) |
 | shots straight ahead | [Emitter](#emitter) |
 | shoving | [Push](#push) |
+| show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
@@ -424,6 +429,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | test that every level can be won | [playLevels](#playlevels) |
 | throw where you point | [ContactEffect: spawn](#contacteffect-spawn) |
 | thrust | [Launch](#launch) |
+| thumb stick | [createJoystick](#createjoystick) |
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | title screen | [createMenu](#createmenu) |
@@ -457,6 +463,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin of arrow keys | [createStick](#createstick) |
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
+| type a name or a seed | [isControl](#iscontrol) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | upgrade choices | [Menu](#menu) |
@@ -466,10 +473,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | vector art | [svgPicture](#svgpicture) |
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
 | victory screen | [createMenu](#createmenu) |
+| virtual joystick | [createJoystick](#createjoystick) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk faster the farther a thumb slides | [Stick](#stick) |
 | walk over a coin | [Contact](#contact) |
+| walk with one thumb | [createJoystick](#createjoystick) |
 | walk with one thumb and aim with the other | [createSticks](#createsticks) |
 | wall | [Box](#box) |
 | wall that only bounces shots | [EntityKind](#entitykind) |
@@ -1726,6 +1735,32 @@ interpolate(previous: GameSnapshot, current: GameSnapshot, progress: number, aro
 
 Entities to draw part-way between two consecutive ticks, for display only. `progress` is 0 at `previous` and 1 at `current`. An entity removed by the current tick stays put until 1, listed first so live entities draw over it. In an arena that `loops`, pass its size as `around`, and nothing is drawn crossing the world on its way to the other side.
 
+## joystick.ts
+
+Source: [`src/gamespec/joystick.ts`](../src/gamespec/joystick.ts)
+
+### showSticks
+
+```ts
+showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStick>, 'finger'>[], slide: number, playing: () => boolean)
+```
+
+Shows sticks under the thumbs that hold them, anywhere on `area`, and keeps the browser from using those touches itself. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
+
+- `draw: (hidden?: boolean) => void` Moves the sticks to their thumbs. Call it in every frame. `hidden` is for while a finger does something else.
+
+### createJoystick
+
+```ts
+createJoystick({ area = document.body, steady = false, playing, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; }>)
+```
+
+The joystick for a kind with `pointer` movement. It appears wherever a thumb lands on the page, so that the thumb never covers the game. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
+
+- `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
+- `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
+- `release: () => void` Lets go, such as when the game pauses.
+
 ## map.ts
 
 Source: [`src/gamespec/map.ts`](../src/gamespec/map.ts)
@@ -2125,7 +2160,8 @@ What a page tells `play` about its game.
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
 | `surface` | `HTMLElement` | no | Where fingers steer and pull, if not only on the canvas, such as `document.body`. A thumb can then rest under the game and not cover it. Buttons in it still work, and a tap that gives an order must be on the canvas. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
-| `player` | `string` | no | The kind that arrow keys steer. Omit it for pointer input only. |
+| `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
+| `player` | `string` | no | The kind that arrow keys steer, in a game that follows the finger. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
 | `flick.reach` | `number` | yes | Arena units to pull back for full strength. |
@@ -3052,6 +3088,14 @@ type Terrain = ReturnType<typeof createTerrain>
 ## touch.ts
 
 Source: [`src/gamespec/touch.ts`](../src/gamespec/touch.ts)
+
+### isControl
+
+```ts
+isControl(target: EventTarget | null): boolean
+```
+
+Whether a touch or a key there is for a button, a field or a menu, and not for the game.
 
 ### touchLikeApp
 

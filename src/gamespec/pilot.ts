@@ -195,6 +195,10 @@ export function createPilot({
     };
 }
 
+const isField = (target: EventTarget | null) =>
+    (target as Partial<Element> | null)?.closest?.('input, select, textarea') !=
+    null;
+
 /** How far a finger slides for full speed, in CSS pixels. */
 const SLIDE = 52;
 const KEYS: Readonly<Record<string, Point>> = {
@@ -274,6 +278,8 @@ export function createStick(
         });
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
+        // Letters that are typed into a field don't steer.
+        if (isField(event.target)) return;
         const key = event.key.toLowerCase();
         if (!mine(key)) return;
         if (key.startsWith('arrow')) event.preventDefault();

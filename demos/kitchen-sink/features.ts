@@ -69,7 +69,7 @@ const has = (entity: Entity, status: string) =>
 export const features: readonly Feature[] = [
     {
         family: 'Movement',
-        label: 'Pointer: the sponge follows your finger',
+        label: 'Pointer: the sponge goes where the joystick points',
         seen: (a, b) =>
             kept(a, b, 'sponge').some(([old, now]) => gap(old.at, now.at) > 0),
     },

@@ -102,17 +102,19 @@ export type GameDefinition = Readonly<{
         line: string;
     }>;
     /**
-     * How a thumb steers the kind with `pointer` movement. A stick appears where
-     * the thumb lands, anywhere on the page. Holding still moves nothing, and
-     * sliding moves the kind that way. The arrow keys and WASD work too.
+     * How a thumb steers the kind with `pointer` movement. Leave it out, because
+     * the page can tell from the rules: a kind that slides along an `axis`, or
+     * that goes to a tap to put something down, follows the finger, and any other
+     * one gets the joystick. The joystick appears where the thumb lands, anywhere on
+     * the page. Holding still moves nothing, and sliding moves the kind that way.
+     * The arrow keys and WASD work too.
      *
-     * - `gradual`, the default, goes faster the farther the thumb slides.
-     * - `steady` always goes at full speed.
-     * - `finger` has no stick, and the kind goes to the finger, which then hides
-     *   it. It suits a paddle, and a kind that drops something where a tap lands.
-     *   It is the default for movement with a `route`, which a stick would ignore.
+     * - `gradual`, the joystick, goes faster the farther the thumb slides.
+     * - `steady` is the joystick at full speed always.
+     * - `finger` goes to the finger, which then hides the kind.
      *
-     * A game with a `pilot` or a `mind` has its own way to steer.
+     * A game with a `pilot`, a `gun` or a `mind` has its own way to steer. The guide's
+     * "Choose the controls" says which control fits which game.
      */
     steer?: 'gradual' | 'steady' | 'finger';
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */

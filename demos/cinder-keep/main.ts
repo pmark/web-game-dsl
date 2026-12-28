@@ -150,9 +150,8 @@ const scene = createScene(
 
 const game = play(keepRoom(run.plan), {
     canvas,
-    surface: document.body,
     ticksPerSecond: TICKS_PER_SECOND,
-    player: 'hero',
+    joystick: 'gradual',
     bot: autoplay
         ? (now) => {
               const order = chooseOrder(now);
