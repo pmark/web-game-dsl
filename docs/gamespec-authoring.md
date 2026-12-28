@@ -109,6 +109,7 @@ handles drawing, input and frame rate.
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |

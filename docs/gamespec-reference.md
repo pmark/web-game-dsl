@@ -271,6 +271,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
+| new random level | [createDice](#createdice) |
 | next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
 | no scrolling | [createScreen](#createscreen) |
@@ -318,6 +319,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platform | [Box](#box) |
 | platforms over a drop | [Ground](#ground) |
+| play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | points float up from the hero | [BurstCue](#burstcue) |
@@ -344,6 +346,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
+| random seed | [createDice](#createdice) |
 | random spawns | [Emitter](#emitter) |
 | range of a tower | [RingPicture](#ringpicture) |
 | ranks of invaders | [Movement: march](#movement-march) |
@@ -370,6 +373,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | roads | [MapPath](#mappath) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| roll the dice | [createDice](#createdice) |
 | rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
 | rolling hills | [RidgeOptions](#ridgeoptions) |
@@ -396,6 +400,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
@@ -499,6 +504,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
+| type a seed | [createDice](#createdice) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | upgrade choices | [Menu](#menu) |
@@ -1762,6 +1768,39 @@ What `createCanyon` returns.
 ```ts
 type Canyon = ReturnType<typeof createCanyon>
 ```
+
+## dice.ts
+
+Source: [`src/gamespec/dice.ts`](../src/gamespec/dice.ts)
+
+### DiceOptions
+
+What to say beside the die, and what to do with the number.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | What the number is, in the game's own words, such as `Keep number`. Players don't know the word "seed". |
+| `about` | `string` | yes | What it does, in a sentence or two, such as `Every number builds a different keep.` |
+| `seed` | `number` | yes | The number to show first. |
+| `start` | `(seed: number) => void` | yes | Starts the game made from the number, when Enter or the `go` button is pressed. |
+| `go` | `string` | no | The name of a button that calls `start`. Leave it out if the menu has a button that starts the number in `seed()`. |
+
+### Dice
+
+What `createDice` makes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `element` | `HTMLFormElement` | yes | Goes in a menu, as its `content` or in React. |
+| `seed` | `() => number` | yes | The number that is showing now. |
+
+### createDice
+
+```ts
+createDice(options: DiceOptions): Dice
+```
+
+Lets a player choose the number that a random level or run is made from: type one that a friend gave them, or roll the die for a surprise. Any game that shows its seed should use this, so that nobody has to think of a number. Rolling only changes the number, so it never ends the game being played.
 
 ## examples.ts
 
