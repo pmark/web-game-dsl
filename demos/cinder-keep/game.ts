@@ -53,7 +53,7 @@ export const upgrades: Record<Upgrade, Offer> = {
         about: 'Your shots and totems hit twice as hard.',
     },
     swift: { name: 'Swift boots', about: 'You move faster.' },
-    masonry: { name: 'Stonemason', about: 'Totems are far sturdier.' },
+    masonry: { name: 'Mason', about: 'Totems are far sturdier.' },
 };
 export const allUpgrades = Object.keys(upgrades) as Upgrade[];
 /** The upgrade that a saved unlock adds, and the room to clear for it. */
