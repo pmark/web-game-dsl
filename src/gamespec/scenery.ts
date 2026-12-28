@@ -150,8 +150,9 @@ export type RippleOptions = Readonly<{
     /**
      * How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or
      * more near a light. It runs once for each new wave, so it may take its time.
-     * Its `y` is the layer's, so in an arena taller than the `view`, add the
-     * arena's height less the view's to get the place in the arena.
+     * Its place is the layer's. With a `depth` of 1 that is the arena's, but
+     * where the arena is taller than the `view` and has no `loopsY`, add the
+     * arena's height less the view's to its `y`.
      */
     strength?: (at: Point) => number;
 }>;
@@ -207,10 +208,16 @@ export function ripples({
             g.strokeStyle = color;
             g.lineWidth = width;
             g.lineCap = 'round';
-            for (let j = Math.floor(top / every) - 1; j * every < bottom; j++)
+            // A wave reaches out of its square, so one just past the view may show.
+            const more = every / 2;
+            for (
+                let j = Math.floor(top / every) - 1;
+                j * every < bottom + more;
+                j++
+            )
                 for (
                     let i = Math.floor(left / every) - 1;
-                    i * every < right;
+                    i * every < right + more;
                     i++
                 ) {
                     // Each square has a pace and a start of its own.

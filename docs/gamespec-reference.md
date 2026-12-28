@@ -2623,7 +2623,7 @@ Small waves on open water seen from above, for a layer. Each one fades in, drift
 | `width` | `number` | yes | How thick the lines are, in arena units. |
 | `every` | `number` | yes | About how far apart they are, in arena units. |
 | `seconds` | `number` | no | About how many seconds each one takes to come and go. Defaults to 7, which is calm. |
-| `strength` | `(at: Point) => number` | no | How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or more near a light. It runs once for each new wave, so it may take its time. Its `y` is the layer's, so in an arena taller than the `view`, add the arena's height less the view's to get the place in the arena. |
+| `strength` | `(at: Point) => number` | no | How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or more near a light. It runs once for each new wave, so it may take its time. Its place is the layer's. With a `depth` of 1 that is the arena's, but where the arena is taller than the `view` and has no `loopsY`, add the arena's height less the view's to its `y`. |
 
 ### ripples
 

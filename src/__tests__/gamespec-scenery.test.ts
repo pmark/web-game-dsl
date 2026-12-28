@@ -117,18 +117,27 @@ test('ripples fill what the view shows', () => {
 });
 
 /** Every wave that `layer` draws now, and how strong it is. */
-function waves(layer: ReturnType<typeof ripples>) {
-    const seen: { x: number; y: number; alpha: number }[] = [];
+function waves(layer: ReturnType<typeof ripples>, left = 0, top = 0) {
+    const seen: { x: number; y: number; alpha: number; start: number }[] = [];
+    let start = 0;
     const g = {
         globalAlpha: 1,
         beginPath() {},
-        moveTo() {},
+        moveTo(x: number) {
+            start = x;
+        },
         stroke() {},
         quadraticCurveTo(x: number, _: number, __: number, y: number) {
-            seen.push({ x, y, alpha: this.globalAlpha });
+            seen.push({ x, y, alpha: this.globalAlpha, start });
         },
     };
-    layer.draw(g as unknown as CanvasRenderingContext2D, 0, 20, 20, 0);
+    layer.draw(
+        g as unknown as CanvasRenderingContext2D,
+        left,
+        left + 20,
+        top + 20,
+        top,
+    );
     expect(g.globalAlpha).toBe(1);
     return seen;
 }
@@ -167,6 +176,20 @@ describe('ripples over time', () => {
         }
         const places = new Set(first.map(({ y }) => y));
         expect(before.some(({ y }) => places.has(y))).toBe(false);
+    });
+
+    test('never appear inside a view that moves', () => {
+        const layer = ripples(water);
+        let before = new Set(waves(layer).map(({ y }) => y));
+        for (let frame = 1; frame < 1200; frame++) {
+            now += 1000 / 60;
+            const at = frame * 0.2;
+            const after = waves(layer, at, at);
+            for (const { y, alpha, start } of after)
+                if (!before.has(y) && alpha > 0.05 && y < at + 20)
+                    expect(start).toBeGreaterThan(at + 20 - 0.25);
+            before = new Set(after.map(({ y }) => y));
+        }
     });
 
     test('go on from where they were after a pause', () => {
