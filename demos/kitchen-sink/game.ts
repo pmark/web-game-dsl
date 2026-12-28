@@ -637,6 +637,14 @@ export const kitchenSink = {
                     adds: true,
                     around: true,
                 },
+                // The sink slopes, so the water carries it down.
+                {
+                    type: 'launch',
+                    side: 'second',
+                    speed: 0.1,
+                    adds: true,
+                    way: { x: 0, y: 1 },
+                },
             ],
         },
         // Grease that walks into a cork lying still isn't hurt.

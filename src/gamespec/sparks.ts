@@ -262,6 +262,10 @@ export function forcesOn(
             if (effect.type !== 'launch' || !effect.adds) return [];
             const other = effect.side === 'first' ? 'second' : 'first';
             if (!isTarget(contact[effect.side])) return [];
+            // One long, as the rules make it.
+            const long = effect.way && Math.hypot(effect.way.x, effect.way.y);
+            const way = effect.way &&
+                long && { x: effect.way.x / long, y: effect.way.y / long };
             return [
                 {
                     kinds: tagged(spec.kinds, contact[other]).add(
@@ -271,6 +275,7 @@ export function forcesOn(
                     state: contact.state,
                     speed: effect.speed * (effect.chance ?? 1) * rate * boost,
                     around: effect.around,
+                    way,
                 },
             ];
         }),
@@ -299,16 +304,23 @@ export function forcesOn(
                           radius,
                           speed: push.speed,
                           around: push.around,
+                          way: push.way,
                       })),
         );
         return {
             gravity,
             add(x, y, push) {
-                for (const { at, radius, speed, around } of near) {
+                for (const { at, radius, speed, around, way } of near) {
                     const dx = x - at.x;
                     const dy = y - at.y;
                     const gap = Math.sqrt(dx * dx + dy * dy);
-                    if (gap > radius || gap === 0) continue;
+                    if (gap > radius) continue;
+                    if (way) {
+                        push.x += way.x * speed;
+                        push.y += way.y * speed;
+                        continue;
+                    }
+                    if (gap === 0) continue;
                     push.x += ((around ? -dy : dx) / gap) * speed;
                     push.y += ((around ? dx : dy) / gap) * speed;
                 }

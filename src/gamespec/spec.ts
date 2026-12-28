@@ -709,9 +709,9 @@ export type Bounce = Readonly<{
  * In a command it goes where the order aims, as strongly as the aim is long.
  * Elsewhere it goes straight away from the other side. A timer can't launch.
  * With `adds` it pushes on whatever speed the side has, so an order in every
- * tick is an engine, and a wide unseen circle is a wind or a gravity well.
+ * tick is an engine, and a wide unseen circle is a gravity well, or a wind if it has a `way`.
  *
- * @ideas flick; slingshot; golf putt; pool cue; pinball bumper; spring; trampoline; rocket engine; jetpack; thrust; fan or geyser; gravity well; planet that pulls; tractor beam; whirlpool; tornado
+ * @ideas flick; slingshot; golf putt; pool cue; pinball bumper; spring; trampoline; rocket engine; jetpack; thrust; fan or geyser; gravity well; planet that pulls; tractor beam; whirlpool; tornado; wind that bends shots; river current; conveyor belt; boost pad
  * @example { type: 'launch', side: 'first', speed: 2 }
  */
 export type Launch = Readonly<{
@@ -724,6 +724,11 @@ export type Launch = Readonly<{
     adds?: true;
     /** Goes clockwise around the other side, not away from it. With `adds`, a negative `speed` goes the other way. With a pull beside it, that is a whirlpool. */
     around?: true;
+    /**
+     * Goes this way, wherever the other side is, such as `{ x: 1, y: 0 }` for a wind to the right.
+     * Only its direction counts, not how long it is. Not with `around`, or in a command.
+     */
+    way?: Point;
     /** Probability of launching. Defaults to 1. */
     chance?: Chance;
 }>;
@@ -1587,15 +1592,30 @@ function readGravity(value: unknown, path: string): Point {
     return gravity;
 }
 
+/** A direction, one long. */
+function readWay(value: unknown, path: string): Point {
+    const { x, y } = point(value, path);
+    const long = Math.max(Math.abs(x), Math.abs(y));
+    if (long === 0) invalid(path, 'a direction along at least one axis');
+    // Made smaller first, so that no huge number overflows.
+    const by = Math.sqrt((x / long) ** 2 + (y / long) ** 2);
+    return { x: x / long / by, y: y / long / by };
+}
+
 function readLaunch(
     fields: Record<string, unknown>,
     side: Side,
     path: string,
 ): Launch {
-    const { speed, adds, around } = fields;
+    const { speed, adds, around, way } = fields;
     if (around !== undefined && around !== true)
         invalid(`${path}.around`, 'true, or nothing', around);
-    const turned = around ? { around: true as const } : {};
+    if (way !== undefined && around)
+        invalid(`${path}.way`, 'no way together with around');
+    const turned = {
+        ...(around ? { around: true as const } : {}),
+        ...(way === undefined ? {} : { way: readWay(way, `${path}.way`) }),
+    };
     if (adds === undefined)
         return {
             type: 'launch',
@@ -2263,6 +2283,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis', 'share', 'keep');
             if (type === 'launch') keys.push('speed', 'adds', 'around');
+            if (type === 'launch' && second !== undefined) keys.push('way');
             if (type === 'apply' || type === 'clear') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'spawn' && (second !== undefined || aimed))
