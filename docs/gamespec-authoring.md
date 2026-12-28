@@ -99,7 +99,7 @@ handles drawing, input and frame rate.
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
-| A load that is worth more the longer you risk it, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
+| A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |

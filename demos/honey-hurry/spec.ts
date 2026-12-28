@@ -1,26 +1,71 @@
 /**
- * Honey Hurry: carry pollen home before the rain washes it off.
+ * Honey Hurry: grow a swarm, and carry pollen home before the rain washes it off.
  *
- * Each flower in a load is worth two more than the last, so a big load is worth
- * far more than two small ones, and there is more to lose. Speeds are arena units
- * per tick and durations are ticks, at 20 per second.
+ * Every flower turns out a worker that flies along, and all of them share one load,
+ * which only the bee with the crown can bring home. Each flower
+ * in a load is worth two more than the last, so a big load is worth far more than
+ * two small ones, and there is more to lose. Speeds are arena units per tick and
+ * durations are ticks, at 20 per second.
  */
-import type { GameSpec, Spawn } from '../../src/gamespec/spec';
+import type { ContactEffect, GameSpec, Spawn } from '../../src/gamespec/spec';
 
-export const GOAL = 140;
+export const LEVELS = 10;
+/** The honey that a level asks for. */
+export const goalOf = (level: number) => 500 + 50 * (level - 1);
 /** Ticks from one downpour to the next. There are 20 in a second. */
 export const RAIN_EVERY = 240;
 /** The clouds come this many ticks before the rain, and the sky darkens until then. */
 export const WARNING = 80;
 const FIRST_DROPS = 45;
 const POURS_FOR = 30;
-/** The first day lasts this many ticks, and each day after it is a little shorter. */
-const LASTS = 1200;
-const SHORTER = 40;
-const dayOf = (level: number) => LASTS - SHORTER * (level - 1);
+/** How long a day lasts, in ticks. */
+const LASTS = 1080;
+/** A golden flower counts as this many. */
+export const GOLD = 4;
+/** How long royal jelly makes the bees fast, in ticks. */
+export const RUSH = 120;
+
+/** Pairs of brambles with a tight gap between them, where golden flowers grow. */
+const GAPS = [
+    { x: 19.5, y: 5, across: true },
+    { x: 4.5, y: 19.5, across: false },
+    { x: 19.5, y: 19.5, across: true },
+] as const;
+/** From the middle of a gap to the middle of each bramble beside it. */
+const APART = 2.2;
+const SMOOTH = [
+    ['stone', 5.5, 7],
+    ['log', 11, 18.5],
+    ['stone', 20.8, 12.5],
+    ['log', 11.5, 4],
+    ['stone', 3, 12],
+] as const;
+
+/** What stands in the meadow: more on each of the first six levels. */
+function standing(level: number): Spawn[] {
+    const gaps = GAPS.slice(0, Math.ceil(level / 2));
+    const put = (kind: string, x: number, y: number): Spawn => ({
+        kind,
+        tick: 0,
+        at: { x, y },
+    });
+    return [
+        ...SMOOTH.slice(0, 1 + Math.ceil(level / 2)).map(([kind, x, y]) =>
+            put(kind, x, y),
+        ),
+        ...gaps.flatMap(({ x, y, across }) => {
+            const [dx, dy] = across ? [APART, 0] : [0, APART];
+            return [
+                put('bramble', x - dx, y - dy),
+                put('bramble', x + dx, y + dy),
+                put('crack', x, y),
+            ];
+        }),
+    ];
+}
 
 /** Clouds, a few first drops, and then the downpour. They only show what is coming. */
-function weather(lasts: number): Spawn[] {
+function weather(): Spawn[] {
     const shown: Spawn[] = [];
     const drop = (tick: number, n: number): Spawn => ({
         kind: 'drop',
@@ -30,7 +75,7 @@ function weather(lasts: number): Spawn[] {
         velocity: { x: -0.08, y: 0.6 },
     });
     let n = 0;
-    for (let rain = RAIN_EVERY; rain < lasts; rain += RAIN_EVERY) {
+    for (let rain = RAIN_EVERY; rain < LASTS; rain += RAIN_EVERY) {
         shown.push({
             kind: 'cloud',
             tick: rain - WARNING,
@@ -45,6 +90,13 @@ function weather(lasts: number): Spawn[] {
     return shown;
 }
 
+/** One flower more in the load: 1 is worth 1, 2 are worth 4, 3 are worth 9. */
+const pick: ContactEffect[] = [
+    { type: 'add', counter: 'pollen', amount: 1 },
+    { type: 'add', counter: 'nectar', amount: 2, times: 'pollen' },
+    { type: 'add', counter: 'nectar', amount: -1 },
+];
+
 export const specFor = (seed: number, level = 1): GameSpec => ({
     version: 1,
     seed,
@@ -52,26 +104,74 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
     // `sky` is the light that is left before the rain. `lost` counts what it washed away.
     counters: {
         honey: 0,
+        goal: goalOf(level),
         pollen: 0,
         nectar: 0,
+        gold: 0,
+        jelly: 0,
         lost: 0,
         shower: 12,
-        time: dayOf(level) / 20,
+        time: LASTS / 20,
         sky: RAIN_EVERY,
     },
-    limits: { entities: 120 },
+    limits: { entities: 140 },
+    statuses: [{ id: 'fast', duration: 3, speed: 1.8 }],
     kinds: [
         { id: 'hive', radius: 1.6 },
+        { id: 'stone', radius: 1.5, tags: ['solid'] },
+        { id: 'bramble', radius: 1.3, tags: ['solid'] },
+        {
+            id: 'log',
+            radius: 0.6,
+            box: { width: 4.4, height: 1.3 },
+            tags: ['solid'],
+        },
         { id: 'flower', radius: 0.65, tags: ['bloom'] },
+        // Rare, and gone again after a while.
+        { id: 'gold', radius: 0.8, lifetime: 160, tags: ['bloom'] },
+        { id: 'jelly', radius: 0.8, lifetime: 200, tags: ['bloom'] },
+        // Unseen. Things grow from these, anywhere in the meadow.
         {
             id: 'meadow',
             radius: 0.1,
-            emitter: { kind: 'flower', cooldown: 35, place: 'anywhere' },
+            emitter: { kind: 'flower', cooldown: 14, place: 'anywhere' },
         },
         {
-            id: 'bee',
-            radius: 0.65,
-            movement: [{ type: 'pointer', speed: 0.26 }],
+            id: 'crack',
+            radius: 0.1,
+            emitter: { kind: 'gold', cooldown: 170, chance: 0.6 },
+        },
+        {
+            id: 'comb',
+            radius: 0.1,
+            emitter: {
+                kind: 'jelly',
+                cooldown: 130,
+                chance: 0.4,
+                place: 'anywhere',
+            },
+        },
+        // Unseen, and as wide as the meadow, so that it reaches every bee.
+        { id: 'rush', radius: 11.9, lifetime: RUSH },
+        // The one with the crown, and the workers that fly as it does.
+        ...['bee', 'worker'].map((id) => ({
+            id,
+            radius: 0.6,
+            tags: ['winged'],
+            movement: [{ type: 'pointer', speed: 0.26 } as const],
+        })),
+        // They hit a bramble too fast, and sit there until they can fly again.
+        {
+            id: 'dazed',
+            radius: 0.6,
+            lifetime: 60,
+            drops: [{ kind: 'worker', on: 'expire' }],
+        },
+        {
+            id: 'dazedBee',
+            radius: 0.6,
+            lifetime: 60,
+            drops: [{ kind: 'bee', on: 'expire' }],
         },
         { id: 'cloud', radius: 1, lifetime: WARNING + POURS_FOR },
         { id: 'drop', radius: 0.3, lifetime: 7 },
@@ -79,7 +179,12 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
     spawns: [
         { kind: 'bee', tick: 0, at: { x: 12, y: 15 } },
         { kind: 'hive', tick: 0, at: { x: 12, y: 12 } },
-        { kind: 'meadow', tick: 0, at: { x: 12, y: 12 } },
+        ...(['meadow', 'comb'] as const).map((kind) => ({
+            kind,
+            tick: 0,
+            at: { x: 12, y: 12 },
+        })),
+        ...standing(level),
         ...Array.from({ length: 10 }, (_, i) => ({
             kind: 'flower',
             tick: 0,
@@ -94,18 +199,65 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                         Math.sin((i * Math.PI) / 5 + seed * 0.1),
             },
         })),
-        ...weather(dayOf(level)),
+        ...weather(),
     ],
     contacts: [
+        // Only bees in a rush are this fast.
+        ...(
+            [
+                ['bee', 'dazedBee'],
+                ['worker', 'dazed'],
+            ] as const
+        ).map(([second, kind]) => ({
+            first: 'bramble',
+            second,
+            speed: { above: 0.3 },
+            effects: [{ type: 'become', side: 'second', kind } as const],
+        })),
+        // The swarm parts around whatever is solid, and nothing grows inside it.
+        ...(['winged', 'bloom'] as const).map((second) => ({
+            first: 'solid',
+            second,
+            effects: [{ type: 'push', side: 'second' } as const],
+        })),
+        // The workers make way for the one with the crown.
+        ...(['bee', 'worker'] as const).map((first) => ({
+            first,
+            second: 'worker',
+            effects: [{ type: 'push', side: 'second' } as const],
+        })),
         {
-            first: 'bee',
-            second: 'bloom',
+            first: 'winged',
+            second: 'flower',
             effects: [
                 { type: 'remove', side: 'second' },
-                { type: 'add', counter: 'pollen', amount: 1 },
-                { type: 'add', counter: 'nectar', amount: 2, times: 'pollen' },
-                { type: 'add', counter: 'nectar', amount: -1 },
+                { type: 'spawn', side: 'second', kind: 'worker' },
+                ...pick,
             ],
+        },
+        {
+            first: 'winged',
+            second: 'gold',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'spawn', side: 'second', kind: 'worker' },
+                { type: 'add', counter: 'gold', amount: 1 },
+                ...Array.from({ length: GOLD }, () => pick).flat(),
+            ],
+        },
+        {
+            first: 'winged',
+            second: 'jelly',
+            effects: [
+                { type: 'remove', side: 'second' },
+                { type: 'spawn', side: 'second', kind: 'rush' },
+                { type: 'add', counter: 'jelly', amount: 1 },
+            ],
+        },
+        {
+            first: 'rush',
+            second: 'winged',
+            effects: [{ type: 'apply', side: 'second', status: 'fast' }],
         },
         {
             first: 'bee',
@@ -157,9 +309,9 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 type: 'counter',
                 counter: 'honey',
                 comparison: 'at-least',
-                value: GOAL,
+                value: goalOf(level),
             },
         },
-        { result: 'lost', when: { type: 'tick', atLeast: dayOf(level) } },
+        { result: 'lost', when: { type: 'tick', atLeast: LASTS } },
     ],
 });

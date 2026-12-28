@@ -2,14 +2,16 @@
 import type { GameDefinition } from '../../scaffold/definition';
 import { svgPicture } from '../../src/gamespec/sprites';
 import { keeper } from './bot';
-import { GOAL, WARNING, specFor } from './spec';
+import { LEVELS, WARNING, specFor } from './spec';
 
-const bee = (wing: number) =>
+const bee = (wing: number, more = '') =>
     svgPicture(
         48,
         40,
-        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#e1f5e9" stroke="#53726b" stroke-width="1.5"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#fffce2" stroke="#53726b" stroke-width="1.5"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#ffca54" stroke="#382e2a" stroke-width="2"/><path d="M17 15v20m9-21v23" stroke="#382e2a" stroke-width="5"/><circle cx="35" cy="23" r="2.5" fill="#382e2a"/><path d="m6 25-5 2 5 2" fill="#382e2a"/>`,
+        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#e1f5e9" stroke="#53726b" stroke-width="1.5"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#fffce2" stroke="#53726b" stroke-width="1.5"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#ffca54" stroke="#382e2a" stroke-width="2"/><path d="M17 15v20m9-21v23" stroke="#382e2a" stroke-width="5"/><circle cx="35" cy="23" r="2.5" fill="#382e2a"/><path d="m6 25-5 2 5 2" fill="#382e2a"/>${more}`,
     );
+const crown =
+    '<path d="m29 14-2-10 5 4 4-6 3 7 6-2-4 9Z" fill="#fff06b" stroke="#8a4b12" stroke-width="1.500"/>';
 const petals = Array.from(
     { length: 6 },
     (_, i) =>
@@ -17,10 +19,55 @@ const petals = Array.from(
             i * 60
         } 20 20)"/>`,
 ).join('');
-const flower = svgPicture(
+const bloom = (petal: string, edge: string, heart: string) =>
+    svgPicture(
+        40,
+        40,
+        `<g fill="${petal}" stroke="${edge}" stroke-width="1">${petals}</g><circle cx="20" cy="20" r="7" fill="${heart}"/><circle cx="18" cy="18" r="2" fill="#fff7d0"/>`,
+    );
+const flower = bloom('#f5aaa5', '#994e62', '#ffe29a');
+const shine = (glow: number) =>
+    svgPicture(
+        56,
+        56,
+        `<circle cx="28" cy="28" r="${glow}" fill="#ffe680" opacity=".28"/><g transform="translate(8 8)"><g fill="#ffc93c" stroke="#a8641a" stroke-width="1.200">${petals}</g><circle cx="20" cy="20" r="7" fill="#fff3b8"/></g>`,
+    );
+const jelly = svgPicture(
     40,
     40,
-    `<g fill="#f5aaa5" stroke="#994e62" stroke-width="1">${petals}</g><circle cx="20" cy="20" r="7" fill="#ffe29a"/><circle cx="18" cy="18" r="2" fill="#fff7d0"/>`,
+    `<circle cx="20" cy="20" r="18" fill="#d9c8ff" opacity=".28"/><path d="M20 5c7 9 11 14 11 20a11 11 0 0 1-22 0c0-6 4-11 11-20Z" fill="#b79cf2" stroke="#5a3f94" stroke-width="1.500"/><path d="m22 14-7 10h5l-2 8 8-11h-5Z" fill="#fff7d0"/>`,
+);
+const stone = svgPicture(
+    60,
+    60,
+    `<ellipse cx="31" cy="35" rx="28" ry="24" fill="#122f2c" opacity=".35"/><path d="M5 32C4 17 16 4 31 4s25 11 25 25-10 26-26 26S6 46 5 32Z" fill="#8f9c98" stroke="#4b5a59" stroke-width="2"/><path d="M14 24c3-8 10-13 19-13" stroke="#c6d0ca" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M36 48c8-1 13-6 14-13" stroke="#6f7d7a" stroke-width="3" fill="none"/>`,
+);
+const log = svgPicture(
+    88,
+    28,
+    `<rect x="2" y="5" width="84" height="22" rx="11" fill="#122f2c" opacity=".35"/><rect x="1" y="1" width="86" height="24" rx="12" fill="#8b5e3c" stroke="#4d3222" stroke-width="2"/><path d="M22 8h34M30 17h40M14 13h10" stroke="#6b452b" stroke-width="2" stroke-linecap="round"/><ellipse cx="76" cy="13" rx="8" ry="9.500" fill="#d9ab74" stroke="#4d3222" stroke-width="1.500"/><ellipse cx="76" cy="13" rx="3.500" ry="4.500" fill="none" stroke="#a87845" stroke-width="1.500"/>`,
+);
+const thorns = Array.from(
+    { length: 14 },
+    (_, i) =>
+        `<path d="m26 10 4-10 4 10Z" transform="rotate(${
+            (i * 360) / 14
+        } 30 30)"/>`,
+).join('');
+const bramble = svgPicture(
+    60,
+    60,
+    `<circle cx="31" cy="33" r="25" fill="#122f2c" opacity=".35"/><g fill="#d9808f" stroke="#5c2238" stroke-width="1">${thorns}</g><circle cx="30" cy="30" r="21" fill="#5b2f52" stroke="#35183a" stroke-width="2"/><path d="M15 30c4-12 24-12 28 0s-16 16-20 6 12-12 13-3" fill="none" stroke="#8d4f78" stroke-width="3" stroke-linecap="round"/>`,
+);
+const dazed = svgPicture(
+    48,
+    40,
+    `<g transform="rotate(180 24 24)"><ellipse cx="24" cy="25" rx="18" ry="12" fill="#c9a34f" stroke="#382e2a" stroke-width="2"/><path d="M17 15v20m9-21v23" stroke="#382e2a" stroke-width="5"/></g><path d="m9 23 4 4m0-4-4 4" stroke="#382e2a" stroke-width="2"/><g fill="#fff3b8"><circle cx="12" cy="7" r="2.500"/><circle cx="24" cy="4" r="2.500"/><circle cx="36" cy="7" r="2.500"/></g>`,
+);
+const streak = svgPicture(
+    48,
+    40,
+    `<path d="M2 14h10M0 24h9M3 33h10" stroke="#d9c8ff" stroke-width="3" stroke-linecap="round"/>`,
 );
 const hive = svgPicture(
     60,
@@ -51,13 +98,13 @@ const drop = svgPicture(
     `<path d="M12 1 8 19" stroke="#c4e6f7" stroke-width="2.4" stroke-linecap="round"/>`,
 );
 
-/** The seeds of levels 2 to 10, chosen because at least three of the bots can win each. */
-const MEADOWS = [11, 40, 1, 22, 17, 20, 7, 23, 13];
+/** The seeds of levels 2 to 10, chosen because most of the bots can win each. */
+const MEADOWS = [16, 17, 25, 26, 34, 21, 36, 16, 17];
 
 export const game: GameDefinition = {
     title: 'Honey Hurry',
     instructions:
-        'Slide your thumb anywhere to fly. Carry pollen home: each extra flower is worth more than the last. Rain washes it off you, so watch the sky.',
+        'Slide your thumb to fly the swarm. Carry big loads to the hive before the rain washes them off. Slow down for brambles: they daze fast bees.',
     ticksPerSecond: 20,
     page: '#0f2a2b',
     floor: '#101f2e',
@@ -80,23 +127,57 @@ export const game: GameDefinition = {
         }
     },
     sprites: {
-        pictures: { bee: bee(8), beeUp: bee(4), flower, hive, cloud, drop },
+        pictures: {
+            bee: bee(8, crown),
+            beeUp: bee(4, crown),
+            worker: bee(8),
+            workerUp: bee(4),
+            flower,
+            gold: shine(20),
+            goldUp: shine(27),
+            jelly,
+            stone,
+            log,
+            bramble,
+            dazed,
+            streak,
+            hive,
+            cloud,
+            drop,
+        },
         kinds: {
+            worker: {
+                pictures: ['worker', 'workerUp'],
+                every: 2,
+                size: 1.7,
+                faces: 'right',
+            },
             bee: {
                 pictures: ['bee', 'beeUp'],
                 every: 2,
-                size: 1.8,
+                size: 2.4,
                 faces: 'right',
             },
             flower: { pictures: ['flower'], size: 1.3 },
             hive: { pictures: ['hive'], size: 1.4 },
             cloud: { pictures: ['cloud'], size: 13 },
             drop: { pictures: ['drop'], size: 2.2 },
+            stone: 'stone',
+            log: 'log',
+            bramble: { pictures: ['bramble'], size: 1.25 },
+            gold: { pictures: ['gold', 'goldUp'], every: 5, size: 1.7 },
+            jelly: { pictures: ['jelly'], size: 1.5 },
+            dazed: { pictures: ['dazed'], size: 1.8 },
+            dazedBee: { pictures: ['dazed'], size: 2.4 },
             meadow: null,
+            crack: null,
+            comb: null,
+            rush: null,
         },
+        statuses: { fast: { pictures: ['streak'], size: 1.8, faces: 'right' } },
     },
     tally: [
-        { label: 'Honey', counter: 'honey', goal: GOAL, color: '#ffcf62' },
+        { label: 'Honey', counter: 'honey', goal: 'goal', color: '#ffcf62' },
         { label: 'Carrying', counter: 'nectar', color: '#f2aaa9' },
         { label: 'Time', counter: 'time', low: 10 },
     ],
@@ -108,6 +189,23 @@ export const game: GameDefinition = {
                 speed: 3,
                 seconds: 0.35,
             },
+            gold: {
+                colors: ['#ffc93c', '#fff3b8'],
+                says: '+4 flowers',
+                count: 16,
+                ring: 2,
+                speed: 5,
+                seconds: 0.9,
+            },
+            rush: {
+                colors: ['#b79cf2', '#fff7d0'],
+                says: 'Royal jelly!',
+                count: 16,
+                ring: 3,
+                speed: 6,
+                seconds: 1,
+            },
+            dazed: { colors: ['#d9808f'], count: 6, speed: 4, seconds: 0.4 },
             washed: {
                 colors: ['#a6d7ed'],
                 says: '-{lost} washed off',
@@ -125,8 +223,11 @@ export const game: GameDefinition = {
             },
         },
         cues: [
-            { on: 'counter', counter: 'lost', at: 'bee', burst: 'washed' },
+            { on: 'counter', counter: 'lost', at: 'cloud', burst: 'washed' },
             { on: 'remove', who: 'flower', burst: 'pollen' },
+            { on: 'remove', who: 'gold', burst: 'gold' },
+            { on: 'remove', who: 'jelly', burst: 'rush' },
+            { on: 'spawn', who: 'dazed', burst: 'dazed' },
             { on: 'counter', counter: 'honey', at: 'hive', burst: 'bank' },
         ],
     },
@@ -146,6 +247,32 @@ export const game: GameDefinition = {
                 seconds: 0.2,
                 volume: 0.25,
             },
+            gold: {
+                wave: 'sine',
+                notes: [780, 980, 1170],
+                seconds: 0.3,
+                volume: 0.2,
+            },
+            rush: {
+                wave: 'triangle',
+                notes: [330, 440, 660],
+                slide: 1.4,
+                seconds: 0.35,
+                volume: 0.22,
+            },
+            dusk: {
+                wave: 'triangle',
+                notes: [392, 330, 262],
+                seconds: 0.7,
+                volume: 0.2,
+            },
+            daze: {
+                wave: 'square',
+                notes: [180],
+                slide: 0.5,
+                seconds: 0.12,
+                volume: 0.08,
+            },
             thunder: {
                 wave: 'noise',
                 notes: [90],
@@ -157,14 +284,18 @@ export const game: GameDefinition = {
         },
         cues: [
             { on: 'spawn', who: 'cloud', sound: 'thunder' },
+            { on: 'counter', counter: 'gold', sound: 'gold' },
+            { on: 'counter', counter: 'jelly', sound: 'rush' },
+            { on: 'spawn', who: 'dazed', sound: 'daze' },
             { on: 'counter', counter: 'shower', sound: 'rain' },
             { on: 'counter', counter: 'pollen', sound: 'pick' },
             { on: 'counter', counter: 'honey', sound: 'bank' },
+            { on: 'lost', sound: 'dusk' },
         ],
     },
     bot: keeper,
     spec: specFor(1),
-    // Each day is 2 seconds shorter, so bigger loads have to be risked. The tenth is the last.
+    // Each level asks for more honey, and the first six put more in the way.
     next: (level) =>
-        level <= 10 ? specFor(MEADOWS[level - 2], level) : undefined,
+        level <= LEVELS ? specFor(MEADOWS[level - 2], level) : undefined,
 };
