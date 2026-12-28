@@ -191,6 +191,34 @@ describe('forces read from the rules', () => {
         expect(() => pushAt({ entities: blowing }, 23)).toThrow('`state`');
     });
 
+    it('blows one way with a `way`, on either side of the middle', () => {
+        const wind: GameSpec = {
+            ...spec,
+            contacts: [
+                {
+                    first: 'fan',
+                    second: 'ship',
+                    effects: [
+                        {
+                            type: 'launch',
+                            side: 'second',
+                            speed: 0.05,
+                            adds: true,
+                            way: { x: 0, y: 3 },
+                        },
+                    ],
+                },
+            ],
+        };
+        for (const x of [17, 20, 23]) {
+            const push = { x: 0, y: 0 };
+            const now = { state: 'calm', entities: [entity('fan')] };
+            forcesOn(wind, 'ship', 10)(now).add?.(x, 20, push);
+            expect(push.x).toBeCloseTo(0);
+            expect(push.y).toBeCloseTo(5);
+        }
+    });
+
     it('knows launched things, chances, and a status named like a kind', () => {
         const windy: GameSpec = {
             ...spec,

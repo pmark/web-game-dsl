@@ -124,6 +124,7 @@ handles drawing, input and frame rate.
 | Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](../demos/crater-post/README.md) |
 | Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](../demos/wrong-foot/README.md) |
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
+| Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
@@ -238,18 +239,37 @@ export const game: GameDefinition = {
   which level each player got to. A good player should get much further than a
   careless one, and one that does nothing should lose early.
 
-A game with places to choose between needs a map instead.
+## Places to choose from
 
-Use the optional [world map](../src/gamespec/worldMap.ts) to connect multiple
-encounters into one campaign. Declare a starting node and the next node IDs for
-each encounter. Start only a currently available node, then report its outcome
-to the map. A win opens the node's exits. A loss leaves the cleared route
-unchanged. Only the exits of the last win are open, so earlier places and
-unchosen branches stay closed. An encounter with no exits ends the campaign when won. The map reads
-no input or clock. Each encounter still owns its own GameSpec simulation.
+For a journey, where a win opens the next places and the player picks one, give the
+scaffold `places`, and no `next` or `levels`:
 
-[Beacon Defense](../demos/beacon-campaign/README.md) shows a two-route map and a
-complete campaign built from one defense encounter shape.
+```ts
+export const places = {
+    start: 'harbor',
+    nodes: [
+        { id: 'harbor', name: 'Harbor', about: 'Leave the harbor.', next: ['reef', 'strait'], spec: rules(harbor) },
+        { id: 'reef', name: 'Reef', about: 'Whirlpools.', next: [], spec: rules(reef) },
+        { id: 'strait', name: 'Strait', about: 'Hard wind.', next: [], spec: rules(strait) },
+    ],
+};
+export const game: GameDefinition = {
+    spec: rules(harbor), // The rules of its start.
+    places,
+    // ...
+};
+```
+
+- **A win shows a button for each place in `next`,** with its `about` above them. A place
+  without a `next` ends the journey. Places that weren't chosen stay closed until the next one.
+- **A loss offers the same place again,** and any other that was open beside it. Start over plays
+  the same place. What was won stays won.
+- **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all.
+- **Check every place with the bots.** Let `specFor` in `bot.ts` go through them in turn, as
+  [Beacon Defense](../demos/beacon-campaign/bot.ts) does.
+
+A page of your own can use the [world map](../src/gamespec/worldMap.ts) behind it. It only
+says which places are open: `enter` one, and `finish` it as won or lost.
 
 ## A world larger than the screen
 
@@ -289,6 +309,14 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   themselves. [Lambs Away](../demos/lambs-away/spec.ts) shows it.
   With `loopsY` too, it goes on in every direction, as the sea in
   [Polar Eddy](../demos/polar-eddy/spec.ts) does.
+- **A world seen from above** is a `ground`, painted once in arena units. The view and the
+  `radar` each show their part of that picture, so it can have as much in it as you like.
+- **A winding canyon, river or road** comes from
+  [createCanyon](gamespec-reference.md#createcanyon). Its `course` is a
+  [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
+  solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
+- **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
+  bends shots too, if they have a contact with it.
 - **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
   with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind
@@ -510,15 +538,15 @@ renderer limited to snapshot drawing and input.
 ## Choose the controls
 
 New games use these controls, so a player who knows one game can play the next. A few older
-demos with loops of their own don't yet: don't copy the controls of Ghost Lure, Core Salvage or
-Beacon Defense. Ask what
+demos with loops of their own don't yet: don't copy the controls of Ghost Lure or Core Salvage.
+Ask what
 the player does, and take the first row that fits:
 
 | The player | Control | How to get it | Examples |
 | --- | --- | --- | --- |
 | Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
 | Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox |
-| Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
+| Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Beacon Defense, Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
 | Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
 | Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
 | Picks places or things, and leads nobody | Tap them | `tap`, or `tools` with a `tap` | Pond, Ember Rain, Ember Road |
