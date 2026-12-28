@@ -267,8 +267,10 @@ function restingPlayer({ pilot }: GameDefinition): Player {
 }
 
 /** Whether the page shows this counter while someone plays. */
-const showsCounter = ({ tally }: GameDefinition, name: string) =>
-    !tally || tally.some((item) => 'counter' in item && item.counter === name);
+const showsCounter = ({ gauge, tally }: GameDefinition, name: string) =>
+    !tally ||
+    gauge?.counter === name ||
+    tally.some((item) => 'counter' in item && item.counter === name);
 
 /** The part of the way to its limit that a counter may go at once and still be seen coming. */
 const SMALL_STEP = 0.25;

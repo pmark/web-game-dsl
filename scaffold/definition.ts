@@ -1,6 +1,7 @@
 import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
+import type { Gauge } from '../src/gamespec/gauge.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
@@ -185,7 +186,9 @@ export type GameDefinition = Readonly<{
     radar?: RadarOptions;
     /** The `scene` fades into `floor` as this counter falls from `from` to 0, such as a day that ends. */
     fades?: Readonly<{ counter: string; from: number }>;
-    /** What to count above the game, in place of every counter by its name. */
+    /** A glass tube over the game for one counter, such as fuel. While a `flick` is pulled back, what it costs blinks. Put it where nothing important happens. */
+    gauge?: Gauge;
+    /** What to count above the game, in place of every counter by its name but the `gauge`'s. */
     tally?: readonly TallyItem[];
     /** Makes the player that shows the game off when the page has `?autoplay`. */
     bot?: () => Player;

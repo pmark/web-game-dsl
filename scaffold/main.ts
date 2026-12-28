@@ -5,6 +5,7 @@ import {
     createLevels,
 } from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { createGauge } from '../src/gamespec/gauge.js';
 import { showSticks } from '../src/gamespec/joystick.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
@@ -405,11 +406,21 @@ function finishLevel() {
 /** What to read while playing. Without a `tally` it is every counter by its name. */
 const counted: readonly TallyItem[] =
     game.tally ??
-    Object.keys(game.spec.counters).map((counter) => ({
-        label: counter[0].toUpperCase() + counter.slice(1),
-        counter,
-    }));
+    Object.keys(game.spec.counters)
+        .filter((counter) => counter !== game.gauge?.counter)
+        .map((counter) => ({
+            label: counter[0].toUpperCase() + counter.slice(1),
+            counter,
+        }));
 const tally = createTally(find('#tally'), game.spec, counted, ticksPerSecond);
+
+const gauge = game.gauge && createGauge(stage, game.spec, game.gauge);
+/** What a flick takes from the gauge in this level. */
+const flickCost = () =>
+    sceneSpec.commands?.find(
+        ({ id, cost }) =>
+            id === game.flick?.command && cost?.counter === game.gauge?.counter,
+    )?.cost?.amount ?? 0;
 
 const tools = game.tools ?? [];
 /** What a tap does now. */
@@ -459,6 +470,7 @@ function showTools() {
 function showStatus() {
     showTools();
     tally.show(run.snapshot());
+    gauge?.show(run.snapshot());
 }
 
 /** How fast the pilot's kind goes, where 1 is its top speed. */
@@ -595,6 +607,7 @@ const run = play(game.spec, {
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
+        gauge?.costs(frame.flick ? flickCost() : 0);
         const glows = view && look(frame);
         if (!view)
             for (const layer of layers) {
