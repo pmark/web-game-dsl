@@ -37,7 +37,10 @@ const { game, players, checkGame } = await load(
     export const game = 'game' in page ? page['game'] : undefined;
     export * as players from ${JSON.stringify(bots)};
     export { checkGame } from './scaffold/check';`,
-);
+).catch((error) => {
+    console.error(`FAIL  could-not-load: ${error.message}`);
+    process.exit(1);
+});
 if (!game?.spec) {
     console.error(`${file} doesn't export a \`game\` for the scaffold`);
     process.exit(1);

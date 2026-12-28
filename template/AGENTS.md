@@ -16,7 +16,8 @@ Read these first in every session, and keep them short:
 
 Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm install`.
 
-1. `docs/gamespec-authoring.md` is the guide. Start with "Work in your own folder",
+1. `docs/gamespec-authoring.md` is the guide. It is about 47 KB, and some tools cut a long file
+   off without saying so, so read it in parts of about 300 lines. Start with "Work in your own folder",
    which says how its commands and imports are written here. Then read "What
    GameSpec can't do yet", so that you don't promise something that is missing.
 2. `docs/gamespec-reference.md` lists every option. It is long, so search "Find a

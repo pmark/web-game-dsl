@@ -320,8 +320,12 @@ function harms(spec: GameSpec, hero: string | undefined, i: number): string[] {
     if (!timer) return [];
     const led = spec.kinds.find(({ id }) => id === hero);
     const earned = new Set(
-        spec.contacts
-            .flatMap(({ effects }) => effects)
+        [
+            ...spec.contacts.map(({ effects }) => effects),
+            ...(spec.commands ?? []).map(({ effects }) => effects),
+            ...(spec.proximity ?? []).map(({ enter = [] }) => enter),
+        ]
+            .flat()
             .flatMap((effect) =>
                 effect.type === 'add' && effect.amount > 0
                     ? [effect.counter]
@@ -846,6 +850,8 @@ export function checkGame(
     const equals = rows.filter(
         ({ name, level, score }) =>
             name !== thoughtful &&
+            // Otherwise `no-win` says it.
+            top.level > 0 &&
             ((level >= top.level - (game.levels ? 0.1 : 0.05) &&
                 score >= top.score * 0.9) ||
                 // Much farther counts too, with however few points.
