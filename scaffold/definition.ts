@@ -43,6 +43,24 @@ export type GameDefinition = Readonly<{
     spec: GameSpec;
     /** Makes it an arcade game: levels that go on until one is lost, and a best score. */
     levels?: Levels;
+    /**
+     * Offers **Next level** after a win, and gives the rules of that level, from 2
+     * up. Level 1 is `spec`. The usual way is one function that makes both, and
+     * changes one number a little each time. It could as well pick from a list of
+     * levels, bring in a new enemy or draw a map from the level's number.
+     *
+     * Return `undefined` after the last level. Leave `next` out for a game that is
+     * one level, which then only offers to play it again. A lost level is played
+     * again. For a game where the score goes on until a level is lost, use
+     * `levels` instead.
+     */
+    next?: (level: number) => GameSpec | undefined;
+    /**
+     * The counter that says how well a run went, where more is better. The page
+     * keeps the best of each level. Without it, the time that a win took counts.
+     * With `levels`, theirs counts.
+     */
+    score?: string;
     /** A disc of this color for each kind, when there are no `sprites`. */
     colors?: Readonly<Record<string, string>>;
     /** Pictures for each kind. */

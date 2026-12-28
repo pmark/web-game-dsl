@@ -1,6 +1,11 @@
 import { game as definition } from '#game-definition';
-import { createBest, createLevels } from '../src/gamespec/arcade.js';
+import {
+    type LevelStart,
+    createBest,
+    createLevels,
+} from '../src/gamespec/arcade.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { type Ending, clock, createEnding } from '../src/gamespec/ending.js';
 import {
     createPilot,
     createStick,
@@ -18,7 +23,7 @@ import {
     drawAim,
 } from '../src/gamespec/sprites.js';
 import { createStartOver } from '../src/gamespec/startOver.js';
-import { createTally } from '../src/gamespec/tally.js';
+import { createTally, readTally } from '../src/gamespec/tally.js';
 import { createTrails } from '../src/gamespec/trails.js';
 import { createView } from '../src/gamespec/view.js';
 import type { GameDefinition, Tool } from './definition.js';
@@ -200,6 +205,7 @@ const AGAIN_MS = 2500;
 const TOO_SOON_MS = 350;
 let changedAt = Number.NEGATIVE_INFINITY;
 const best = createBest(game.title);
+const ending = createEnding(document.body);
 const news = find('#news');
 const newGame = () =>
     game.levels &&
@@ -220,32 +226,113 @@ function paintScene(spec: GameDefinition['spec']) {
     game.scene(required(scene.getContext('2d')), sceneUnit, spec);
 }
 
-/** Starts the level that `levels` has reached. */
-function enterLevel() {
-    if (!levels) return;
+/** Starts a level and says its number, if there is more than one. */
+function begin(made: LevelStart, spec: GameDefinition['spec']) {
     clearTimeout(next);
     bursts?.clear();
     sparks?.clear();
     pilot?.reset();
     view?.reset();
-    land = game.land?.of(levels.start());
+    land = game.land?.of(made);
     sprites.land(land);
     trails?.clear();
-    const spec = levels.spec();
     run.start(spec);
     paintScene(spec);
-    news.textContent = `Level ${levels.level()}`;
+    if (!levels && !game.next) return;
+    news.textContent = `Level ${made.level}`;
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
 }
 
+/** Starts the level that `levels` has reached. */
+function enterLevel() {
+    if (levels) begin(levels.start(), levels.spec());
+}
+
+/** The level of a game without `levels`. */
+let level = 1;
+/** Starts that level, or another one that `next` made. */
+function playLevel(spec: GameDefinition['spec'], number = level) {
+    level = number;
+    begin({ level, seed: 1, carried: {} }, spec);
+}
+
+/** Keeps a score or a time if it is the best, and says how it compares. */
+function compare(
+    label: string,
+    value: number,
+    kept: ReturnType<typeof createBest>,
+    write: (value: number) => string,
+): Pick<Ending, 'lines' | 'note'> {
+    const before = kept.read();
+    const record = !autoplay && kept.offer(value);
+    const lines: [string, string][] = [[label, write(value)]];
+    // The first one has nothing to compare with.
+    if (before) lines.push(['Best', write(kept.read())]);
+    return { lines, note: record && before ? 'Your best yet!' : undefined };
+}
+
+/** How a run went: by its score, by the time a win took, or by how close it came. */
+function results(end: GameSnapshot): Pick<Ending, 'lines' | 'note'> {
+    const name = level > 1 ? `${game.title} level ${level}` : game.title;
+    const score = game.levels?.score ?? game.score;
+    if (score !== undefined)
+        return compare(
+            'Score',
+            end.counters[score],
+            levels ? best : createBest(name),
+            String,
+        );
+    const won = end.status === 'won';
+    // Holding out until a set time always takes the same time.
+    const timed = !sceneSpec.outcomes.some(
+        ({ result, when }) => result === 'won' && when.type === 'tick',
+    );
+    if (won && timed)
+        return compare(
+            'Time',
+            end.tick / ticksPerSecond,
+            createBest(`${name} time`, true),
+            clock,
+        );
+    const items = (game.tally ?? []).filter(({ goal }) => won || goal);
+    const counts = readTally(game.spec, items, end, ticksPerSecond);
+    return { lines: counts.map(({ label, text }) => [label, text]) };
+}
+
+/** Shows how a run went and what to do next. */
+function showEnding() {
+    const end = run.snapshot();
+    const won = end.status === 'won';
+    const rules = sceneSpec;
+    const after = won ? game.next?.(level + 1) : undefined;
+    const actions = [
+        {
+            label: won || levels ? 'Play again' : 'Try again',
+            press: () => (levels ? beginAgain() : playLevel(rules)),
+        },
+    ];
+    if (after)
+        actions.unshift({
+            label: 'Next level',
+            press: () => playLevel(after, level + 1),
+        });
+    if (level > 1)
+        actions.push({ label: 'Back to level 1', press: beginAgain });
+    const clear = game.next ? `Level ${level} clear!` : 'You won!';
+    ending.show({
+        title: won ? clear : 'Game over',
+        ...results(end),
+        actions: watching ? [] : actions,
+    });
+}
+
 /** Goes on to the next level, or ends the game and shows how it went. */
 function finishLevel() {
-    if (!levels || !game.levels) return;
-    const end = run.snapshot();
     clearTimeout(next);
-    if (levels.finish(end)) {
+    news.textContent = '';
+    if (levels?.finish(run.snapshot())) {
         start.textContent = 'Next level';
         news.textContent = 'Level clear!';
         next = setTimeout(() => {
@@ -254,11 +341,7 @@ function finishLevel() {
         }, BETWEEN_MS);
         return;
     }
-    const score = end.counters[game.levels.score];
-    const record = !autoplay && best.offer(score);
-    news.textContent = `${score}\n${
-        record ? 'Your best yet!' : `Your best is ${best.read()}`
-    }`;
+    showEnding();
 }
 
 const tally = game.tally && createTally(find('#tally'), game.spec, game.tally);
@@ -510,12 +593,9 @@ const run = play(game.spec, {
         // Leaving the page pauses, so the button has to bring the run back.
         phase = now;
         changedAt = performance.now();
-        document.body.classList.toggle(
-            'playing',
-            phase === 'playing' ||
-                phase === 'paused' ||
-                (levels !== undefined && phase === 'over'),
-        );
+        // The screen at the end covers the page, so nothing moves under it.
+        document.body.classList.toggle('playing', phase !== 'ready');
+        if (phase !== 'over') ending.hide();
         if (phase === 'ready') {
             tally?.clear();
             bot = newBot(); // One that remembers things starts afresh.
@@ -554,14 +634,7 @@ function beginAgain() {
         levels = newGame();
         thumbs?.forget();
         enterLevel();
-    } else {
-        bursts?.clear();
-        sparks?.clear();
-        pilot?.reset();
-        view?.reset();
-        trails?.clear();
-        run.start();
-    }
+    } else playLevel(game.spec, 1);
 }
 const again = createStartOver(find('#again'), () => {
     // A record counts, even when its game is given up.
@@ -599,7 +672,7 @@ start.addEventListener('click', () => {
         // Between two levels it only skips the wait.
         if (phase === 'over' && run.snapshot().status === 'lost') beginAgain();
         else enterLevel();
-    } else beginAgain();
+    } else playLevel(sceneSpec);
 });
 if (sounds) {
     const label = () => {

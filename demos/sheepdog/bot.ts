@@ -5,22 +5,25 @@ import type { GameSpec, Point } from '../../src/gamespec/spec';
 import type { Player } from '../../src/gamespec/trials';
 import { sheepdog } from './spec';
 
-/** The same field, with the flock standing a little differently. */
-export function specFor(seed: number): GameSpec {
+/**
+ * The same field, with the flock standing a little differently. In each level
+ * the wolves come 7% sooner than in the one before.
+ */
+export function specFor(seed: number, level = 1): GameSpec {
     const random = randomFrom(seed, 'flock');
     return {
         ...sheepdog,
-        spawns: sheepdog.spawns.map((spawn) =>
-            spawn.kind === 'sheep'
-                ? {
-                      ...spawn,
-                      at: {
-                          x: Math.max(1, spawn.at.x + random.next() * 2 - 1),
-                          y: spawn.at.y + random.next() * 2 - 1,
-                      },
-                  }
-                : spawn,
-        ),
+        spawns: sheepdog.spawns.map((spawn) => {
+            const { kind, tick, at } = spawn;
+            if (kind === 'wolf')
+                return {
+                    ...spawn,
+                    tick: Math.round(tick * 0.93 ** (level - 1)),
+                };
+            if (kind !== 'sheep') return spawn;
+            const x = Math.max(1, at.x + random.next() * 2 - 1);
+            return { ...spawn, at: { x, y: at.y + random.next() * 2 - 1 } };
+        }),
     };
 }
 

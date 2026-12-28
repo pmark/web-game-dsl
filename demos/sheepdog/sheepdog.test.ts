@@ -23,6 +23,17 @@ test('running at sheep, or forgetting the wolves, does not', () => {
     expect(trialsOf('herder').won).toBeLessThanOrEqual(SEEDS / 2);
 });
 
+test('later levels are harder, and can still be won', () => {
+    const inLevel = (level: number, name: keyof typeof players) =>
+        runTrials({
+            spec: (seed) => specFor(seed, level),
+            player: players[name],
+            seeds: SEEDS,
+        }).won;
+    expect(inLevel(10, 'guard')).toBeGreaterThanOrEqual(3);
+    expect(inLevel(10, 'herder')).toBeLessThanOrEqual(1);
+});
+
 test('a bark turns a wolf back that the dog is too far from to touch', () => {
     /** How far the first wolf gets from the dog in a second and a half. */
     const away = (barks: boolean) => {
