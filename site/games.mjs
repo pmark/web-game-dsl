@@ -59,7 +59,7 @@ export const games = [
     },
     {
         id: 'paint-tag',
-        about: 'Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.',
+        about: 'Everyone chases you. Lead them to a paint can, step on it when the crowd is there, and splash them all onto your side.',
         picture: { open: '?autoplay', seconds: 14 },
     },
     {

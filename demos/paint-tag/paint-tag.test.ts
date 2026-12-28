@@ -1,53 +1,97 @@
-import { countOf } from '../../src/gamespec/tally';
+import type { GameSnapshot } from '../../src/gamespec/simulation';
 import { playOut, runTrials } from '../../src/gamespec/trials';
-import { players, specFor } from './bot';
-import { paintTag } from './spec';
+import { players } from './bot';
+import { ARENA, HEARTS, LEVELS, rules } from './spec';
 
-const SEEDS = 7;
-const winsOf = (name: keyof typeof players) =>
-    runTrials({ spec: specFor, player: players[name], seeds: SEEDS }).won;
+const SEEDS = 8;
+const winsOf = (name: keyof typeof players, level: number) =>
+    runTrials({
+        spec: (seed) => rules(level, seed),
+        player: players[name],
+        seeds: SEEDS,
+    }).won;
+const of = ({ entities }: GameSnapshot, kind: string) =>
+    entities.filter((one) => one.kind === kind);
 
-test('a captain wins most battles that nobody leads, or a brawler, loses', () => {
-    expect(winsOf('idle')).toBeLessThanOrEqual(1);
-    expect(winsOf('brawler')).toBeLessThanOrEqual(2);
-    expect(winsOf('captain')).toBeGreaterThanOrEqual(4);
+test('the field is as large as the bots think', () => {
+    expect(rules(1).arena).toEqual(ARENA);
 });
 
-test('a dot that is beaten changes sides, and none is lost', () => {
-    let before: number | undefined;
-    let turned = 0;
-    playOut(specFor(3), (now) => {
-        const dots = countOf(paintTag, now, 'dot');
-        const beaten = (now.left ?? []).filter(
-            ({ cause, kind }) => cause === 'defeat' && !/Pot/.test(kind),
-        );
-        turned += beaten.length;
-        // Pots only ever add.
-        if (before !== undefined) expect(dots).toBeGreaterThanOrEqual(before);
-        before = dots;
-        return undefined;
-    });
-    expect(turned).toBeGreaterThan(20);
+test('the first level is easy, also for someone who reacts late', () => {
+    expect(winsOf('leader', 1)).toBeGreaterThanOrEqual(6);
+    expect(winsOf('slow', 1)).toBeGreaterThanOrEqual(5);
+    expect(winsOf('idle', 1)).toBe(0);
 });
 
-test('raising the flag calls coral dots in', () => {
-    const spread = (rallies: boolean) => {
-        const { end } = playOut(
-            specFor(4),
-            (now, order) => {
-                const [you] = now.entities.filter(({ kind }) => kind === 'you');
-                if (rallies && now.tick === 0)
-                    order({ command: 'rally', target: you.id });
-                return { x: 9, y: 20 };
-            },
-            50,
-        );
-        const [you] = end.entities.filter(({ kind }) => kind === 'you');
-        return end.entities.filter(
-            ({ kind, at }) =>
-                kind === 'coral' &&
-                Math.hypot(at.x - you.at.x, at.y - you.at.y) < 3.5,
-        ).length;
-    };
-    expect(spread(true)).toBeGreaterThan(spread(false) + 3);
+test('waiting for a crowd beats running to the nearest can', () => {
+    const waits = winsOf('leader', 5);
+    expect(waits).toBeGreaterThanOrEqual(5);
+    expect(waits).toBeGreaterThanOrEqual(winsOf('hasty', 5) + 3);
+});
+
+test('every level can be won as people get it, also by someone who reacts late', () => {
+    for (let level = 1; level <= LEVELS; level++)
+        for (const name of ['leader', 'slow'] as const) {
+            const { result } = playOut(rules(level), players[name]());
+            expect([level, name, result]).toEqual([level, name, 'won']);
+        }
+});
+
+test('a can splashes the whole gang at once, and sets off a can in its ring', () => {
+    const spec = rules(1);
+    const { end } = playOut(
+        {
+            ...spec,
+            spawns: [
+                { kind: 'you', tick: 0, at: { x: 9, y: 11 } },
+                { kind: 'can', tick: 0, at: { x: 9, y: 9 } },
+                { kind: 'can', tick: 0, at: { x: 9, y: 6 } },
+                // Out of reach of the first can, and in reach of the second.
+                { kind: 'teal', tick: 0, at: { x: 8, y: 4 } },
+                { kind: 'teal', tick: 0, at: { x: 10, y: 4 } },
+            ],
+        },
+        () => ({ x: 9, y: 9 }),
+        14,
+    );
+    expect(of(end, 'can')).toHaveLength(0);
+    expect(end.counters.painted).toBe(2);
+    expect(of(end, 'teal')).toHaveLength(0);
+});
+
+test('one touch costs one heart, however long it lasts', () => {
+    const spec = rules(1);
+    const { end } = playOut(
+        {
+            ...spec,
+            spawns: [
+                { kind: 'you', tick: 0, at: { x: 9, y: 11 } },
+                ...[8, 9, 10].map((x) => ({
+                    kind: 'teal',
+                    tick: 0,
+                    at: { x, y: 9.5 },
+                })),
+            ],
+        },
+        () => undefined,
+        30,
+    );
+    expect(end.counters.hearts).toBe(HEARTS - 1);
+});
+
+test('a coral dot that is tagged turns teal', () => {
+    const spec = rules(1);
+    const { end } = playOut(
+        {
+            ...spec,
+            spawns: [
+                { kind: 'coral', tick: 0, at: { x: 0.6, y: 0.6 } },
+                { kind: 'teal', tick: 0, at: { x: 3, y: 3 } },
+            ],
+        },
+        () => undefined,
+        120,
+    );
+    expect(of(end, 'coral')).toHaveLength(0);
+    expect(of(end, 'teal')).toHaveLength(2);
 });
