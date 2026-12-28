@@ -13,6 +13,11 @@ node demos/fathom/film.mjs <video.mp4>      # record its best dive, needs ffmpeg
 
 Slide your thumb anywhere on the screen, or use the arrow keys or WASD.
 
+You race ghosts, which start again with you on every floor. One is your own best
+run of that floor, kept on your device. The other is the AI's saved dive at 60%,
+80% or 100% of its speed, or off. The AI has only practiced its own reef, so on a
+new reef you race yourself.
+
 ## What to look for
 
 - [`levels.ts`](levels.ts) digs the floors as map drawings. Each starts where the
@@ -24,8 +29,12 @@ Slide your thumb anywhere on the screen, or use the arrow keys or WASD.
 - [`bot.ts`](bot.ts) is the AI. It is a search, not a trained model. It sees the
   whole floor, plans the quickest way through every pearl, and then practices
   from random moments of its best dive. `run.ts` holds what it found.
+- [`main.ts`](main.ts) races the ghosts, with
+  [`ghosts.ts`](../../src/gamespec/ghosts.ts). They are only drawn, so they can't
+  take a pearl or get in the way.
 - [`film.ts`](film.ts) draws the saved dive one frame at a time, so a slow
   computer still makes a smooth video.
 
 After changing the rules or the levels, run `practice.mjs` again. A test fails
-while the saved dive no longer works.
+while the saved dive no longer works. If the floors change, also rename the ghosts in
+`main.ts`, or old ones will swim through new walls.

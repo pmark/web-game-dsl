@@ -1,3 +1,4 @@
+import { ghostTicks, recordGhost } from '../../src/gamespec/ghosts.js';
 import { describeMap } from '../../src/gamespec/map.js';
 import { randomFrom } from '../../src/gamespec/random.js';
 import { createSimulation } from '../../src/gamespec/simulation.js';
@@ -127,4 +128,18 @@ test('practice repeats itself, and never ends up slower', () => {
     expect(once.hurt).toBeLessThanOrEqual(once.firstHurt);
     if (once.hurt === once.firstHurt)
         expect(once.ticks).toBeLessThanOrEqual(once.first);
+});
+
+test("the AI's ghost takes as long as its saved dive, on every floor", () => {
+    for (const floor of dive(run.seed)) {
+        const way = steer(run, floor.depth);
+        const ghost = recordGhost(
+            game(floor),
+            'diver',
+            ({ tick }) => way[tick],
+            way.length + 1,
+        );
+        if (!ghost) throw new Error(`No ghost on floor ${floor.depth}`);
+        expect(ghostTicks(ghost)).toBe(run.floors[floor.depth - 1].ticks);
+    }
 });
