@@ -109,6 +109,7 @@ handles drawing, input and frame rate.
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
 | Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
@@ -130,6 +131,7 @@ handles drawing, input and frame rate.
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
+| Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
 | Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |
@@ -296,7 +298,9 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   slowly, so it looks far away. [ridge](gamespec-reference.md#ridge) makes hills and
   mountains (give a far one a `deep`, so a phone doesn't paint what nearer ones cover),
   [weather](gamespec-reference.md#weather) makes snow, rain or dust, and
-  [ripples](gamespec-reference.md#ripples) makes waves.
+  [ripples](gamespec-reference.md#ripples) makes waves that come and go, and its
+  `strength` keeps them off the land or gathers them under a moon.
+  They work without a `view` too. Give a function of the level's rules when levels differ.
   `paintSky` and `glowPicture` in the same file help with the rest.
 - **`land`** draws the ground. `at` gives its height, to put trees and houses on.
 - **People and cars** stay on the hills with `gravity`, a solid ground, and a `seek`,

@@ -37,6 +37,19 @@ describe('the reference', () => {
         expect(run(script, '--check')).toEqual({ code: 0, errors: '' });
     });
 
+    test('indexes shot costs and cup swaps', () => {
+        const reference = readFileSync(
+            join(root, 'docs/gamespec-reference.md'),
+            'utf8',
+        );
+        expect(reference).toContain(
+            '| show what a shot costs | [Gauge](#gauge) |',
+        );
+        expect(reference).toContain(
+            '| shuffle cups | [ContactEffect: swap](#contacteffect-swap) |',
+        );
+    });
+
     test('indexes seeded chance and shows where each option belongs', () => {
         const reference = readFileSync(
             join(root, 'docs/gamespec-reference.md'),

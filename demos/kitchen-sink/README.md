@@ -17,7 +17,7 @@ Slide your thumb anywhere on the screen, or use the arrow keys or WASD. Bubbles 
    A droplet grows back into grease when its ring runs out. Wipe up 15.
 2. **Pull.** The plug comes loose. Touch it.
 3. **Clog.** The drain gurgles, then the clog comes out. Grab the duck's
-   tablets to launch homing fizz at it. Gunk circles it and soaks up bubbles.
+   tablets to launch homing fizz at it. Dodge trades places with a cork. Gunk circles it and soaks up bubbles.
 4. **Rinse.** Touch the whirlpool to win. It also rinses off any suds.
 
 A tablet also gives you suds for five seconds: a second shooter, and three
@@ -55,6 +55,7 @@ option that the game doesn't use. To fix it, use the option in
 | Loot that drifts to the player | `sparkle` seeks the sponge at short range |
 | A reward or state change when something is defeated | A drop with a `counter`, or a `count` condition that no more are left |
 | A purchase | The `swap` command costs points, and soap becomes a tablet |
+| Two things that trade places | The `dodge` command names a cork `with` the sponge, and `swap` moves both |
 | Something solid | A `push` on the side that has to give way, as with cups |
 | Something to kick | The cork: a `launch` on touch, with `friction` and an `edge` |
 | Only a hard hit counts | A `speed` limit: a cork hurts grease only when it is moving |

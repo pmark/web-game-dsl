@@ -166,6 +166,9 @@ let next: ReturnType<typeof setTimeout> | undefined;
 
 let sceneSpec = game.spec;
 let sceneUnit = 0;
+const layersOf = (spec: GameDefinition['spec']) =>
+    typeof game.layers === 'function' ? game.layers(spec) : game.layers ?? [];
+let layers = layersOf(game.spec);
 /** Draws what stands still, on its own canvas so that no frame has to do it again. */
 function paintScene(spec: GameDefinition['spec']) {
     sceneSpec = spec;
@@ -221,6 +224,7 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     sprites.land(land);
     trails?.clear();
     run.start(spec);
+    layers = layersOf(spec);
     paintScene(spec);
     paintGround();
     if (!levels && !game.next && !place) return;
@@ -508,7 +512,7 @@ function look(frame: Frame) {
             canvas.height,
         );
     }
-    for (const layer of game.layers ?? []) view.layer(context, layer, unit);
+    for (const layer of layers) view.layer(context, layer, unit);
     if (land && game.land) {
         const { left, right } = view.sides();
         const { colors, line } = game.land;
@@ -605,6 +609,13 @@ const run = play(game.spec, {
         context.clearRect(0, 0, canvas.width, canvas.height);
         gauge?.costs(frame.flick ? flickCost() : 0);
         const glows = view && look(frame);
+        if (!view)
+            for (const layer of layers) {
+                context.save();
+                context.scale(frame.unit, frame.unit);
+                layer.draw(context, 0, width, height, 0);
+                context.restore();
+            }
         // Under the game, so that a high flyer is never hidden.
         if (view && game.radar)
             drawRadar(

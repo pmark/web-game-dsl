@@ -121,8 +121,11 @@ export type GameDefinition = Readonly<{
      * it may have as much in it as you like. Needs a `view`.
      */
     ground?: (g: CanvasRenderingContext2D, spec: GameSpec) => void;
-    /** Scenery between the `scene` and the game, the farthest first. Needs a `view`. */
-    layers?: readonly Layer[];
+    /**
+     * Scenery that moves, between the `scene` and the game, the farthest first. A
+     * function gets the level's rules, for scenery that differs from level to level.
+     */
+    layers?: readonly Layer[] | ((spec: GameSpec) => readonly Layer[]);
     /** The ground of a level, and its colors from the top down. The rules need the same one as circles. */
     land?: Readonly<{
         of: (start: LevelStart) => Terrain;
