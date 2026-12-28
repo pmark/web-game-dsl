@@ -7,6 +7,8 @@ honey, and the first six put more in the way.
 
 - **The hive** is shut until the queen comes near. When workers reach it without her, her
   crown sparkles.
+- **A bell** rings as soon as the load is enough to finish the level, and the hive sends
+  out rings until it is home. Rain can still take it.
 - **Stones and logs** part the swarm, and it closes up again behind them.
 - **Golden flowers** count as four. They grow only in tight gaps between brambles,
   which a big swarm has to squeeze through.
@@ -36,6 +38,7 @@ Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 | The hive opens for her | A `proximity` rule that turns it into another kind and back |
 | It flows around things | A `push` from anything with the tag `solid` |
 | Each flower is worth two more than the last | `add` with `times` on the flowers carried so far |
+| A bell when the load is enough | A counter of honey and load together, and a `transition` when it reaches the goal |
 | Rain washes off the load | A timer that sets the load to 0 |
 | Clouds, a dark sky and first drops before it | A counter that runs down, `fades` in `game.ts`, and spawns with a `tick` |
 | Jelly reaches every bee, also a new one | An unseen circle as wide as the meadow, which applies `fast` while it lasts |

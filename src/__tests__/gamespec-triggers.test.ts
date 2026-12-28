@@ -50,8 +50,30 @@ function player(part: Partial<GameSpec>) {
 }
 const last = (states: GameSnapshot[]) => states[states.length - 1];
 
+test('a load that is enough stays so once it is home', () => {
+    const go = player(recipes.get('Say when there is enough to finish') ?? {});
+    go(20, at(16, 20));
+    go(30, at(5, 30));
+    expect(last(go(20))).toMatchObject({
+        state: 'enough',
+        counters: { home: 2, carried: 0, total: 2 },
+    });
+});
+
 describe('the recipes', () => {
     const checks: Record<string, (go: ReturnType<typeof player>) => void> = {
+        'Say when there is enough to finish'(go) {
+            expect(last(go(3, at(16, 20))).state).toBe('gather');
+            expect(last(go(17, at(16, 20)))).toMatchObject({
+                state: 'enough',
+                counters: { home: 0, carried: 2, total: 2 },
+            });
+            // The storm takes it.
+            expect(last(go(45))).toMatchObject({
+                state: 'gather',
+                counters: { home: 0, carried: 0, total: 0 },
+            });
+        },
         'Hurt once per touch'(go) {
             expect(hero(last(go(40, at(20, 20)))).health).toBe(8);
             expect(hero(last(go(20, at(5, 20)))).health).toBe(8);

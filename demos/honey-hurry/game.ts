@@ -247,6 +247,16 @@ export const game: GameDefinition = {
                 size: 0.25,
                 seconds: 0.8,
             },
+            // The load is enough: a word once, and rings from the hive until it is home.
+            enough: {
+                colors: ['#ffe27a', '#fff'],
+                says: 'Enough! Fly home!',
+                count: 20,
+                ring: 3.5,
+                speed: 6,
+                seconds: 1.6,
+            },
+            call: { colors: ['#ffcf62'], ring: 4.5, seconds: 1.1 },
             washed: {
                 colors: ['#a6d7ed'],
                 says: '-{lost} washed off',
@@ -273,6 +283,8 @@ export const game: GameDefinition = {
             { on: 'status', status: 'stunned', burst: 'dazed' },
             { on: 'status', status: 'asking', at: 'bee', burst: 'crown' },
             { on: 'counter', counter: 'honey', at: 'home', burst: 'bank' },
+            { on: 'state', state: 'enough', at: 'bee', burst: 'enough' },
+            { on: 'counter', counter: 'calls', at: 'home', burst: 'call' },
         ],
     },
     sound: {
@@ -297,6 +309,13 @@ export const game: GameDefinition = {
                 seconds: 0.3,
                 volume: 0.2,
             },
+            // A bell. Its higher tones are out of tune with the lowest and fade sooner.
+            bell: [
+                { wave: 'sine', notes: [392], seconds: 2.2, volume: 0.3 },
+                { wave: 'sine', notes: [784], seconds: 1.6, volume: 0.2 },
+                { wave: 'sine', notes: [1082], seconds: 1.1, volume: 0.13 },
+                { wave: 'sine', notes: [2117], seconds: 0.5, volume: 0.07 },
+            ],
             rush: {
                 wave: 'triangle',
                 notes: [330, 440, 660],
@@ -327,6 +346,7 @@ export const game: GameDefinition = {
             rain: { wave: 'noise', notes: [1400], seconds: 1.4, volume: 0.14 },
         },
         cues: [
+            { on: 'state', state: 'enough', sound: 'bell' },
             { on: 'spawn', who: 'cloud', sound: 'thunder' },
             { on: 'counter', counter: 'gold', sound: 'gold' },
             { on: 'counter', counter: 'jelly', sound: 'rush' },
