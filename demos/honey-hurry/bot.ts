@@ -21,7 +21,7 @@ function past(now: GameSnapshot, from: Point, to: Point, hive = 0): Point {
     const [x, y] = [to.x - from.x, to.y - from.y];
     const long = Math.hypot(x, y) || 1;
     for (const { kind, at } of now.entities) {
-        const wide = kind === 'hive' ? hive : AROUND[kind];
+        const wide = ['hive', 'openHive'].includes(kind) ? hive : AROUND[kind];
         if (!wide) continue;
         const ahead = ((at.x - from.x) * x + (at.y - from.y) * y) / long;
         const aside = ((at.x - from.x) * y - (at.y - from.y) * x) / long;

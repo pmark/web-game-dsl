@@ -104,6 +104,7 @@ handles drawing, input and frame rate.
 | Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
+| A leader that stands out from its swarm | [Honey Hurry](#a-leader-that-stands-out-from-its-swarm) |
 | Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
@@ -772,6 +773,31 @@ that turns sound off. Tinderbox draws its own art and uses only `createSounds`.
 
 Phones allow sound only after a tap, which the Start button provides. An iPhone's
 silent switch can also mute it. There is no music or looping yet.
+
+### A leader that stands out from its swarm
+
+In a crowd of helpers, people lose the one they steer. Four pieces keep it in sight,
+and any game can use each of them. [Honey Hurry](../demos/honey-hurry/game.ts) has all
+four.
+
+- **The crowd steps back.** Give its [look](gamespec-reference.md#look) `recedes: 0.45`,
+  which makes it paler and a little blurred, and draw it in quiet colors without dark
+  outlines. `sways: 0.15` lets each one drift a little in its own way, so that the crowd
+  feels alive.
+- **The leader comes forward.** Give it a `glow`, a light outline and a larger `size`, and
+  list it last in `kinds`, so that nothing covers it.
+- **It has room.** Let it [carry](gamespec-reference.md#carry) an unseen circle, and let a
+  contact of that circle and the crowd `push` the crowd away.
+- **What only the leader can do looks that way.** When something needs the leader, show it
+  shut until the leader is near: a proximity rule whose `enter` and `leave` turn it into
+  another kind with `become`. When the others try alone, set off a burst at the leader.
+
+```ts
+kinds: {
+    worker: { pictures: ['worker'], size: 1.7, recedes: 0.45, sways: 0.15 },
+    queen: { pictures: ['queen'], size: 2.7, glow: '#fff3b8' },
+}
+```
 
 ## Exhaust, explosions and dust
 
