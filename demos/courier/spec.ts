@@ -35,7 +35,7 @@ const MOST_TRIES = 5;
 /** How wide the arches are that hide what drives in and out. */
 const ARCH = 2;
 
-export type Ride = 'scooter' | 'car' | 'truck';
+export type Ride = 'scooter' | 'car' | 'truck' | 'train';
 /** One way across, with the ticks of the loop at which something drives out. */
 export type Lane = Readonly<{
     y: number;
@@ -57,15 +57,18 @@ export type Wheel = Readonly<{
 export type Street = Readonly<{
     lanes: readonly Lane[];
     wheels: readonly Wheel[];
-    /** A ball that rolls between two stones. `half` starts it at the other one. */
+    /** A ball that rolls between two stones. `half` starts it at the other one, and `big` makes it a boulder. `quick` makes it cross twice as often. */
     rollers: readonly Readonly<{
-        y: number;
-        from: number;
-        to: number;
+        from: Point;
+        to: Point;
         half: boolean;
+        big?: boolean;
+        quick?: boolean;
     }>[];
     /** Grates, and the tick of the loop at which each hisses before it blows. */
     vents: readonly Readonly<{ at: Point; hiss: number }>[];
+    /** Wires, and the tick of the loop at which each sparks before it is live. */
+    beams: readonly Readonly<{ at: Point; hiss: number }>[];
     hedges: readonly Point[];
     parcels: readonly Point[];
     /** Gives a try back, if it gets home. */
@@ -73,6 +76,8 @@ export type Street = Readonly<{
     /** Where the letterbox is. */
     door: number;
     start: number;
+    /** Which colors the town has. */
+    district: number;
 }>;
 
 /** Half the length of each ride. */
@@ -80,11 +85,15 @@ export const LONG: Readonly<Record<Ride, number>> = {
     scooter: 0.55,
     car: 1.05,
     truck: 1.2,
+    train: 1.2,
 };
 const laneNames = Array.from({ length: LANES }, (_, i) => `gate${i + 1}`);
 const wheelNames = Array.from({ length: WHEELS }, (_, i) => `hub${i + 1}`);
 const REACH = [1, 1.8, 2.6];
 const ROLL = 0.6;
+const BOULDER = 1.1;
+/** How long a wire is. */
+export const BEAM = 4.8;
 const STONE = 0.45;
 
 const add = (counter: string, amount: number) =>
@@ -143,7 +152,28 @@ function kindsOf({ lanes, wheels }: Street): EntityKind[] {
             drops: [{ on: 'expire', kind: 'steam' }],
         },
         { id: 'steam', radius: 1, lifetime: 36, tags: ['hot'] },
+        {
+            id: 'coil',
+            radius: 0.3,
+            emitter: { kind: 'spark', cooldown: LOOP },
+        },
+        // Sparks do no harm either. They say that the wire is about to be live.
+        {
+            id: 'spark',
+            radius: 0.2,
+            box: { width: BEAM, height: 0.4 },
+            lifetime: 18,
+            drops: [{ on: 'expire', kind: 'beam' }],
+        },
+        {
+            id: 'beam',
+            radius: 0.2,
+            box: { width: BEAM, height: 0.4 },
+            lifetime: 40,
+            tags: ['hot'],
+        },
         { id: 'roller', radius: ROLL, tags: ['hot'] },
+        { id: 'boulder', radius: BOULDER, tags: ['hot'] },
         ...wheelNames.flatMap((id, i): EntityKind[] => {
             const { arms, whole, period } = wheels[i] ?? {
                 arms: 1,
@@ -181,7 +211,7 @@ function kindsOf({ lanes, wheels }: Street): EntityKind[] {
                 ),
             ];
         }),
-        ...(['scooter', 'car', 'truck'] as const).map(
+        ...(['scooter', 'car', 'truck', 'train'] as const).map(
             (id): EntityKind => ({
                 id,
                 radius: id === 'scooter' ? LONG[id] : 0.3,
@@ -209,7 +239,8 @@ function kindsOf({ lanes, wheels }: Street): EntityKind[] {
 
 /** Everything as it is at the start of a loop, also what is halfway across. */
 function placesOf(street: Street): Spawn[] {
-    const { lanes, wheels, rollers, vents, hedges, parcels, heart } = street;
+    const { lanes, wheels, rollers, vents, beams, hedges, parcels, heart } =
+        street;
     const still = (kind: string, at: Point): Spawn => ({ kind, tick: 0, at });
     /** What comes back to its place whenever the courier looks again. */
     const fresh = (kind: string, at: Point): Spawn => ({
@@ -245,23 +276,22 @@ function placesOf(street: Street): Spawn[] {
                 }),
             ];
         }),
-        ...rollers.flatMap(({ y, from, to, half }): Spawn[] => {
-            const touch = STONE + ROLL;
+        ...rollers.flatMap(({ from, to, half, big, quick }): Spawn[] => {
+            const [a, b] = half ? [to, from] : [from, to];
+            const long = Math.hypot(b.x - a.x, b.y - a.y);
+            const way = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
+            const touch = STONE + (big ? BOULDER : ROLL);
             // It turns back half a step inside each stone, so that a loop comes out even.
-            const speed = (to - from - 2 * touch) / (LOOP / 2 - 1);
+            const speed = (long - 2 * touch) / (LOOP / (quick ? 4 : 2) - 1);
+            const off = touch - speed / 2;
             return [
-                still('stone', { x: from, y }),
-                still('stone', { x: to, y }),
+                still('stone', from),
+                still('stone', to),
                 {
-                    kind: 'roller',
+                    kind: big ? 'boulder' : 'roller',
                     tick: 0,
-                    at: {
-                        x: half
-                            ? to - touch + speed / 2
-                            : from + touch - speed / 2,
-                        y,
-                    },
-                    velocity: { x: half ? -speed : speed, y: 0 },
+                    at: { x: a.x + way.x * off, y: a.y + way.y * off },
+                    velocity: { x: way.x * speed, y: way.y * speed },
                 },
             ];
         }),
@@ -269,6 +299,10 @@ function placesOf(street: Street): Spawn[] {
             still('vent', at),
             { kind: 'hiss', tick: hiss, at },
             { kind: 'jet', tick: hiss, at },
+        ]),
+        ...beams.flatMap(({ at, hiss }): Spawn[] => [
+            { kind: 'spark', tick: hiss, at },
+            { kind: 'coil', tick: hiss, at },
         ]),
         ...parcels.map((at) => fresh('parcel', at)),
         ...(heart ? [fresh('heart', heart)] : []),
@@ -302,6 +336,8 @@ export function rules(street: Street): GameSpec {
             held: 0,
             done: 0,
             again: 0,
+            // Nothing counts it. The picture of the town goes by it.
+            district: street.district,
         },
         // A clock that nobody sees goes along, and ticks when little time is left.
         statuses: [{ id: 'dashing', carries: [{ kind: 'clock' }] }],
@@ -346,11 +382,18 @@ export function rules(street: Street): GameSpec {
                     set('done', 1),
                 ],
             },
-            {
-                first: 'roller',
-                second: 'stone',
-                effects: [{ type: 'bounce', side: 'first' }],
-            },
+            ...['roller', 'boulder'].map(
+                (first): Contact => ({
+                    first,
+                    second: 'stone',
+                    // Straight back, one axis at a time. Off a round stone, a ball that is
+                    // off by a hair goes farther astray with every bounce.
+                    effects: [
+                        { type: 'bounce', side: 'first', axis: 'x' },
+                        { type: 'bounce', side: 'first', axis: 'y' },
+                    ],
+                }),
+            ),
         ] satisfies Contact[],
         // The clock waits until the courier has left the doorstep.
         proximity: [

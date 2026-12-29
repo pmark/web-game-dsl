@@ -48,6 +48,26 @@ const ROLLER = (turn: number) =>
         `<circle cx="16" cy="16" r="15" fill="#ef3e4a" stroke="#5c0f24" stroke-width="1.500"/><g transform="rotate(${turn} 16 16)" stroke="#ffe3cf" stroke-width="4"><path d="M16 2v28M2 16h28"/></g><circle cx="16" cy="16" r="5" fill="#5c0f24"/>`,
     );
 
+const BOULDER = (turn: number) =>
+    svgPicture(
+        48,
+        48,
+        `<path d="M15 3 32 2l12 10 3 16-9 14-16 4L7 40 1 25 5 10Z" fill="#c22340" stroke="#5c0f24" stroke-width="2"/><g transform="rotate(${turn} 24 24)"><circle cx="24" cy="24" r="17" fill="#ef3e4a"/><path d="m13 17 9 3 3 9m4-18-2 7 8 4M14 31l7 1" stroke="#8f1731" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>`,
+    );
+/** Harmless yet, and thin. */
+const SPARK = (way: string) =>
+    svgPicture(
+        120,
+        16,
+        `<path d="${way}" stroke="#ff8a4c" stroke-width="1.500" stroke-dasharray="6 6" fill="none"/>`,
+    );
+const BEAM = (way: string) =>
+    svgPicture(
+        120,
+        16,
+        `<path d="M2 8h116" stroke="#ef3e4a" stroke-width="10" stroke-linecap="round" opacity=".55"/><path d="${way}" stroke="#ef3e4a" stroke-width="4.500" fill="none" stroke-linejoin="round"/><path d="${way}" stroke="#fff" stroke-width="1.800" fill="none" stroke-linejoin="round"/>`,
+    );
+
 const LETTERBOX = (body: string, dark: string, flag: string, more: string) =>
     svgPicture(
         44,
@@ -86,6 +106,24 @@ export const sprites: SpriteTable = {
             24,
             `<path d="M3 12h26" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><rect x="5" y="7" width="17" height="10" rx="5" fill="#ff5a4d" stroke="#5c0f24" stroke-width="1.500"/><path d="M24 3v18" stroke="#5c0f24" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="12" r="5" fill="#ffd9cf"/>`,
         ),
+        train: svgPicture(
+            50,
+            24,
+            `<path d="M0 12h50" stroke="${INK}" stroke-width="5"/><rect x="2" y="2" width="46" height="20" rx="4" fill="#c22340" stroke="#5c0f24" stroke-width="1.500"/><path d="M6 6h38M6 18h38" stroke="#ffd45e" stroke-width="2"/><rect x="8" y="9" width="8" height="6" rx="1.500" fill="#ffe3cf"/><rect x="21" y="9" width="8" height="6" rx="1.500" fill="#ffe3cf"/><rect x="34" y="9" width="8" height="6" rx="1.500" fill="#ffe3cf"/>`,
+        ),
+        boulder1: BOULDER(0),
+        boulder2: BOULDER(45),
+        boulder3: BOULDER(90),
+        boulder4: BOULDER(135),
+        coil: svgPicture(
+            24,
+            24,
+            '<circle cx="12" cy="12" r="11" fill="#7c748f"/><circle cx="12" cy="12" r="7" fill="#4a4261"/><circle cx="12" cy="12" r="3" fill="#ffd45e"/>',
+        ),
+        spark1: SPARK('M2 8 22 5l9 7 20-6 13 6 17-7 13 6 22-5'),
+        spark2: SPARK('M2 6l18 6 14-7 17 7 15-6 14 6 18-6 20 4'),
+        beam1: BEAM('M2 8 14 3l12 10L38 3l12 10L62 3l12 10L86 3l12 10 20-7'),
+        beam2: BEAM('M2 8l12 5L26 3l12 10L50 3l12 10L74 3l12 10L98 3l20 6'),
         ball: BALL,
         roller1: ROLLER(0),
         roller2: ROLLER(30),
@@ -186,6 +224,14 @@ export const sprites: SpriteTable = {
             pictures: ['roller1', 'roller2', 'roller3'],
             every: 3,
         },
+        boulder: {
+            pictures: ['boulder1', 'boulder2', 'boulder3', 'boulder4'],
+            every: 4,
+        },
+        coil: 'coil',
+        spark: { pictures: ['spark1', 'spark2'], every: 3 },
+        beam: { pictures: ['beam1', 'beam2'], every: 3 },
+        train: { pictures: ['train'], faces: 'right' },
         scooter: { pictures: ['scooter'], size: 1.25, faces: 'right' },
         car: { pictures: ['car'], faces: 'right' },
         truck: { pictures: ['truck'], faces: 'right' },
@@ -210,13 +256,111 @@ export const sprites: SpriteTable = {
     },
 };
 
-const HOUSES = [
-    ['#e58f6b', '#a8503f'],
-    ['#6fa9c9', '#3f6f96'],
-    ['#f0c674', '#b5813a'],
-    ['#9a86c4', '#64518f'],
-    ['#86b98a', '#4f8060'],
-] as const;
+type Look = Readonly<{
+    floor: string;
+    /** The lines between the paving stones. */
+    joint: string;
+    /** The strip to wait on. */
+    strip: string;
+    /** Walls and roofs. */
+    houses: readonly (readonly [string, string])[];
+}>;
+/** One for each district, in the order of `DISTRICTS`. None has any red, because red hurts. */
+const LOOKS: readonly Look[] = [
+    {
+        floor: '#e9d6b4',
+        joint: '#d9c29a',
+        strip: '#a9cf8a',
+        houses: [
+            ['#e58f6b', '#a8503f'],
+            ['#6fa9c9', '#3f6f96'],
+            ['#f0c674', '#b5813a'],
+            ['#9a86c4', '#64518f'],
+            ['#86b98a', '#4f8060'],
+        ],
+    },
+    {
+        floor: '#d3cfc8',
+        joint: '#bdb7ae',
+        strip: '#9fb7b0',
+        houses: [
+            ['#8b93a1', '#565e70'],
+            ['#b59a78', '#7a6248'],
+        ],
+    },
+    {
+        floor: '#dbe3b0',
+        joint: '#c6d197',
+        strip: '#8cc48a',
+        houses: [
+            ['#f4e3c1', '#5f9a63'],
+            ['#d9c3a0', '#3f7f5c'],
+        ],
+    },
+    {
+        floor: '#f3dcc8',
+        joint: '#e5c6ae',
+        strip: '#8fd0c8',
+        houses: [
+            ['#fff1d0', '#2f8f9d'],
+            ['#ffd45e', '#7a5aa8'],
+        ],
+    },
+    {
+        floor: '#d6ccc0',
+        joint: '#c0b3a4',
+        strip: '#b9b07a',
+        houses: [
+            ['#a88b6c', '#5d4a3a'],
+            ['#7f8f8a', '#48574f'],
+        ],
+    },
+    {
+        floor: '#e3cda2',
+        joint: '#cfb584',
+        strip: '#c2b280',
+        houses: [
+            ['#c9a26b', '#8a6536'],
+            ['#dcc08c', '#a07c45'],
+        ],
+    },
+    {
+        floor: '#c4cedb',
+        joint: '#adb9c9',
+        strip: '#e6d272',
+        houses: [
+            ['#6d7f99', '#3b4a63'],
+            ['#e0c65a', '#54627a'],
+        ],
+    },
+    {
+        floor: '#eaf2f6',
+        joint: '#d2e0e8',
+        strip: '#a9d5e2',
+        houses: [
+            ['#8fb3c9', '#ffffff'],
+            ['#b9a58f', '#f6fbff'],
+        ],
+    },
+    {
+        floor: '#d9c7a4',
+        joint: '#bfa980',
+        strip: '#7fc0cf',
+        houses: [
+            ['#f2f0e6', '#2f6f8f'],
+            ['#9cc7c9', '#275a75'],
+        ],
+    },
+    {
+        floor: '#5d6394',
+        joint: '#50567f',
+        strip: '#6f9c94',
+        houses: [
+            ['#3d3f70', '#25264a'],
+            ['#4d4580', '#2d2852'],
+        ],
+    },
+];
 
 /** The town, with a road wherever this level has one. */
 export function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
@@ -239,9 +383,10 @@ export function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
     };
     const all = (wanted: string) =>
         spec.spawns.filter(({ kind }) => kind === wanted).map(({ at }) => at);
-    box('#e9d6b4', 0, 0, WIDTH, HEIGHT);
+    const look = LOOKS[spec.counters.district] ?? LOOKS[0];
+    box(look.floor, 0, 0, WIDTH, HEIGHT);
     // Paving stones, laid like bricks.
-    g.strokeStyle = '#d9c29a';
+    g.strokeStyle = look.joint;
     g.lineWidth = 0.05 * u;
     g.beginPath();
     for (let y = 0; y < HEIGHT; y++) {
@@ -253,18 +398,37 @@ export function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
         }
     }
     g.stroke();
+    const rails = new Set(all('train').map((at) => at.y));
     for (const y of new Set(all('arch').map((at) => at.y))) {
         box('#c9b189', 0, y - 1.02, WIDTH, 2.04);
         box('#4f4864', 0, y - 0.9, WIDTH, 1.8);
+        if (rails.has(y)) {
+            for (let x = 2.2; x < WIDTH - 2.2; x += 0.7)
+                box('#8a6a50', x, y - 0.7, 0.3, 1.4);
+            for (const side of [-0.45, 0.35])
+                box('#c9c3d6', 0, y + side, WIDTH, 0.1);
+            continue;
+        }
         for (let x = 2.4; x < WIDTH - 2.4; x += 1.5)
             box('#8a82a0', x, y - 0.05, 0.75, 0.1);
     }
-    for (const y of new Set(all('stone').map((at) => at.y))) {
-        round('#c9a878', 0.25, y - 0.72, WIDTH - 0.5, 1.44, 0.7);
-        round('#b8935f', 0.6, y - 0.12, WIDTH - 1.2, 0.24, 0.12);
-    }
+    // A groove from each stone to the one after it, where a ball rolls.
+    const stones = all('stone');
+    const groove = (color: string, wide: number) => {
+        g.strokeStyle = color;
+        g.lineWidth = wide * u;
+        g.lineCap = 'round';
+        g.beginPath();
+        for (let i = 0; i + 1 < stones.length; i += 2) {
+            g.moveTo(stones[i].x * u, stones[i].y * u);
+            g.lineTo(stones[i + 1].x * u, stones[i + 1].y * u);
+        }
+        g.stroke();
+    };
+    groove('#8a6a4055', 1.3);
+    groove('#6d4a3566', 0.22);
     for (const { x, y } of [...all('hub1'), ...all('hub2')]) {
-        g.fillStyle = '#d4b98c';
+        g.fillStyle = look.joint;
         g.beginPath();
         g.arc(x * u, y * u, 3.1 * u, 0, Math.PI * 2);
         g.fill();
@@ -275,11 +439,12 @@ export function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
         g.stroke();
     }
     // A strip of grass to wait on.
-    round('#a9cf8a', -1, START_Y - 1.5, WIDTH + 2, 4, 0.6);
+    round(look.strip, -1, START_Y - 1.5, WIDTH + 2, 4, 0.6);
     // The houses, seen from the street.
     const door = all('shut')[0]?.x ?? WIDTH / 2;
     const wide = WIDTH / 5;
-    for (const [i, [wall, roof]] of HOUSES.entries()) {
+    for (let i = 0; i < 5; i++) {
+        const [wall, roof] = look.houses[i % look.houses.length];
         const x = i * wide;
         box(wall, x, 0, wide, 1.5);
         box(roof, x, 0, wide, 0.45);

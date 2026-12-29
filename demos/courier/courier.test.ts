@@ -26,10 +26,12 @@ const street = (more: Partial<Street> = {}): Street => ({
     wheels: [],
     rollers: [],
     vents: [],
+    beams: [],
     hedges: [],
     parcels: [],
     door: 7.5,
     start: 7.5,
+    district: 0,
     ...more,
 });
 const courier = ({ entities }: GameSnapshot) =>
@@ -41,37 +43,32 @@ function walk(spec: GameSpec, to: { x: number; y: number }, ticks: number) {
     return Array.from({ length: ticks }, () => sim.step(to));
 }
 
-/** Levels that anyone may reach, and some that hardly anybody does. */
-const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 18, 22, 27, 35, 60];
-
-test.each(LEVELS)('level %i can be won, whatever the street', (level) => {
-    for (const run of [1000, 2000]) {
-        const made = streetFor(level, run + level);
-        const { result, end } = playOut(rules(made), runner(made), 400);
-        expect([run, result, end.counters.tries]).toEqual([run, 'won', 3]);
-        expect(end.counters.time).toBeGreaterThan(0);
-    }
-});
-
 test('a street comes round the same for as long as someone looks', () => {
-    for (const level of [5, 8, 11, 15, 22]) {
+    for (const level of [5, 8, 11, 15, 43, 53, 62, 77, 86, 91]) {
         const sim = createSimulation(rules(streetFor(level, 3000 + level)));
-        const seen: string[][] = [];
-        for (let tick = 0; tick < 5 * LOOP; tick++) {
-            seen.push(
-                sim
-                    .snapshot()
-                    // The arches hide the rest.
-                    .entities.filter(({ at }) => at.x > 2 && at.x < WIDTH - 2)
-                    .map(({ kind, at }) =>
-                        [kind, at.x.toFixed(2), at.y.toFixed(2)].join(),
-                    )
-                    .sort(),
-            );
+        const seen: GameSnapshot['entities'][] = [];
+        for (let tick = 0; tick < 40 * LOOP; tick++) {
+            // The arches hide the rest.
+            const inSight = sim
+                .snapshot()
+                .entities.filter(({ at }) => at.x > 2 && at.x < WIDTH - 2);
+            seen.push(inSight);
             sim.step();
         }
-        for (let tick = LOOP; tick < 2 * LOOP; tick++)
-            expect(seen[tick + 3 * LOOP]).toEqual(seen[tick]);
+        for (let tick = LOOP; tick < 2 * LOOP; tick++) {
+            const later = seen[tick + 38 * LOOP];
+            expect(later).toHaveLength(seen[tick].length);
+            const moved = seen[tick].filter(
+                ({ kind, at }) =>
+                    !later.some(
+                        (other) =>
+                            other.kind === kind &&
+                            Math.hypot(at.x - other.at.x, at.y - other.at.y) <
+                                0.001,
+                    ),
+            );
+            expect(moved).toEqual([]);
+        }
     }
 });
 

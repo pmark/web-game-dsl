@@ -1,6 +1,7 @@
 import { game as definition } from '#game-definition';
 import {
     type LevelStart,
+    campOf,
     createBest,
     createLevels,
 } from '../src/gamespec/arcade.js';
@@ -160,9 +161,23 @@ const AGAIN_MS = 2500;
 const score = game.levels?.score ?? game.score;
 const best = createBest(game.title);
 const news = find('#news');
+/** The farthest level that anybody reached here, for a game that can go on from there. */
+const reached = createBest(`${game.title} reached`);
+/** Where a new game may start, other than at level 1. */
+function farthest() {
+    const level = reached.read();
+    if (autoplay || level < 2) return 1;
+    if (game.levels)
+        return game.levels.camps ? campOf(game.levels.camps, level) : 1;
+    return game.next?.(level) ? level : 1;
+}
+/** `?level=37` starts there, to try it out. */
+const askedLevel = Math.max(1, Math.floor(Number(asked.get('level')) || 1));
+/** The level at which this game began. */
+let first = askedLevel;
 const newGame = () =>
     game.levels &&
-    createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000);
+    createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000, first);
 let levels = newGame();
 let next: ReturnType<typeof setTimeout> | undefined;
 
@@ -230,7 +245,11 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     paintScene(spec);
     paintGround();
     if (!levels && !game.next && !place) return;
-    news.textContent = place?.name ?? `Level ${made.level}`;
+    const called = game.levels?.name?.(made.level);
+    news.textContent =
+        place?.name ??
+        (called ? `${made.level}. ${called}` : `Level ${made.level}`);
+    if (!place && !autoplay) reached.offer(made.level);
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
@@ -432,13 +451,14 @@ function showEnding() {
             press: () => (levels ? beginAgain() : playLevel(rules)),
         },
     ];
+    if (levels && farthest() > 1) actions.splice(0, 1, ...starts());
     if (after)
         actions.unshift({
             label: 'Next level',
             press: () => playLevel(after, level + 1),
         });
     if (level > 1)
-        actions.push({ label: 'Back to level 1', press: beginAgain });
+        actions.push({ label: 'Back to level 1', press: () => beginAgain(1) });
     const clear = game.next ? `Level ${level} clear!` : 'You won!';
     screen.show({
         title: won ? clear : 'Game over',
@@ -778,8 +798,18 @@ const run = play(game.spec, {
         if (phase !== 'ready') showStatus();
     },
 });
-/** Starts a new game from its beginning. */
-function beginAgain() {
+/** The ways to start a game: where the last one got to, or at level 1. */
+function starts(): MenuAction[] {
+    const far = farthest();
+    if (far < 2) return [{ label: 'Play', press: () => beginAgain() }];
+    return [
+        { label: `Level ${far}`, press: () => beginAgain(far) },
+        { label: 'Level 1', press: () => beginAgain(1), small: true },
+    ];
+}
+/** Starts a new game from its beginning, or from another level that may be a start. */
+function beginAgain(from = first) {
+    first = from;
     mind = game.mind?.();
     if (game.levels) {
         levels = newGame();
@@ -795,7 +825,7 @@ function beginAgain() {
             if (phase !== 'ready') run.load(game.spec);
             showMap();
         }
-    } else playLevel(game.spec, 1);
+    } else playLevel((first > 1 && game.next?.(first)) || game.spec, first);
 }
 const screen = createScreen({
     title: game.title,
@@ -852,6 +882,9 @@ else {
         title: game.title,
         text: game.instructions,
         lines: record ? [['Best', String(record)]] : [],
-        actions: [{ label: 'Play', press: beginAgain }],
+        actions:
+            askedLevel > 1
+                ? [{ label: 'Play', press: () => beginAgain() }]
+                : starts(),
     });
 }
