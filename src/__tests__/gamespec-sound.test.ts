@@ -8,6 +8,7 @@ import {
     type SoundTable,
     checkSounds,
     createSounds,
+    createTurns,
     renderTone,
     soundsFor,
 } from '../gamespec/sound';
@@ -213,6 +214,80 @@ test('a tone has the pitch it asks for, and slides', () => {
     const falling = crossings(renderTone({ ...steady, slide: 0.25 }, 44100));
     expect(falling).toBeGreaterThan(220);
     expect(falling).toBeLessThan(260);
+});
+
+describe('a sound for turning', () => {
+    const flying: GameSpec = {
+        version: 1,
+        arena: { width: 200, height: 200 },
+        counters: {},
+        kinds: [
+            {
+                id: 'bee',
+                radius: 1,
+                movement: [{ type: 'pointer', speed: 0.5 }],
+            },
+        ],
+        spawns: [{ kind: 'bee', tick: 0, at: { x: 100, y: 100 } }],
+        contacts: [],
+        outcomes: [],
+    };
+    const buzz: Cue = { on: 'turn', who: 'bee', sound: 'buzz', rest: 10 };
+    /** Flies at each angle, in degrees, for a tick. */
+    const fly = (angles: readonly number[], list = [buzz]) => {
+        const sim = createSimulation(flying);
+        const turned = createTurns(flying, list);
+        let before = sim.snapshot();
+        return angles.flatMap((angle) => {
+            const way = (angle * Math.PI) / 180;
+            const after = sim.step({
+                way: { x: Math.cos(way), y: Math.sin(way) },
+            });
+            const heard = turned(before, after);
+            before = after;
+            return heard.map((sound) => ({ ...sound, tick: after.tick }));
+        });
+    };
+    const go = (angle: number, ticks: number) => Array(ticks).fill(angle);
+
+    test('a straight way and a gentle curve are silent', () => {
+        expect(fly(go(0, 60))).toEqual([]);
+        expect(fly(Array.from({ length: 180 }, (_, i) => i * 2))).toEqual([]);
+    });
+
+    test('a sharper turn is higher and louder', () => {
+        const [soft] = fly([...go(0, 20), ...go(60, 5)]);
+        const [sharp] = fly([...go(0, 20), ...go(170, 5)]);
+        expect([soft.tick, sharp.tick]).toEqual([21, 21]);
+        expect(sharp.pitch).toBeGreaterThan(soft.pitch + 0.2);
+        expect(sharp.loud).toBeGreaterThan(soft.loud);
+    });
+
+    test('it goes off once a turn, rests, and is quieter soon after', () => {
+        const heard = fly([...go(0, 20), ...go(120, 4), ...go(0, 100)]);
+        expect(heard).toHaveLength(1);
+        const restless = fly(
+            Array.from({ length: 60 }, (_, i) => ((i >> 2) % 2) * 170),
+        );
+        restless.slice(1).forEach(({ tick, loud }, i) => {
+            expect(tick - restless[i].tick).toBeGreaterThanOrEqual(10);
+            expect(loud).toBeLessThan(restless[0].loud);
+        });
+    });
+
+    test('its names and numbers are checked', () => {
+        const table = (cue: object) => ({
+            sounds: { buzz: tone() },
+            cues: [cue as Cue],
+        });
+        expect(() => checkSounds(flying, table(buzz))).not.toThrow();
+        expect(() =>
+            checkSounds(flying, table({ ...buzz, who: 'wasp' })),
+        ).toThrow(/cues\[0\]\.who/);
+        expect(() => checkSounds(flying, table({ ...buzz, rest: -1 }))).toThrow(
+            /cues\[0\]\.rest/,
+        );
+    });
 });
 
 describe('on a page', () => {

@@ -109,7 +109,22 @@ export type Cue =
      * @ideas victory jingle; game over sound
      * @example { on: 'won', sound: 'jingle' }
      */
-    | Readonly<{ on: 'won' | 'lost'; sound: string }>;
+    | Readonly<{ on: 'won' | 'lost'; sound: string }>
+    /**
+     * With `on` as `turn`, plays `sound` when something that matches `who`, a
+     * kind or tag, changes direction. A sharper turn sounds higher and louder.
+     * Gentle curves are silent, and one turn soon after another is quieter.
+     *
+     * @ideas buzz when a bee turns; tires that squeal; engine that answers the steering; whoosh on a swerve
+     * @example { on: 'turn', who: 'bee', sound: 'buzz' }
+     */
+    | Readonly<{
+          on: 'turn';
+          who: Selector;
+          sound: string;
+          /** The fewest ticks between two of these. Defaults to 12. */
+          rest?: number;
+      }>;
 
 /**
  * Every sound a game has and when each one plays.
@@ -126,6 +141,13 @@ export type SoundTable = Readonly<{
 const DEFAULT_VOLUME = 0.5;
 /** More at once than this is only noise. */
 const MAX_VOICES = 12;
+/** A turn is heard from this many radians on, about 40 degrees. */
+const TURN = 0.7;
+/** The least that something moves in a tick, in arena units, to be going anywhere. */
+const GOING = 0.02;
+/** How far the course that a turn is measured from follows the way it goes, in each tick. */
+const FOLLOWS = 0.12;
+const REST = 12;
 /** Repeated sounds change pitch by up to this much, so they don't grate. */
 const VARIATION = 0.06;
 const MUTED = 'gamespec-muted';
@@ -189,7 +211,12 @@ export function checkSounds(spec: GameSpec, table: SoundTable) {
     const check = checkMoments(spec, invalid);
     cues.forEach((cue: Cue, index: number) => {
         const path = `cues[${index}]`;
-        check(cue, path, ['sound']);
+        if (cue?.on === 'turn') {
+            const { on, rest = REST, ...others } = cue;
+            // It names who it is about just as this one does.
+            check({ ...others, on: 'spawn' }, path, ['sound']);
+            inRange(rest, `${path}.rest`, 0, 10000);
+        } else check(cue, path, ['sound']);
         if (!Object.hasOwn(sounds, cue.sound))
             invalid(`${path}.sound`, `a name in sounds, not "${cue.sound}"`);
     });
@@ -206,7 +233,104 @@ export function soundsFor(
     after: GameSnapshot,
 ): string[] {
     const { happened } = readMoments(spec, before, after);
-    return [...new Set(cues.filter(happened).map(({ sound }) => sound))];
+    return [
+        ...new Set(
+            cues
+                .filter((cue) => cue.on !== 'turn' && happened(cue))
+                .map(({ sound }) => sound),
+        ),
+    ];
+}
+
+/**
+ * Listens for turns. Give what it returns each tick in order. It answers with
+ * the sounds of the `turn` cues that go off, with how high and how loud each one
+ * is next to how it was written. It needs no browser.
+ */
+export function createTurns(spec: GameSpec, cues: readonly Cue[]) {
+    const tagged = (who: Selector, list: GameSpec['statuses' | 'kinds']) =>
+        (list ?? []).filter(({ tags }) => tags?.includes(who));
+    const turning = cues.flatMap((cue) =>
+        cue.on === 'turn'
+            ? [
+                  {
+                      cue,
+                      kinds: new Set([
+                          cue.who,
+                          ...tagged(cue.who, spec.kinds).map(({ id }) => id),
+                      ]),
+                      statuses: tagged(cue.who, spec.statuses).map(
+                          ({ id }) => id,
+                      ),
+                      heard: Number.NEGATIVE_INFINITY,
+                      sharpest: 0,
+                  },
+              ]
+            : [],
+    );
+    /** The way each one has been going, as an angle that follows slowly. */
+    let courses = new Map<number, number>();
+    let last = 0;
+    return (before: GameSnapshot, after: GameSnapshot) => {
+        if (turning.length === 0) return [];
+        if (after.tick <= last) {
+            courses = new Map();
+            for (const each of turning) each.heard = Number.NEGATIVE_INFINITY;
+        }
+        last = after.tick;
+        for (const each of turning) each.sharpest = 0;
+        const now = new Map<number, number>();
+        for (const { id, kind, at, statuses } of after.entities) {
+            const about = turning.filter(
+                (each) =>
+                    each.kinds.has(kind) ||
+                    each.statuses.some((status) => statuses?.includes(status)),
+            );
+            if (about.length === 0) continue;
+            const course = courses.get(id);
+            if (course !== undefined) now.set(id, course);
+            const from = before.entities.find((entity) => entity.id === id)?.at;
+            if (!from) continue;
+            const x = at.x - from.x;
+            const y = at.y - from.y;
+            if (Math.hypot(x, y) < GOING) continue;
+            const way = Math.atan2(y, x);
+            const bend =
+                course === undefined
+                    ? 0
+                    : Math.atan2(
+                          Math.sin(way - course),
+                          Math.cos(way - course),
+                      );
+            const sharp = Math.abs(bend);
+            for (const each of about)
+                each.sharpest = Math.max(each.sharpest, sharp);
+            // After a turn it starts again from the new way.
+            now.set(
+                id,
+                course === undefined || sharp >= TURN
+                    ? way
+                    : course + bend * FOLLOWS,
+            );
+        }
+        courses = now;
+        const sounds: { sound: string; pitch: number; loud: number }[] = [];
+        for (const each of turning) {
+            const { sound, rest = REST } = each.cue;
+            const since = after.tick - each.heard;
+            if (each.sharpest < TURN || since < rest) continue;
+            each.heard = after.tick;
+            const sharp = (each.sharpest - TURN) / (Math.PI - TURN);
+            sounds.push({
+                sound,
+                pitch: 0.85 + 0.5 * sharp,
+                loud:
+                    (0.5 + 0.5 * sharp) *
+                    Math.min(1, 0.3 + since / Math.max(1, rest * 6)),
+            });
+        }
+        return sounds;
+    };
 }
 
 /** Turns a tone into samples between -1 and 1. The same tone always gives the same samples. */
@@ -285,6 +409,7 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
     let context: AudioContext | undefined;
     let muted = readMuted();
     let voices = 0;
+    const turned = createTurns(spec, cues);
 
     async function decode(audio: AudioContext, name: string, file: string) {
         try {
@@ -324,8 +449,8 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
     for (const type of ['pointerup', 'click', 'keydown'])
         addEventListener(type, unlock);
 
-    /** Plays a sound by name, such as for a button. */
-    function play(name: string) {
+    /** Plays a sound at a `pitch` and as `loud` as this, next to how it was written. */
+    function start(name: string, pitch: number, loud: number) {
         const buffer = buffers.get(name);
         const sound = sounds[name];
         if (muted || !buffer || voices >= MAX_VOICES) return;
@@ -335,9 +460,11 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
         source.buffer = buffer;
         // A tune and a recording keep their pitch.
         if (!isFile(sound) && layers(sound).every((t) => t.notes.length === 1))
-            source.playbackRate.value = 1 + (Math.random() * 2 - 1) * VARIATION;
+            source.playbackRate.value =
+                pitch * (1 + (Math.random() * 2 - 1) * VARIATION);
         const gain = context.createGain();
-        gain.gain.value = isFile(sound) ? sound.volume ?? DEFAULT_VOLUME : 1;
+        gain.gain.value =
+            loud * (isFile(sound) ? sound.volume ?? DEFAULT_VOLUME : 1);
         source.connect(gain).connect(context.destination);
         voices++;
         source.onended = () => {
@@ -345,12 +472,16 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
         };
         source.start();
     }
+    /** Plays a sound by name, such as for a button. */
+    const play = (name: string) => start(name, 1, 1);
 
     return {
         play,
         /** Plays what one tick sets off. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
             for (const name of soundsFor(spec, cues, before, after)) play(name);
+            for (const { sound, pitch, loud } of turned(before, after))
+                start(sound, pitch, loud);
         },
         /** Whether the person turned sound off. */
         muted: () => muted,

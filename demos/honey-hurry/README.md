@@ -34,7 +34,8 @@ Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 | --- | --- |
 | A swarm that flies as one | The `bee` and every `worker` have `pointer` movement, and a `push` keeps them apart |
 | The queen has room around her | She `carries` an unseen `court`, which pushes workers away |
-| Workers fade back and drift | `recedes` and `sways` in their look, and a `glow` in hers |
+| Workers hover about without upstaging her | `sways` and a little `recedes` in their look, and a `glow` in hers |
+| A buzz when she turns, higher for a sharp turn | A sound cue with `on: 'turn'`, and a `rest` so that it stays rare |
 | The hive opens for her | A `proximity` rule that turns it into another kind and back |
 | It flows around things | A `push` from anything with the tag `solid` |
 | Each flower is worth two more than the last | `add` with `times` on the flowers carried so far |

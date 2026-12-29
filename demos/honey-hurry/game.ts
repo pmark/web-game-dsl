@@ -11,12 +11,12 @@ const queen = (wing: number) =>
         44,
         `<g stroke="#3a2417" stroke-width="2"><ellipse cx="17" cy="${wing}" rx="10" ry="7.500" fill="#fff"/><ellipse cx="29" cy="${wing}" rx="10" ry="7.500" fill="#fff"/></g><ellipse cx="24" cy="29" rx="19" ry="12.500" fill="#ffe14a" stroke="#fff" stroke-width="5"/><ellipse cx="24" cy="29" rx="19" ry="12.500" fill="#ffe14a" stroke="#3a2417" stroke-width="2.500"/><path d="M15 19v20m9-22v24" stroke="#c4356b" stroke-width="5"/><circle cx="36" cy="27" r="3" fill="#3a2417"/><circle cx="37" cy="26" r="1" fill="#fff"/><path d="m28 17-3-12 6 5 4-8 4 8 7-4-4 13Z" fill="#fff06b" stroke="#8a4b12" stroke-width="2" stroke-linejoin="round"/>`,
     );
-/** A worker: the same shape in quiet colors, so that a hundred of them don't shout. */
+/** A worker: warm and bright, but with no outline, crown or white, which are the queen's. */
 const worker = (wing: number) =>
     svgPicture(
         48,
         40,
-        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#cfe3d2"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#dce6c8"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#d9b04f"/><path d="M17 15v20m9-21v23" stroke="#7a6134" stroke-width="5"/><circle cx="35" cy="23" r="2.500" fill="#5a4a30"/>`,
+        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#ffe9c2"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#fff3d9"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#ffa51f"/><path d="M17 15v20m9-21v23" stroke="#c9541a" stroke-width="5"/><circle cx="35" cy="23" r="2.500" fill="#6b2a10"/>`,
     );
 const petals = Array.from(
     { length: 6 },
@@ -152,10 +152,10 @@ export const game: GameDefinition = {
     },
     sprites: {
         pictures: {
-            queen: queen(11),
-            queenUp: queen(7),
-            worker: worker(8),
-            workerUp: worker(6),
+            queen: queen(11.5),
+            queenUp: queen(9),
+            worker: worker(9.5),
+            workerUp: worker(7.5),
             flower,
             gold: shine(20),
             goldUp: shine(27),
@@ -176,8 +176,8 @@ export const game: GameDefinition = {
                 every: 2,
                 size: 1.7,
                 faces: 'right',
-                recedes: 0.45,
-                sways: 0.16,
+                recedes: 0.15,
+                sways: 0.6,
             },
             // Over the workers, so that a big swarm never hides it.
             hive: { pictures: ['hive'], size: 1.4 },
@@ -316,6 +316,11 @@ export const game: GameDefinition = {
                 { wave: 'sine', notes: [1082], seconds: 1.1, volume: 0.13 },
                 { wave: 'sine', notes: [2117], seconds: 0.5, volume: 0.07 },
             ],
+            // Two that are a little apart, so that they beat against each other.
+            buzz: [
+                { wave: 'sawtooth', notes: [205], seconds: 0.26, volume: 0.06 },
+                { wave: 'triangle', notes: [228], seconds: 0.3, volume: 0.1 },
+            ],
             rush: {
                 wave: 'triangle',
                 notes: [330, 440, 660],
@@ -354,6 +359,7 @@ export const game: GameDefinition = {
             { on: 'counter', counter: 'shower', sound: 'rain' },
             { on: 'counter', counter: 'pollen', sound: 'pick' },
             { on: 'counter', counter: 'honey', sound: 'bank' },
+            { on: 'turn', who: 'bee', sound: 'buzz', rest: 30 },
             { on: 'lost', sound: 'dusk' },
         ],
     },
