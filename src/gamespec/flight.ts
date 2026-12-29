@@ -129,6 +129,7 @@ export type FlightOptions = Readonly<{
     /**
      * Stands still in the air for as long as the run is in one of these states, as a helicopter does, such as to pick
      * someone up from a boat. The player still moves in the window. How long that is, the rules decide.
+     * What begins during the stop with an `ahead` arrives that many ticks after the stop, and half of `eases` later.
      */
     hovers?: Readonly<{
         /** The names of the states. */
@@ -393,8 +394,13 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     const until = (id: number, ahead: number) => {
         const birth = born.get(id) ?? 0;
         if (rests.length === 0) return birth + ahead - passed();
-        const [now, then] = [passed() - began, birth - began + ahead];
-        return then - behind(then, birth - began) - (now - behind(now));
+        const [now, since] = [passed() - began, birth - began];
+        const left = now - behind(now);
+        // Nobody knows yet how long a stop lasts, so what begins during one is this far from where the flight stands then.
+        if (rests.some(({ from, to }) => from < since && since < to))
+            return since - behind(since) + ahead - left;
+        const then = since + ahead;
+        return then - behind(then, since) - left;
     };
     /** The tick that a time stands for, or never. */
     const when = (time: number | FlightTime) =>
@@ -464,9 +470,12 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     /** The views that count now, and how much. */
     function weights() {
         const now = strip ? flown() : flown() % lasts;
+        /** Ticks since a view began. A state counts from when it began, and not again in each lap. */
+        const since = ({ from }: (typeof views)[number]) =>
+            (typeof from === 'number' ? now : flown()) - when(from);
         let i = views.length - 1;
-        while (i > 0 && when(views[i].from) > now) i--;
-        const part = smooth((now - when(views[i].from)) / swings);
+        while (i > 0 && !(since(views[i]) >= 0)) i--;
+        const part = smooth(since(views[i]) / swings);
         // The very first view has nothing to come from.
         if (part >= 1 || (i === 0 && flown() < swings))
             return [[views[i], 1] as const];
@@ -536,17 +545,22 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             if (starts && after.state === starts && began > after.tick)
                 // A run can also begin in that state.
                 began = before.state === starts ? before.tick : after.tick;
-            if (after.state !== undefined && after.state !== before.state) {
-                const now = after.tick - began;
-                entered.set(after.state, now);
+            const enters = (state: string, tick: number) => {
+                const now = tick - began;
+                entered.set(state, now);
                 const resting = rests.find(
                     ({ to }) => to === Number.POSITIVE_INFINITY,
                 );
-                const stays = hovers?.states.includes(after.state);
+                const stays = hovers?.states.includes(state);
                 if (resting && !stays) resting.to = now;
                 if (stays && !resting && now >= 0)
                     rests.push({ from: now, to: Number.POSITIVE_INFINITY });
-            }
+            };
+            // The one that the run begins in.
+            if (entered.size === 0 && before.state !== undefined)
+                enters(before.state, before.tick);
+            if (after.state !== undefined && after.state !== before.state)
+                enters(after.state, after.tick);
             if (stops && after.state === stops.state && halted > after.tick)
                 halted = before.tick;
             if (rolls && after.counters[rolls] > before.counters[rolls]) {

@@ -259,6 +259,8 @@ describe('flight', () => {
                 { ...one('far', 6, 20, 3), born: 180 },
                 { ...one('hoop', 6, 20, 4), born: 245 },
                 { ...one('far', 6, 20, 5), born: leaves },
+                // In the middle of the stop, when nobody knows how long it lasts.
+                { ...one('far', 6, 20, 6), born: 250 },
             ];
             const stateAt = (tick: number) =>
                 tick < 1
@@ -310,6 +312,49 @@ describe('flight', () => {
             return was as Spot;
         };
         expect(long(less(run(300), run(620)))).toBeLessThan(0.1);
+    });
+
+    it('changes the view in a state of any lap, and in the state that the run begins in', () => {
+        const eyes = (more: Partial<FlightOptions>, begins: string) => {
+            const flight = flightIn('behind', more);
+            const jet = one('jet', 10, 14);
+            const late = Math.ceil(flight.lasts) + 100;
+            const at = (tick: number) =>
+                ({
+                    ...shot(tick, [jet]),
+                    state: tick < late ? begins : 'late',
+                }) as Now;
+            const heights: number[] = [];
+            for (let tick = 1; tick < late + 200; tick++) {
+                flight.ticked(at(tick - 1), at(tick));
+                flight.move(shot(tick, [jet]));
+                const { eye, to } = flight.camera(0.5, 0.35);
+                heights.push(less(eye, to).z / long(less(eye, to)));
+            }
+            return { before: heights[late - 10], after: heights[late + 150] };
+        };
+        // From above, the camera looks straight down.
+        const lap = eyes(
+            {
+                views: [
+                    { from: 0, view: 'behind' },
+                    { from: { state: 'late' }, view: 'above' },
+                ],
+            },
+            'early',
+        );
+        expect(lap.before).toBeLessThan(0.6);
+        expect(lap.after).toBeGreaterThan(0.9);
+        const first = eyes(
+            {
+                views: [
+                    { from: 0, view: 'behind' },
+                    { from: { state: 'early' }, view: 'above' },
+                ],
+            },
+            'early',
+        );
+        expect(first.before).toBeGreaterThan(0.9);
     });
 
     it('rushes off faster than it flies later, without a jerk', () => {

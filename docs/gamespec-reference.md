@@ -2358,7 +2358,7 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `strip.rush` | `object` | no | Goes this many times faster at the end of the takeoff, and is back at full speed so many ticks later. The camera falls behind meanwhile, and sees wider. |
 | `strip.rush.times` | `number` | yes | How many times faster, such as 3. |
 | `strip.rush.ticks` | `number` | yes | Ticks from there until it is at full speed again. |
-| `hovers` | `object` | no | Stands still in the air for as long as the run is in one of these states, as a helicopter does, such as to pick someone up from a boat. The player still moves in the window. How long that is, the rules decide. |
+| `hovers` | `object` | no | Stands still in the air for as long as the run is in one of these states, as a helicopter does, such as to pick someone up from a boat. The player still moves in the window. How long that is, the rules decide. What begins during the stop with an `ahead` arrives that many ticks after the stop, and half of `eases` later. |
 | `hovers.states` | `readonly string[]` | yes | The names of the states. |
 | `hovers.eases` | `number` | no | Ticks to slow down, and as many to speed up again. Stay in the state for at least as long. Half of them are lost each time. Defaults to 30. |
 | `stops` | `object` | no | Comes to a halt when the run enters this state, such as after a crash, and stays there. What was still coming stands still too, and the sights go. |
