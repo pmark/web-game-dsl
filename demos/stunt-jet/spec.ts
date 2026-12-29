@@ -33,7 +33,7 @@ const OVER = LANDING.over - LANDING.from;
 const ENDS = LANDING.ends - LANDING.from;
 export const LEVELS = 3;
 /** Hoops to fly through in each level. About 16 come by. */
-export const goalOf = (level: number) => 6 + level;
+export const goalOf = (level: number) => 7 + level;
 
 const THINGS = {
     /** Seen from its edge. */
@@ -176,8 +176,6 @@ export const specFor = (level: number): GameSpec => ({
             lifetime: WAITS,
             drops: [{ on: 'expire', counter: 'go', amount: 1 }],
         },
-        // Unseen, and it keeps the jet to the back of the window.
-        { id: 'wall', radius: 0.3, box: { width: 1, height: 27.8 } },
         // Keeps the jet up until the airstrip is under it.
         {
             id: 'floorUp',
@@ -203,15 +201,14 @@ export const specFor = (level: number): GameSpec => ({
         {
             id: 'jet',
             radius: 1.2,
-            movement: [{ type: 'pointer', speed: 0.42 }],
+            // Only up and down, so that a thumb that slips sideways changes nothing.
+            movement: [{ type: 'pointer', speed: 0.42, axis: 'y' }],
         },
     ],
     spawns: [
         { kind: 'jet', tick: 0, at: HOME },
         // A second later, so that it is seen to come.
         { kind: 'lever', tick: 30, at: { x: WIDTH / 2, y: 5.2 } },
-        { kind: 'wall', tick: 0, at: { x: 1.8, y: HEIGHT / 2 } },
-        { kind: 'wall', tick: 0, at: { x: 13.2, y: HEIGHT / 2 } },
         ...spawnsOf(level),
         { kind: 'clock', state: 'flying', tick: 0, at: { x: 0.5, y: 0.5 } },
         {
@@ -255,13 +252,11 @@ export const specFor = (level: number): GameSpec => ({
         },
     ],
     contacts: [
-        ...['wall', 'floorUp', 'floor', 'ground', 'lid', 'press'].map(
-            (first) => ({
-                first,
-                second: 'jet',
-                effects: [{ type: 'push', side: 'second' } as const],
-            }),
-        ),
+        ...['floorUp', 'floor', 'ground', 'lid', 'press'].map((first) => ({
+            first,
+            second: 'jet',
+            effects: [{ type: 'push', side: 'second' } as const],
+        })),
         {
             first: 'jet',
             second: 'ground',

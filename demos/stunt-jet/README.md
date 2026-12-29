@@ -2,7 +2,7 @@
 
 A toy jet for small hands, in a world painted like a picture book. Slide a thumb up and the
 afterburners fire. The jet is off the ground in under two seconds, the wheels fold in, and it flies on by itself around
-an island while the thumb moves it up and down. Fly through 7 hoops, then bring it down on the airstrip.
+an island while the thumb moves it up and down. Fly through 8 hoops, then bring it down on the airstrip.
 Nothing in the air can hit you, but coming down with the stick pushed all the way is a crash, and so is running out of airstrip.
 
 ## The camera
@@ -18,7 +18,7 @@ It is a three-quarter view, 50 degrees around from straight behind, with four id
 It changes only when nothing has to be caught: closer behind for takeoff and landing.
 
 The rules are flat: the arena is a window that flies along a course, and only the pictures
-know the world. Unseen walls keep the jet near the back of the window, so that there is time to see what comes.
+know the world. The jet only moves up and down near the back of the window, so that there is time to see what comes.
 
 | File | What it holds |
 | --- | --- |

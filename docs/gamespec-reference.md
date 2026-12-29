@@ -3177,7 +3177,7 @@ What a game gives `createScene3D`.
 | `statuses` | `Readonly<Record<string, Model>>` | no | Shown on top of an entity's own model while it has this status. |
 | `bursts` | `BurstTable` | no | The same table that a flat game has. Pieces fly up and fall down. |
 | `arrows` | `Readonly<Record<string, string>>` | no | An arrow of this color at the edge of the screen for each of these kinds that is out of sight. |
-| `flight` | `FlightOptions` | no | Flies the arena along a course through the world, in place of laying it on the ground. The camera then goes with the flight, and `camera` only says how `wide` it sees, and with `distance` where the haze is: it is thick at three times that. |
+| `flight` | `FlightOptions` | no | Flies the arena along a course through the world, in place of laying it on the ground. The camera then goes with the flight, and `camera` only says how `wide` it sees, and with `distance` where the haze is: it is thick at three times that. With it, `arrows` aren't drawn, and a model's `light`, `hover`, `bobs`, `heads` and `wake` do nothing. |
 | `setting` | `(spec: GameSpec) => Setting` | yes | The world of a level, made once for each. |
 
 ### createScene3D

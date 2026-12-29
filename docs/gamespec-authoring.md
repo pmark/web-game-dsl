@@ -588,7 +588,7 @@ the player does, and take the first row that fits:
 | Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
 | Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox, Stunt Jet |
 | Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Beacon Defense, Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
-| Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
+| Slides something along one line | It follows the finger, or in 3D the joystick | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
 | Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
 | Picks places or things, and leads nobody | Tap them | `tap`, or `tools` with a `tap` | Pond, Ember Rain, Ember Road |
 | Only decides when | Tap anywhere | `tap` with `holds` | Crater Post |
@@ -791,8 +791,8 @@ itself and a thumb only has two ways to move. Copy [Stunt Jet](../demos/stunt-je
 - **Put what has to be hit in the `side` view.** From behind, a child can't tell how far away a star is. From the side, only
   the height counts, also with a `round` of 40 to 60, which is a three-quarter view and shows more of the world. Add `aims`, dots that go
   through whatever the flyer will reach. Keep `behind` for moments without a target, with a `thumb` of 0 and a `close` of about 0.5.
-- **Keep the flyer at the back of the window** with unseen walls that `push` it, so that there is more time to see what comes. Use the
-  view's `looks` to keep it in the picture.
+- **Keep the flyer at the back of the window** and give its `pointer` movement an `axis` of `y`, so that a thumb that slips sideways
+  changes nothing and there is more time to see what comes. Use the view's `looks` to keep it in the picture.
 - **Take off and land** with a `strip`. The course goes once around, from standing still to standing still. `starts` names the state in which
   it sets off, `rush` makes the takeoff fast, and `wheels` says when parts with [`folds`](gamespec-reference.md#part) fold in and come out.
 - **Let the player land it** in a view with a `lift`: the course is on the ground, and the flyer comes down to it in the window. A

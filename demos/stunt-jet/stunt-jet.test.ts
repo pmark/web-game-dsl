@@ -67,8 +67,31 @@ describe('Stunt Jet', () => {
         expect(states).toContain('crashed');
     });
 
+    it('lands as gently when the thumb slips sideways', () => {
+        for (const aside of [-6, 6]) {
+            const play = players.ace();
+            const { result } = playOut(specFor(1), (now, order, can) => {
+                const to = play(now, order, can);
+                return to && { x: to.x + aside, y: to.y };
+            });
+            expect(result).toBe('won');
+        }
+    });
+
     it('is off the ground two seconds after takeoff begins', () => {
-        expect(LEAVES).toBeLessThan(60);
+        if (!options.flight) throw new Error('It has a flight');
+        const flight = createFlight(options.flight, specFor(1).arena);
+        const now = { entities: [], counters: {}, tick: 0 };
+        flight.ticked(
+            { ...now, state: 'ready' } as never,
+            { ...now, state: 'flying' } as never,
+        );
+        const jet = { id: 1, kind: 'jet', radius: 1.2, at: { x: 7, y: 14 } };
+        const high = (tick: number) => {
+            flight.move({ entities: [jet], tick, seconds: 0.03 });
+            return flight.pose(jet).at.z;
+        };
+        expect(high(60) - high(0)).toBeGreaterThan(3);
     });
 
     it('takes off by itself when nobody touches the stick', () => {
@@ -81,7 +104,7 @@ describe('Stunt Jet', () => {
 
     it('has a model for every kind', () => {
         for (const { id } of specFor(1).kinds)
-            if (!/^(wall|floor|floorUp|ground|lid|press|clock)$/.test(id))
+            if (!/^(floor|floorUp|ground|lid|press|clock)$/.test(id))
                 expect(Object.keys(options.models)).toContain(id);
     });
 

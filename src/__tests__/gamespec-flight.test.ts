@@ -257,6 +257,29 @@ describe('flight', () => {
         expect(flight.rush()).toBe(0);
     });
 
+    it('refuses views that it could not swing between, and wrong names', () => {
+        const views = (...from: number[]) => ({
+            views: from.map((one) => ({ from: one, view: 'side' as const })),
+        });
+        expect(() => flightIn('side', views(0, 100, 120))).toThrow(/45 ticks/);
+        expect(() => flightIn('side', views(0, 100, 145))).not.toThrow();
+        expect(() => flightIn('side', views(9))).toThrow(/first view/);
+        expect(() => flightIn('side', { speed: 0 })).toThrow(/speed/);
+        expect(() => flightIn('front' as FlightView)).toThrow(/front/);
+    });
+
+    it('also begins when the run starts in its state', () => {
+        const flight = flightIn('side', { starts: 'flying' });
+        const jet = one('jet', 10, 14);
+        const now = (tick: number) =>
+            ({ ...shot(tick, [jet]), state: 'flying' }) as Now;
+        flight.move(shot(0, [jet]));
+        const start = flight.pose(jet).at;
+        flight.ticked(now(0), now(1));
+        flight.move(shot(20, [jet]));
+        expect(long(less(flight.pose(jet).at, start))).toBeGreaterThan(6);
+    });
+
     it('has its dots where the flyer will be', () => {
         const flight = flightIn('side', {
             aims: { color: '#fff', count: 5, gap: 2, size: 0.4 },

@@ -297,8 +297,18 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     /** Ticks for all of it. */
     const lasts =
         (course.length - gains) / speed + (strip ? strip.landing / 2 : 0);
-    if (views[0]?.from !== 0)
-        throw new TypeError('Invalid flight: expected a first view from 0');
+    const invalid = (what: string): never => {
+        throw new TypeError(`Invalid flight: expected ${what}`);
+    };
+    if (!(speed > 0)) invalid('a speed over 0');
+    if (views[0]?.from !== 0) invalid('a first view from 0');
+    views.forEach(({ view, from }, i) => {
+        if (!['behind', 'side', 'above'].includes(view))
+            invalid(`a view of behind, side or above, not "${view}"`);
+        // Only two views can be mixed at a time.
+        if (i > 0 && from < views[i - 1].from + (i > 1 ? swings : 0))
+            invalid(`views at least ${swings} ticks apart, as \`swings\` says`);
+    });
     let born = new Map<number, number>();
     let tick = 0;
     /** The tick when it began. */
@@ -407,11 +417,15 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             for (const { id } of after.entities)
                 known.set(id, known.get(id) ?? after.tick);
             born = known;
-            if (starts && after.state === starts && before.state !== starts)
-                began = after.tick;
+            if (starts && after.state === starts && began > after.tick)
+                // A run can also begin in that state.
+                began = before.state === starts ? before.tick : after.tick;
             if (rolls && after.counters[rolls] > before.counters[rolls]) {
-                if (rolling <= 0) side = -side;
-                rolling = 1;
+                // One at a time, or it would snap back.
+                if (rolling <= 0) {
+                    side = -side;
+                    rolling = 1;
+                }
             }
         },
         /** Moves on to this frame. Call it before `pose` and `camera`. */

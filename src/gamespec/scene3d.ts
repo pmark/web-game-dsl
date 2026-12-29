@@ -190,6 +190,7 @@ export type Scene3DOptions = Readonly<{
      * Flies the arena along a course through the world, in place of laying it on the
      * ground. The camera then goes with the flight, and `camera` only says how `wide` it
      * sees, and with `distance` where the haze is: it is thick at three times that.
+     * With it, `arrows` aren't drawn, and a model's `light`, `hover`, `bobs`, `heads` and `wake` do nothing.
      */
     flight?: FlightOptions;
     /** The world of a level, made once for each. */
@@ -206,9 +207,9 @@ const MOST_RINGS = 12;
 const MOST_SMOKE = 420;
 /** From one puff of smoke to the next, as a part of how wide they are. */
 const PUFF = 0.65;
-/** Pieces fall this much faster each second, unless their burst says how much. */
 /** Puffs of smoke from bursts. */
 const MOST_PUFFS = 220;
+/** Pieces fall this much faster each second, unless their burst says how much. */
 const FALLS = 14;
 const DRAG = 0.3;
 const UP = new Vector3(0, 0, 1);
@@ -589,6 +590,25 @@ function createSpecks(
     };
 }
 
+/** Throws if a flight names what the spec doesn't have. */
+function checked(spec: GameSpec, flight: FlightOptions): FlightOptions {
+    const { follows, starts, rolls, things, smoke } = flight;
+    const need = (names: readonly string[], name: string, what: string) => {
+        if (!names.includes(name))
+            throw new TypeError(
+                `Invalid flight: expected a ${what} in the spec, not "${name}"`,
+            );
+    };
+    const kinds = spec.kinds.map(({ id }) => id);
+    for (const kind of [follows, ...Object.keys(things)])
+        need(kinds, kind, 'kind');
+    if (starts !== undefined) need(spec.states ?? [], starts, 'state');
+    for (const counter of [rolls, smoke?.counter])
+        if (counter !== undefined)
+            need(Object.keys(spec.counters), counter, 'counter');
+    return flight;
+}
+
 /** The dots that show where a flyer is going. */
 function createDots(
     scene: Scene,
@@ -682,7 +702,7 @@ function build(spec: GameSpec, options: Scene3DOptions) {
     return {
         spec,
         plot,
-        flight: planned && createFlight(planned, spec.arena),
+        flight: planned && createFlight(checked(spec, planned), spec.arena),
         smoke:
             smoke &&
             createSpecks(
@@ -1104,7 +1124,7 @@ export function createScene3D(
 
     /** Points at what comes from outside the picture. */
     function point(g: CanvasRenderingContext2D, frame: Frame) {
-        if (!world || !options.arrows) return;
+        if (!world || !options.arrows || options.flight) return;
         const { spec, ground } = world;
         const { canvas: page } = g;
         const { unit } = frame;

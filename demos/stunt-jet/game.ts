@@ -397,7 +397,7 @@ const balloonPicture = svgPicture(
     '<path d="M20 38v20" stroke="#fff6e6" stroke-width="2"/><ellipse cx="20" cy="20" rx="17" ry="19" fill="#c65fb0"/><path d="m15 42 5-5 5 5Z" fill="#c65fb0"/><ellipse cx="14" cy="13" rx="4" ry="6" fill="#fff" opacity=".6"/>',
 );
 /** What only the rules know. */
-const UNSEEN = /^(wall|floor|floorUp|ground|lid|press|clock)$/;
+const UNSEEN = /^(floor|floorUp|lid|press|clock)$/;
 /** The same in every view, for a device that can't draw in 3D. */
 const flatLooks = Object.fromEntries(
     specFor(1)
@@ -442,6 +442,11 @@ export const game: GameDefinition = {
             ),
             hoop: ringPicture('#ff5647', 16),
             hoopWon: ringPicture('#ffd23e', 16),
+            ground: svgPicture(
+                190,
+                190,
+                '<path d="M0 90h190v10H0Z" fill="#4f4768"/><path d="M4 95h182" stroke="#fff3dc" stroke-width="1.6" stroke-dasharray="12 8"/>',
+            ),
             sink: svgPicture(
                 60,
                 60,
