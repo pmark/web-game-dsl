@@ -86,7 +86,8 @@ export const games = [
     },
     {
         id: 'ring-out',
-        about: 'Shove 35 foes into the whirlpools before the crowd shoves you in.',
+        about: 'Bump your rivals off the ice. Everybody slides, so knock one into the next.',
+        picture: { open: '?autoplay', seconds: 4 },
     },
     {
         id: 'kitchen-sink',
