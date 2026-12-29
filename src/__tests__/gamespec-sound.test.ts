@@ -1,5 +1,6 @@
 import { sound as chainSound } from '../../demos/chain-reaction/art';
-import { rules as chainRules, levelOf } from '../../demos/chain-reaction/spec';
+import { seaAt } from '../../demos/chain-reaction/levels';
+import { rules as chainRules } from '../../demos/chain-reaction/spec';
 import { allPowers, room } from '../../demos/tinderbox/game';
 import { sound as tinderSound } from '../../demos/tinderbox/sounds';
 import { createSimulation } from '../gamespec/simulation';
@@ -136,9 +137,9 @@ test('something born and removed in one tick is still heard', () => {
 });
 
 test('the games name only what they have, and are heard', () => {
-    checkSounds(chainRules(levelOf(1)), chainSound);
+    checkSounds(chainRules(seaAt(2)), chainSound);
     checkSounds(room(allPowers), tinderSound);
-    const level = chainRules(levelOf(1));
+    const level = chainRules(seaAt(2));
     const { at } = level.spawns[0];
     const lit = {
         ...level,

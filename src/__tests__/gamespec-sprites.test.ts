@@ -1,5 +1,6 @@
 import { sprites as chainSprites } from '../../demos/chain-reaction/art';
-import { rules as chainRules, levelOf } from '../../demos/chain-reaction/spec';
+import { seaAt } from '../../demos/chain-reaction/levels';
+import { rules as chainRules } from '../../demos/chain-reaction/spec';
 import type { GameSnapshot } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
 import {
@@ -389,7 +390,7 @@ test.each<[string, Partial<SpriteTable>]>([
 });
 
 test('Chain Reaction has a picture for every kind', () => {
-    checkSprites(chainRules(levelOf(1)), chainSprites);
+    checkSprites(chainRules(seaAt(2)), chainSprites);
 });
 
 describe('drawAim', () => {

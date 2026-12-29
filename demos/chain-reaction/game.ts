@@ -1,20 +1,36 @@
 /** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
 import { ripples } from '../../src/gamespec/scenery';
+import type { GameSpec } from '../../src/gamespec/spec';
 import { sound, sprites } from './art';
-import { patient } from './bot';
-import { ARENA, specOf } from './spec';
+import { called, seaAt, specOf } from './levels';
+import { patient } from './players';
+import { ARENA, rules } from './spec';
 
 /** Where the moon shines on the water. */
 const MOON = { x: 13, y: 3 };
 
+/** The water of each ten levels, from the top down. All dark, so that every keg stands out. */
+const WATERS = [
+    ['#1d3a5f', '#152a4a', '#0f1b36'],
+    ['#1b4a5e', '#133749', '#0c2333'],
+    ['#3a3266', '#29244f', '#191636'],
+    ['#5a3350', '#3a2444', '#1f1733'],
+    ['#1f5557', '#153d44', '#0d2630'],
+    ['#46305f', '#2f2349', '#1a1532'],
+    ['#2c5a4c', '#1c4040', '#10282f'],
+    ['#3b4a5f', '#29364a', '#182233'],
+    ['#164a63', '#0f3550', '#0a1f38'],
+    ['#14305a', '#0c1d40', '#060f26'],
+];
+
 /** A harbor at night. */
-function scene(g: CanvasRenderingContext2D, u: number) {
+function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
     const { width, height } = ARENA;
     const water = g.createLinearGradient(0, 0, 0, height * u);
-    water.addColorStop(0, '#1d3a5f');
-    water.addColorStop(0.5, '#152a4a');
-    water.addColorStop(1, '#0f1b36');
+    WATERS[spec.counters?.water ?? 0].forEach((color, i) =>
+        water.addColorStop(i / 2, color),
+    );
     g.fillStyle = water;
     g.fillRect(0, 0, width * u, height * u);
     const moon = g.createRadialGradient(
@@ -40,7 +56,7 @@ export const game: GameDefinition = {
         buttons: ['#e5281f', '#ffc91f'],
     },
     instructions:
-        'You have one match, so tap one spot. Whatever the fire touches goes off and sets off more. Wait for a crowd, and light it before the fuse runs out.',
+        'Tap one spot to light your match. Fire spreads from keg to keg. Wait for a crowd, and keep the ducks safe.',
     floor: '#152a4a',
     scene,
     layers: [
@@ -72,6 +88,27 @@ export const game: GameDefinition = {
                 speed: 8,
                 seconds: 0.7,
             },
+            coins: {
+                colors: ['#ffe07a', '#fff7cf', '#f5b82e'],
+                count: 14,
+                speed: 9,
+                ring: 2.4,
+                seconds: 0.9,
+            },
+            big: {
+                colors: ['#ffd45e', '#ff7a2f', '#fffbe0'],
+                count: 18,
+                speed: 13,
+                ring: 3.6,
+                seconds: 0.9,
+                shake: 0.3,
+            },
+            soot: {
+                colors: ['#4a4652', '#8a8694'],
+                count: 12,
+                speed: 5,
+                seconds: 0.9,
+            },
             points: { colors: ['#ffe9a8'], says: '+{score}', seconds: 0.8 },
             enough: {
                 colors: ['#fff3b0'],
@@ -83,18 +120,23 @@ export const game: GameDefinition = {
         cues: [
             { on: 'defeat', who: 'barrel', burst: 'bang' },
             { on: 'defeat', who: 'slimy', burst: 'splat' },
+            { on: 'defeat', who: 'gold', burst: 'coins' },
+            { on: 'spawn', who: 'boom', burst: 'big' },
+            { on: 'spawn', who: 'star', burst: 'big' },
+            { on: 'spawn', who: 'sooty', burst: 'soot' },
             { on: 'defeat', who: 'cargo', burst: 'points' },
             { on: 'state', state: 'enough', at: 'held', burst: 'enough' },
         ],
     },
     tap: { command: 'light' },
     tally: [
-        { label: 'Chain', counter: 'chain', goal: 'goal', color: '#ff7a2f' },
+        { label: 'Chain', counter: 'done', goal: 'goal', color: '#ff7a2f' },
         { label: 'Score', counter: 'score' },
         { label: 'Fuse', counter: 'fuse', low: 5 },
     ],
     score: 'score',
-    spec: specOf(1),
+    spec: rules(seaAt(1)),
     next: specOf,
+    called,
     bot: patient,
 };
