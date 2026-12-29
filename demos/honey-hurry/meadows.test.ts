@@ -1,10 +1,10 @@
 import { playOut } from '../../src/gamespec/trials';
-import { human, keeper } from './bot';
 import { game } from './game';
 import { judge } from './judge';
 import { grow } from './later';
 import { LEVELS, goalOf, maker, meadowFor, recipes } from './meadows';
 import { picks } from './picks';
+import { human, keeper } from './player';
 import { FIRST } from './spec';
 
 const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);

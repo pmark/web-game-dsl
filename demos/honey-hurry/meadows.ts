@@ -134,8 +134,7 @@ The Great Honey Hurry: bud bear wasp wasp hedgehog web gap toadstool | wind quic
 export const recipes = readRecipes(RECIPES);
 export const LEVELS = recipes.length;
 /** The honey that a level asks for: always more than the last. */
-export const goalOf = (level: number) =>
-    level === 1 ? FIRST.goal : 490 + 10 * level;
+export const goalOf = (level: number) => FIRST.goal + 10 * (level - 1);
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 

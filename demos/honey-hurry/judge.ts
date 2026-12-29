@@ -1,8 +1,8 @@
 /** Says how hard a meadow is, by having a player with a person's hands try it a few times. */
 import type { Judged } from '../../src/gamespec/levelMaker';
 import { playOut } from '../../src/gamespec/trials';
-import { human, keeper } from './bot';
 import { type LaterMeadow, grow } from './later';
+import { human, keeper } from './player';
 
 const TRIES = 6;
 

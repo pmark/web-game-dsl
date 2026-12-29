@@ -5,7 +5,7 @@ import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { FIRST, GOLD, WARNING } from './spec';
+import { FIRST, GOLD, WARNING, rules } from './spec';
 
 const RAIN_EVERY = FIRST.rainEvery;
 
@@ -153,11 +153,11 @@ test.each(['bee', 'worker'])('a dazed %s is seen and heard', (kind) => {
 });
 
 test('a bell rings when the load is enough, and again if rain took it', () => {
-    // Four flowers are worth 16, and 384 are home already.
+    // Four flowers are worth 16, and 484 are home already.
     const base = specFor(1);
     const spec = {
         ...base,
-        counters: { ...base.counters, honey: 384, total: 384 },
+        counters: { ...base.counters, honey: 484, total: 484 },
         spawns: [
             put('hive', 3, 12),
             put('bee', 8, 12),
@@ -189,10 +189,10 @@ test('a bell rings when the load is enough, and again if rain took it', () => {
         }
     };
     go(16, 100);
-    expect(rung).toMatchObject([{ nectar: 16, honey: 384 }]);
+    expect(rung).toMatchObject([{ nectar: 16, honey: 484 }]);
     expect(calls).toBeGreaterThan(1);
     go(16, RAIN_EVERY + 1 - now.tick);
-    expect(now).toMatchObject({ state: 'gather', counters: { total: 384 } });
+    expect(now).toMatchObject({ state: 'gather', counters: { total: 484 } });
     go(8, 40);
     go(16, 60);
     expect(rung).toHaveLength(2);
@@ -214,10 +214,22 @@ test('rain washes off the load, after clouds that come well before it', () => {
 
 test('watching the sky wins more often than any habit', () => {
     const wins = (name: keyof typeof players) =>
-        runTrials({ spec: specFor, player: players[name], seeds: 10 }).won;
+        runTrials({
+            spec: (seed) => rules({ ...FIRST, seed }),
+            player: players[name],
+            seeds: 10,
+        }).won;
     expect(wins('idle')).toBe(0);
     expect(wins('one')).toBe(0);
     const keeper = wins('keeper');
     expect(keeper).toBeGreaterThanOrEqual(8);
     expect(keeper).toBeGreaterThan(wins('circler'));
+}, 60_000);
+
+test('over the hundred levels, no habit wins as many as she who watches', () => {
+    const wins = (name: keyof typeof players) =>
+        runTrials({ spec: specFor, player: players[name], seeds: 8 }).won;
+    const keeper = wins('keeper');
+    for (const habit of ['six', 'ten', 'greedy'] as const)
+        expect(wins(habit)).toBeLessThan(keeper);
 }, 60_000);

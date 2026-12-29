@@ -1,10 +1,10 @@
 /** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
 import { svgPicture } from '../../src/gamespec/sprites';
-import { keeper } from './bot';
 import { WAY_NAMES, grow } from './later';
 import { laterLooks, laterPictures } from './laterArt';
 import { LEVELS, meadowFor, recipes } from './meadows';
+import { keeper } from './player';
 import { FIRST, WARNING } from './spec';
 
 /** The queen: light, crowned and sharply outlined. */
@@ -411,6 +411,13 @@ export const game: GameDefinition = {
                 seconds: 1.1,
                 volume: 0.35,
             },
+            rumble: {
+                wave: 'noise',
+                notes: [70],
+                slide: 0.6,
+                seconds: 0.7,
+                volume: 0.25,
+            },
             rain: { wave: 'noise', notes: [1400], seconds: 1.4, volume: 0.14 },
             breeze: {
                 wave: 'noise',
@@ -453,6 +460,7 @@ export const game: GameDefinition = {
         cues: [
             { on: 'state', state: 'enough', sound: 'bell' },
             { on: 'spawn', who: 'cloud', sound: 'thunder' },
+            { on: 'counter', counter: 'rumbles', sound: 'rumble' },
             { on: 'spawn', who: 'breeze', sound: 'breeze' },
             { on: 'spawn', who: 'bear', sound: 'growl' },
             { on: 'spawn', who: 'wasp', sound: 'wasp' },

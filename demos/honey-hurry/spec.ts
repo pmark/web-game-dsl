@@ -16,6 +16,8 @@ import type {
 
 /** The clouds come this many ticks before the rain, and the sky darkens until then. */
 export const WARNING = 80;
+/** The last roll of thunder comes this many ticks before the rain. */
+const LAST_CALL = 40;
 const FIRST_DROPS = 45;
 const POURS_FOR = 30;
 /** A golden flower counts as this many. */
@@ -57,7 +59,7 @@ export const gap = ({ x, y }: Point, across: boolean): Thing[] => {
 /** The first meadow. */
 export const FIRST: Meadow = {
     seed: 1,
-    goal: 400,
+    goal: 500,
     rainEvery: 240,
     lasts: 1080,
     blooms: 14,
@@ -123,6 +125,7 @@ export const rules = (meadow: Meadow): GameSpec => ({
         jelly: 0,
         lost: 0,
         shower: 12,
+        rumbles: 0,
         time: meadow.lasts / 20,
         sky: meadow.rainEvery,
     },
@@ -358,6 +361,11 @@ export const rules = (meadow: Meadow): GameSpec => ({
             at: 1,
             every: 1,
             effects: [{ type: 'add', counter: 'sky', amount: -1 }],
+        },
+        {
+            at: meadow.rainEvery - LAST_CALL,
+            every: meadow.rainEvery,
+            effects: [{ type: 'add', counter: 'rumbles', amount: 1 }],
         },
         // It clears up once the rain has stopped.
         {
