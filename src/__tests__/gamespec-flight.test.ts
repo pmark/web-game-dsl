@@ -234,6 +234,131 @@ describe('flight', () => {
         expect(long(less(at(5000).at, start))).toBeLessThan(0.1);
     });
 
+    it('hovers for as long as the rules say, without a jerk, and everything stays in its place', () => {
+        const flight = flightIn('behind', {
+            starts: 'flying',
+            strip: { takeoff: 20, landing: 60 },
+            hovers: { states: ['rescue'], eases: 40 },
+            wheels: {
+                up: 20,
+                down: { state: 'landing', after: 10 },
+                takes: 20,
+            },
+            views: [
+                { from: 0, view: 'behind' },
+                { from: { state: 'rescue' }, view: 'above', lift: 4 },
+                { from: { state: 'onward' }, view: 'behind' },
+            ],
+        });
+        // The same flight, once with a short stop and once with a long one.
+        const run = (leaves: number) => {
+            flight.reset();
+            const jet = one('jet', 10, 14);
+            const things = [
+                { ...one('far', 6, 20, 2), born: 40 },
+                { ...one('far', 6, 20, 3), born: 180 },
+                { ...one('hoop', 6, 20, 4), born: 245 },
+                { ...one('far', 6, 20, 5), born: leaves },
+                // In the middle of the stop, when nobody knows how long it lasts.
+                { ...one('far', 6, 20, 6), born: 250 },
+                // Just when it stops.
+                { ...one('far', 6, 20, 7), born: 200 },
+            ];
+            const stateAt = (tick: number) =>
+                tick < 1
+                    ? 'ready'
+                    : tick < 200
+                      ? 'flying'
+                      : tick < leaves
+                          ? 'rescue'
+                          : tick < leaves + 200
+                              ? 'onward'
+                              : 'landing';
+            const at = (tick: number) =>
+                ({
+                    ...shot(tick, [
+                        jet,
+                        ...things.filter(({ born }) => born <= tick),
+                    ]),
+                    state: stateAt(tick),
+                }) as Now;
+            let was: Spot | undefined;
+            let speed = 0;
+            const places = new Map<number, Spot>();
+            const folds: number[] = [];
+            const total = Math.ceil(flight.lasts) + leaves - 200 + 40;
+            for (let tick = 1; tick <= total; tick++) {
+                flight.ticked(at(tick - 1), at(tick));
+                flight.move(shot(tick, at(tick).entities as never));
+                const { at: is, fold } = flight.pose(jet);
+                folds.push(fold);
+                const step = was ? long(less(is, was)) : 0;
+                // The camera's lift moves it too, a little.
+                expect(Math.abs(step - speed)).toBeLessThan(0.12);
+                if (tick > 246 && tick <= leaves)
+                    expect(step).toBeLessThan(0.05);
+                [was, speed] = [is, step];
+                for (const thing of things) {
+                    if (thing.born > tick) continue;
+                    const place = flight.pose(thing).at;
+                    const before = places.get(thing.id) ?? place;
+                    // A `hoop` without an `ahead` goes along.
+                    if (thing.kind === 'far' && tick < total - 110)
+                        expect(long(less(place, before))).toBeLessThan(0.01);
+                    places.set(thing.id, before);
+                }
+            }
+            expect(speed).toBeLessThan(0.05);
+            expect(folds[leaves]).toBeCloseTo(1);
+            expect(folds[total - 1]).toBeCloseTo(0);
+            return was as Spot;
+        };
+        expect(long(less(run(300), run(620)))).toBeLessThan(0.1);
+    });
+
+    it('changes the view in a state of any lap, and in the state that the run begins in', () => {
+        const eyes = (more: Partial<FlightOptions>, begins: string) => {
+            const flight = flightIn('behind', more);
+            const jet = one('jet', 10, 14);
+            const late = Math.ceil(flight.lasts) + 100;
+            const at = (tick: number) =>
+                ({
+                    ...shot(tick, [jet]),
+                    state: tick < late ? begins : 'late',
+                }) as Now;
+            const heights: number[] = [];
+            for (let tick = 1; tick < late + 200; tick++) {
+                flight.ticked(at(tick - 1), at(tick));
+                flight.move(shot(tick, [jet]));
+                const { eye, to } = flight.camera(0.5, 0.35);
+                heights.push(less(eye, to).z / long(less(eye, to)));
+            }
+            return { before: heights[late - 10], after: heights[late + 150] };
+        };
+        // From above, the camera looks straight down.
+        const lap = eyes(
+            {
+                views: [
+                    { from: 0, view: 'behind' },
+                    { from: { state: 'late' }, view: 'above' },
+                ],
+            },
+            'early',
+        );
+        expect(lap.before).toBeLessThan(0.6);
+        expect(lap.after).toBeGreaterThan(0.9);
+        const first = eyes(
+            {
+                views: [
+                    { from: 0, view: 'behind' },
+                    { from: { state: 'early' }, view: 'above' },
+                ],
+            },
+            'early',
+        );
+        expect(first.before).toBeGreaterThan(0.9);
+    });
+
     it('rushes off faster than it flies later, without a jerk', () => {
         const flight = flightIn('behind', {
             strip: { takeoff: 24, rush: { times: 3, ticks: 90 }, landing: 70 },

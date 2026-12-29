@@ -89,6 +89,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | buzz when a bee turns | [Cue: turn](#cue-turn) |
 | camera that changes from behind to the side to above | [FlightOptions](#flightoptions) |
+| camera that changes when the landing begins | [FlightTime](#flighttime) |
 | campaign | [WorldMap](#worldmap) |
 | canyon | [CanyonOptions](#canyonoptions) |
 | canyon at night | [Setting](#setting) |
@@ -667,6 +668,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | wave cleared | [Condition: count](#condition-count) |
 | wave number | [Timer](#timer) |
 | waves | [RidgeOptions](#ridgeoptions) |
+| wheels that come out after the last rescue | [FlightTime](#flighttime) |
 | whirlpool | [Launch](#launch) |
 | whirlpool | [Field](#field) |
 | whirlpool | [RingPicture](#ringpicture) |
@@ -2305,6 +2307,19 @@ A course around the world that never ends. It goes smoothly through its corners 
 | --- | --- | --- | --- |
 | `corners` | `readonly Spot[]` | yes | Where it goes through, at least 3. |
 
+### FlightTime
+
+A moment of a flight, counted from when the run last entered a `state`. A plain number of ticks counts from the start of the flight, and can't be used after a stop that lasts as long as the player needs.
+
+```ts
+{ state: 'landing', after: 30 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `state` | `string` | yes | The name of the state. Until the run enters it, the moment hasn't come. |
+| `after` | `number` | no | Ticks from there. Defaults to 0. |
+
 ### FlightOptions
 
 Flies a flat game through a 3D world. The rules stay flat: the arena is a window that moves along the `course`, and `views` says how it lies there. So one game can be seen from behind, from the side and from above, and the rules never know. What comes from far away can't start inside the window. For `behind`, `createRail` makes the kinds for it. Otherwise give it a kind that waits at the window's edge, or anywhere in it for `behind`, with a `lifetime`, and name it in `things` with the same number as `ahead`. It is then drawn that far ahead, and comes closer.
@@ -2318,8 +2333,8 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `follows` | `string \| readonly string[]` | yes | The kind that flies, or all the kinds that it turns into. |
 | `speed` | `number` | yes | How far the window goes along the course in each tick. |
 | `course` | `CoursePlan` | yes | The way through the world. |
-| `views` | `list` | yes | Which view begins how many ticks into each lap. The first begins at 0. |
-| `views[].from` | `number` | yes | Ticks after the lap began. |
+| `views` | `list` | yes | Which view begins when, in order. The first begins at 0. |
+| `views[].from` | `number \| FlightTime` | yes | Ticks after the lap began, or a state. |
 | `views[].view` | `FlightView` | yes | The view from then on. |
 | `views[].thumb` | `number` | no | How much of the thumb's way the flyer goes, from 0, where it keeps to the course, to 1. Defaults to 1. |
 | `views[].aside` | `number` | no | The same for its way sideways only. Defaults to `thumb`. |
@@ -2343,12 +2358,15 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `strip.rush` | `object` | no | Goes this many times faster at the end of the takeoff, and is back at full speed so many ticks later. The camera falls behind meanwhile, and sees wider. |
 | `strip.rush.times` | `number` | yes | How many times faster, such as 3. |
 | `strip.rush.ticks` | `number` | yes | Ticks from there until it is at full speed again. |
+| `hovers` | `object` | no | Stands still in the air for as long as the run is in one of these states, as a helicopter does, such as to pick someone up from a boat. The player still moves in the window. How long that is, the rules decide. What begins during the stop with an `ahead` arrives that many ticks after the stop, and half of `eases` later. |
+| `hovers.states` | `readonly string[]` | yes | The names of the states. |
+| `hovers.eases` | `number` | no | Ticks to slow down, and as many to speed up again. Stay in the state for at least as long. Half of them are lost each time. Defaults to 30. |
 | `stops` | `object` | no | Comes to a halt when the run enters this state, such as after a crash, and stays there. What was still coming stands still too, and the sights go. |
 | `stops.state` | `string` | yes | The name of the state. |
 | `stops.ticks` | `number` | yes | Ticks until it stands still. Few of them look like a hard crash. |
 | `wheels` | `object` | no | When parts of the flyer with `folds` fold in and come out again, such as wheels. It leaves no smoke while they are out. |
-| `wheels.up` | `number` | yes | The tick when they begin to fold in. |
-| `wheels.down` | `number` | yes | The tick when they begin to come out. |
+| `wheels.up` | `number \| FlightTime` | yes | When they begin to fold in. |
+| `wheels.down` | `number \| FlightTime` | yes | When they begin to come out. |
 | `wheels.takes` | `number` | no | Ticks that it takes. Defaults to 40. |
 | `swings` | `number` | no | Ticks that the camera takes from one view to the next. Defaults to 45. Leave the window empty for as long. |
 | `things` | `list` | yes | How each other kind lies in the world. One that isn't listed goes with the camera's view. |
@@ -2396,7 +2414,7 @@ createFlight(options: FlightOptions, arena: GameSpec['arena'])
 
 Keeps track of one flight: where everything in a flat game is in the world, and where the camera is. `createScene3D` makes one when its options have a `flight`.
 
-- `lasts: number` Ticks for all of it.
+- `lasts: number` Ticks for all of it, without a stop on the way.
 - `reset: () => void` Goes back to the start of the course.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Call after each tick, to know when everything was born.
 - `move: (frame: Pick<Frame, 'entities' | 'tick' | 'seconds'>) => void` Moves on to this frame. Call it before `pose` and `camera`.
@@ -3650,6 +3668,7 @@ Water at the height of 0, with waves and foam along the shore. It needs `land`, 
 | `shallow` | `string` | yes | Its color at the shore. |
 | `deep` | `string` | yes | Its color where the land is 2 or more under it. |
 | `foam` | `string` | yes | The color of foam and glints. |
+| `under` | `string` | no | The color of the haze for a camera that goes under it. With it, the water can be seen through, from both sides. |
 
 ### Prop
 

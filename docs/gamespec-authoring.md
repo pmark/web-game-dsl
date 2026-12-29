@@ -134,6 +134,7 @@ handles drawing, input and frame rate.
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | A whole game in 3D, with a camera that follows from behind | [Beacon Defense 3D](../demos/beacon-3d/README.md) |
 | Flying through a 3D world, seen from behind, the side and above | [Stunt Jet](../demos/stunt-jet/README.md) |
+| Diving into a sea, hovering to pick people up, and flying on when nobody waits any more | [Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
@@ -917,6 +918,12 @@ itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
 - **Leave `swings` ticks empty** when the view changes.
 - **Paint it** with `paint: true` in the `setting`: two tones with a hard edge, and brush strokes on the land. Give each part of the land one plain
   color, and `shade` a color of its own. Bursts with `puffs` are round clouds instead of sparks.
+- **Stop for as long as the player needs** with `hovers: { states: ['rescue'] }`. The flight slows down when the run enters that state, stands still,
+  and flies on when it leaves, so the rules decide how long a stop is. Give the flight a state for each leg, because a timer or spawn with a `state`
+  counts from when that state begins. Stay at least `eases` ticks. A view or `wheels` that comes after a stop can't have a fixed tick either:
+  write `from: { state: 'landing' }`. [`kit/rescues.ts`](../demos/stunt-jet/kit/rescues.ts) has the rules of such a stop.
+- **Dive into the sea** by laying the course about 5 under the water, so that the window lies across the waves. Give the water `under`, and it can be
+  seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](../demos/stunt-jet/kit/sea.ts).
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
 
