@@ -44,6 +44,7 @@ export async function buildPage(definition) {
                 import { checkSounds } from './src/gamespec/sound';
                 import { checkSprites } from './src/gamespec/sprites';
                 import { checkTally } from './src/gamespec/tally';
+                import { checkAreaMap } from './src/gamespec/areaMap';
                 import { createWorldMap } from './src/gamespec/worldMap';
                 createSimulation(game.spec);
                 if (game.sprites) checkSprites(game.spec, game.sprites);
@@ -70,11 +71,20 @@ export async function buildPage(definition) {
                     if (game.levels || game.next)
                         throw new TypeError('Invalid places: a game with places has no levels or next');
                     createWorldMap(game.places);
-                    for (const { id, name, about, spec } of game.places.nodes) {
+                    if (!game.places.map) throw new TypeError('Invalid places: they need a map');
+                    checkAreaMap(game.places.map, game.places);
+                    const { marks, nodes } = game.places;
+                    if (marks && !Object.hasOwn(game.spec.counters, marks.counter))
+                        throw new TypeError(\`Invalid places.marks: the game has no counter "\${marks.counter}"\`);
+                    for (const { id, name, about, spec: made } of nodes) {
+                        // With no marks yet and with all of them. 0 twice is as quick.
+                        for (const total of [0, (marks?.most ?? 0) * nodes.length]) {
+                        const spec = typeof made === 'function' ? made(total) : made;
                         if (!name || !about) throw new TypeError(\`Invalid places: "\${id}" needs a name and an about\`);
                         createSimulation(spec);
                         if (named(spec) !== named(game.spec))
                             throw new TypeError(\`Invalid places: "\${id}" needs the same kinds, statuses, counters and arena as the first\`);
+                        }
                     }
                 }
                 if (game.levels) {
@@ -174,7 +184,7 @@ export async function buildPage(definition) {
         console.error(String(error));
         process.exit(1);
     });
-    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
+    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {}), ...Object.values(game.places?.map.legend ?? {}).flatMap((mark) => mark?.picture ?? [])])
         if (file && !/^(data|https?):/.test(file))
             throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
     return { game, html };
