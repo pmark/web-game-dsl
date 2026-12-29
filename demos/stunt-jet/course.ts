@@ -9,7 +9,7 @@ import {
 /** The world is this wide and long, with the island in the middle. */
 export const WORLD = 260;
 /** How far the jet flies on in each tick, once it is up. */
-export const SPEED = 0.34;
+export const SPEED = 0.42;
 /** Ticks for the camera to swing around. Nothing is in the way meanwhile. */
 export const SWINGS = 70;
 
@@ -51,10 +51,10 @@ export const course: CoursePlan = {
 };
 
 const { length } = createCourse(course);
-/** Off it goes, three times as fast as it flies later. */
+/** Off it goes, more than twice as fast as it flies later. */
 const strip = {
     takeoff: 24,
-    rush: { times: 3, ticks: 90 },
+    rush: { times: 2.6, ticks: 80 },
     landing: 70,
 };
 /** How far ahead of a jet at full speed the rush gets it, in ticks. */
@@ -76,14 +76,14 @@ export const LANDING = {
     /** From now on it can touch down. */
     over: passes(length - (183 - START)),
     /** This is the end of the airstrip, for whoever is still up. */
-    ends: passes(length - 13),
+    ends: passes(length - 17),
     high: 9,
 };
 
 /** When the wheels fold in and out. The camera swings around meanwhile, so that they are seen from more than one side. */
 export const wheels = { up: LEAVES + 8, down: LANDING.from + 30, takes: 60 };
 /** From here to there, things to fly through and to pick up come by. */
-export const PLAY = { from: 260, to: LANDING.from - 30 };
+export const PLAY = { from: 290, to: LANDING.from - 12 };
 
 /** What a flight in 3D has to know. */
 export const flight: Pick<
@@ -97,24 +97,18 @@ export const flight: Pick<
     swings: SWINGS,
     wheels,
     views: [
-        { from: 0, view: 'behind', thumb: 0, close: 0.48 },
-        {
-            from: LEAVES + 14,
-            view: 'side',
-            round: 50,
-            looks: 1.5,
-            high: 12,
-            rises: 0.4,
-            close: 0.9,
-        },
+        { from: 0, view: 'behind', thumb: 0, close: 0.34 },
+        // As in Star Fox: the camera goes only part of the way, so the jet goes over the screen too.
+        { from: LEAVES + 14, view: 'behind', close: 0.8 },
         {
             from: LANDING.from,
             view: 'side',
-            round: 28,
-            looks: -1.5,
+            // It comes down in the middle of the airstrip, wherever it was before.
+            aside: 0,
+            round: 24,
             high: 14,
             rises: 0.6,
-            close: 0.62,
+            close: 0.46,
             lift: LANDING.high,
         },
     ],

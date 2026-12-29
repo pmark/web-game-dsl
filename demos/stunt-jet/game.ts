@@ -254,8 +254,10 @@ export const options: Scene3DOptions = {
     models,
     flight: {
         ...flight,
-        follows: 'jet',
-        aims: { color: '#fff6e6', count: 7, gap: 2.4, size: 0.55 },
+        follows: ['jet', 'jetDown', 'wreck'],
+        // It hits hard, and skids no farther than this.
+        stops: { state: 'crashed', ticks: 24 },
+        sights: {},
         things,
         rolls: 'hoops',
         smoke: {
@@ -325,32 +327,33 @@ export const options: Scene3DOptions = {
             },
             crash: {
                 colors: ['#ef4d3a', '#ffbf3f', '#fff3dc', '#84508f'],
-                count: 70,
-                speed: 16,
+                // Few and short, so that the pieces can be seen.
+                count: 22,
+                speed: 15,
                 falls: 2,
-                size: 2.6,
-                seconds: 1.5,
+                size: 1.4,
+                seconds: 0.7,
                 puffs: true,
                 shake: 1.2,
             },
             fire: {
                 colors: ['#33305e', '#5d5380', '#f26a3d'],
-                count: 9,
-                speed: 4,
-                falls: -4,
-                size: 2,
-                seconds: 1.5,
+                count: 5,
+                speed: 1.6,
+                falls: -7,
+                size: 1.1,
+                seconds: 1.4,
                 puffs: true,
             },
             // Where the wheels meet the ground.
             dust: {
                 colors: ['#fff3dc', '#e8d5dc'],
-                count: 26,
-                speed: 7,
-                falls: -1,
-                size: 1.3,
+                count: 8,
+                speed: 4,
+                falls: -0.5,
+                size: 0.5,
                 puffs: true,
-                seconds: 0.9,
+                seconds: 0.5,
             },
             won: {
                 colors: ['#ffd23e', '#ff5647', '#6fd8c4', '#c65fb0', '#ffffff'],
@@ -362,15 +365,15 @@ export const options: Scene3DOptions = {
             },
         },
         cues: [
-            { on: 'counter', counter: 'go', at: 'jet', burst: 'rush' },
-            { on: 'counter', counter: 'burn', at: 'jet', burst: 'burner' },
-            { on: 'counter', counter: 'touch', at: 'jet', burst: 'dust' },
-            { on: 'state', state: 'crashed', at: 'jet', burst: 'crash' },
-            { on: 'counter', counter: 'fire', at: 'jet', burst: 'fire' },
-            { on: 'counter', counter: 'hoops', at: 'jet', burst: 'hoop' },
-            { on: 'counter', counter: 'balloons', at: 'jet', burst: 'pop' },
+            { on: 'counter', counter: 'go', at: 'flyer', burst: 'rush' },
+            { on: 'counter', counter: 'burn', at: 'flyer', burst: 'burner' },
+            { on: 'state', state: 'rolling', at: 'flyer', burst: 'dust' },
+            { on: 'state', state: 'crashed', at: 'flyer', burst: 'crash' },
+            { on: 'counter', counter: 'fire', at: 'flyer', burst: 'fire' },
+            { on: 'counter', counter: 'hoops', at: 'flyer', burst: 'hoop' },
+            { on: 'counter', counter: 'balloons', at: 'flyer', burst: 'pop' },
             { on: 'remove', who: 'star', burst: 'star' },
-            { on: 'won', at: 'jet', burst: 'won' },
+            { on: 'won', at: 'flyer', burst: 'won' },
         ],
     },
     setting: settingOf,
@@ -397,14 +400,14 @@ const balloonPicture = svgPicture(
     '<path d="M20 38v20" stroke="#fff6e6" stroke-width="2"/><ellipse cx="20" cy="20" rx="17" ry="19" fill="#c65fb0"/><path d="m15 42 5-5 5 5Z" fill="#c65fb0"/><ellipse cx="14" cy="13" rx="4" ry="6" fill="#fff" opacity=".6"/>',
 );
 /** What only the rules know. */
-const UNSEEN = /^(floor|floorUp|lid|press|clock)$/;
+const UNSEEN = /^(edge|floor|floorUp|lid|lidDown|settler|clock)$/;
 /** The same in every view, for a device that can't draw in 3D. */
 const flatLooks = Object.fromEntries(
     specFor(1)
-        .kinds.filter(({ id }) => id !== 'jet')
+        .kinds.filter(({ id }) => !/^(jet|wreck)/.test(id))
         .map(({ id }) => {
             if (UNSEEN.test(id)) return [id, null];
-            const picture = id.replace('Far', '');
+            const picture = id.replace(/Far|Past/, '');
             // What is still far away is small.
             const size =
                 (picture === 'star' ? 1.2 : 1.3) * (/Far/.test(id) ? 0.5 : 1);
@@ -440,6 +443,11 @@ export const game: GameDefinition = {
                 60,
                 '<path d="m30 34-16 20h12l22-18Z" fill="#fff6e6" stroke="#27406e" stroke-width="2"/><path d="M8 12h10l12 14H12Z" fill="#27406e"/><path d="M8 24h44c14 0 22 6 24 9-3 5-12 8-24 8H14Z" fill="#ff5647" stroke="#27406e" stroke-width="2"/><path d="M42 24c4-8 16-7 20 1Z" fill="#7fd8ff" stroke="#27406e" stroke-width="2"/>',
             ),
+            wreck: svgPicture(
+                80,
+                60,
+                '<path d="m4 54 20-14 10 14Z" fill="#fff6e6" stroke="#27406e" stroke-width="2"/><path d="M26 54V40l8-6 6 8 8-6 4 18Z" fill="#33305e"/><path d="m56 54 2-14c10 0 16 6 18 10l-4 4Z" fill="#ff5647" stroke="#27406e" stroke-width="2"/><path d="M30 38c-4-12 6-14 6-26 8 8 14 16 8 26Z" fill="#ffbf3f"/>',
+            ),
             hoop: ringPicture('#ff5647', 16),
             hoopWon: ringPicture('#ffd23e', 16),
             ground: svgPicture(
@@ -460,7 +468,12 @@ export const game: GameDefinition = {
             star: starPicture,
             balloon: balloonPicture,
         },
-        kinds: { ...flatLooks, jet: { pictures: ['jet'], size: 1.6 } },
+        kinds: {
+            ...flatLooks,
+            jet: { pictures: ['jet'], size: 1.6 },
+            jetDown: { pictures: ['jet'], size: 1.6 },
+            wreck: { pictures: ['wreck'], size: 1.6 },
+        },
     },
     scene3d: (canvas, force) => createScene3D(canvas, options, force),
     tally: [
@@ -570,6 +583,13 @@ export const game: GameDefinition = {
                 seconds: 1.4,
                 volume: 0.07,
             },
+            // The wreck crackles.
+            fire: {
+                wave: 'noise',
+                notes: [900, 2400, 1300],
+                seconds: 0.22,
+                volume: 0.07,
+            },
             touch: {
                 wave: 'noise',
                 notes: [1700],
@@ -593,9 +613,10 @@ export const game: GameDefinition = {
         cues: [
             { on: 'counter', counter: 'go', sound: 'go' },
             { on: 'counter', counter: 'gear', sound: 'gear' },
-            { on: 'counter', counter: 'touch', sound: 'touch' },
+            { on: 'state', state: 'rolling', sound: 'touch' },
             { on: 'counter', counter: 'hurry', sound: 'hurry' },
             { on: 'state', state: 'crashed', sound: 'crash' },
+            { on: 'counter', counter: 'fire', sound: 'fire' },
             { on: 'counter', counter: 'home', sound: 'stops' },
             { on: 'counter', counter: 'hoops', sound: 'hoop' },
             { on: 'counter', counter: 'balloons', sound: 'pop' },

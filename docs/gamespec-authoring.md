@@ -777,31 +777,89 @@ export const game: GameDefinition = {
 Give `createScene3D` a [`flight`](gamespec-reference.md#flightoptions) as well, and the flat arena becomes a
 window that flies along a course through the world. The camera can change between `behind`, `side`
 and `above`. The rules stay flat and never know. It suits small children, because the flight goes on by
-itself and a thumb only has two ways to move. Copy [Stunt Jet](../demos/stunt-jet/README.md).
+itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
 
 - **The arena is the window,** so give it the shape of the screen. The player has `pointer`
   movement. Up on the stick is up on the screen in every view.
 - **A thing that stands still in the world moves in the window,** by the flight's `speed`: to the left from the
   side, and down from above. From `behind` it stays at its place in the window.
+- **Fly from `behind` with `sights` and `createRail`,** as [the next section](#fly-the-star-fox-way) shows. It is the most exciting view.
+  Without sights, a child can't tell from there how far away a star is.
+- **From the `side`, only the height counts,** which is easier and less exciting. A `round` of 40 to 60 is a three-quarter view and shows more
+  of the world. Keep the flyer at the back of the window, give its `pointer` movement an `axis` of `y`, and use the view's `looks` to keep it in the picture.
 - **Let things be seen before they arrive.** They can't start outside the window, so spawn a kind that waits, with
   a `lifetime`, and turns into the real one with a drop on `expire`. Give the waiting kind the same number as `ahead` in
-  `things`, and it is drawn that far along the course.
-- **From behind, a thing is only there for a moment.** Give the kind that can be touched a `lifetime` of 4 and an `ahead` of 0,
-  and let it leave one with an `ahead` of -4, which goes past the camera.
-- **Put what has to be hit in the `side` view.** From behind, a child can't tell how far away a star is. From the side, only
-  the height counts, also with a `round` of 40 to 60, which is a three-quarter view and shows more of the world. Add `aims`, dots that go
-  through whatever the flyer will reach. Keep `behind` for moments without a target, with a `thumb` of 0 and a `close` of about 0.5.
-- **Keep the flyer at the back of the window** and give its `pointer` movement an `axis` of `y`, so that a thumb that slips sideways
-  changes nothing and there is more time to see what comes. Use the view's `looks` to keep it in the picture.
+  `things`, and it is drawn that far along the course. For `behind`, `createRail` does this.
 - **Take off and land** with a `strip`. The course goes once around, from standing still to standing still. `starts` names the state in which
   it sets off, `rush` makes the takeoff fast, and `wheels` says when parts with [`folds`](gamespec-reference.md#part) fold in and come out.
 - **Let the player land it** in a view with a `lift`: the course is on the ground, and the flyer comes down to it in the window. A
-  contact with a `speed` tells a soft landing from a crash.
+  contact with a `speed` tells a soft landing from a crash. Set the limit near the most that the stick gives, or a landing that felt soft is a crash.
+- **Break it apart in a crash.** Let the contact turn the flyer into a kind such as `wreck`, name that in `follows` too, and give its
+  parts [`flung`](gamespec-reference.md#part). Each flies off once, falls and stays where it lands. The flight's `stops` brings the flight to a halt. Keep
+  the burst small and short, so that the pieces can be seen. `flung` works in any 3D game.
 - **Leave `swings` ticks empty** when the view changes.
 - **Paint it** with `paint: true` in the `setting`: two tones with a hard edge, and brush strokes on the land. Give each part of the land one plain
   color, and `shade` a color of its own. Bursts with `puffs` are round clouds instead of sparks.
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
+
+### Fly the Star Fox way
+
+The player sees the ship from behind and flies it left, right, up and down, while hoops, rocks or stars come from far away. Three pieces
+do it, and any `flight` can switch them on:
+
+- **The camera** of the view `behind` goes along with 0.66 of the ship's way (`rides`), so the ship moves over the screen, and
+  leans a little when the ship turns. The ship banks and points its nose by itself.
+- **The crosshairs** are `sights: {}`: two bracket frames where the nose points, one near and one far. They change their color and close in when the ship is on its
+  way to something with an `ahead` in `things`, so a player sees that it is lined up. Colors, distances and size are options.
+- **What comes** is made by [`createRail`](gamespec-reference.md#railplan). A thing waits far away, can be touched for six ticks, and goes past the camera.
+
+```ts
+const rail = createRail({
+    things: { ring: { radius: 2.5 }, rock: { radius: 2, tags: ['danger'] } },
+});
+const spec: GameSpec = {
+    version: 1,
+    arena: { width: 30, height: 42 },
+    counters: { rings: 0 },
+    kinds: [
+        ...rail.kinds,
+        { id: 'ship', radius: 1.2, movement: [{ type: 'pointer', speed: 0.6 }] },
+    ],
+    spawns: [
+        { kind: 'ship', tick: 0, at: { x: 15, y: 21 } },
+        // At this place in the window at tick 290. It is seen from tick 120.
+        rail.put('ring', 290, { x: 9, y: 17 }),
+        rail.put('rock', 330, { x: 20, y: 25 }),
+    ],
+    contacts: [
+        {
+            first: 'ship',
+            second: 'ring',
+            effects: [
+                { type: 'add', counter: 'rings', amount: 1 },
+                { type: 'remove', side: 'second' },
+            ],
+        },
+    ],
+    outcomes: [{ result: 'won', when: { type: 'counter', counter: 'rings', comparison: 'at-least', value: 1 } }],
+};
+const flight: FlightOptions = {
+    follows: 'ship',
+    speed: 0.42,
+    course: { corners: [{ x: 0, y: 90, z: 24 }, { x: 90, y: 0, z: 28 }, { x: 180, y: 90, z: 24 }, { x: 90, y: 180, z: 26 }] },
+    views: [{ from: 0, view: 'behind', close: 0.8 }],
+    sights: {},
+    things: rail.things,
+};
+```
+
+- **Rules name only the short kind,** such as `ring`. Give `ringFar` and `ringPast` the same model as `ring`.
+- **Leave the ship time for the way.** At a `speed` of 0.6 it crosses about 14 units in a second, so hoops 60 ticks and 8 to 12 units
+  apart suit small children.
+- **Let small things lead to large ones.** Three stars on the line between two hoops show the way to the next.
+- **A thing that turns into another when touched,** such as a hoop that lights up, needs `litHoop: rail.here` in the flight's `things`.
+- **Not here yet:** shots that fly away from the ship. Contacts only know the window, not how far ahead something is.
 
 ## Pictures and sound
 

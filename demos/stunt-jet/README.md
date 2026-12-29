@@ -2,23 +2,23 @@
 
 A toy jet for small hands, in a world painted like a picture book. Slide a thumb up and the
 afterburners fire. The jet is off the ground in under two seconds, the wheels fold in, and it flies on by itself around
-an island while the thumb moves it up and down. Fly through 8 hoops, then bring it down on the airstrip.
-Nothing in the air can hit you, but coming down with the stick pushed all the way is a crash, and so is running out of airstrip.
+an island while the thumb moves it left, right, up and down. Fly through 8 hoops, then bring it down on the airstrip.
+Nothing in the air can hit you, but coming down with the stick pushed nearly all the way is a crash: the jet goes to pieces and burns.
+Anything softer is a good landing, and whoever is still up at the end of the airstrip is set down gently.
 
 ## The camera
 
-It is a three-quarter view, 50 degrees around from straight behind, with four ideas from Star Fox 64:
+It does what Star Fox 64 does, seen from behind:
 
-- **The jet only slides up and down.** From behind, a small child can't tell how far away a star is. Here the jet and all that
-  it can reach are in one upright plane, so only the height has to be right.
-- **Dots ahead of the jet** go through whatever it will hit, as the two sights in Star Fox do.
-- **The camera goes along with only part of the way** up and down, so the jet moves on the screen.
+- **The jet goes anywhere on the screen,** and the camera goes along with only two thirds of the way. It leans a little when the jet turns.
+- **Two crosshairs** show where the nose points, near and far. They turn yellow and close in when the jet is lined up with something, because a
+  small child can't tell from behind how far away a star is.
 - **At takeoff the jet pulls away** from the camera, which flies through its smoke and sees wider for a moment.
 
-It changes only when nothing has to be caught: closer behind for takeoff and landing.
+It changes only when nothing has to be caught. For the landing it goes around to one side, and there only up and down count.
 
 The rules are flat: the arena is a window that flies along a course, and only the pictures
-know the world. The jet only moves up and down near the back of the window, so that there is time to see what comes.
+know the world. [`createRail`](../../src/gamespec/rail.ts) makes the things that come from far away.
 
 | File | What it holds |
 | --- | --- |
@@ -35,8 +35,8 @@ npm run scaffold:stage -- /tmp/stunt-jet demos/stunt-jet/game.ts
 Open `/tmp/stunt-jet/index.html`. Add `?autoplay` to watch the bot, `?flat` for the flat
 pictures, or `?3d` to force 3D on a computer without a graphics processor, where it is slow.
 
-The shared piece is [`flight.ts`](../../src/gamespec/flight.ts). The guide's
-[Fly through the world](../../docs/gamespec-authoring.md#fly-through-the-world) says how to use it.
+The shared pieces are [`flight.ts`](../../src/gamespec/flight.ts) and [`rail.ts`](../../src/gamespec/rail.ts). The guide's
+[Fly the Star Fox way](../../docs/gamespec-authoring.md#fly-the-star-fox-way) says how to use them.
 
 ## Is it easy enough, and not too easy?
 

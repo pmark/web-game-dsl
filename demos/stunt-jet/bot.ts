@@ -2,13 +2,12 @@
 import type { GameSnapshot } from '../../src/gamespec/simulation';
 import type { Point } from '../../src/gamespec/spec';
 import type { Player } from '../../src/gamespec/trials';
-import { SPEED } from './course';
 import { AHEAD, GROUND, HEIGHT, HOME, specFor as rules } from './spec';
 
 /** The seed picks the level, because a level is the same each time. */
 export const specFor = (seed: number) => rules(1 + (seed % 3));
 
-/** Takes off, and then goes as high as the next thing that will reach it. `wants` says what is worth it. */
+/** Takes off, and then goes to where the next thing will be. `wants` says what is worth it. */
 function pilot(wants: RegExp): Player {
     const seen = new Map<number, number>();
     let over: number | undefined;
@@ -22,7 +21,10 @@ function pilot(wants: RegExp): Player {
                 y:
                     over === undefined
                         ? HOME.y
-                        : Math.min(GROUND + 1, 16 + 0.13 * (tick - over)),
+                        : Math.min(
+                              GROUND + 1,
+                              HOME.y + 2 + 0.13 * (tick - over),
+                          ),
             };
         }
         const next = entities
@@ -30,12 +32,11 @@ function pilot(wants: RegExp): Player {
             .map(({ id, kind, at }) => {
                 if (!seen.has(id)) seen.set(id, tick);
                 const age = tick - (seen.get(id) ?? tick);
-                const waits = kind.endsWith('Far') ? AHEAD - age : 0;
-                return { at, due: waits + (at.x - HOME.x) / SPEED };
+                return { at, due: kind.endsWith('Far') ? AHEAD - age : 0 };
             })
             .filter(({ due }) => due > -3)
             .sort((a, b) => a.due - b.due)[0];
-        return next ? { x: HOME.x, y: next.at.y } : HOME;
+        return next?.at ?? HOME;
     };
 }
 

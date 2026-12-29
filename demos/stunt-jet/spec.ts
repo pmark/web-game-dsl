@@ -1,31 +1,31 @@
 /**
- * The rules, which are flat. The arena is a window that flies along. The jet keeps to the back
- * of it, so that there is time to see what comes. It waits at the window's front edge
- * until the jet is there.
+ * The rules, which are flat. The arena is a window that flies along, seen from behind, and the jet
+ * goes anywhere in it. Things wait at their place in the window until the jet is there,
+ * can be touched for a moment, and then go past.
  */
 import type { FlightOptions } from '../../src/gamespec/flight';
+import { createRail } from '../../src/gamespec/rail';
 import { randomFrom } from '../../src/gamespec/random';
-import type {
-    EntityKind,
-    GameSpec,
-    Point,
-    Spawn,
-} from '../../src/gamespec/spec';
+import type { GameSpec, Point, Spawn } from '../../src/gamespec/spec';
 import { LANDING, LASTS, LEAVES, PLAY, SPEED, wheels } from './course';
 
-export const WIDTH = 20;
-export const HEIGHT = 28;
+export const WIDTH = 30;
+export const HEIGHT = 42;
 export const TICKS = 30;
 /** Where the jet begins in the window. */
-export const HOME = { x: 7, y: HEIGHT / 2 };
+export const HOME = { x: WIDTH / 2, y: HEIGHT / 2 };
+/** How far up and down it can go from there. */
+export const RANGE = 10;
 /** Ticks that something is in the world before it gets to the window. */
-export const AHEAD = 100;
+export const AHEAD = 170;
 /** Ticks until the jet takes off by itself, for whoever only watches. */
 const WAITS = 240;
 /** The jet's height in the window when it stands on the ground. */
 export const GROUND = HEIGHT / 2 + LANDING.high;
-/** Coming down faster than this is a crash. The jet can do 0.42. */
-export const GENTLE = 0.27;
+/** Coming down faster than this is a crash. It takes nearly all of the stick, which gives 0.42. */
+export const GENTLE = 0.36;
+/** Ticks at the end of the airstrip in which a jet that is still up is set down. */
+const SETS = 90;
 /** Ticks for the floor to lift a low jet to where the landing starts. */
 const LIFTS = 28;
 /** Ticks from the start of the landing until the airstrip is under the jet, and until it ends. */
@@ -36,85 +36,64 @@ export const LEVELS = 3;
 export const goalOf = (level: number) => 7 + level;
 
 const THINGS = {
-    /** Seen from its edge. */
-    hoop: { radius: 0.3, box: { width: 0.7, height: 4.2 } },
-    star: { radius: 1.1 },
-    balloon: { radius: 1.3 },
+    /** As wide as its hole. */
+    hoop: { radius: 2.5 },
+    star: { radius: 1.6 },
+    balloon: { radius: 1.8 },
 } as const;
 type Thing = keyof typeof THINGS;
 
-const passing = { x: -SPEED, y: 0 };
-const kinds = (Object.keys(THINGS) as Thing[]).flatMap((id): EntityKind[] => [
-    {
-        id: `${id}Far`,
-        ...THINGS[id],
-        lifetime: AHEAD,
-        drops: [{ on: 'expire', kind: id, velocity: passing }],
-    },
-    { id, ...THINGS[id], lifetime: 100 },
-]);
+const rail = createRail({ things: THINGS, ahead: AHEAD });
 
 /** What the flight has to know about each kind. */
 export const things: FlightOptions['things'] = {
+    ...rail.things,
     lever: { view: 'behind' },
-    hoopWon: { view: 'side' },
-    ...Object.fromEntries(
-        Object.keys(THINGS).flatMap((id) => [
-            [`${id}Far`, { view: 'side', ahead: AHEAD }] as const,
-            [id, { view: 'side' }] as const,
-        ]),
-    ),
+    hoopWon: rail.here,
 };
-
-/** Hoops come in three lanes. They are so far apart that no place catches two. */
-const LANE = 7;
 
 function spawnsOf(level: number): Spawn[] {
     const random = randomFrom(level, 'flight');
     const spawns: Spawn[] = [];
-    /** Puts one where the jet meets it at this tick, this high over the middle. */
-    const put = (thing: Thing, tick: number, up: number) => {
-        const shape = THINGS[thing];
-        const half = 'box' in shape ? shape.box.width / 2 : shape.radius;
-        const at: Point = { x: WIDTH - half, y: HEIGHT / 2 - up };
-        spawns.push({
-            kind: `${thing}Far`,
-            state: 'flying',
-            tick: Math.round(tick - AHEAD - (at.x - HOME.x) / SPEED),
-            at,
-        });
-    };
-    /** The last hoop's. The first hoop is in the middle, and the next one is always in another lane. */
-    let lane = 0;
-    let before: number | undefined;
-    for (let tick = PLAY.from; tick < PLAY.to; tick += 72) {
-        const last = lane;
-        if (before !== undefined) {
-            const others = [-1, 0, 1].filter((one) => one !== last);
-            lane = others[random.next() < 0.5 ? 0 : 1];
-            if (level > 1) {
-                // They are in the lane without a hoop, for whoever is quick enough to get both.
-                const free = -last - lane;
-                for (const part of [0.38, 0.48, 0.58])
-                    put('star', before + (tick - before) * part, free * LANE);
-            }
-            // Stars lead from one hoop to the next.
-            else
-                for (const part of [0.3, 0.5, 0.7])
-                    put(
-                        'star',
-                        before + (tick - before) * part,
-                        (last + (lane - last) * part) * LANE,
-                    );
+    /** Puts one where the jet meets it at this tick. */
+    const put = (thing: Thing, tick: number, at: Point) =>
+        spawns.push(rail.put(thing, tick, at, 'flying'));
+    const between = (a: Point, b: Point, part: number): Point => ({
+        x: a.x + (b.x - a.x) * part,
+        y: a.y + (b.y - a.y) * part,
+    });
+    /** Anywhere that a hoop fits, this far from another place. Each level asks for longer ways. */
+    const away = (from: Point, least: number, most: number): Point => {
+        for (;;) {
+            const at = {
+                x: 5 + random.next() * (WIDTH - 10),
+                y: HOME.y + (random.next() * 2 - 1) * (RANGE - 2),
+            };
+            const far = Math.hypot(at.x - from.x, at.y - from.y);
+            if (far >= least && far <= most) return at;
         }
-        put('hoop', tick, lane * LANE);
+    };
+    let hoop: Point = HOME;
+    let before: number | undefined;
+    for (let tick = PLAY.from; tick < PLAY.to; tick += 60) {
+        const last = hoop;
+        if (before !== undefined) {
+            hoop = away(last, 7 + level, 10 + level * 2);
+            const middle = between(last, hoop, 0.5);
+            // Stars lead from one hoop to the next. Later they are off the way, for whoever is quick enough to get both.
+            const over = level === 1 ? middle : away(middle, 6, 9);
+            for (const part of [0.35, 0.5, 0.65])
+                put(
+                    'star',
+                    before + (tick - before) * part,
+                    level === 1
+                        ? between(last, hoop, part)
+                        : between(over, middle, Math.abs(part - 0.5) * 1.5),
+                );
+        }
+        put('hoop', tick, hoop);
         // A balloon is off the way, for whoever wants one.
-        if (random.next() < 0.5)
-            put(
-                'balloon',
-                tick + 26,
-                lane === 0 ? 9 * (random.next() < 0.5 ? 1 : -1) : -lane * 6,
-            );
+        if (random.next() < 0.5) put('balloon', tick + 12, away(hoop, 7, 10));
         before = tick;
     }
     return spawns.sort((a, b) => a.tick - b.tick);
@@ -129,7 +108,7 @@ const counts = (state: string, at: number, counter: string) => ({
 });
 
 /** Unseen, and as wide as the window. */
-const ACROSS = { radius: 0.5, box: { width: 19, height: 1 } } as const;
+const ACROSS = { radius: 0.5, box: { width: 29, height: 1 } } as const;
 /** From the middle of the jet to the middle of something that it lies on, or that lies on it. */
 const TOUCHING = 1.2 + 0.5;
 
@@ -148,8 +127,8 @@ export const specFor = (level: number): GameSpec => ({
         burn: 0,
         approach: 0,
         touch: 0,
+        set: 0,
         hurry: 0,
-        late: 0,
         crash: 0,
         fire: 0,
         home: 0,
@@ -165,17 +144,18 @@ export const specFor = (level: number): GameSpec => ({
         'crashed',
     ],
     kinds: [
-        ...kinds,
+        ...rail.kinds,
         { id: 'hoopWon', ...THINGS.hoop, lifetime: 90 },
         // An arrow over the waiting jet. Pushing the jet up to it takes off.
         {
             id: 'lever',
             radius: 0.5,
             // All the way up, for a jet that is already there.
-            box: { width: 19, height: 9.6 },
+            box: { width: 29, height: 17 },
             lifetime: WAITS,
             drops: [{ on: 'expire', counter: 'go', amount: 1 }],
         },
+        { id: 'edge', ...ACROSS },
         // Keeps the jet up until the airstrip is under it.
         {
             id: 'floorUp',
@@ -184,10 +164,18 @@ export const specFor = (level: number): GameSpec => ({
             drops: [{ on: 'expire', kind: 'floor' }],
         },
         { id: 'floor', ...ACROSS, lifetime: OVER - LIFTS },
+        // Brings a jet that flew high down to the middle, or it would run out of airstrip.
+        { id: 'lidDown', ...ACROSS, lifetime: LIFTS },
         { id: 'ground', ...ACROSS },
         // Keeps it down once it is there, and brings it down when it crashes.
         { id: 'lid', ...ACROSS },
-        { id: 'press', ...ACROSS, lifetime: 25 },
+        // Sets down gently whoever is still up at the end of the airstrip.
+        {
+            id: 'settler',
+            ...ACROSS,
+            lifetime: SETS,
+            drops: [{ on: 'expire', counter: 'set', amount: 1 }],
+        },
         // Points down to the airstrip.
         { id: 'sink', radius: 1.5, lifetime: 80 },
         // Knows when the flight is over, whenever the jet touched down.
@@ -200,23 +188,45 @@ export const specFor = (level: number): GameSpec => ({
         // Last, so that nothing in a flat picture covers it.
         {
             id: 'jet',
+            tags: ['flyer'],
             radius: 1.2,
-            // Only up and down, so that a thumb that slips sideways changes nothing.
+            movement: [{ type: 'pointer', speed: 0.6 }],
+        },
+        // Its pieces, which lie where they fall.
+        { id: 'wreck', tags: ['flyer'], radius: 1.2 },
+        // To land, it only goes up and down, so that a thumb that slips sideways changes nothing.
+        {
+            id: 'jetDown',
+            tags: ['flyer'],
+            radius: 1.2,
             movement: [{ type: 'pointer', speed: 0.42, axis: 'y' }],
         },
     ],
     spawns: [
         { kind: 'jet', tick: 0, at: HOME },
         // A second later, so that it is seen to come.
-        { kind: 'lever', tick: 30, at: { x: WIDTH / 2, y: 5.2 } },
+        { kind: 'lever', tick: 30, at: { x: WIDTH / 2, y: 8.6 } },
+        // Unseen, and they keep the jet over the land and in the picture.
+        ...[-1, 1].map((side) => ({
+            kind: 'edge',
+            tick: 0,
+            at: { x: WIDTH / 2, y: HOME.y + side * (RANGE + TOUCHING) },
+        })),
         ...spawnsOf(level),
         { kind: 'clock', state: 'flying', tick: 0, at: { x: 0.5, y: 0.5 } },
         {
             kind: 'floorUp',
             state: 'landing',
             tick: 0,
-            at: { x: WIDTH / 2, y: 27.3 },
+            at: { x: WIDTH / 2, y: HOME.y + 13.3 },
             velocity: { x: 0, y: -0.3 },
+        },
+        {
+            kind: 'lidDown',
+            state: 'landing',
+            tick: 0,
+            at: { x: WIDTH / 2, y: HOME.y - RANGE - TOUCHING },
+            velocity: { x: 0, y: RANGE / LIFTS },
         },
         {
             // Not before the floor has lifted a jet that flew low.
@@ -229,7 +239,7 @@ export const specFor = (level: number): GameSpec => ({
             kind: 'sink',
             state: 'landing',
             tick: OVER - 10,
-            at: { x: 13, y: HEIGHT / 2 },
+            at: HOME,
         },
         {
             kind: 'lid',
@@ -238,41 +248,47 @@ export const specFor = (level: number): GameSpec => ({
             at: { x: WIDTH / 2, y: GROUND - TOUCHING - 0.1 },
         },
         {
-            kind: 'press',
-            state: 'crashed',
-            tick: 0,
-            at: { x: WIDTH / 2, y: 1 },
-            velocity: { x: 0, y: (GROUND - TOUCHING - 1.1) / 25 },
-        },
-        {
-            kind: 'lid',
-            state: 'crashed',
-            tick: 25,
-            at: { x: WIDTH / 2, y: GROUND - TOUCHING - 0.1 },
+            kind: 'settler',
+            state: 'landing',
+            tick: ENDS - SETS,
+            // From as high as the jet can be, or it would slip over it.
+            at: { x: WIDTH / 2, y: HOME.y - RANGE - TOUCHING },
+            velocity: { x: 0, y: (RANGE + LANDING.high) / SETS },
         },
     ],
     contacts: [
-        ...['floorUp', 'floor', 'ground', 'lid', 'press'].map((first) => ({
+        ...[
+            'edge',
+            'floorUp',
+            'lidDown',
+            'floor',
+            'ground',
+            'lid',
+            'settler',
+        ].map((first) => ({
             first,
-            second: 'jet',
+            second: 'flyer',
             effects: [{ type: 'push', side: 'second' } as const],
         })),
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'ground',
             state: 'landing',
             speed: { atMost: GENTLE },
             effects: [{ type: 'add', counter: 'touch', amount: 1 }],
         },
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'ground',
             state: 'landing',
             speed: { above: GENTLE },
-            effects: [{ type: 'add', counter: 'crash', amount: 1 }],
+            effects: [
+                { type: 'add', counter: 'crash', amount: 1 },
+                { type: 'become', side: 'first', kind: 'wreck' },
+            ],
         },
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'lever',
             effects: [
                 { type: 'add', counter: 'go', amount: 1 },
@@ -280,7 +296,7 @@ export const specFor = (level: number): GameSpec => ({
             ],
         },
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'hoop',
             effects: [
                 { type: 'add', counter: 'hoops', amount: 1 },
@@ -288,7 +304,7 @@ export const specFor = (level: number): GameSpec => ({
             ],
         },
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'star',
             effects: [
                 { type: 'add', counter: 'stars', amount: 1 },
@@ -296,7 +312,7 @@ export const specFor = (level: number): GameSpec => ({
             ],
         },
         {
-            first: 'jet',
+            first: 'flyer',
             second: 'balloon',
             effects: [
                 { type: 'add', counter: 'balloons', amount: 1 },
@@ -306,28 +322,40 @@ export const specFor = (level: number): GameSpec => ({
         },
     ],
     timers: [
+        {
+            state: 'landing',
+            at: 1,
+            target: 'jet',
+            effects: [{ type: 'become', side: 'first', kind: 'jetDown' }],
+        },
+        // It is down, one way or the other.
+        ...['rolling', 'crashed'].map((state) => ({
+            state,
+            at: 1,
+            target: 'sink',
+            effects: [{ type: 'remove', side: 'first' } as const],
+        })),
         counts('flying', wheels.up, 'gear'),
-        counts('flying', wheels.down, 'gear'),
+        counts('landing', wheels.down - LANDING.from, 'gear'),
         // Smoke from the afterburners, all the way until it is up.
         ...Array.from({ length: LEAVES / 4 }, (_, i) =>
             counts('flying', 1 + i * 4, 'burn'),
         ),
         counts('flying', LANDING.from, 'approach'),
-        counts('landing', ENDS - 75, 'hurry'),
-        counts('landing', ENDS, 'late'),
-        ...[4, 9, 15, 22, 30, 39, 49].map((at) =>
+        counts('landing', ENDS - SETS, 'hurry'),
+        ...[6, 13, 20, 28, 36, 45, 54, 64, 74, 84, 94].map((at) =>
             counts('crashed', at, 'fire'),
         ),
-        counts('crashed', 85, 'short'),
+        counts('crashed', 100, 'short'),
         // The engine winds down first.
-        counts('landed', 50, 'short'),
+        counts('landed', 28, 'short'),
     ],
     transitions: [
         { from: 'ready', to: 'flying', when: reaches('go', 1) },
         { from: 'flying', to: 'landing', when: reaches('approach', 1) },
         { from: 'landing', to: 'crashed', when: reaches('crash', 1) },
         { from: 'landing', to: 'rolling', when: reaches('touch', 1) },
-        { from: 'landing', to: 'crashed', when: reaches('late', 1) },
+        { from: 'landing', to: 'rolling', when: reaches('set', 1) },
         { from: 'rolling', to: 'landed', when: reaches('home', 1) },
         { from: 'landed', to: 'proud', when: reaches('hoops', goalOf(level)) },
     ],

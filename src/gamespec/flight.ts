@@ -44,16 +44,16 @@ export type CoursePlan = Readonly<{
  * that moves along the `course`, and `views` says how it lies there. So one game can be seen
  * from behind, from the side and from above, and the rules never know.
  *
- * What comes from far away can't start inside the window. Give it a kind that waits at
+ * What comes from far away can't start inside the window. For `behind`, `createRail` makes the kinds for it. Otherwise give it a kind that waits at
  * the window's edge, or anywhere in it for `behind`, with a `lifetime`, and name it in `things`
  * with the same number as `ahead`. It is then drawn that far ahead, and comes closer.
  *
- * @ideas flight game for small children; rail shooter; take off from an airstrip and land; landing gear; camera that changes from behind to the side to above; 2D game in a 3D world; stunt plane; endless runner in 3D; space tunnel; three-quarter camera; aiming dots; speed boost with afterburners; landing on a runway
+ * @ideas flight game for small children; rail shooter; take off from an airstrip and land; landing gear; camera that changes from behind to the side to above; 2D game in a 3D world; stunt plane; endless runner in 3D; space tunnel; three-quarter camera; crosshairs; aiming sights; space shooter; speed boost with afterburners; landing on a runway; crash that skids to a halt
  * @example { follows: 'jet', speed: 0.4, course: { corners: [{ x: 0, y: 50, z: 12 }, { x: 50, y: 0, z: 16 }, { x: 100, y: 50, z: 12 }] }, views: [{ from: 0, view: 'behind' }, { from: 400, view: 'side' }], things: { hoop: { view: 'side' }, farHoop: { view: 'side', ahead: 90 } } }
  */
 export type FlightOptions = Readonly<{
-    /** The kind that flies. */
-    follows: string;
+    /** The kind that flies, or all the kinds that it turns into. */
+    follows: string | readonly string[];
     /** How far the window goes along the course in each tick. */
     speed: number;
     /** The way through the world. */
@@ -66,6 +66,10 @@ export type FlightOptions = Readonly<{
         view: FlightView;
         /** How much of the thumb's way the flyer goes, from 0, where it keeps to the course, to 1. Defaults to 1. */
         thumb?: number;
+        /** The same for its way sideways only. Defaults to `thumb`. */
+        aside?: number;
+        /** Only for `behind`: how much of the flyer's way the camera goes along, from 0 to 1. The rest is how far the flyer goes on the screen. Defaults to 0.66, close to Star Fox 64. */
+        rides?: number;
         /** How far away the camera is, as a part of its usual distance. Defaults to 1. */
         close?: number;
         /** Only for `side`: how far the camera is around from straight behind, in degrees. Defaults to 78. From 40 to 60 is a three-quarter view, which shows more of the world. */
@@ -79,16 +83,18 @@ export type FlightOptions = Readonly<{
         /** How much higher everything is than the course, in arena units. For a landing, where the course is on the ground and the flyer comes down to it. Defaults to 0. */
         lift?: number;
     }>[];
-    /** Dots ahead of the flyer that show where it is going, while the view is `side`. What they go through, it will reach. */
-    aims?: Readonly<{
-        /** A CSS color. */
-        color: string;
-        /** How many dots. */
-        count: number;
-        /** From one dot to the next. The first is this far ahead, too. */
-        gap: number;
-        /** How wide a dot is. */
-        size: number;
+    /** Two frames ahead of the flyer that show where its nose points, one behind the other, as the crosshairs of a space shooter do. `{}` is enough. They show in a view where the thumb moves the flyer, and not in one with a `lift`. */
+    sights?: Readonly<{
+        /** A CSS color. Defaults to a light green. */
+        color?: string;
+        /** Their color while the flyer is on its way to something with an `ahead` in `things`. Defaults to yellow. */
+        locked?: string;
+        /** How far ahead the near one is. Defaults to 0.43 times the arena's width. */
+        near?: number;
+        /** How far ahead the far one is. Defaults to the arena's width. */
+        far?: number;
+        /** How wide the near one is. The far one is three quarters as wide. Defaults to 0.18 times the arena's width. */
+        size?: number;
     }>;
     /** The flight begins when the run enters this state. Before that it waits at the start. Ticks in `views` and `wheels` count from there. Without it, it begins at once. */
     starts?: string;
@@ -105,6 +111,13 @@ export type FlightOptions = Readonly<{
             /** Ticks from there until it is at full speed again. */
             ticks: number;
         }>;
+    }>;
+    /** Comes to a halt when the run enters this state, such as after a crash, and stays there. */
+    stops?: Readonly<{
+        /** The name of the state. */
+        state: string;
+        /** Ticks until it stands still. Few of them look like a hard crash. */
+        ticks: number;
     }>;
     /** When parts of the flyer with `folds` fold in and come out again, such as wheels. It leaves no smoke while they are out. */
     wheels?: Readonly<{
@@ -284,8 +297,10 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         starts,
         strip,
         wheels,
+        stops,
     } = options;
     const course = createCourse(options.course);
+    const flies = (kind: string) => [follows].flat().includes(kind);
     const rushes = strip?.rush ?? { times: 1, ticks: 1 };
     /** How far it is once it is back at full speed, compared with one that had it all along. */
     const gains = strip
@@ -313,6 +328,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     let tick = 0;
     /** The tick when it began. */
     let began = starts === undefined ? 0 : Number.POSITIVE_INFINITY;
+    /** The tick when it came to grief, or whatever else stops it. */
+    let halted = Number.POSITIVE_INFINITY;
     let own: Lie = { ahead: 0, right: 0, up: 0 };
     let lean = { right: 0, up: 0 };
     let eased = { ...own };
@@ -325,6 +342,15 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     /** How far along the course the window is. */
     function gone(): number {
         const now = flown();
+        const since = tick - halted;
+        if (!stops || since <= 0) return along(now);
+        const from = halted - began;
+        const part = Math.min(1, since / stops.ticks);
+        const speed = along(from) - along(from - 1);
+        return along(from) + speed * stops.ticks * (part - part ** 2 / 2);
+    }
+    /** The same if nothing stops it, at this tick. */
+    function along(now: number): number {
         if (!strip) return now * speed;
         const { takeoff, landing } = strip;
         const left = Math.max(0, lasts - now);
@@ -376,8 +402,13 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         ];
     }
     /** What a place in the window means in a view. */
-    function lie({ x, y }: Point, view: FlightView, thumb = 1): Lie {
-        const across = (x - arena.width / 2) * thumb;
+    function lie(
+        { x, y }: Point,
+        view: FlightView,
+        thumb = 1,
+        aside = thumb,
+    ): Lie {
+        const across = (x - arena.width / 2) * aside;
         const high = (arena.height / 2 - y) * thumb;
         if (view === 'side') return { ahead: across, right: 0, up: high };
         if (view === 'above') return { ahead: high, right: across, up: 0 };
@@ -385,11 +416,16 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     }
     const blended = (at: Point) =>
         mix(
-            weights().map(([{ view, thumb, lift = 0 }, much]) => {
-                const { ahead, right, up } = lie(at, view, thumb);
+            weights().map(([{ view, thumb, aside, lift = 0 }, much]) => {
+                const { ahead, right, up } = lie(at, view, thumb, aside);
                 return [{ ahead, right, up: up + lift }, much] as const;
             }),
         );
+    /** How far its nose points to the right and up. */
+    const noses = () => ({
+        right: Math.atan(lean.right) * 0.4,
+        up: Math.atan(lean.up) * 0.4,
+    });
     function spot({ ahead, right, up }: Lie) {
         const here = course.at(gone() + ahead);
         return {
@@ -407,7 +443,11 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             tick = 0;
             began = starts === undefined ? 0 : Number.POSITIVE_INFINITY;
             fresh = true;
+            halted = Number.POSITIVE_INFINITY;
             rolling = 0;
+            side = 1;
+            own = { ahead: 0, right: 0, up: 0 };
+            lean = { right: 0, up: 0 };
         },
         /** Call after each tick, to know when everything was born. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
@@ -420,6 +460,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             if (starts && after.state === starts && began > after.tick)
                 // A run can also begin in that state.
                 began = before.state === starts ? before.tick : after.tick;
+            if (stops && after.state === stops.state && halted > after.tick)
+                halted = before.tick;
             if (rolls && after.counters[rolls] > before.counters[rolls]) {
                 // One at a time, or it would snap back.
                 if (rolling <= 0) {
@@ -432,7 +474,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         move(frame: Pick<Frame, 'entities' | 'tick' | 'seconds'>) {
             const ticks = frame.tick - tick;
             tick = frame.tick;
-            const flyer = frame.entities.find(({ kind }) => kind === follows);
+            const flyer = frame.entities.find(({ kind }) => flies(kind));
             if (flyer) {
                 const next = blended(flyer.at);
                 if (fresh) {
@@ -462,13 +504,12 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         },
         /** Where an entity is in the world now. */
         pose({ id, kind, at }: GameSnapshot['entities'][number]): Pose {
-            if (kind === follows)
+            if (flies(kind))
                 return {
                     ...spot(own),
                     fold: fold(),
                     turn: {
-                        right: Math.atan(lean.right) * 0.4,
-                        up: Math.atan(lean.up) * 0.6,
+                        ...noses(),
                         lean:
                             Math.atan(lean.right) * 1.1 +
                             side *
@@ -491,18 +532,54 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         },
         /** Where in the world a place in the window is now, such as for a burst. */
         spot: (at: Point): Spot => spot(blended(at)).at,
-        /** Where the dots are that show the way, and how large they are now, from 0 to 1. */
-        aims(): { at: Spot; much: number }[] {
-            const much = weights().reduce(
-                (sum, [{ view }, part]) => sum + (view === 'side' ? part : 0),
-                0,
-            );
-            const { count = 0, gap = 1 } = options.aims ?? {};
-            return Array.from({ length: much > 0.5 ? count : 0 }, (_, i) => ({
-                at: spot({ ...own, ahead: own.ahead + (i + 1) * gap }).at,
-                much: (2 * much - 1) * (1 - (0.6 * i) / count),
-            }));
+        /** Where the sights are, near and far, how large they are now, from 0 to 1, and whether the flyer is on its way to one of these. */
+        sights(entities: Frame['entities']) {
+            const { near = arena.width * 0.43, far = arena.width } =
+                options.sights ?? {};
+            const much = options.sights
+                ? weights().reduce(
+                      (sum, [{ thumb = 1, lift = 0 }, part]) =>
+                          sum + (thumb > 0 && !lift ? part : 0),
+                      0,
+                  )
+                : 0;
+            const nose = noses();
+            /** Where its nose points, this far ahead. */
+            const points = (ahead: number): Lie => ({
+                ahead: own.ahead + ahead,
+                right: own.right + Math.tan(nose.right) * ahead,
+                up: own.up + Math.tan(nose.up) * ahead,
+            });
+            const wide = entities.find(({ kind }) => flies(kind))?.radius ?? 0;
+            const locked = entities.some(({ id, kind, at, radius }) => {
+                const thing = things[kind];
+                if (thing?.ahead === undefined) return false;
+                const place = lie(at, thing.view);
+                const left =
+                    place.ahead -
+                    own.ahead +
+                    (thing.ahead - (tick - (born.get(id) ?? 0))) * speed;
+                if (left < 0 || left > far * 1.6) return false;
+                const { right, up } = points(left);
+                return (
+                    Math.hypot(place.right - right, place.up - up) <
+                    radius + wide
+                );
+            });
+            return {
+                at: [near, far].map((ahead) => spot(points(ahead)).at),
+                much: smooth(2 * much - 1),
+                locked,
+            };
         },
+        /** How far the camera leans with the flyer, in radians. */
+        tilt: () =>
+            Math.atan(lean.right) *
+            0.16 *
+            weights().reduce(
+                (sum, [{ view }, part]) => sum + (view === 'behind' ? part : 0),
+                0,
+            ),
         /** How much of the takeoff's rush there is now, from 0 to 1. */
         rush,
         /**
@@ -522,6 +599,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                     high = 5,
                     rises = 0,
                     looks = 0,
+                    rides = 0.66,
                 }: FlightOptions['views'][number],
             ): Record<FlightView, readonly [Lie, Lie]> => {
                 const [around, over] = [round, high].map(
@@ -532,13 +610,13 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                     behind: [
                         {
                             ahead: -0.7 * far,
-                            right: right * 0.42,
-                            up: up * 0.66 + 0.14 * far,
+                            right: right * rides,
+                            up: up * rides + 0.14 * far,
                         },
                         {
                             ahead: 0.6 * far,
-                            right: right * 0.42,
-                            up: up * 0.62,
+                            right: right * rides,
+                            up: up * rides,
                         },
                     ],
                     // A little from behind and above, so that a hoop looks round.

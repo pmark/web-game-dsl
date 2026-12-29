@@ -5,6 +5,7 @@ import {
     Color,
     DataTexture,
     DirectionalLight,
+    DoubleSide,
     DynamicDrawUsage,
     Euler,
     Fog,
@@ -22,7 +23,6 @@ import {
     RedFormat,
     Scene,
     ShaderMaterial,
-    SphereGeometry,
     UniformsLib,
     UniformsUtils,
     Vector2,
@@ -320,6 +320,7 @@ function createCrowd(
                 matrix: Matrix4;
                 id: number;
                 fold?: number;
+                age?: number;
             }>[],
             seconds: number,
         ) {
@@ -338,6 +339,7 @@ function createCrowd(
                             inner,
                             seconds + copy.id * 0.37,
                             copy.fold,
+                            copy.age,
                         );
                         matrix.multiplyMatrices(copy.matrix, inner);
                         mesh.setMatrixAt(i, matrix);
@@ -600,36 +602,85 @@ function checked(spec: GameSpec, flight: FlightOptions): FlightOptions {
             );
     };
     const kinds = spec.kinds.map(({ id }) => id);
-    for (const kind of [follows, ...Object.keys(things)])
+    for (const kind of [follows, Object.keys(things)].flat())
         need(kinds, kind, 'kind');
-    if (starts !== undefined) need(spec.states ?? [], starts, 'state');
+    for (const state of [starts, flight.stops?.state])
+        if (state !== undefined) need(spec.states ?? [], state, 'state');
     for (const counter of [rolls, smoke?.counter])
         if (counter !== undefined)
             need(Object.keys(spec.counters), counter, 'counter');
     return flight;
 }
 
-/** The dots that show where a flyer is going. */
-function createDots(
-    scene: Scene,
-    { color, count, size }: NonNullable<FlightOptions['aims']>,
-) {
-    const mesh = new InstancedMesh(
-        new SphereGeometry(size / 2, 8, 6),
-        new MeshBasicMaterial({ color, fog: false }),
-        count,
+/** The four corners of a frame that is 1 wide, as flat strips this thick. */
+function frameShape(thick: number, more = 0): BufferGeometry {
+    const [edge, long] = [0.5 + more, 0.17 + 2 * more];
+    const places: number[] = [];
+    const strip = (x: number, y: number, x2: number, y2: number) =>
+        places.push(x, y, 0, x2, y, 0, x2, y2, 0, x, y, 0, x2, y2, 0, x, y2, 0);
+    for (const x of [-1, 1])
+        for (const y of [-1, 1]) {
+            strip(x * edge, y * edge, x * (edge - long), y * (edge - thick));
+            strip(x * edge, y * edge, x * (edge - thick), y * (edge - long));
+        }
+    return new BufferGeometry().setAttribute(
+        'position',
+        new BufferAttribute(new Float32Array(places), 3),
     );
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return (dots: readonly { at: Vector3; much: number }[]) => {
-        mesh.count = dots.length;
-        dots.forEach(({ at, much }, i) =>
-            mesh.setMatrixAt(
-                i,
-                new Matrix4().makeScale(much, much, much).setPosition(at),
-            ),
-        );
-        mesh.instanceMatrix.needsUpdate = true;
+}
+
+/** The frames that show where a flyer's nose points. */
+function createSights(
+    scene: Scene,
+    {
+        color = '#8dffb4',
+        locked: hot = '#ffe14d',
+        size,
+    }: NonNullable<FlightOptions['sights']> & { size: number },
+) {
+    const [calm, caught] = [new Color(color), new Color(hot)];
+    const matrix = new Matrix4();
+    const wide = new Vector3();
+    const sheet = (thick: number, more: number, paint: string) => {
+        const material = new MeshBasicMaterial({
+            color: paint,
+            fog: false,
+            side: DoubleSide,
+            // Over everything, or a hill would hide where it goes.
+            depthTest: false,
+            transparent: true,
+        });
+        const mesh = new InstancedMesh(frameShape(thick, more), material, 2);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = more ? 8 : 9;
+        scene.add(mesh);
+        return mesh;
+    };
+    // A dark edge, so that it can be seen on any color.
+    const edge = sheet(0.115, 0.03, '#241f45');
+    const line = sheet(0.055, 0, color);
+    /** How much of its way to the other color it has gone. */
+    let heat = 0;
+    return (
+        at: readonly Vector3[],
+        much: number,
+        locked: boolean,
+        faces: Quaternion,
+        seconds: number,
+    ) => {
+        heat += ((locked ? 1 : 0) - heat) * (1 - Math.exp(-14 * seconds));
+        line.material.color.copy(calm).lerp(caught, heat);
+        for (const mesh of [edge, line]) {
+            mesh.visible = much > 0;
+            at.forEach((place, i) => {
+                // They close in on what they have found.
+                wide.setScalar(
+                    size * (i ? 0.75 : 1) * much * (1 - 0.16 * heat),
+                );
+                mesh.setMatrixAt(i, matrix.compose(place, faces, wide));
+            });
+            mesh.instanceMatrix.needsUpdate = true;
+        }
     };
 }
 
@@ -719,7 +770,12 @@ function build(spec: GameSpec, options: Scene3DOptions) {
         shades,
         lights,
         stands,
-        dots: planned?.aims && createDots(scene, planned.aims),
+        sights:
+            planned?.sights &&
+            createSights(scene, {
+                size: spec.arena.width * 0.18,
+                ...planned.sights,
+            }),
         chase: createChase(options.camera, way, ground),
         pieces: createSpecks(
             scene,
@@ -798,6 +854,8 @@ export function createScene3D(
     let view: ChaseView | undefined;
     /** What is known of each entity that is drawn. */
     let seen = new Map<number, Point & { way: number; age: number }>();
+    /** Since when each entity has been of its kind, in seconds of the game. */
+    let turned = new Map<number, { kind: string; since: number }>();
     let words: { at: Vector3; text: string; color: string; left: number }[] =
         [];
     /** Where smoke last came out, and which color it has. */
@@ -825,13 +883,26 @@ export function createScene3D(
             z,
         );
 
+    /** Seconds that this entity has been of its kind. */
+    const ageOf = ({ id, kind }: { id: number; kind: string }) =>
+        seconds - (turned.get(id)?.since ?? seconds);
+    /** Notes which entities are there, and which have turned into another kind. */
+    function notice({ entities }: Frame) {
+        const now: typeof turned = new Map();
+        for (const { id, kind } of entities) {
+            const was = turned.get(id);
+            now.set(id, was?.kind === kind ? was : { kind, since: seconds });
+        }
+        turned = now;
+    }
+
     /** Puts every entity where the flight has it, and leaves smoke. */
     function fly(frame: Frame) {
         if (!world?.flight) return;
-        const { flight, ground, crowds, shades, plot } = world;
+        const { flight, ground, crowds, shades } = world;
         const copies = new Map<
             string,
-            { matrix: Matrix4; id: number; fold: number }[]
+            { matrix: Matrix4; id: number; fold: number; age: number }[]
         >();
         const under: { matrix: Matrix4; id: number }[] = [];
         for (const entity of frame.entities) {
@@ -860,7 +931,7 @@ export function createScene3D(
             for (const [look, model] of looks) {
                 const list = copies.get(look) ?? [];
                 // All of a kind move in step, or one would jump as it turns into the next kind.
-                list.push({ id: 0, matrix, fold });
+                list.push({ id: 0, matrix, fold, age: ageOf(entity) });
                 copies.set(look, list);
                 if (!model?.shadow) continue;
                 const floor = ground(at) + 0.12;
@@ -871,16 +942,13 @@ export function createScene3D(
                         .setPosition(place.x, place.y, floor),
                 });
             }
-            if (kind !== options.flight?.follows) continue;
-            if (!options.flight.wheels || fold > 0.5) puff(matrix);
+            if (![options.flight?.follows].flat().includes(kind)) continue;
+            if (!options.flight?.wheels || fold > 0.5) puff(matrix);
             else puffs.at = [];
         }
         for (const [look, crowd] of crowds)
             crowd.show(copies.get(look) ?? [], calm ? 0 : seconds);
         shades.show(under, 0);
-        world.dots?.(
-            flight.aims().map(({ at, much }) => ({ at: vector(at), much })),
-        );
         if (world.water)
             world.water.uniforms.seconds.value = calm ? 0 : seconds;
     }
@@ -961,7 +1029,10 @@ export function createScene3D(
         if (!world) return;
         const { spec, ground, crowds, shades, lights, water, foam } = world;
         const known: typeof seen = new Map();
-        const copies = new Map<string, { matrix: Matrix4; id: number }[]>();
+        const copies = new Map<
+            string,
+            { matrix: Matrix4; id: number; age: number }[]
+        >();
         const under: { matrix: Matrix4; id: number }[] = [];
         for (const { id, kind, at, statuses = [] } of entities) {
             const model = options.models[kind];
@@ -1014,6 +1085,7 @@ export function createScene3D(
                 const list = copies.get(look) ?? [];
                 list.push({
                     id,
+                    age: ageOf({ id, kind }),
                     matrix: new Matrix4().compose(
                         place,
                         turn,
@@ -1099,7 +1171,16 @@ export function createScene3D(
                 .copy(vector(eye))
                 .add(new Vector3(some(), some(), some()));
             camera.lookAt(vector(to));
+            if (!calm) camera.rotateZ(-world.flight.tilt());
             camera.updateMatrixWorld();
+            const { at, much, locked } = world.flight.sights(frame.entities);
+            world.sights?.(
+                at.map(vector),
+                much,
+                locked,
+                camera.quaternion,
+                passed,
+            );
             return;
         }
         const { follows, with: other, wide = 25 } = options.camera;
@@ -1220,6 +1301,7 @@ export function createScene3D(
             ])
                 some?.clear();
             seen = new Map();
+            turned = new Map();
             words = [];
             shaking.left = 0;
         },
@@ -1254,6 +1336,7 @@ export function createScene3D(
             const passed = frame.seconds;
             if (playing && !force) pace(passed);
             seconds += passed;
+            notice(frame);
             if (world.flight) {
                 world.flight.move(frame);
                 fly(frame);

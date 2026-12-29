@@ -14,7 +14,7 @@ import {
     flight as plan,
 } from './course';
 import { options } from './game';
-import { GROUND, LEVELS, specFor } from './spec';
+import { GROUND, HEIGHT, HOME, LEVELS, RANGE, WIDTH, specFor } from './spec';
 
 const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);
 const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -32,7 +32,7 @@ describe('Stunt Jet', () => {
         const [first, flies, last] = plan.views;
         expect(plan.views.map(({ view }) => view)).toEqual([
             'behind',
-            'side',
+            'behind',
             'side',
         ]);
         expect(first.from).toBe(0);
@@ -54,9 +54,9 @@ describe('Stunt Jet', () => {
             // Low all the way there, which must not be a crash before the airstrip.
             game.step(
                 now.state === 'ready'
-                    ? { x: 7, y: 2 }
+                    ? { x: HOME.x, y: 2 }
                     : now.state === 'flying'
-                      ? { x: 7, y: 27 }
+                      ? { x: HOME.x, y: HEIGHT }
                       : slam(now, game.order, game.can),
             );
             if (now.state === 'crashed' && now.counters.crash) {
@@ -72,10 +72,78 @@ describe('Stunt Jet', () => {
             const play = players.ace();
             const { result } = playOut(specFor(1), (now, order, can) => {
                 const to = play(now, order, can);
-                return to && { x: to.x + aside, y: to.y };
+                if (now.state !== 'landing' || !to) return to;
+                return { x: to.x + aside, y: to.y };
             });
             expect(result).toBe('won');
         }
+    });
+
+    it.each([HOME.y - RANGE, HOME.y + RANGE])(
+        'leaves enough airstrip to a jet that flew at %i',
+        (y) => {
+            const game = createSimulation(specFor(1));
+            for (let [tick, down] = [0, 0]; ; tick++) {
+                expect(tick).toBeLessThan(2000);
+                const { state, entities } = game.snapshot();
+                if (state === 'rolling') break;
+                expect(state).not.toBe('crashed');
+                // Waits a second after the arrow, and then takes nearly three seconds.
+                if (entities.some(({ kind }) => kind === 'sink')) down++;
+                const jet = entities.find(({ kind }) => kind === 'jetDown');
+                game.step(
+                    jet
+                        ? {
+                              x: jet.at.x,
+                              y: jet.at.y + (down > 30 ? 0.13 : 0),
+                          }
+                        : { x: HOME.x, y: state === 'ready' ? 2 : y },
+                );
+            }
+        },
+    );
+
+    it.each([HOME.y, 2, undefined])(
+        'sets down gently whoever stays up, with the thumb at %p',
+        (y) => {
+            const game = createSimulation(specFor(1));
+            const states = new Set<string | undefined>();
+            for (let tick = 0; tick < 2000; tick++) {
+                states.add(game.snapshot().state);
+                game.step(y === undefined ? undefined : { x: HOME.x, y });
+            }
+            expect([...states].slice(0, 5)).toEqual([
+                'ready',
+                'flying',
+                'landing',
+                'rolling',
+                'landed',
+            ]);
+        },
+    );
+
+    it('only crashes with nearly all of the stick, and then goes to pieces', () => {
+        const end = (much: number) => {
+            const game = createSimulation(specFor(1));
+            for (let tick = 0; ; tick++) {
+                const { state, entities } = game.snapshot();
+                if (state === 'rolling' || state === 'crashed' || tick > 2000)
+                    return [
+                        state,
+                        entities.find(({ kind }) => /jet|wreck/.test(kind))
+                            ?.kind,
+                    ];
+                const jet = entities.find(({ kind }) => kind === 'jetDown');
+                game.step(
+                    jet
+                        ? { x: jet.at.x, y: jet.at.y + 0.42 * much }
+                        : { x: HOME.x, y: state === 'ready' ? 2 : HOME.y },
+                );
+            }
+        };
+        for (const much of [0.2, 0.5, 0.8])
+            expect(end(much)).toEqual(['rolling', 'jetDown']);
+        expect(end(1)).toEqual(['crashed', 'wreck']);
     });
 
     it('is off the ground two seconds after takeoff begins', () => {
@@ -86,7 +154,7 @@ describe('Stunt Jet', () => {
             { ...now, state: 'ready' } as never,
             { ...now, state: 'flying' } as never,
         );
-        const jet = { id: 1, kind: 'jet', radius: 1.2, at: { x: 7, y: 14 } };
+        const jet = { id: 1, kind: 'jet', radius: 1.2, at: HOME };
         const high = (tick: number) => {
             flight.move({ entities: [jet], tick, seconds: 0.03 });
             return flight.pose(jet).at.z;
@@ -104,7 +172,11 @@ describe('Stunt Jet', () => {
 
     it('has a model for every kind', () => {
         for (const { id } of specFor(1).kinds)
-            if (!/^(floor|floorUp|ground|lid|press|clock)$/.test(id))
+            if (
+                !/^(edge|floor|floorUp|ground|lid|lidDown|settler|clock)$/.test(
+                    id,
+                )
+            )
                 expect(Object.keys(options.models)).toContain(id);
     });
 
@@ -153,23 +225,25 @@ describe('Stunt Jet', () => {
             { ...now, state: 'ready' } as never,
             { ...now, state: 'flying' } as never,
         );
-        for (let tick = 0; tick <= LASTS; tick += 2) {
-            const lands = tick > LANDING.over;
-            // As low as the thumb can take it, all the way around.
-            const y = lands ? GROUND : tick > LANDING.from + 28 ? 17.2 : 26.8;
-            const jet = { id: 1, kind: 'jet', radius: 1.2, at: { x: 7, y } };
-            flight.move({ entities: [jet], tick, seconds: 0.1 });
-            const { at, fold } = flight.pose(jet);
-            const over = at.z - land.height(at);
-            if (tick < LEAVES || lands) {
-                // Its wheels reach 1.97 below its middle.
-                expect(over).toBeGreaterThan(1.95);
-                expect(over).toBeLessThan(2.9);
-                expect(fold).toBeCloseTo(0);
-                expect(Math.abs(at.x - STRIP.x)).toBeLessThan(1);
-                expect(at.y).toBeGreaterThan(STRIP.from);
-                expect(at.y).toBeLessThan(STRIP.to);
-            } else expect(over).toBeGreaterThan(1.2);
-        }
+        // As low as the thumb can take it, and in the middle and at both sides, all the way around.
+        for (const x of [1.2, HOME.x, WIDTH - 1.2])
+            for (let tick = 0; tick <= LASTS; tick += 2) {
+                const lands = tick > LANDING.over;
+                const low = tick < LANDING.from ? HOME.y + RANGE : GROUND - 7;
+                const y = lands ? GROUND : low;
+                const jet = { id: 1, kind: 'jet', radius: 1.2, at: { x, y } };
+                flight.move({ entities: [jet], tick, seconds: 0.1 });
+                const { at, fold } = flight.pose(jet);
+                const over = at.z - land.height(at);
+                if (tick < LEAVES || lands) {
+                    // Its wheels reach 1.97 below its middle.
+                    expect(over).toBeGreaterThan(1.95);
+                    expect(over).toBeLessThan(2.9);
+                    expect(fold).toBeCloseTo(0);
+                    expect(Math.abs(at.x - STRIP.x)).toBeLessThan(1);
+                    expect(at.y).toBeGreaterThan(STRIP.from);
+                    expect(at.y).toBeLessThan(STRIP.to);
+                } else expect(over).toBeGreaterThan(1.2);
+            }
     });
 });

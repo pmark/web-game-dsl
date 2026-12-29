@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import { Matrix4, Vector3 } from 'three';
 import { createChase } from '../gamespec/chase';
 import { type Part, moldParts } from '../gamespec/models';
 import { radarBox } from '../gamespec/radar';
@@ -107,6 +108,30 @@ describe('models', () => {
             false,
         ]);
         expect(mixed.filter(({ motion }) => motion)).toHaveLength(1);
+    });
+
+    it('flings a part off once, and leaves it lying where it lands', () => {
+        const flung = { by: [2, 1, 6], floor: 0.5, turns: [0, 0, 90] } as const;
+        const [{ motion }] = moldParts([{ ...box, at: [0, 0, 3], flung }]);
+        const at = (age?: number) => {
+            const matrix = new Matrix4();
+            motion?.(matrix, 0, 0, age);
+            return new Vector3(0, 0, 3).applyMatrix4(matrix);
+        };
+        expect(at(0).toArray()).toEqual([0, 0, 3]);
+        expect(at(0.15).z).toBeGreaterThan(3);
+        let was = at(0);
+        for (let age = 0.02; age < 4; age += 0.02) {
+            const now = at(age);
+            expect(now.z).toBeGreaterThan(0.499);
+            expect(now.distanceTo(was)).toBeLessThan(0.4);
+            was = now;
+        }
+        expect(at(4).z).toBeCloseTo(0.5);
+        expect(at(4).x).toBeGreaterThan(1);
+        expect(at(4).distanceTo(at(9))).toBeCloseTo(0);
+        // Without an age, as in scenery, it lies there already.
+        expect(at().distanceTo(at(9))).toBeCloseTo(0);
     });
 
     it('puts each part where it says, as large as it says', () => {

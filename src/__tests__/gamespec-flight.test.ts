@@ -280,22 +280,137 @@ describe('flight', () => {
         expect(long(less(flight.pose(jet).at, start))).toBeGreaterThan(6);
     });
 
-    it('has its dots where the flyer will be', () => {
+    it('has its sights where its nose points, near and far', () => {
+        const flight = flightIn('behind', { sights: {} });
+        const jet = (x: number) => one('jet', x, 14);
+        flight.move(shot(0, [jet(10)]));
+        const middle = flight.pose(jet(10)).at;
+        const level = flight.sights([jet(10)]);
+        // By default as far away as 0.43 and 1 times the arena's width.
+        expect(long(less(level.at[0], middle))).toBeCloseTo(8.6, 0);
+        expect(long(less(level.at[1], middle))).toBeCloseTo(20, 0);
+        expect(level.much).toBe(1);
+        for (let i = 1; i < 12; i++) flight.move(shot(i, [jet(10 + i * 0.4)]));
+        const now = [jet(14.4)];
+        const { at, forward, up } = flight.pose(now[0]);
+        const right = {
+            x: -forward.y,
+            y: forward.x,
+            z: 0,
+        };
+        const [near, far] = flight
+            .sights(now)
+            .at.map((spot) => dot(less(spot, at), right));
+        expect(near).toBeGreaterThan(1);
+        expect(far).toBeGreaterThan(near * 1.7);
+        expect(dot(up, right)).toBeCloseTo(0);
+        // The camera leans with it, but only a little.
+        expect(flight.tilt()).toBeGreaterThan(0.03);
+        expect(flight.tilt()).toBeLessThan(0.3);
+    });
+
+    it('says when its nose is on something that comes, and only then', () => {
+        const flight = flightIn('behind', { sights: {} });
+        const jet = one('jet', 10, 14);
+        const locked = (x: number, tick: number) => {
+            const far = one('far', x, 14, 2);
+            flight.reset();
+            flight.ticked(shot(0, [jet]) as Now, shot(1, [jet, far]) as Now);
+            flight.move(shot(tick, [jet, far]));
+            return flight.sights([jet, far]).locked;
+        };
+        // It arrives at tick 101, and goes 0.4 each tick.
+        expect(locked(10, 40)).toBe(true);
+        expect(locked(10, 10)).toBe(false);
+        expect(locked(10, 110)).toBe(false);
+        expect(locked(15, 40)).toBe(false);
+    });
+
+    it('has no sights where the thumb does nothing, and none for a landing', () => {
+        const much = (more: object) => {
+            const flight = flightIn('behind', {
+                sights: {},
+                views: [{ from: 0, view: 'behind', ...more }],
+            });
+            flight.move(shot(1, [one('jet', 10, 14)]));
+            return flight.sights([]).much;
+        };
+        expect(much({})).toBe(1);
+        expect(much({ thumb: 0 })).toBe(0);
+        expect(much({ lift: 5 })).toBe(0);
+        const without = flightIn('behind');
+        without.move(shot(1, [one('jet', 10, 14)]));
+        expect(without.sights([]).much).toBe(0);
+    });
+
+    it('goes along with only part of the way, so the flyer moves on the screen', () => {
+        const moves = (rides?: number) => {
+            const flight = flightIn('behind', {
+                views: [
+                    {
+                        from: 0,
+                        view: 'behind',
+                        ...(rides === undefined ? {} : { rides }),
+                    },
+                ],
+            });
+            const eye = (x: number) => {
+                flight.reset();
+                flight.move(shot(0, [one('jet', x, 14)]));
+                return flight.camera(TALL, TALL * 0.7).eye;
+            };
+            return long(less(eye(16), eye(10))) / 6;
+        };
+        expect(moves()).toBeCloseTo(0.66);
+        expect(moves(0)).toBeCloseTo(0);
+        expect(moves(1)).toBeCloseTo(1);
+    });
+
+    it('can keep the thumb from moving it sideways only', () => {
         const flight = flightIn('side', {
-            aims: { color: '#fff', count: 5, gap: 2, size: 0.4 },
+            views: [{ from: 0, view: 'side', aside: 0 }],
         });
-        const jet = one('jet', 6, 9);
-        for (let i = 0; i < 9; i++) flight.move(shot(i, [jet]));
-        const dots = flight.aims();
-        expect(dots).toHaveLength(5);
-        // Four ahead, at 0.4 each tick.
-        flight.move(shot(18, [jet]));
-        expect(long(less(flight.pose(jet).at, dots[1].at))).toBeLessThan(0.05);
-        expect(
-            flightIn('behind', {
-                aims: { color: '#fff', count: 5, gap: 2, size: 0.4 },
-            }).aims(),
-        ).toEqual([]);
+        const at = (x: number, y: number) => {
+            flight.reset();
+            flight.move(shot(0, [one('jet', x, y)]));
+            return flight.pose(one('jet', x, y)).at;
+        };
+        expect(long(less(at(4, 14), at(16, 14)))).toBeCloseTo(0);
+        expect(long(less(at(10, 10), at(10, 14)))).toBeCloseTo(4);
+    });
+
+    it('follows a flyer that turns into another kind', () => {
+        const flight = flightIn('behind', { follows: ['jet', 'jetDown'] });
+        flight.move(shot(0, [one('jet', 6, 9)]));
+        const was = flight.pose(one('jet', 6, 9)).at;
+        flight.move(shot(0, [one('jetDown', 6, 9)]));
+        expect(long(less(flight.pose(one('jetDown', 6, 9)).at, was))).toBe(0);
+    });
+
+    it('comes to a halt after a crash, without a jump, and stays there', () => {
+        const flight = flightIn('behind', {
+            stops: { state: 'crashed', ticks: 20 },
+        });
+        const jet = one('jet', 10, 14);
+        const at = (tick: number) => {
+            flight.move(shot(tick, [jet]));
+            return flight.pose(jet).at;
+        };
+        const before = at(50);
+        flight.ticked(
+            shot(50, [jet]) as Now,
+            { ...shot(51, [jet]), state: 'crashed' } as Now,
+        );
+        const steps = Array.from({ length: 30 }, (_, i) => at(51 + i));
+        const long1 = long(less(steps[0], before));
+        expect(long1).toBeGreaterThan(0.3);
+        expect(long1).toBeLessThan(0.41);
+        for (let i = 1; i < steps.length; i++)
+            expect(long(less(steps[i], steps[i - 1]))).toBeLessThan(0.4);
+        expect(long(less(steps[29], before))).toBeCloseTo(4, 1);
+        expect(long(less(steps[29], steps[20]))).toBeCloseTo(0);
+        flight.reset();
+        expect(long(less(at(60), at(50)))).toBeGreaterThan(3);
     });
 
     it('rolls once around when its counter goes up', () => {

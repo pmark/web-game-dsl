@@ -25,6 +25,9 @@ const larger = (parts: readonly Part[], times: number): Part[] => {
         at: by(part.at ?? [0, 0, 0]),
         size: typeof part.size === 'number' ? part.size * times : by(part.size),
         ...(part.hinge && { hinge: by(part.hinge) }),
+        ...(part.flung && {
+            flung: { ...part.flung, floor: part.flung.floor * times },
+        }),
         ...(part.slides && {
             slides: { ...part.slides, far: by(part.slides.far) },
         }),
@@ -179,6 +182,110 @@ export const jet: Part[] = [
     },
 ];
 
+/** The same jet in pieces. Each flies off by itself, and the middle burns. */
+const wreck: Part[] = (() => {
+    const piece = (
+        parts: readonly Part[],
+        hinge: Triple,
+        flung: NonNullable<Part['flung']>,
+    ): Part[] =>
+        parts.map(({ folds: _, slides: __, ...part }) => ({
+            ...part,
+            hinge,
+            flung,
+        }));
+    const ahead = (part: Part) => part.at?.[0] ?? 0;
+    const wheels = jet.filter(({ folds }) => folds);
+    const rest = jet.filter(
+        ({ folds, shape, glows }) => !folds && shape !== 'hull' && !glows,
+    );
+    const nose = rest.filter((part) => ahead(part) > 0.9);
+    const tips = rest.filter(
+        ({ color, at = [0, 0, 0] }) => color === RED && Math.abs(at[1]) > 1.5,
+    );
+    const suns = rest.filter(
+        ({ color, shape }) => color === SUN && shape === 'pillar',
+    );
+    const tail = rest.filter(
+        (part) => ahead(part) < -1.2 && part.shape === 'box',
+    );
+    const middle = rest.filter(
+        (part) => ![nose, tips, suns, tail].some((one) => one.includes(part)),
+    );
+    const sides = [1, -1].flatMap((side) => {
+        const here = ({ at = [0, 0, 0] }: Part) => at[1] * side > 0.1;
+        return [
+            ...piece(
+                [
+                    {
+                        shape: 'box',
+                        color: '#ffb545',
+                        at: [-0.5, side * 1.25, -0.12],
+                        size: [1.3, 1.5, 0.2],
+                    },
+                    ...[...tips, ...suns].filter(here),
+                ],
+                [-0.5, side * 1.4, -0.1],
+                {
+                    by: [side * 2 - 1, side * 6, 11],
+                    floor: -1.4,
+                    turns: [side * -380, 25, side * 50],
+                },
+            ),
+            ...piece(tail.filter(here), [-1.4, side * 0.6, 0.5], {
+                by: [-6, side * 3, 13],
+                floor: -1.25,
+                turns: [side * 450, 200, 0],
+            }),
+            ...piece(wheels.filter(here), [-0.5, side * 0.95, -1.27], {
+                by: [4, side * 8, 7],
+                floor: -1.3,
+                turns: [side * 82, 0, side * 400],
+            }),
+        ];
+    });
+    /** Low and high flames, which begin with the crash. */
+    const flames = [
+        { at: [0.5, 0.1, 0.3], tall: 1.5, color: '#f26a3d', starts: 0 },
+        { at: [0.1, -0.3, 0.3], tall: 1.9, color: SUN, starts: 0.4 },
+        { at: [-0.6, 0.25, 0.3], tall: 1.6, color: '#f26a3d', starts: 0.7 },
+        { at: [-0.2, 0.1, 0.3], tall: 1.2, color: '#fff2a8', starts: 0.2 },
+    ] as const;
+    return [
+        ...sides,
+        ...piece(nose, [1.5, 0, 0], {
+            by: [7, 1.5, 9],
+            floor: -1.05,
+            turns: [30, 372, 40],
+        }),
+        ...piece(
+            [
+                ...middle,
+                // Where the nose was.
+                {
+                    shape: 'pillar',
+                    color: NAVY,
+                    at: [1.15, 0, 0],
+                    size: [1.1, 1.2, 0.06],
+                    turn: ALONG,
+                },
+            ],
+            [0, 0, 0],
+            { by: [0, 0, 5], floor: -0.95, turns: [14, 7, -24] },
+        ),
+        ...flames.map(
+            ({ at, tall, color, starts }): Part => ({
+                shape: 'cone',
+                color,
+                at,
+                size: [0.7, 0.7, tall],
+                glows: true,
+                slides: { far: [0, 0, 1.1], every: 0.55, starts },
+            }),
+        ),
+    ];
+})();
+
 /** A blown-up ring of eight pieces, standing up across the way. */
 const hoop = (one: string, two: string): Part[] =>
     Array.from({ length: 12 }, (_, i): Part => {
@@ -186,8 +293,8 @@ const hoop = (one: string, two: string): Part[] =>
         return {
             shape: 'pillar',
             color: i % 2 ? one : two,
-            at: [0, Math.cos(way) * 3.1, Math.sin(way) * 3.1],
-            size: [0.85, 0.85, 1.78],
+            at: [0, Math.cos(way) * 3.9, Math.sin(way) * 3.9],
+            size: [0.95, 0.95, 2.2],
             turn: [(way * 180) / Math.PI, 0, 0],
             // As bright from behind as from the side.
             glows: true,
@@ -197,7 +304,7 @@ const star: Part[] = [
     {
         shape: 'star',
         color: '#ffd23e',
-        size: [2.1, 2.1, 0.8],
+        size: [3, 3, 1],
         turn: [90, 0, 90],
         // It turns to and fro, so that it is never seen from its edge.
         swings: { far: 28, every: 1.6 },
@@ -227,20 +334,25 @@ const balloon = (color: string): Part[] => [
 const ring = hoop(WHITE, RED);
 export const models: Readonly<Record<string, Model>> = {
     jet: { parts: larger(jet, 1.25), shadow: 4 },
+    jetDown: { parts: larger(jet, 1.25), shadow: 4 },
+    wreck: { parts: larger(wreck, 1.25), shadow: 3 },
     hoop: { parts: ring },
     hoopFar: { parts: ring },
+    hoopPast: { parts: ring },
     hoopWon: { parts: hoop('#ffd23e', '#fff3b0') },
     star: { parts: star },
     starFar: { parts: star },
+    starPast: { parts: star },
     balloon: { parts: balloon('#c65fb0') },
     balloonFar: { parts: balloon('#c65fb0') },
+    balloonPast: { parts: balloon('#c65fb0') },
     /** Points down to the airstrip. */
     sink: {
         parts: [
             {
                 shape: 'cone',
                 color: SUN,
-                at: [0, 0, -1],
+                at: [3, -3.5, -1],
                 size: [0.5, 1.8, 1.1],
                 turn: [180, 0, 0],
                 glows: true,
@@ -249,7 +361,7 @@ export const models: Readonly<Record<string, Model>> = {
             {
                 shape: 'box',
                 color: SUN,
-                at: [0, 0, 0],
+                at: [3, -3.5, 0],
                 size: [0.4, 0.7, 1],
                 glows: true,
                 slides: { far: [0, 0, -1.2], every: 0.8 },
@@ -262,7 +374,7 @@ export const models: Readonly<Record<string, Model>> = {
             {
                 shape: 'cone',
                 color: SUN,
-                at: [0, 0, -4.5],
+                at: [0, 0, -8],
                 size: [0.5, 2, 1.2],
                 glows: true,
                 slides: { far: [0, 0, 1.6], every: 1.1 },
@@ -270,10 +382,10 @@ export const models: Readonly<Record<string, Model>> = {
             {
                 shape: 'box',
                 color: SUN,
-                at: [0, 0, -5.6],
+                at: [0, 0, -9.1],
                 size: [0.4, 0.8, 1.1],
                 glows: true,
-                hinge: [0, 0, -4.5],
+                hinge: [0, 0, -8],
                 slides: { far: [0, 0, 1.6], every: 1.1 },
             },
         ],

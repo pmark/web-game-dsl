@@ -28,7 +28,7 @@ export type Triple = readonly [number, number, number];
  * One piece of a model. Lengths are in arena units and go forward, to the left
  * and up. A model stands on the ground, which is at 0, and faces forward.
  *
- * @ideas boats; lighthouses; trees; robots; windmills; flapping wings; beams of light; streaks of wind
+ * @ideas boats; lighthouses; trees; robots; windmills; flapping wings; beams of light; streaks of wind; a wreck that flies apart; something that breaks into pieces
  * @example { shape: 'box', color: '#d98a4e', at: [0, 0, 0.5], size: [2, 1, 1] }
  */
 export type Part = Readonly<{
@@ -66,7 +66,7 @@ export type Part = Readonly<{
     glows?: true;
     /** See-through, from 0 for not there to 1 for solid. It always `glows`. */
     clear?: number;
-    /** Where it hangs, for `spins`, `swings` and `folds`: forward, left and up. Defaults to its own middle. */
+    /** Where it hangs, for `spins`, `swings`, `folds` and `flung`: forward, left and up. Defaults to its own middle. */
     hinge?: Triple;
     /** Turns by this many degrees around the forward, left and up lines of its `hinge` when it folds in, as a flight's `wheels` say. */
     folds?: Triple;
@@ -90,6 +90,15 @@ export type Part = Readonly<{
         /** The part of that time, from 0 to 1, that it has behind it at first, so that several don't go in step. */
         starts?: number;
     }>;
+    /** Flies off as soon as there is one of its kind, falls and stays where it lands, once and for all. For the kind that something turns into when it breaks. Parts with the same `hinge` and the same `flung` stay together. */
+    flung?: Readonly<{
+        /** How fast it sets off, forward, left and up, in arena units a second. */
+        by: Triple;
+        /** How high its hinge is when it lies still. */
+        floor: number;
+        /** Turned by this many degrees around the forward, left and up lines of its hinge by then. More than 360 tumbles. */
+        turns?: Triple;
+    }>;
 }>;
 
 /**
@@ -104,8 +113,13 @@ export type Cluster = Readonly<{
     glows: boolean;
     /** How see-through it is, where 1 is solid. */
     clear: number;
-    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1. */
-    motion?: (into: Matrix4, seconds: number, fold?: number) => Matrix4;
+    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, and `age` how many seconds there has been one of its kind. */
+    motion?: (
+        into: Matrix4,
+        seconds: number,
+        fold?: number,
+        age?: number,
+    ) => Matrix4;
 }>;
 
 /** A boat seen from above, from its stern to its bow and back, one long and one wide. */
@@ -206,16 +220,46 @@ const three = (value: Part['size']): Triple =>
     typeof value === 'number' ? [value, value, value] : value;
 const degrees = Math.PI / 180;
 
+/** How quickly flung parts fall, in arena units a second, each second. */
+const FALLS = 26;
+/** How much of its speed a flung part keeps when it hits the ground, for one more hop. */
+const HOPS = 0.35;
+
+/** Where a flung part is after this many seconds, from its hinge, and how much of its way it has behind it. */
+function flight(
+    { by: [x, y, z], floor }: NonNullable<Part['flung']>,
+    from: number,
+    age: number,
+) {
+    // One that starts under its floor is lifted onto it.
+    const drop = Math.max(0, from - floor);
+    const first =
+        (z + Math.sqrt(Math.max(0, z * z + 2 * FALLS * drop))) / FALLS;
+    const back = Math.max(0, FALLS * first - z) * HOPS;
+    const second = (2 * back) / FALLS;
+    const now = Math.min(age, first + second);
+    const hop = now - first;
+    const high =
+        hop < 0
+            ? z * now - (FALLS * now * now) / 2 + drop
+            : back * hop - (FALLS * hop * hop) / 2;
+    const gone = hop < 0 ? now : first + hop * 0.5;
+    return {
+        at: [x * gone, y * gone, high + floor - from] as const,
+        part: first + second > 0 ? now / (first + second) : 1,
+    };
+}
+
 function motionOf(part: Part): Cluster['motion'] {
-    const { spins, swings, slides, folds } = part;
-    if (!spins && !swings && !slides && !folds) return undefined;
+    const { spins, swings, slides, folds, flung } = part;
+    if (!spins && !swings && !slides && !folds && !flung) return undefined;
     const hinge = new Vector3(...(part.hinge ?? part.at ?? [0, 0, 0]));
     const back = new Matrix4().makeTranslation(hinge.clone().negate());
     const turn = new Quaternion();
     const place = new Vector3();
     const size = new Vector3(1, 1, 1);
     const folded = new Quaternion();
-    return (into, seconds, fold = 0) => {
+    return (into, seconds, fold = 0, age = Number.POSITIVE_INFINITY) => {
         place.copy(hinge);
         if (swings)
             turn.setFromAxisAngle(
@@ -235,6 +279,16 @@ function motionOf(part: Part): Cluster['motion'] {
             place.y += slides.far[1] * (part - 0.5);
             place.z += slides.far[2] * (part - 0.5);
             size.setScalar(Math.max(0.001, Math.sin(part * Math.PI)));
+        }
+        if (flung) {
+            const { at, part } = flight(flung, hinge.z, age);
+            place.x += at[0];
+            place.y += at[1];
+            place.z += at[2];
+            const [x, y, z] = (flung.turns ?? [0, 0, 0]).map(
+                (far) => far * part * degrees,
+            );
+            turn.multiply(folded.setFromEuler(new Euler(x, y, z)));
         }
         return into.compose(place, turn, size).multiply(back);
     };
@@ -282,12 +336,19 @@ function join(parts: readonly Part[]) {
 export function moldParts(parts: readonly Part[]): Cluster[] {
     const groups = new Map<string, Part[]>();
     for (const part of parts) {
-        const { spins, swings, slides, folds, clear = 1 } = part;
-        const moves = spins || swings || slides || folds;
+        const { spins, swings, slides, folds, flung, clear = 1 } = part;
+        const moves = spins || swings || slides || folds || flung;
         const key = JSON.stringify([
             clear < 1 ? clear : part.glows ?? false,
             moves
-                ? [spins, swings, slides, folds, part.hinge ?? part.at ?? 0]
+                ? [
+                      spins,
+                      swings,
+                      slides,
+                      folds,
+                      flung,
+                      part.hinge ?? part.at ?? 0,
+                  ]
                 : 'still',
         ]);
         groups.set(key, [...(groups.get(key) ?? []), part]);
