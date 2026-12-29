@@ -308,13 +308,13 @@ changes nothing the second time.
 ## Rules when you change things
 
 - **Vocabulary is fixed.** Domain, Project, Mission, Outcome, Milestone, Action,
-  Artifact, Decision, Log. Read [`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md)
+  Artifact, Decision, Log. Read [`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/arcadia-semantics.md)
   before introducing a user-facing term. "Run" means a concrete execution
   attempt and nothing else.
 - **User-facing flows update `START_HERE.md` in the same change.** That includes
   any CLI command it names, dashboard address, or managed service behavior.
 - **Schema changes need a migration**, not just an edit to `database/schema.sql`.
-  See [`docs/AGENT_ORIENTATION.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/AGENT_ORIENTATION.md) — it is the
+  See [`docs/AGENT_ORIENTATION.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/AGENT_ORIENTATION.md) — it is the
   verified architecture brief for the database, Intelligence, and the Discord
   bot, and it will save you a wrong assumption on a cold start.
 - **Approval boundaries are hard stops.** Do not publish, deploy, merge, delete,
@@ -329,8 +329,8 @@ changes nothing the second time.
 | [`CONSTITUTION.md`](../CONSTITUTION.md) | The constraints that outrank convenience |
 | Operator context (not supplied in this Project; consult its own records) | Who this is for and what they want |
 | [`START_HERE.md`](../START_HERE.md) | Normal daily operation |
-| [`docs/COMMANDS.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/COMMANDS.md) | The full command guide |
-| [`docs/AGENT_ORIENTATION.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/AGENT_ORIENTATION.md) | Architecture that trips up cold starts |
-| [`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/6441476b49b224b9125fb184bfd447b8af3aaf82/docs/arcadia-semantics.md) | Canonical vocabulary |
+| [`docs/COMMANDS.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/COMMANDS.md) | The full command guide |
+| [`docs/AGENT_ORIENTATION.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/AGENT_ORIENTATION.md) | Architecture that trips up cold starts |
+| [`docs/arcadia-semantics.md`](https://github.com/pmark/arcadia/blob/4486ba162e9355960f9b33af6b3617b07f053d19/docs/arcadia-semantics.md) | Canonical vocabulary |
 | `docs/plans/` | One file per initiative |
 <!-- ARCADIA_CONTEXT_END -->
