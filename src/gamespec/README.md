@@ -26,7 +26,7 @@ Each `step()` runs these phases in order. A later phase sees every change made b
 3. Expiry: entities whose `lifetime` ends this tick are removed. They do not emit, touch, or enter range. A shot without a `lifetime` also expires, once it is a whole arena away and still leaving. That covers anything with a `velocity` that has no emitter, status or carried entity, and no movement rules besides `seek` and `flee` with nothing in range.
 4. Emitters fire in spawn order. One with a `chance` rolls when it is ready (family 14). Emitted entities don't move until the next tick.
 5. Effects run in five groups. Orders come first, in the order they were given. Contacts then run in spec order, skipping rules whose `state` isn't the state at the start of the tick. Proximity enter and leave come next, in spec order. Statuses then deal their damage, in spawn order. Timers fire last, in spec order.
-6. `push` effects move things, in the order they happened (family 11). Nothing in phase 5 sees the new places. `become` effects then change kinds, and `join` effects give things an owner. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and cleared ones end, in the order of their effects. New statuses first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
+6. `push` effects move things, in the order they happened (family 11). `swap` effects then trade places. Nothing in phase 5 sees the new places. `become` effects then change kinds, and `join` effects give things an owner. `spawn` effects place their entities in the order they happened. Whatever a removed entity carries is removed too. Removed entities then place their `drops`, in spawn order and then listed order. New entities first move, touch and enter proximity ranges on the next tick. Removed entities leave the world, and their proximity pairs are dropped without a leave. Statuses applied this tick begin or renew, and cleared ones end, in the order of their effects. New statuses first count on the next tick. Then those that ran out end, and whatever an ended status let an entity carry leaves in the same tick. Last, carried entities whose `return` is over are placed.
 7. Transitions: the first rule in spec order that applies fires, so at most one fires per tick. A rule applies when its `from` matches the current state or is omitted, its `to` differs from the current state, and its condition holds. Spawns at tick 0 of the new state are placed at once.
 8. Outcomes: the first matching outcome in spec order ends the run. Outcomes see the counters and state left by phases 5–7.
 
@@ -359,9 +359,9 @@ A spawn can also set `health`, up to its kind's own. Use it to bring a wounded p
 
 [`gamespec-waves.test.ts`](../__tests__/gamespec-waves.test.ts) covers this family.
 
-### 13. Commands: build, upgrade and sell
+### 13. Commands: build, upgrade, sell and swap
 
-A command is something the player can order an entity to do. It has a `target` kind or tag, an optional `state` it works in, an optional `cost` taken from a counter, and `effects`. The target is side `first`, and there is no other side.
+A command is something the player can order an entity to do. It has a `target` kind or tag, an optional `state` it works in, an optional `cost` taken from a counter, and `effects`. The target is side `first`. There is no other side, unless the command has a `with`.
 
 `become` turns an entity into another kind. It keeps its ID, place, statuses, owner and the damage it has taken, down to 1 health at the least. A launch velocity stays too. Its emitter and lifetime start again. If several rules turn one entity in the same tick, the last wins. Turning into the kind it already is does nothing. A kind without health has no damage to remember, so a tower that is sold and built again is whole.
 
@@ -380,7 +380,15 @@ Turning into a kind that carries something fills those places again. If what it 
 
 Call `order({ command: 'build', target: 7 })` with an entity's ID from a snapshot. It runs in the next `step`. `can` takes the same order and says whether it would work now, which tells a page when to enable a button. An order that can't be paid for, or whose target or state is wrong by then, does nothing and costs nothing. Each entity takes one order per tick. Orders are part of the input, so a replay must give them on the same ticks.
 
-[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Cinder Keep](../../demos/cinder-keep/README.md) uses families 12 and 13 for its waves, gold and totems.
+A command `with` a second kind or tag takes two things. The order names the second one by its ID, as its own `with`, and that is side `second`. The two must differ, and both have then had their order for the tick. `swap` makes them trade places:
+
+```json
+{ "id": "swap", "target": "tower", "with": "tower", "effects": [{ "type": "swap" }] }
+```
+
+Give `order({ command: 'swap', target: 7, with: 9 })`. Everything but the place stays, such as the wait for the next shot, and orbits go along. One in an orbit itself can't swap. Contacts and proximity rules can use `swap` too, but a contact trades the two again on every tick it lasts.
+
+[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Ember Road](../../demos/ember-road/README.md) swaps its towers. [Cinder Keep](../../demos/cinder-keep/README.md) uses families 12 and 13 for its waves, gold and totems.
 
 ### 14. Chance: repeatable luck
 

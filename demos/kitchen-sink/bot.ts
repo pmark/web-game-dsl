@@ -24,9 +24,20 @@ const DIRECTIONS = 16;
 
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Trades soap for a tablet when there is none, unless the sponge needs soap. */
+/**
+ * Trades places with the cork farthest from the clog when it comes close, and
+ * soap for a tablet when there is none, unless the sponge needs soap.
+ */
 export function chooseOrder({ entities }: GameSnapshot): Order | undefined {
     const sponge = entities.find(({ kind }) => kind === 'sponge');
+    const clog = entities.find(({ kind }) => kind === 'clog');
+    if (sponge && clog && gap(sponge.at, clog.at) < 4) {
+        const [cork] = entities
+            .filter(({ kind }) => kind === 'cork')
+            .sort((a, b) => gap(b.at, clog.at) - gap(a.at, clog.at));
+        if (cork && gap(cork.at, clog.at) > 6)
+            return { command: 'dodge', target: sponge.id, with: cork.id };
+    }
     const soap = entities.find(({ kind }) => kind === 'soap');
     const tablet = entities.some(({ kind }) => kind === 'tablet');
     if (!soap || tablet || (sponge?.health ?? 0) <= 4) return undefined;

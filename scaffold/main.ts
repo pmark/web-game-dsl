@@ -4,7 +4,9 @@ import {
     createBest,
     createLevels,
 } from '../src/gamespec/arcade.js';
+import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { createGauge } from '../src/gamespec/gauge.js';
 import { showSticks } from '../src/gamespec/joystick.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
@@ -14,6 +16,7 @@ import {
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
+import { openRecord } from '../src/gamespec/record.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -165,6 +168,9 @@ let next: ReturnType<typeof setTimeout> | undefined;
 
 let sceneSpec = game.spec;
 let sceneUnit = 0;
+const layersOf = (spec: GameDefinition['spec']) =>
+    typeof game.layers === 'function' ? game.layers(spec) : game.layers ?? [];
+let layers = layersOf(game.spec);
 /** Draws what stands still, on its own canvas so that no frame has to do it again. */
 function paintScene(spec: GameDefinition['spec']) {
     sceneSpec = spec;
@@ -220,6 +226,7 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     sprites.land(land);
     trails?.clear();
     run.start(spec);
+    layers = layersOf(spec);
     paintScene(spec);
     paintGround();
     if (!levels && !game.next && !place) return;
@@ -245,56 +252,119 @@ function playLevel(spec: GameDefinition['spec'], number = level) {
 }
 
 const places = game.places && createWorldMap(game.places);
+const journey = game.places && openRecord(game.title);
 /** The place that is being played. */
 let place: Place | undefined;
-/** Starts one of the open places. */
+/** Starts one of the open places, with what the whole journey has earned. */
 function enterPlace(id: string) {
+    // One that was paused for a look at the map is given up.
+    if (phase === 'paused') keepScore();
     if (!places?.enter(id)) return;
     place = game.places?.nodes.find((node) => node.id === id);
-    if (place) playLevel(place.spec, 1);
+    if (!place) return;
+    const { spec } = place;
+    playLevel(
+        typeof spec === 'function' ? spec(places.snapshot().total) : spec,
+        1,
+    );
 }
 
-/** Shows how a place went and where to go from there. */
+const areaMap =
+    game.places &&
+    createAreaMap(
+        game.places.map,
+        game.places,
+        (id) => {
+            screen.hide();
+            enterPlace(id);
+        },
+        game.places.marks,
+    );
+/** Shows where the journey stands. */
+function showMap() {
+    if (!places || !game.places || !areaMap) return;
+    const now = places.snapshot();
+    const { nodes, marks } = game.places;
+    const about = nodes.find(({ id }) => id === now.suggested)?.about;
+    screen.show({
+        title: 'Map',
+        cover: areaMap.show(
+            now,
+            [about, marks?.gives?.(now.total)].filter(Boolean).join('\n'),
+        ),
+        actions: [
+            phase === 'paused'
+                ? { label: 'Resume', press: run.togglePause }
+                : { label: 'Play', press: () => enterPlace(now.suggested) },
+            { label: 'New journey', press: askAfresh, small: true },
+        ],
+    });
+}
+
+/** What was won on earlier days shouldn't go with one tap. */
+function askAfresh() {
+    screen.show({
+        title: 'Start a new journey?',
+        text: 'Every place you won closes again. Your best scores stay.',
+        actions: [
+            { label: 'Keep mine', press: showMap },
+            {
+                label: 'New journey',
+                press() {
+                    places?.load();
+                    // A bot's journey is nobody's.
+                    if (!autoplay) journey?.write(places?.record());
+                    beginAgain();
+                },
+                small: true,
+            },
+        ],
+    });
+}
+
+/** Keeps how a place went, and shows it. */
 function showPlaces() {
     const end = run.snapshot();
     const won = end.status === 'won';
     if (!places || !game.places || !place) return;
-    places.finish(won ? 'won' : 'lost');
-    const { available, cleared, complete } = places.snapshot();
-    const played = place.id;
-    const open = game.places.nodes
-        .filter(({ id }) => available.includes(id))
-        // The one that was lost comes first.
-        .sort((a, b) => Number(b.id === played) - Number(a.id === played));
-    const actions: MenuAction[] = complete
-        ? [{ label: 'Play again', press: beginAgain }]
-        : open.map(({ id, name }) => ({
-              label: id === played ? 'Try again' : name,
-              press: () => enterPlace(id),
-          }));
-    if (cleared.length && !complete)
-        actions.push({
-            label: 'From the start',
-            press: beginAgain,
-            small: true,
-        });
+    const { marks } = game.places;
+    const { reached } = places.snapshot();
+    const got = marks ? end.counters[marks.counter] : 0;
+    places.finish(won ? 'won' : 'lost', got);
+    if (won && !autoplay) {
+        places.join(journey?.read());
+        journey?.write(places.record());
+    }
+    const now = places.snapshot();
+    const { id, name } = place;
+    const again: MenuAction = {
+        label: won ? 'Play again' : 'Try again',
+        press: () => enterPlace(id),
+        small: won,
+    };
+    const map: MenuAction = { label: 'Map', press: showMap, small: !won };
+    const actions = won
+        ? [map, again]
+        : now.won.length
+          ? [again, map]
+          : [again];
     screen.show({
-        title: complete
-            ? 'You won!'
-            : won
-              ? `${place.name} clear!`
-              : 'Game over',
-        text: won
-            ? open
-                  .map(({ name, about }) =>
-                      open.length > 1 ? `${name}: ${about}` : about,
-                  )
-                  .join('\n')
-            : undefined,
+        title: !won
+            ? 'Game over'
+            : now.reached && !reached
+              ? 'You won!'
+              : `${name} clear!`,
         ...results(end),
+        content: won && marks ? markDots(got, marks) : undefined,
         actions: watching ? [] : actions,
         ends: true,
     });
+}
+
+/** A record counts, even when its game is given up. */
+function keepScore() {
+    if (score !== undefined && !autoplay)
+        bestHere().offer(run.snapshot().counters[score]);
 }
 
 /** Kept for the whole visit, because a page that may not store anything has only these. */
@@ -401,11 +471,21 @@ function finishLevel() {
 /** What to read while playing. Without a `tally` it is every counter by its name. */
 const counted: readonly TallyItem[] =
     game.tally ??
-    Object.keys(game.spec.counters).map((counter) => ({
-        label: counter[0].toUpperCase() + counter.slice(1),
-        counter,
-    }));
+    Object.keys(game.spec.counters)
+        .filter((counter) => counter !== game.gauge?.counter)
+        .map((counter) => ({
+            label: counter[0].toUpperCase() + counter.slice(1),
+            counter,
+        }));
 const tally = createTally(find('#tally'), game.spec, counted, ticksPerSecond);
+
+const gauge = game.gauge && createGauge(stage, game.spec, game.gauge);
+/** What a flick takes from the gauge in this level. */
+const flickCost = () =>
+    sceneSpec.commands?.find(
+        ({ id, cost }) =>
+            id === game.flick?.command && cost?.counter === game.gauge?.counter,
+    )?.cost?.amount ?? 0;
 
 const tools = game.tools ?? [];
 /** What a tap does now. */
@@ -455,6 +535,7 @@ function showTools() {
 function showStatus() {
     showTools();
     tally.show(run.snapshot());
+    gauge?.show(run.snapshot());
 }
 
 /** How fast the pilot's kind goes, where 1 is its top speed. */
@@ -496,7 +577,7 @@ function look(frame: Frame) {
             canvas.height,
         );
     }
-    for (const layer of game.layers ?? []) view.layer(context, layer, unit);
+    for (const layer of layers) view.layer(context, layer, unit);
     if (land && game.land) {
         const { left, right } = view.sides();
         const { colors, line } = game.land;
@@ -591,7 +672,15 @@ const run = play(game.spec, {
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
+        gauge?.costs(frame.flick ? flickCost() : 0);
         const glows = view && look(frame);
+        if (!view)
+            for (const layer of layers) {
+                context.save();
+                context.scale(frame.unit, frame.unit);
+                layer.draw(context, 0, width, height, 0);
+                context.restore();
+            }
         // Under the game, so that a high flyer is never hidden.
         if (view && game.radar)
             drawRadar(
@@ -696,8 +785,15 @@ function beginAgain() {
         thumbs?.forget();
         enterLevel();
     } else if (game.places) {
-        places?.reset();
-        enterPlace(game.places.start);
+        places?.load(autoplay ? undefined : journey?.read());
+        // The first place teaches the game, so nobody has to find it on a map.
+        if (autoplay || !places?.snapshot().won.length)
+            enterPlace(game.places.start);
+        else {
+            // What a bot was still playing would go on under the map.
+            if (phase !== 'ready') run.load(game.spec);
+            showMap();
+        }
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
@@ -710,15 +806,18 @@ const screen = createScreen({
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
     togglePause: run.togglePause,
     startOver() {
-        // A record counts, even when its game is given up.
-        if (score !== undefined && !autoplay)
-            bestHere().offer(run.snapshot().counters[score]);
+        keepScore();
         // What was won before stays.
-        if (place) playLevel(place.spec, 1);
+        if (place) enterPlace(place.id);
         else beginAgain();
     },
     sounds,
-    paused: () => ({ text: game.instructions }),
+    paused: () => ({
+        text: game.instructions,
+        actions: places?.snapshot().won.length
+            ? [{ label: 'Map', press: showMap, small: true }]
+            : [],
+    }),
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {

@@ -9,11 +9,13 @@ import {
     ROAD,
     STARTING_GOLD,
     type TowerId,
+    UPGRADES,
     WAVE_COUNT,
     emberRoad,
-    refund,
+    kindOf,
     startCommand,
     towerIds,
+    towerOf,
     towers,
     waveOf,
 } from './game';
@@ -93,7 +95,13 @@ describe('combinations', () => {
                     ({ kind, at }) => kind === 'moth' && fromRoad(at) > 0.5,
                 ),
             );
-        expect(strays('archer')).toBe(false);
+        // Oil alone has no fire. Archers do, once their arrows burn.
+        expect(
+            of('oiler').some(({ entities }) =>
+                entities.some(({ kind }) => kind === 'moth'),
+            ),
+        ).toBe(true);
+        expect(strays('oiler')).toBe(false);
         expect(strays('team')).toBe(true);
     });
 });
@@ -122,22 +130,117 @@ test('pads are clear of the road and of each other', () => {
     });
 });
 
-test('a tower is built, upgraded and sold for less than it cost', () => {
-    const { archer } = towers;
-    const cost = archer.price + archer.upgrade;
+/** Every stage of every tower, from the plain one to its last upgrade. */
+const stages = towerIds.flatMap((id) =>
+    Array.from({ length: UPGRADES + 1 }, (_, level) => kindOf(id, level)),
+);
+
+test.each(towerIds)('%s is built, upgraded three times and sold', (id) => {
+    const { price, upgrades } = towers[id];
+    expect(upgrades).toHaveLength(UPGRADES);
+    const cost = upgrades.reduce((sum, upgrade) => sum + upgrade.price, price);
     const counters = { ...emberRoad.counters, gold: cost };
     const sim = createSimulation({ ...emberRoad, counters });
     const pad = sim.snapshot().entities.find(({ kind }) => kind === 'pad');
     const target = pad?.id ?? 0;
-    const kinds = ['build-archer', 'upgrade-archer', 'sell-archer2'].map(
-        (command) => {
-            sim.order({ command, target });
-            return sim.step().entities.find(({ id }) => id === target)?.kind;
-        },
+    const give = (command: string) => {
+        sim.order({ command, target });
+        return sim.step().entities.find((e) => e.id === target)?.kind ?? '';
+    };
+    const kinds = [give(`build-${id}`)];
+    for (const _ of upgrades) kinds.push(give(`upgrade-${kinds.at(-1)}`));
+    expect(kinds).toEqual(stages.filter((kind) => kind.startsWith(id)));
+    expect(sim.snapshot().counters.gold).toBe(0);
+    const last = kinds.at(-1) ?? '';
+    expect(towerOf(last)?.next).toBeUndefined();
+    expect(give(`sell-${last}`)).toBe('pad');
+    const { gold } = sim.snapshot().counters;
+    expect(gold).toBe(towerOf(last)?.refund);
+    expect(gold).toBeGreaterThan(0);
+    expect(gold).toBeLessThan(cost);
+});
+
+/** The whole game with these towers from the start, none bought, and tough enemies. */
+function leaks(kinds: readonly string[], toughness: number) {
+    const pads = [2, 3, 4, 5, 0, 1, 6, 7];
+    let pad = 0;
+    const lives = 9999;
+    const sim = createSimulation({
+        ...emberRoad,
+        counters: { ...emberRoad.counters, lives },
+        kinds: emberRoad.kinds.map((kind) =>
+            kind.tags?.includes('enemy')
+                ? { ...kind, health: (kind.health ?? 1) * toughness }
+                : kind,
+        ),
+        spawns: emberRoad.spawns.map((spawn) =>
+            spawn.kind === 'pad'
+                ? { ...spawn, kind: kinds[pads.indexOf(pad++)] ?? 'pad' }
+                : spawn,
+        ),
+    });
+    let now = sim.snapshot();
+    while (now.status === 'running') {
+        const { wave, fighting } = waveOf(now.state);
+        const gate = now.entities.find(({ kind }) => kind === 'gate');
+        if (!fighting)
+            sim.order({ command: startCommand(wave), target: gate?.id ?? 0 });
+        now = sim.step();
+        if (now.tick > 20000) throw new Error('The game never ends');
+    }
+    return lives - now.counters.lives;
+}
+
+test.each<[TowerId, number, TowerId[]]>([
+    ['archer', 3, ['archer', 'oiler', 'archer', 'torch', 'archer', 'frost']],
+    ['oiler', 2.5, ['archer', 'oiler', 'archer', 'torch', 'archer', 'oiler']],
+    ['torch', 3, ['archer', 'oiler', 'torch', 'oiler', 'torch', 'archer']],
+    ['frost', 2.5, ['archer', 'frost', 'archer', 'frost', 'archer', 'archer']],
+])('upgrading %s holds more enemies back', (id, toughness, team) => {
+    const [first, second, third] = [1, 2, 3].map((level) =>
+        leaks(
+            team.map((tower) => kindOf(tower, tower === id ? level : 1)),
+            toughness,
+        ),
     );
-    expect(kinds).toEqual(['archer', 'archer2', 'pad']);
-    expect(sim.snapshot().counters.gold).toBe(refund('archer', true));
-    expect(refund('archer', true)).toBeLessThan(cost);
+    expect(second).toBeLessThan(first);
+    // Fire arrows are for a road without a torch, and this one has one.
+    if (id === 'archer') expect(third).toBeLessThanOrEqual(second);
+    else expect(third).toBeLessThan(second);
+});
+
+test('a brittle shell lets arrows in, until fire melts the cold out', () => {
+    const arrows = (kind: string) =>
+        leaks(['archer', kind, 'archer', kind, 'archer', 'archer'], 1);
+    expect(arrows('frost4')).toBeLessThan(arrows('frost3'));
+    const burning = emberRoad.statuses?.find(({ id }) => id === 'burning');
+    expect(burning?.clears).toContain('brittle');
+});
+
+test('two towers trade places for free and keep their upgrades', () => {
+    const counters = { ...emberRoad.counters, gold: 200 };
+    const sim = createSimulation({ ...emberRoad, counters });
+    const [one, two, empty] = sim
+        .snapshot()
+        .entities.filter(({ kind }) => kind === 'pad');
+    sim.order({ command: 'build-archer', target: one.id });
+    sim.order({ command: 'build-frost', target: two.id });
+    sim.step();
+    sim.order({ command: 'upgrade-archer', target: one.id });
+    const { gold } = sim.step().counters;
+    const swap = { command: 'swap', target: one.id };
+    expect(sim.can({ ...swap, with: empty.id })).toBe(false);
+    sim.order({ ...swap, with: two.id });
+    const { entities, counters: after } = sim.step();
+    expect(after.gold).toBe(gold);
+    expect(entities.find(({ id }) => id === one.id)).toMatchObject({
+        kind: 'archer2',
+        at: PADS[1],
+    });
+    expect(entities.find(({ id }) => id === two.id)).toMatchObject({
+        kind: 'frost',
+        at: PADS[0],
+    });
 });
 
 test('a wave waits to be started, and leaks cost lives and pay nothing', () => {

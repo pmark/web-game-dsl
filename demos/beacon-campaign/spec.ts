@@ -7,12 +7,7 @@
  */
 import { type CanyonOptions, createCanyon } from '../../src/gamespec/canyon';
 import type { PilotOptions } from '../../src/gamespec/pilot';
-import type {
-    Contact,
-    GameSpec,
-    Point,
-    Spawn,
-} from '../../src/gamespec/spec';
+import type { Contact, GameSpec, Point, Spawn } from '../../src/gamespec/spec';
 
 export const TICKS_PER_SECOND = 30;
 export const WIDTH = 132;
@@ -267,7 +262,15 @@ const inside = ({ x, y }: Point): Point => ({
     y: Math.min(HEIGHT - 2, Math.max(2, y)),
 });
 
-export function rules(site: Site): GameSpec {
+/** Lamps saved on the whole journey that put one more ember in the way. */
+export const LAMPS = 3;
+/** Where those float, near the cliffs, by how much of the canyon is behind them. */
+const GIFTS = [0.12, 0.36, 0.7];
+/** How many embers this many lamps give. */
+export const gifts = (lamps: number) =>
+    Math.min(GIFTS.length, Math.floor(lamps / LAMPS));
+
+export function rules(site: Site, embers = 0): GameSpec {
     const canyon = canyonOf(site.id);
     const end = canyon.course[canyon.course.length - 1];
     const still = (kind: string, at: Point): Spawn => ({ kind, tick: 0, at });
@@ -341,9 +344,7 @@ export function rules(site: Site): GameSpec {
             {
                 id: 'barge',
                 radius: 1.7,
-                movement: [
-                    { type: 'path', path: 'course', speed: site.barge },
-                ],
+                movement: [{ type: 'path', path: 'course', speed: site.barge }],
                 carries: [{ kind: 'halo' }],
             },
             {
@@ -394,6 +395,9 @@ export function rules(site: Site): GameSpec {
             still('dock', end),
             ...site.jams.map((part) => still('jam', canyon.at(part))),
             ...site.embers.map((at) => still('ember', at)),
+            ...GIFTS.slice(0, embers).map((part) =>
+                still('ember', canyon.at(part, -5)),
+            ),
             still('barge', canyon.at(0)),
             still('beacon', canyon.at(6 / canyon.length)),
             ...site.waves.flatMap(([part, ...sides]) =>
@@ -433,10 +437,7 @@ export function rules(site: Site): GameSpec {
             {
                 first: 'eye',
                 second: 'drifter',
-                effects: [
-                    gone,
-                    { type: 'add', counter: 'score', amount: 20 },
-                ],
+                effects: [gone, { type: 'add', counter: 'score', amount: 20 }],
             },
             {
                 first: 'eye',
@@ -473,10 +474,7 @@ export function rules(site: Site): GameSpec {
             {
                 first: 'barge',
                 second: 'target',
-                effects: [
-                    gone,
-                    { type: 'add', counter: 'charge', amount: -1 },
-                ],
+                effects: [gone, { type: 'add', counter: 'charge', amount: -1 }],
             },
             {
                 first: 'beacon',
@@ -525,14 +523,25 @@ export function rules(site: Site): GameSpec {
     };
 }
 
+/** Every place without gifts, and then with 1, 2 and 3. Made once, so that a spec tells its place. */
+const made = sites.map((site) =>
+    [0, ...GIFTS.map((_, i) => i + 1)].map((embers) => rules(site, embers)),
+);
+/** The rules of a place, once this many lamps are saved. */
+export const specWith = (id: string, lamps: number) =>
+    made[sites.findIndex((site) => site.id === id)][gifts(lamps)];
+/** Which place these rules are for. The first one, if they are for none. */
+export const idOf = (spec: GameSpec) =>
+    (sites.find((_, i) => made[i].includes(spec)) ?? sites[0]).id;
+
 /** The way to the outer light. */
 export const places = {
     start: sites[0].id,
-    nodes: sites.map((site) => ({
-        id: site.id,
-        name: site.name,
-        about: site.about,
-        next: site.next,
-        spec: rules(site),
+    nodes: sites.map(({ id, name, about, next }) => ({
+        id,
+        name,
+        about,
+        next,
+        spec: specWith(id, 0),
     })),
 };

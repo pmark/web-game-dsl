@@ -14,6 +14,7 @@ the first table, then copy the nearest recipe. Each option is described in the
 | Something is defeated, runs out of time or is removed | `drops` on its kind | A kind that appears there, or a counter |
 | A counter reaches a value, or a wave is cleared | `transitions` | A new state, which contacts, spawns and timers can require |
 | The player presses a button on the page | `commands` | `effects` on the entity it was given to |
+| The player picks one thing and then another | `commands` with a `with` | `effects` on both, such as `swap` |
 | Something should last a while | `statuses` | Given by `apply`, ended by `clear` |
 | The run is won or lost | `outcomes` | Nothing, because the run ends |
 

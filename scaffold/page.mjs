@@ -40,9 +40,11 @@ export async function buildPage(definition) {
                 import { createSimulation } from './src/gamespec/simulation';
                 import { createLevels } from './src/gamespec/arcade';
                 import { checkBursts } from './src/gamespec/bursts';
+                import { checkGauge } from './src/gamespec/gauge';
                 import { checkSounds } from './src/gamespec/sound';
                 import { checkSprites } from './src/gamespec/sprites';
                 import { checkTally } from './src/gamespec/tally';
+                import { checkAreaMap } from './src/gamespec/areaMap';
                 import { createWorldMap } from './src/gamespec/worldMap';
                 createSimulation(game.spec);
                 if (game.sprites) checkSprites(game.spec, game.sprites);
@@ -69,11 +71,20 @@ export async function buildPage(definition) {
                     if (game.levels || game.next)
                         throw new TypeError('Invalid places: a game with places has no levels or next');
                     createWorldMap(game.places);
-                    for (const { id, name, about, spec } of game.places.nodes) {
+                    if (!game.places.map) throw new TypeError('Invalid places: they need a map');
+                    checkAreaMap(game.places.map, game.places);
+                    const { marks, nodes } = game.places;
+                    if (marks && !Object.hasOwn(game.spec.counters, marks.counter))
+                        throw new TypeError(\`Invalid places.marks: the game has no counter "\${marks.counter}"\`);
+                    for (const { id, name, about, spec: made } of nodes) {
+                        // With no marks yet and with all of them. 0 twice is as quick.
+                        for (const total of [0, (marks?.most ?? 0) * nodes.length]) {
+                        const spec = typeof made === 'function' ? made(total) : made;
                         if (!name || !about) throw new TypeError(\`Invalid places: "\${id}" needs a name and an about\`);
                         createSimulation(spec);
                         if (named(spec) !== named(game.spec))
                             throw new TypeError(\`Invalid places: "\${id}" needs the same kinds, statuses, counters and arena as the first\`);
+                        }
                     }
                 }
                 if (game.levels) {
@@ -97,6 +108,7 @@ export async function buildPage(definition) {
                         throw new TypeError(\`Invalid flick.command: expected a command with a launch effect, but got "\${command}"\`);
                     if (!(Number.isFinite(reach) && reach > 0)) throw new TypeError('Invalid flick.reach: expected arena units above 0');
                 }
+                if (game.gauge) checkGauge(game.spec, game.gauge);
                 if (game.tally) checkTally(game.spec, game.tally);
                 for (const { command, counter, tap } of [...(game.tools ?? []), ...(game.tap ? [{ ...game.tap, tap: game.tap }] : [])]) {
                     if (!game.spec.commands?.some(({ id }) => id === command))
@@ -106,7 +118,7 @@ export async function buildPage(definition) {
                     if (tap?.reach !== undefined && !(tap.reach >= 0)) throw new TypeError('Invalid tools: expected a tap.reach of 0 or more');
                 }
                 const kinds = game.spec.kinds.map(({ id }) => id);
-                for (const part of ['layers', 'land', 'ground', 'exhaust', 'radar'])
+                for (const part of ['land', 'ground', 'exhaust', 'radar'])
                     if (game[part] && !game.view) throw new TypeError(\`Invalid \${part}: it needs a view\`);
                 if (game.ground && game.spec.arena.loops) throw new TypeError('Invalid ground: an arena that loops has no edges to paint it between');
                 if (game.exhaust && !game.pilot) throw new TypeError('Invalid exhaust: it needs a pilot');
@@ -172,7 +184,7 @@ export async function buildPage(definition) {
         console.error(String(error));
         process.exit(1);
     });
-    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
+    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {}), ...Object.values(game.places?.map.legend ?? {}).flatMap((mark) => mark?.picture ?? [])])
         if (file && !/^(data|https?):/.test(file))
             throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
     return { game, html };

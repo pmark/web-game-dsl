@@ -63,6 +63,14 @@ const bounces = (after: GameSnapshot, axis: 'x' | 'y') =>
         ),
     );
 
+/** A cork is where the sponge would be, a long way from where it was. */
+const dodged = (before: GameSnapshot, after: GameSnapshot) =>
+    kept(before, after, 'cork').some(
+        ([old, now]) =>
+            gap(old.at, now.at) > 2 &&
+            of(before, 'sponge').some(({ at }) => gap(at, now.at) < 1),
+    );
+
 const has = (entity: Entity, status: string) =>
     entity.statuses?.includes(status) ?? false;
 
@@ -157,8 +165,9 @@ export const features: readonly Feature[] = [
     {
         family: 'Contact',
         label: 'Knockback: a burst throws the sponge',
-        // Farther than it can walk in one tick.
+        // Farther than it can walk in one tick, and not by trading places.
         seen: (a, b) =>
+            !dodged(a, b) &&
             kept(a, b, 'sponge').some(
                 ([old, now]) => gap(old.at, now.at) > 0.6,
             ),
@@ -348,6 +357,11 @@ export const features: readonly Feature[] = [
                     kind === 'soap' &&
                     of(b, 'tablet').some((tablet) => tablet.id === id),
             ),
+    },
+    {
+        family: 'Commands',
+        label: 'Swap: the sponge trades places with a cork',
+        seen: dodged,
     },
     {
         family: 'Waves',
