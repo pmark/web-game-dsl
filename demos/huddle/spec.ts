@@ -326,7 +326,7 @@ export function rules(pond: Pond): GameSpec {
             ),
             ...place('imp', pond.imps),
             ...place('shovel', [START_AT]),
-            ...place(`sign_${goal}`, [{ x: 9, y: 9 }]),
+            ...place(`sign_${goal}`, [{ x: 9, y: 16 }]),
         ],
         contacts: [
             ...SIZES.flatMap((_, i) => [

@@ -4,8 +4,11 @@ import {
     createSimulation,
 } from '../../src/gamespec/simulation';
 import { playOut } from '../../src/gamespec/trials';
-import { player, players } from './bot';
+import { players } from './bot';
 import { game } from './game';
+import { judge } from './judge';
+import { picks } from './picks';
+import { player } from './player';
 import { LEVELS, draft, pondFor, recipes } from './ponds';
 import { MOST_ICE, type Pond, rules } from './spec';
 
@@ -22,6 +25,27 @@ test('there are a hundred levels, and each is its own', () => {
     expect(NUMBERS.map(pondFor)).toEqual(ponds);
     expect(game.next?.(LEVELS)).toBeDefined();
     expect(game.next?.(LEVELS + 1)).toBeUndefined();
+});
+
+test('they are as hard as they were when they were chosen, and get harder', () => {
+    expect(picks.length).toBe(LEVELS);
+    // Judging one takes most of a second, so this looks at some of them.
+    const some = [1, 25, 50, 75, 100];
+    expect(
+        some.filter(
+            (level) =>
+                judge(pondFor(level), level)?.ease !== picks[level - 1].ease,
+        ),
+    ).toEqual([]);
+    const chapters = Array.from({ length: LEVELS / 10 }, (_, i) =>
+        picks
+            .slice(10 * i, 10 * i + 10)
+            .reduce((sum, { ease }) => sum + ease / 10, 0),
+    );
+    chapters.reduce((before, now) => {
+        expect(now).toBeLessThan(before);
+        return now;
+    });
 });
 
 test('something new comes along every ten levels, alone', () => {

@@ -1,10 +1,16 @@
 /**
  * A hundred ponds. Each line of `RECIPES` says what is on one, and `draft` lays it out
- * by luck, about as hard as its place in the list. `judge.ts` picks the draft that is played.
+ * by luck. The maker keeps the draft that is as hard as its place in the list asks for.
  */
-import { randomFrom } from '../../src/gamespec/random';
+import {
+    type Luck,
+    createLevelMaker,
+    easeCurve,
+    readRecipes,
+} from '../../src/gamespec/levelMaker';
 import type { Point } from '../../src/gamespec/spec';
-import { PICKS } from './picks';
+import { judge } from './judge';
+import { picks } from './picks';
 import {
     type Goal,
     HEIGHT,
@@ -62,7 +68,7 @@ Deep Melt: melt hole fire ice ice ice
 Skating Lesson: hole hole | slick
 Cold Splash: hole rock rock | tiny
 Slush Hour: hole hole ice | rush
-Fishing Trip: hole hole hole ice | snap
+Fishing Trip: hole hole hole | snap
 
 Waddle: penguin
 Belly Slide: penguin | slick
@@ -78,7 +84,7 @@ March of the Penguins: penguin penguin rock ice ice | snap
 First Breeze: | wind
 Tailwind: rock | wind
 Windy Camp: fire ice ice | wind
-Blown Away: | wind slick
+Blown Away: hole | wind slick
 Gust and Gold: gold rock | wind
 Whistling Holes: hole hole | wind
 Drifting Down: penguin | wind
@@ -113,7 +119,7 @@ Heavy Weather: rock | giants wind
 Giant Steps: penguin rock | giants
 Deep Sleepers: hole hole fire | giants snap
 Slow Thaw: melt imp fire rock ice ice ice ice | giants
-Giant Gold: gold hole penguin | giants
+Giant Gold: gold hole penguin imp | giants snap
 Rockslide: rock rock rock imp | giants slick
 Crowded House: penguin penguin fire | giants rush
 Night Watch: imp hole ice | giants wild
@@ -131,22 +137,9 @@ Eye of the Storm: imp imp hole penguin rock | wind slick
 The Great Huddle: imp penguin hole rock fire ice ice | wind wild snap rush
 `;
 
-export type Recipe = Readonly<{
-    name: string;
-    parts: readonly string[];
-    twists: readonly string[];
-}>;
-const words = (text = '') => text.split(' ').filter(Boolean);
-export const recipes: readonly Recipe[] = RECIPES.split('\n')
-    .filter((line) => line.trim())
-    .map((line) => {
-        const [name, rest] = line.split(':');
-        const [parts, twists] = rest.split('|');
-        return { name, parts: words(parts), twists: words(twists) };
-    });
+export const recipes = readRecipes(RECIPES);
 export const LEVELS = recipes.length;
 
-type Luck = ReturnType<typeof randomFrom>;
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Lays out one level, which may well be too easy or too hard. */
@@ -159,10 +152,13 @@ export function draft(level: number, random: Luck): Pond {
     const goal: Goal = many('melt') ? 'melt' : many('gold') ? 'gold' : 'warm';
     /** How hard it is, from 0 to 1 and a little to either side. */
     const heat = Math.min(
-        1.3,
-        Math.max(0, (level - 1) / (LEVELS - 1) + between(-0.4, 0.55)),
+        1.5,
+        Math.max(0, (level - 1) / (LEVELS - 1) + between(-0.35, 0.7)),
     );
     const dial = (from: number, to: number) => from + (to - from) * heat;
+    /** Ticks between newcomers, but never so few that they bury the pond. */
+    const pause = (from: number, to: number) =>
+        Math.max(0.75 * to, dial(from, to));
 
     // Nothing starts on top of anything else, or where the shovel is.
     const taken: { at: Point; radius: number }[] = [
@@ -235,14 +231,14 @@ export function draft(level: number, random: Luck): Pond {
     // More of them are large later on, so fewer match.
     const pace = has('rush') ? 0.7 : 1;
     const every = has('tiny')
-        ? [dial(22, 15), 0, 0]
+        ? [pause(22, 15), 0, 0]
         : has('giants')
-          ? [0, dial(60, 42), dial(90, 60)]
-          : [dial(36, 34), dial(90, 42), dial(240, 60)];
+          ? [0, pause(60, 42), pause(90, 60)]
+          : [pause(36, 34), pause(90, 42), pause(240, 60)];
     const needs = {
         warm: 10 * Math.round(dial(8, 36) * (has('rush') ? 1.6 : 1)),
         melt: many('ice') + Math.round(dial(0, 5)),
-        gold: heat > 0.75 ? 2 : 1,
+        gold: heat > 0.75 || has('giants') ? 2 : 1,
     }[goal];
     return {
         seed: Math.floor(random.next() * 1e6),
@@ -273,6 +269,14 @@ export function draft(level: number, random: Luck): Pond {
     };
 }
 
-/** Which draft of each level was chosen, by `judge` in `judge.ts`. */
-export const pondFor = (level: number): Pond =>
-    draft(level, randomFrom(1, 'draft', level, PICKS[level - 1]));
+export const maker = createLevelMaker({
+    draft,
+    judge,
+    eases: easeCurve({ from: 0.93, to: 0.36, levels: LEVELS, breather: 0.07 }),
+    // Close, so that the levels get harder evenly. Nobody waits for it.
+    near: 0.025,
+    drafts: 10,
+    // Judging takes a phone too long, so `npm run pick:levels` did it.
+    picks,
+});
+export const pondFor = (level: number): Pond => maker.make(level, 1);

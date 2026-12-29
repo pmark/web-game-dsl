@@ -41,9 +41,17 @@ Every ten levels something new comes along, first by itself and then together wi
 is known. `draft` lays the things out by luck, with a pace that fits the level.
 
 `judge` then has a player that sees everything 0.45 seconds late, and whose thumb strays,
-try the pond six times. A level is worth 1 if it never got into trouble, 0.5 if it only just
-won and less if it lost. Of several drafts, the level keeps the one nearest to what
-it should be, from about 0.98 in level 1 down to 0.37 in level 100, with an easier level
-after every tenth. `picks.ts` holds which draft that was, so a phone never has to judge.
+try the pond six times. A pond is worth 1 if it never got into trouble, about 0.5 if it only just
+won and less if it lost. Later on, a pond also counts as faulty if somebody can win it by shoving
+whatever is nearest, without looking for a match. [`createLevelMaker`](../../docs/gamespec-reference.md#createlevelmaker)
+draws up to 10 ponds that can be won and keeps the one nearest to what the level should be.
+That goes from about 0.95 at the start down to 0.33, with a breather after every tenth level.
 
-After any change to the rules, the bot or a recipe, the levels have to be chosen again.
+Judging is too slow for a phone, so `picks.ts` holds which draft each level uses. After any change to
+the rules, the player or a recipe, choose again, which takes a few minutes:
+
+```sh
+npm run pick:levels -- demos/huddle/ponds.ts
+```
+
+It prints how easy each level is. `?level=37` in the page's address starts there.

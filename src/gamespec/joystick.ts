@@ -173,5 +173,10 @@ export function createJoystick({
             stick.release();
             draw();
         },
+        /** Lets go, and waits until whoever still holds it presses again. */
+        regrip() {
+            stick.regrip();
+            draw();
+        },
     };
 }

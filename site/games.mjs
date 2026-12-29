@@ -117,7 +117,8 @@ export const games = [
     },
     {
         id: 'courier',
-        about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
+        about: 'Watch the street, make a plan, then dash home in five seconds. The streets never run out, and a bot has crossed each one first.',
+        picture: { open: '?autoplay', seconds: 24 },
     },
     {
         id: 'wrong-foot',

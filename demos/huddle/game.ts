@@ -1,8 +1,8 @@
 /** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
 import { svgPicture } from '../../src/gamespec/sprites';
-import { matchmaker } from './bot';
-import { LEVELS, pondFor } from './ponds';
+import { matchmaker } from './player';
+import { LEVELS, pondFor, recipes } from './ponds';
 import { MOST_ICE, TICKS_PER_SECOND, WAYS, rules } from './spec';
 
 const INK = '#2b2f4a';
@@ -539,4 +539,5 @@ export const game: GameDefinition = {
     bot: matchmaker,
     spec: rules(pondFor(1)),
     next: (level) => (level <= LEVELS ? rules(pondFor(level)) : undefined),
+    called: (level) => recipes[level - 1]?.name,
 };
