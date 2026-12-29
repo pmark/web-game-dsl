@@ -576,8 +576,8 @@ renderer limited to snapshot drawing and input.
 
 ## Choose the controls
 
-New games use these controls, so a player who knows one game can play the next. A few older
-demos with loops of their own don't yet: don't copy the controls of Ghost Lure or Core Salvage.
+New games use these controls, so a player who knows one game can play the next. One older
+demo with a loop of its own doesn't yet: don't copy the controls of Core Salvage.
 Ask what
 the player does, and take the first row that fits:
 
