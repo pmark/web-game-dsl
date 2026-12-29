@@ -114,7 +114,9 @@ async function measure(browser, url) {
             rate: CPU_SLOWDOWN,
         });
         const watching = url.endsWith(AUTOPLAY);
-        const start = page.locator('button:visible:enabled').first();
+        const start = page
+            .locator('button:visible:enabled:not([data-player])')
+            .first();
         if (!watching && (await start.count())) await start.click();
         const box = await page
             .locator('canvas:visible:not([aria-hidden])')
@@ -199,7 +201,11 @@ const scratch = mkdtempSync(join(tmpdir(), 'frame-rate-'));
 const pages = process.argv.slice(2);
 const server = pages.length
     ? undefined
-    : await (await import('vite')).createServer({ root, logLevel: 'error', server: { port: 0 } });
+    : await (await import('vite')).createServer({
+          root,
+          logLevel: 'error',
+          server: { port: 0 },
+      });
 const browser = await chromium.launch(
     process.env.CHROME_PATH
         ? { executablePath: process.env.CHROME_PATH }

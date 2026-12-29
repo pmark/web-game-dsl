@@ -77,6 +77,42 @@ describe('players', () => {
         expect(readPlayers().now.id).toBe(id);
     });
 
+    test('someone who was removed on another page leaves nothing behind', () => {
+        addPlayer(frog);
+        const best = createBest('a');
+        removePlayer(readPlayers().now.id);
+        best.offer(9);
+        expect(best.read()).toBe(9);
+        expect(Object.keys(localStorage)).toEqual(['gamespec-players']);
+    });
+
+    test('one damaged entry costs the others nothing', () => {
+        addPlayer(frog);
+        const list = JSON.parse(
+            localStorage.getItem('gamespec-players') ?? '{}',
+        );
+        localStorage.setItem(
+            'gamespec-players',
+            JSON.stringify({ ...list, players: [null, {}, ...list.players] }),
+        );
+        expect(readPlayers().players).toHaveLength(2);
+        expect(readPlayers().now.look).toEqual(frog);
+    });
+
+    test('an old save that can’t be moved still counts', () => {
+        localStorage.setItem('full', '12');
+        const full = jest
+            .spyOn(Storage.prototype, 'setItem')
+            .mockImplementation(() => {
+                throw new Error('full');
+            });
+        adoptSave('full', 'best', 'full');
+        full.mockRestore();
+        expect(createBest('full').offer(5)).toBe(false);
+        expect(createBest('full').offer(20)).toBe(true);
+        expect(localStorage.getItem('gamespec-best-full')).toBe('20');
+    });
+
     test('no two look the same', () => {
         addPlayer(frog);
         addPlayer(frog);

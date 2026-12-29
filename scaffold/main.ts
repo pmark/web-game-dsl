@@ -218,6 +218,8 @@ function paintGround() {
 }
 
 const purse = game.keeps && openRecord(`${game.title} keeps`);
+/** What those counters were when they were last read or kept. */
+let had: Record<string, number> = {};
 /** The rules, with the counters that this player has kept. */
 function withKept(spec: GameDefinition['spec']) {
     if (!purse || !game.keeps || autoplay) return spec;
@@ -225,14 +227,22 @@ function withKept(spec: GameDefinition['spec']) {
     const counters = { ...spec.counters };
     for (const name of game.keeps)
         if (Number.isFinite(kept[name])) counters[name] = kept[name];
+    had = counters;
     return { ...spec, counters };
 }
 function keep() {
     if (!purse || !game.keeps || autoplay) return;
     const { counters } = run.snapshot();
+    const kept = Object(purse.read());
+    // Only what changed, because another tab may have earned some too.
+    const sum = (name: string) =>
+        (Number.isFinite(kept[name]) ? kept[name] : had[name]) +
+        counters[name] -
+        had[name];
     purse.write(
-        Object.fromEntries(game.keeps.map((name) => [name, counters[name]])),
+        Object.fromEntries(game.keeps.map((name) => [name, sum(name)])),
     );
+    had = counters;
 }
 
 /** Starts a level and says its number, if there is more than one. */

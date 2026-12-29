@@ -2,6 +2,6 @@
 import { createPlayerButton } from '../src/gamespec/playerPicker';
 import { followPlayer } from '../src/gamespec/players';
 
-followPlayer();
+followPlayer(true);
 // Every game reads who plays when it opens, so nothing here has to change.
 document.querySelector('#player')?.append(createPlayerButton(() => {}));

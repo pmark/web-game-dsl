@@ -167,7 +167,9 @@ function stored(): { players: Player[]; now: string } {
         const { players, now } = JSON.parse(text ?? '');
         // A picture that this version doesn't have must not cost anyone their progress.
         const known = (players as Player[])
-            .filter(({ id }) => /^\w+$/.test(id))
+            .filter(
+                (one) => typeof one?.id === 'string' && /^\w+$/.test(one.id),
+            )
             .map(({ id, look }) => ({ id, look: lookOf(look) }));
         if (known.length > 0)
             return {
@@ -275,7 +277,8 @@ export function openSave(
     /** A name that no other game uses. */
     name: string,
 ) {
-    const key = prefixOf(current(), kind) + name;
+    const player = current();
+    const key = prefixOf(player, kind) + name;
     return {
         /** What was written last, also by another page, or null. */
         read(): string | null {
@@ -287,7 +290,10 @@ export function openSave(
         },
         /** Replaces it. */
         write(text: string) {
-            put(key, text);
+            // Someone who was removed on another page must not leave anything behind.
+            if (stored().players.some(({ id }) => id === player))
+                put(key, text);
+            else unsaved.set(key, text);
         },
     };
 }
@@ -304,10 +310,11 @@ export function adoptSave(
     /** The name to open it by from now on. */
     name: string,
 ) {
+    const key = prefixOf(FIRST.id, kind) + name;
+    let text: string | null = null;
     try {
-        const text = localStorage.getItem(old);
+        text = localStorage.getItem(old);
         if (text === null) return;
-        const key = prefixOf(FIRST.id, kind) + name;
         if (
             localStorage.getItem(key) === null &&
             stored().players.some(({ id }) => id === FIRST.id)
@@ -315,7 +322,8 @@ export function adoptSave(
             localStorage.setItem(key, text);
         localStorage.removeItem(old);
     } catch {
-        // It stays where it is.
+        // It stays where it is, and the game still starts from it.
+        if (text !== null && !unsaved.has(key)) unsaved.set(key, text);
     }
 }
 
@@ -323,8 +331,26 @@ export function adoptSave(
  * Reloads a page that the browser kept as it was, such as when someone goes back to it, if
  * another player was chosen meanwhile. [createScreen](#createscreen) calls it.
  */
-export function followPlayer() {
+export function followPlayer(
+    /** Also reloads as soon as another page changes who plays. For a page that lists games, and never for a game. */
+    atOnce = false,
+) {
+    const follow = () => {
+        if (stored().now !== current()) location.reload();
+    };
     addEventListener('pageshow', ({ persisted }) => {
-        if (persisted && stored().now !== current()) location.reload();
+        if (persisted) follow();
     });
+    if (atOnce) addEventListener('storage', follow);
+}
+
+/** Whether this page may store who plays. Where it may not, nobody can take turns. */
+export function canChoosePlayer(): boolean {
+    try {
+        localStorage.setItem(`${LIST}-try`, '1');
+        localStorage.removeItem(`${LIST}-try`);
+        return true;
+    } catch {
+        return false;
+    }
 }

@@ -2643,7 +2643,7 @@ Draws a player: the animal on its color, with its extra. Its size follows the fo
 createPlayerButton(changed: () => void): HTMLButtonElement
 ```
 
-A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, and the plus makes a new one in three taps, from an animal, a color and a little extra. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
+A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, and the plus makes a new one in three taps, from an animal, a color and a little extra. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
 
 ## players.ts
 
@@ -2770,11 +2770,19 @@ Moves what a game stored by itself, before it saved for each player, to the devi
 ### followPlayer
 
 ```ts
-followPlayer()
+followPlayer(atOnce = false)
 ```
 
 Reloads a page that the browser kept as it was, such as when someone goes back to it, if another player was chosen meanwhile. [createScreen](#createscreen) calls it.
 
+
+### canChoosePlayer
+
+```ts
+canChoosePlayer(): boolean
+```
+
+Whether this page may store who plays. Where it may not, nobody can take turns.
 
 ## prowl.ts
 

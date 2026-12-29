@@ -6,6 +6,7 @@ import {
     type Look,
     type Player,
     addPlayer,
+    canChoosePlayer,
     choosePlayer,
     isSameLook,
     readPlayers,
@@ -14,13 +15,14 @@ import {
 
 const STYLE = `
 [data-player] { display: inline-flex; align-items: center; gap: .5em; min-height: 48px; box-sizing: border-box; margin: 0; padding: 4px 18px 4px 10px; border: 3px solid #211a35; border-radius: 99px; background: #fff; color: #211a35; font: 800 18px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+[data-player][hidden] { display: none; }
 [data-face] { position: relative; display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; line-height: 1; }
 [data-face] i { position: absolute; top: -.35em; right: -.3em; font-size: .55em; font-style: normal; }
 [data-player] [data-face] { font-size: 25px; }
 [data-menu] [data-player] { align-self: center; flex: none; margin-top: 10px; }
 [data-players] { box-sizing: border-box; width: min(100% - 20px, 30rem); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 16px; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 26px; background: #fff; color: #211a35; font: 700 16px/1.3 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 [data-players]::backdrop { background: #080c14cc; }
-[data-players] h2 { margin: 0 48px 12px; font-size: 24px; line-height: 1.1; }
+[data-players] h2 { outline: 0; margin: 0 48px 12px; font-size: 24px; line-height: 1.1; }
 [data-players] p { margin: 0 0 14px; }
 [data-players] button { margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 [data-players] button:focus-visible, [data-player]:focus-visible { outline: 4px solid #2f7cf6; outline-offset: 2px; }
@@ -73,7 +75,7 @@ function addStyle() {
  * animal, a color and a little extra. The arcade's page of games has one. The scaffold shows
  * one on the title of a game once a device has more than one player, or always with `players`.
  *
- * Put it where nothing is being played. Every game saves for the player who was chosen, so
+ * It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so
  * neither the button nor a game needs to know about the other.
  *
  * @ideas player picker; who is playing; switch player; choose a profile
@@ -86,6 +88,7 @@ export function createPlayerButton(
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.player = '';
+    button.hidden = !canChoosePlayer();
     function show() {
         const { look } = readPlayers().now;
         button.replaceChildren(createFace(look), nameOf(look));
@@ -112,8 +115,10 @@ function openPicker(closed: () => void) {
     // Keys and touches here are never for the game behind it.
     for (const type of ['keydown', 'keyup', 'pointerdown', 'touchstart'])
         dialog.addEventListener(type, (event) => event.stopPropagation());
-    dialog.addEventListener('click', ({ target }) => {
-        if (target === dialog) dialog.close();
+    dialog.addEventListener('click', ({ target, clientX: x, clientY: y }) => {
+        const { left, right, top, bottom } = dialog.getBoundingClientRect();
+        const inside = x >= left && x <= right && y >= top && y <= bottom;
+        if (target === dialog && !inside) dialog.close();
     });
     dialog.addEventListener('close', () => {
         dialog.remove();
@@ -131,11 +136,14 @@ function openPicker(closed: () => void) {
     function begin(title: string) {
         const heading = document.createElement('h2');
         heading.textContent = title;
+        heading.tabIndex = -1;
         dialog.setAttribute('aria-label', title);
         dialog.replaceChildren(heading);
         const close = make('✕', () => dialog.close());
         close.dataset.close = '';
         close.setAttribute('aria-label', 'Close');
+        // The button that was pressed is gone, and the focus must not leave with it.
+        heading.focus();
     }
     /** Pictures to tap. */
     function addGrid() {

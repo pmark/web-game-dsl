@@ -83,7 +83,10 @@ async function takePicture(browser, origin, { id, picture = {} }) {
         const title = await page.title();
         if (!picture.open)
             await page
-                .locator(picture.press ?? 'button:visible:enabled')
+                .locator(
+                    picture.press ??
+                        'button:visible:enabled:not([data-player])',
+                )
                 .first()
                 .click();
         const canvas = page
