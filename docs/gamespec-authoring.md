@@ -760,8 +760,12 @@ const sound: SoundTable = {
   `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
   `defeat` and not also `hurt`.
 - **A sound that answers the steering** has `on: 'turn'`. A sharper turn sounds higher and
-  louder, a gentle curve makes no sound, and `rest` keeps it rare. `createTurns` lists what
-  it plays, for a test.
+  louder, a gentle curve makes no sound, and `rest` keeps it rare. With a `crowd` it gets
+  deeper, fuller and more frequent as there are more of them. `createTurns` lists what it
+  plays, for a test.
+- **Buzzes, engines and hums** are two `sawtooth` tones a few hertz apart, each with a
+  `flutter` of about 25 and a `swell`, over a low `triangle`. Honey Hurry's `buzz` is one.
+  Phones can't play the lowest tones, and the sawtooth's overtones carry them there.
 - **Make assets in code first.** Pixel pictures and tones need no download and
   no license. Shots repeat most, so keep them short, low and near 0.15 in volume, and
   give a gun that fires by itself a `near`, so it is quiet when nothing is

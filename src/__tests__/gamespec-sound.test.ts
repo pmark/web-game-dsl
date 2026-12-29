@@ -6,6 +6,7 @@ import { createSimulation } from '../gamespec/simulation';
 import {
     type Cue,
     type SoundTable,
+    type Tone,
     checkSounds,
     createSounds,
     createTurns,
@@ -205,6 +206,27 @@ test('every sound in the games is audible, unclipped and ends in silence', () =>
         }
 });
 
+test('a tone can swell and flutter', () => {
+    const rate = 8000;
+    const loudness = (sound: Tone, from: number, to: number) =>
+        Math.max(
+            ...renderTone(sound, rate)
+                .slice(from * rate, to * rate)
+                .map(Math.abs),
+        );
+    const long = { ...tone(), notes: [400], seconds: 1, slide: 1 };
+    expect(loudness(long, 0, 0.05)).toBeGreaterThan(loudness(long, 0.4, 0.45));
+    const swells = { ...long, swell: 0.5 };
+    expect(loudness(swells, 0, 0.05)).toBeLessThan(
+        loudness(swells, 0.45, 0.5) / 5,
+    );
+    // Four beats a second: quiet at 1/16 of a second, loud at 3/16.
+    const beats = { ...swells, flutter: 4 };
+    expect(loudness(beats, 0.55, 0.57)).toBeLessThan(
+        loudness(beats, 0.43, 0.45),
+    );
+});
+
 test('a tone has the pitch it asks for, and slides', () => {
     const crossings = (samples: Float32Array) =>
         samples.filter((v, i) => i > 0 && samples[i - 1] < 0 && v >= 0).length;
@@ -275,6 +297,42 @@ describe('a sound for turning', () => {
         });
     });
 
+    test('a crowd makes it deeper, fuller and more frequent', () => {
+        const crowded = (bees: number) => {
+            const game = {
+                ...flying,
+                kinds: [...flying.kinds, { id: 'worker', radius: 1 }],
+                spawns: [
+                    ...flying.spawns,
+                    ...Array.from({ length: bees }, () => ({
+                        kind: 'worker',
+                        tick: 0,
+                        at: { x: 9, y: 9 },
+                    })),
+                ],
+            };
+            const cue: Cue = { ...buzz, crowd: 'worker', full: 20 };
+            const sim = createSimulation(game);
+            const turned = createTurns(game, [cue]);
+            let before = sim.snapshot();
+            return Array.from({ length: 80 }, (_, i) => {
+                const x = (i >> 1) % 2 ? 1 : -1;
+                const after = sim.step({ way: { x, y: 0 } });
+                const heard = turned(before, after);
+                before = after;
+                return heard;
+            }).flat();
+        };
+        const [alone, some, many, more] = [0, 10, 20, 60].map(crowded);
+        expect(alone[0].voices).toBe(1);
+        expect(some[0].pitch).toBeLessThan(alone[0].pitch);
+        expect(many[0].pitch).toBeLessThan(some[0].pitch);
+        expect(many[0].voices).toBe(3);
+        expect(many.length).toBeGreaterThan(alone.length);
+        // It stops at a full crowd.
+        expect(more).toEqual(many);
+    });
+
     test('its names and numbers are checked', () => {
         const table = (cue: object) => ({
             sounds: { buzz: tone() },
@@ -284,6 +342,9 @@ describe('a sound for turning', () => {
         expect(() =>
             checkSounds(flying, table({ ...buzz, who: 'wasp' })),
         ).toThrow(/cues\[0\]\.who/);
+        expect(() =>
+            checkSounds(flying, table({ ...buzz, crowd: 'wasp' })),
+        ).toThrow(/cues\[0\]\.crowd/);
         expect(() => checkSounds(flying, table({ ...buzz, rest: -1 }))).toThrow(
             /cues\[0\]\.rest/,
         );

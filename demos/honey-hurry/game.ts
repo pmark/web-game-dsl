@@ -316,10 +316,34 @@ export const game: GameDefinition = {
                 { wave: 'sine', notes: [1082], seconds: 1.1, volume: 0.13 },
                 { wave: 'sine', notes: [2117], seconds: 0.5, volume: 0.07 },
             ],
-            // Two that are a little apart, so that they beat against each other.
+            // Wings: two rough tones a little apart, which flutter, over a low one.
             buzz: [
-                { wave: 'sawtooth', notes: [205], seconds: 0.26, volume: 0.06 },
-                { wave: 'triangle', notes: [228], seconds: 0.3, volume: 0.1 },
+                {
+                    wave: 'sawtooth',
+                    notes: [172],
+                    slide: 1.1,
+                    seconds: 0.5,
+                    volume: 0.17,
+                    flutter: 27,
+                    swell: 0.3,
+                },
+                {
+                    wave: 'sawtooth',
+                    notes: [179],
+                    slide: 1.06,
+                    seconds: 0.5,
+                    volume: 0.13,
+                    flutter: 21,
+                    swell: 0.35,
+                },
+                {
+                    wave: 'triangle',
+                    notes: [86],
+                    seconds: 0.5,
+                    volume: 0.16,
+                    flutter: 27,
+                    swell: 0.3,
+                },
             ],
             rush: {
                 wave: 'triangle',
@@ -359,7 +383,13 @@ export const game: GameDefinition = {
             { on: 'counter', counter: 'shower', sound: 'rain' },
             { on: 'counter', counter: 'pollen', sound: 'pick' },
             { on: 'counter', counter: 'honey', sound: 'bank' },
-            { on: 'turn', who: 'bee', sound: 'buzz', rest: 30 },
+            {
+                on: 'turn',
+                who: 'bee',
+                sound: 'buzz',
+                rest: 30,
+                crowd: 'worker',
+            },
             { on: 'lost', sound: 'dusk' },
         ],
     },

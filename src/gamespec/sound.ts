@@ -1,6 +1,7 @@
 import { checkMoments, readMoments } from './moments.js';
 import type { GameSnapshot } from './simulation.js';
 import type { GameSpec, RemovalCause, Selector } from './spec.js';
+import { countOf } from './tally.js';
 
 /**
  * A sound made in code, so it needs no file and no license. Several notes
@@ -24,6 +25,10 @@ export type Tone = Readonly<{
     slide?: number;
     /** From 0 to 1. Defaults to 0.5. */
     volume?: number;
+    /** Beats this many times a second, up to 100, in loudness and a little in pitch, as wings and engines do. About 25 buzzes and 8 throbs. */
+    flutter?: number;
+    /** How much of each note it takes to grow loud, from 0 to 0.9. Then it dies away. Without it a note starts at its loudest, as if struck. */
+    swell?: number;
 }>;
 
 /**
@@ -124,6 +129,10 @@ export type Cue =
           sound: string;
           /** The fewest ticks between two of these. Defaults to 12. */
           rest?: number;
+          /** A kind or tag to count. The more there are, the deeper and fuller it sounds, and the shorter it rests, down to half. */
+          crowd?: Selector;
+          /** How many of the `crowd` make it as deep as it gets. Defaults to 40. */
+          full?: number;
       }>;
 
 /**
@@ -148,6 +157,9 @@ const GOING = 0.02;
 /** How far the course that a turn is measured from follows the way it goes, in each tick. */
 const FOLLOWS = 0.12;
 const REST = 12;
+const FULL = 40;
+/** How much deeper a whole crowd sounds than one alone, as a share of the pitch. */
+const DEEPEST = 0.45;
 /** Repeated sounds change pitch by up to this much, so they don't grate. */
 const VARIATION = 0.06;
 const MUTED = 'gamespec-muted';
@@ -174,8 +186,24 @@ function onlyFields(value: object, path: string, fields: readonly string[]) {
 
 function checkTone(tone: Tone, path: string) {
     if (!tone || typeof tone !== 'object') invalid(path, 'a tone');
-    onlyFields(tone, path, ['wave', 'notes', 'seconds', 'slide', 'volume']);
-    const { wave, notes, seconds, slide = 1, volume = DEFAULT_VOLUME } = tone;
+    onlyFields(tone, path, [
+        'wave',
+        'notes',
+        'seconds',
+        'slide',
+        'volume',
+        'flutter',
+        'swell',
+    ]);
+    const {
+        wave,
+        notes,
+        seconds,
+        slide = 1,
+        volume = DEFAULT_VOLUME,
+        flutter = 0,
+        swell = 0,
+    } = tone;
     if (!WAVES.includes(wave)) invalid(`${path}.wave`, WAVES.join(' or '));
     if (!Array.isArray(notes) || notes.length === 0)
         invalid(`${path}.notes`, 'a list of pitches');
@@ -183,6 +211,8 @@ function checkTone(tone: Tone, path: string) {
     inRange(seconds, `${path}.seconds`, 0.01, 5);
     inRange(slide, `${path}.slide`, 0.01, 100);
     inRange(volume, `${path}.volume`, 0, 1);
+    inRange(flutter, `${path}.flutter`, 0, 100);
+    inRange(swell, `${path}.swell`, 0, 0.9);
 }
 
 /**
@@ -212,10 +242,13 @@ export function checkSounds(spec: GameSpec, table: SoundTable) {
     cues.forEach((cue: Cue, index: number) => {
         const path = `cues[${index}]`;
         if (cue?.on === 'turn') {
-            const { on, rest = REST, ...others } = cue;
+            const { on, rest = REST, crowd, full = FULL, ...others } = cue;
             // It names who it is about just as this one does.
             check({ ...others, on: 'spawn' }, path, ['sound']);
             inRange(rest, `${path}.rest`, 0, 10000);
+            inRange(full, `${path}.full`, 1, 10000);
+            if (crowd !== undefined)
+                check({ on: 'spawn', who: crowd }, `${path}.crowd`, []);
         } else check(cue, path, ['sound']);
         if (!Object.hasOwn(sounds, cue.sound))
             invalid(`${path}.sound`, `a name in sounds, not "${cue.sound}"`);
@@ -314,16 +347,29 @@ export function createTurns(spec: GameSpec, cues: readonly Cue[]) {
             );
         }
         courses = now;
-        const sounds: { sound: string; pitch: number; loud: number }[] = [];
+        const sounds: {
+            sound: string;
+            pitch: number;
+            loud: number;
+            /** How many play together, for a crowd. */
+            voices: number;
+        }[] = [];
         for (const each of turning) {
-            const { sound, rest = REST } = each.cue;
+            const { sound, crowd, full = FULL } = each.cue;
+            if (each.sharpest < TURN) continue;
+            const size =
+                crowd === undefined
+                    ? 0
+                    : Math.min(1, countOf(spec, after, crowd) / full);
+            const rest = (each.cue.rest ?? REST) * (1 - size / 2);
             const since = after.tick - each.heard;
-            if (each.sharpest < TURN || since < rest) continue;
+            if (since < rest) continue;
             each.heard = after.tick;
             const sharp = (each.sharpest - TURN) / (Math.PI - TURN);
             sounds.push({
                 sound,
-                pitch: 0.85 + 0.5 * sharp,
+                pitch: (0.85 + 0.5 * sharp) * (1 - DEEPEST * size),
+                voices: 1 + Math.round(2 * size),
                 loud:
                     (0.5 + 0.5 * sharp) *
                     Math.min(1, 0.3 + since / Math.max(1, rest * 6)),
@@ -343,7 +389,14 @@ export function renderTone(
     const seconds = Math.max(...tones.map((tone) => tone.seconds));
     const samples = new Float32Array(Math.ceil(seconds * rate));
     for (const tone of tones) {
-        const { wave, notes, slide = 1, volume = DEFAULT_VOLUME } = tone;
+        const {
+            wave,
+            notes,
+            slide = 1,
+            volume = DEFAULT_VOLUME,
+            flutter = 0,
+            swell = 0,
+        } = tone;
         const length = Math.floor((tone.seconds * rate) / notes.length);
         let seed = 1;
         let noise = 0;
@@ -352,7 +405,10 @@ export function renderTone(
             for (let i = 0; i < length; i++) {
                 const part = i / length;
                 const turn = phase % 1;
-                phase += (note * slide ** part) / rate;
+                const beat = flutter
+                    ? Math.sin((i / rate) * flutter * Math.PI * 2)
+                    : 0;
+                phase += (note * slide ** part * (1 + beat * 0.03)) / rate;
                 let value: number;
                 if (wave === 'sine') value = Math.sin(turn * Math.PI * 2);
                 else if (wave === 'square') value = turn < 0.5 ? 0.6 : -0.6;
@@ -369,8 +425,16 @@ export function renderTone(
                 }
                 // A short rise and a fall to zero, so nothing clicks.
                 const envelope = Math.min(1, i / (rate * 0.004));
+                const shape =
+                    part < swell
+                        ? Math.sin((part / swell) * (Math.PI / 2)) ** 2
+                        : (1 - (part - swell) / (1 - swell)) ** 2;
                 samples[index * length + i] +=
-                    value * envelope * (1 - part) ** 2 * volume;
+                    value *
+                    envelope *
+                    shape *
+                    (1 - 0.35 * (flutter ? 1 + beat : 0)) *
+                    volume;
             }
         });
     }
@@ -449,8 +513,8 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
     for (const type of ['pointerup', 'click', 'keydown'])
         addEventListener(type, unlock);
 
-    /** Plays a sound at a `pitch` and as `loud` as this, next to how it was written. */
-    function start(name: string, pitch: number, loud: number) {
+    /** Plays a sound at a `pitch` and as `loud` as this, next to how it was written, `late` by some seconds. */
+    function start(name: string, pitch: number, loud: number, late = 0) {
         const buffer = buffers.get(name);
         const sound = sounds[name];
         if (muted || !buffer || voices >= MAX_VOICES) return;
@@ -470,7 +534,7 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
         source.onended = () => {
             voices--;
         };
-        source.start();
+        source.start(late && context.currentTime + late);
     }
     /** Plays a sound by name, such as for a button. */
     const play = (name: string) => start(name, 1, 1);
@@ -480,8 +544,15 @@ export function createSounds(spec: GameSpec, table: SoundTable) {
         /** Plays what one tick sets off. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
             for (const name of soundsFor(spec, cues, before, after)) play(name);
-            for (const { sound, pitch, loud } of turned(before, after))
-                start(sound, pitch, loud);
+            // Many voices are a little apart in pitch and time, as a swarm is.
+            for (const { sound, pitch, loud, voices } of turned(before, after))
+                for (let i = 0; i < voices; i++)
+                    start(
+                        sound,
+                        pitch * (1 + i * 0.07),
+                        loud / Math.sqrt(voices),
+                        i * 0.05,
+                    );
         },
         /** Whether the person turned sound off. */
         muted: () => muted,

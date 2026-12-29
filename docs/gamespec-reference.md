@@ -3016,6 +3016,8 @@ A sound made in code, so it needs no file and no license. Several notes play one
 | `seconds` | `number` | yes | How long it takes in all, from 0.01 to 5. |
 | `slide` | `number` | no | What each note's pitch is multiplied by as it plays, from 0.01 to 100. 0.5 falls an octave and 2 rises one. Defaults to 1. |
 | `volume` | `number` | no | From 0 to 1. Defaults to 0.5. |
+| `flutter` | `number` | no | Beats this many times a second, up to 100, in loudness and a little in pitch, as wings and engines do. About 25 buzzes and 8 throbs. |
+| `swell` | `number` | no | How much of each note it takes to grow loud, from 0 to 0.9. Then it dies away. Without it a note starts at its loudest, as if struck. |
 
 ### Tones
 
@@ -3125,6 +3127,8 @@ With `on` as `turn`, plays `sound` when something that matches `who`, a kind or 
 | `who` | `Selector` | yes | Described above. |
 | `sound` | `string` | yes | Described above. |
 | `rest` | `number` | no | The fewest ticks between two of these. Defaults to 12. |
+| `crowd` | `Selector` | no | A kind or tag to count. The more there are, the deeper and fuller it sounds, and the shorter it rests, down to half. |
+| `full` | `number` | no | How many of the `crowd` make it as deep as it gets. Defaults to 40. |
 
 ### SoundTable
 
@@ -3155,7 +3159,7 @@ Names the sounds that one tick sets off, each at most once, in cue order. It nee
 ### createTurns
 
 ```ts
-createTurns(spec: GameSpec, cues: readonly Cue[]): (before: GameSnapshot, after: GameSnapshot) => { sound: string; pitch: number; loud: number; }[]
+createTurns(spec: GameSpec, cues: readonly Cue[]): (before: GameSnapshot, after: GameSnapshot) => { sound: string; pitch: number; loud: number; voices: number; }[]
 ```
 
 Listens for turns. Give what it returns each tick in order. It answers with the sounds of the `turn` cues that go off, with how high and how loud each one is next to how it was written. It needs no browser.
