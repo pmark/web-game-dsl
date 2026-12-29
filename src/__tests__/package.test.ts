@@ -405,6 +405,7 @@ test('the npm package has everything a game needs and no tests', () => {
             'scaffold/index.html',
             'scaffold/page.mjs',
             'scaffold/check.ts',
+            'scripts/check-buttons.mjs',
             'scripts/check-frame-rate.mjs',
             'scripts/check-game.mjs',
             'scripts/dev-server.mjs',

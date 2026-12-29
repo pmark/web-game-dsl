@@ -54,7 +54,7 @@ Read these in `node_modules/web-game-dsl`. If the folder is missing, run `npm in
 | `npm run dev` | Opens the game in the browser and shows every change when a file is saved. Leave it running in the background |
 | `npm run build` | Checks the rules and makes `dist/index.html`, one file that needs no server |
 | `npm run check:types` | Checks the types |
-| `npm run check:fps` | Plays the built page in Chrome and measures its frame rate |
+| `npm run check:fps` | Plays the built page in Chrome, measures its frame rate and checks that its buttons are in line |
 | `npm run check:game` | Plays the game with the bots in `bot.ts` and refuses it if it is broken |
 | `npm run check` | All four, and stops at the first that fails |
 | `npm run trials -- bot.ts 40` | Plays the game 40 times with each bot in `bot.ts` |

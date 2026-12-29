@@ -5,7 +5,7 @@ import type { Point } from '../../src/gamespec/spec';
 import type { Player } from '../../src/gamespec/trials';
 import { ARENA, FUSE, LEVELS, rules } from './spec';
 
-/** Seeds 1 to 10 are the levels as written, and later seeds go through them with other layouts. */
+/** Without the first level, which any tap wins. Seeds 1 to 10 are the levels as written, and later seeds go through them with other layouts. */
 export const specFor = (seed: number) => {
     const written = LEVELS[(seed - 1) % LEVELS.length];
     return rules(
@@ -17,7 +17,9 @@ export const specFor = (seed: number) => {
 const REACH = 2.5;
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const cargo = ({ entities }: GameSnapshot) =>
-    entities.filter(({ kind }) => kind !== 'finger').map(({ at }) => at);
+    entities
+        .filter(({ kind }) => !['match', 'hand'].includes(kind))
+        .map(({ at }) => at);
 
 /** Follows the links from a tap, as an eye does, without knowing where things drift. */
 function chainFrom(at: Point, all: readonly Point[]) {
@@ -39,8 +41,8 @@ function bestSpot(now: GameSnapshot) {
 }
 
 const tap = (now: GameSnapshot, order: Parameters<Player>[1]) => {
-    const finger = now.entities.find(({ kind }) => kind === 'finger');
-    if (finger) order({ command: 'light', target: finger.id });
+    const match = now.entities.find(({ kind }) => kind === 'match');
+    if (match) order({ command: 'light', target: match.id });
 };
 
 /** Taps anywhere, at any moment. */
@@ -65,16 +67,13 @@ const hasty = (): Player => (now, order) => {
 };
 
 /** Waits for a crowd as big as the level asks for, and settles for less as the fuse runs down. */
-export const patient = (): Player => {
-    let goal = 0;
-    return (now, order) => {
-        goal = now.counters.goal;
-        if (now.state !== 'aim' || now.tick < 6) return undefined;
-        const { at, size } = bestSpot(now);
-        const hopes = goal * (1.5 - now.tick / FUSE);
-        if (size >= hopes || now.tick > FUSE - 20) tap(now, order);
-        return at;
-    };
+export const patient = (): Player => (now, order) => {
+    if (now.state !== 'aim' || now.tick < 6) return undefined;
+    const { at, size } = bestSpot(now);
+    const most = cargo(now).length;
+    const hopes = Math.min(most, now.counters.goal * (1.5 - now.tick / FUSE));
+    if (size >= hopes || now.tick > FUSE - 20) tap(now, order);
+    return at;
 };
 
 export const players = { careless, hasty, patient };

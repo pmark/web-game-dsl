@@ -129,6 +129,7 @@ describe('the game uses every GameSpec option', () => {
             friction: true,
             edge: true,
             gravity: true,
+            turns: true,
         });
         expectAll<keyof Spawn>(fields(spec.spawns), {
             tick: true,
@@ -153,6 +154,7 @@ describe('the game uses every GameSpec option', () => {
                 seek: true,
                 follow: true,
                 orbit: true,
+                mount: true,
             },
         );
         expectAll<'x' | 'y'>(

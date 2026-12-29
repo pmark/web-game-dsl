@@ -11,6 +11,7 @@ import {
     useSyncExternalStore,
 } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CROWD } from './menu.js';
 import type { Game } from './play.js';
 import { tapWithAnyFinger } from './touch.js';
 
@@ -125,6 +126,23 @@ export type MenuProps = Readonly<{
     children?: ReactNode;
 }>;
 
+/** Gives a menu with many buttons the cabinet's whole panel, while it is there. */
+function makeRoom(row: HTMLElement | null) {
+    const host = row?.closest('[data-cabinet]');
+    const count = () =>
+        host?.toggleAttribute(
+            'data-crowded',
+            (row?.childElementCount ?? 0) >= CROWD,
+        );
+    count();
+    const watcher = new MutationObserver(count);
+    if (row) watcher.observe(row, { childList: true });
+    return () => {
+        watcher.disconnect();
+        host?.removeAttribute('data-crowded');
+    };
+}
+
 /**
  * A menu of your own in React that looks and works like those of `createScreen`:
  * it covers the screen, with the buttons in `actions` where the thumbs are. Show it
@@ -150,6 +168,6 @@ export function Menu(props: MenuProps): ReactNode {
             createElement('h2', null, title),
             children,
         ),
-        createElement('div', { 'data-actions': '' }, actions),
+        createElement('div', { 'data-actions': '', ref: makeRoom }, actions),
     );
 }

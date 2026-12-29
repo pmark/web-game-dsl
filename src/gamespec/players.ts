@@ -154,9 +154,13 @@ let playing: string | undefined;
 function lookOf(look: Partial<Look> | undefined): Look {
     const { animal = '', color = '', extra = '' } = look ?? {};
     return {
-        animal: animal in ANIMALS ? (animal as Look['animal']) : 'fox',
-        color: color in COLORS ? (color as Look['color']) : 'yellow',
-        extra: extra in EXTRAS ? (extra as Look['extra']) : 'none',
+        animal: Object.hasOwn(ANIMALS, animal)
+            ? (animal as Look['animal'])
+            : 'fox',
+        color: Object.hasOwn(COLORS, color)
+            ? (color as Look['color'])
+            : 'yellow',
+        extra: Object.hasOwn(EXTRAS, extra) ? (extra as Look['extra']) : 'none',
     };
 }
 
