@@ -171,6 +171,12 @@ export type GameDefinition = Readonly<{
      * "Choose the controls" says which control fits which game.
      */
     steer?: 'gradual' | 'steady' | 'finger';
+    /**
+     * The joystick lets go when this state of the rules begins, and with each level that
+     * starts in it. A thumb that is still down has to press again. For a state in which
+     * the player looks before they move, as in Courier Run.
+     */
+    regrips?: string;
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
     /**

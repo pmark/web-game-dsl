@@ -5,7 +5,7 @@
 // runtime file with no build step, that the copies in src/__tests__/lab-parity match
 // the Lab's specs, and that the benchmark input, restart and the two spec
 // edits give the results that src/__tests__/lab-parity/lab-parity.test.ts expects
-// from this repository's runtime. It also plays Courier Run's native GameSpec
+// from this repository's runtime. It also plays the first Courier Run's native GameSpec
 // on that exact pinned runtime.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -140,9 +140,9 @@ expectRun(
     { status: 'lost', tick: 1105, counters: { charge: 0, deflected: 9 } },
 );
 
-const courierDir = new URL('../demos/courier/', import.meta.url);
+const courierDir = new URL('courier-benchmark/', import.meta.url);
 const { code } = await transform(
-    readFileSync(new URL('game.ts', courierDir), 'utf8'),
+    readFileSync(new URL('spec.ts', courierDir), 'utf8'),
     {
         loader: 'ts',
         format: 'esm',

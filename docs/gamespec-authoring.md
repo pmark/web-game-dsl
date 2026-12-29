@@ -111,6 +111,7 @@ handles drawing, input and frame rate.
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
 | A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
+| Endless generated levels, each proven winnable before anyone sees it, and a look before a dash | [Courier Run](../demos/courier/README.md) |
 | Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
@@ -207,7 +208,8 @@ export const game: GameDefinition = {
   the first, a middle and the last one with the bots. If a level has a fixed `seed`,
   play that one, because a single unlucky seed can't be won.
 
-A lost level is tried again, and Start over goes back to the first. A page of your own
+A lost level is tried again, and Start over goes back to where this game began. The page remembers the
+farthest level on this device, and offers it beside level 1. A page of your own
 makes the same screen with `show` of [createScreen](gamespec-reference.md#createscreen).
 
 ## Several levels
@@ -242,6 +244,63 @@ export const game: GameDefinition = {
 - **Tune with `playLevels`.** It plays whole games without a screen, and says
   which level each player got to. A good player should get much further than a
   careless one, and one that does nothing should lose early.
+
+## A hundred levels
+
+A small game can have a hundred levels that differ, get harder and can all be won, without
+anybody drawing them by hand. [`createLevelMaker`](gamespec-reference.md#createlevelmaker)
+does the choosing, and [Courier Run](../demos/courier/README.md) is the one to copy.
+
+**1. Write one line for each level.** The words are yours. The list decides when a new thing
+arrives, what it is mixed with, and where the rests are.
+
+```ts
+const LIST = readRecipes(`
+    First Dash: car
+    Both Ways: car scooter
+    Rush Hour: scooter car scooter | rush
+`);
+```
+
+About 15 parts and 5 twists are enough for a hundred mixes, and the later ones can be older ones
+put together in a new way: two that alternate, all at once, twice as fast.
+
+**2. Give the maker three functions.**
+
+```ts
+const maker = createLevelMaker({
+    // Draws a level at random from its line. It may be impossible.
+    draft: (level, random) => streetFrom(LIST[level - 1] ?? anything(random), level, random),
+    // How easy it is, from 1 down to 0, or nothing if it can't be won.
+    judge: (street) => ({ ease: partOfRunsWon(street) }),
+    // How easy it should be. Each ten levels start with a breather.
+    eases: easeCurve({ from: 0.9, to: 0.1 }),
+});
+```
+
+It draws until a level is near the right ease, and never keeps one that can't be won. Add `proven` to
+let a bot win each one by the real rules before anybody sees it.
+
+**3. Choose how to judge.** This is the only part that depends on the kind of game.
+
+| The game | How to judge |
+| --- | --- |
+| Everything that moves repeats, and the player crosses it | [`createCrossing`](gamespec-reference.md#createcrossing) searches every way across in milliseconds |
+| Anything else | A clumsy bot plays it some 20 times with [`playOut`](gamespec-reference.md#playout), always from the same seeds. The ease is the part it wins, or how much it had left |
+
+**4. Decide when to judge.**
+
+- **While somebody plays**, if it takes less than about half a second on a computer. Call `maker.ahead(level + 1, seed + 1)`
+  when a level starts, and the next one is ready when it is needed. Make `judge` a generator that
+  yields every few milliseconds. Every game then has new levels, and they never end.
+- **Ahead of time**, if it is slower. `maker.pick(level)` finds the draft for a level. Keep them all in a file, give
+  them as `picks`, and expect `maker.stale()` to be empty in a test. The levels are then the same for everyone.
+
+**5. Let players go on where they were.** Nobody plays a hundred levels in one go. With `levels`, `camps` lets a new game start
+at the farthest of every tenth level. With `next`, the page offers the farthest level by itself.
+
+Then look at them. `?level=37` in the page's address starts there, and keeps no scores. Print the ease of all of them too: a level that
+stays much too easy needs one more part, and one with hardly any winnable drafts needs one less.
 
 ## Places to choose from
 
