@@ -1,5 +1,7 @@
 # Ghost Lure: record of the three-loop reuse pass
 
+Since this was written, the pictures changed and not the rules: the wisp is now a child with a lantern (`kid`), and the salt circles are ghost traps (`trap`).
+
 ## What went wrong in the first build, and the repair
 
 The first build passed all of its tests while its central rule did nothing. A yard was won by surviving to the clock,

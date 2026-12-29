@@ -6,7 +6,6 @@ import {
     type GameSnapshot,
     createSimulation,
 } from '../../src/gamespec/simulation';
-import type { Point } from '../../src/gamespec/spec';
 import { type Upgrade, yardSpec } from './game';
 
 export type Phase =
@@ -18,6 +17,8 @@ export type Phase =
     | 'lost';
 export type Choice = Exclude<Upgrade, 'none'>;
 type Sim = ReturnType<typeof createSimulation>;
+/** A place to go to, or `{ way }` from a joystick. */
+type Input = Parameters<Sim['step']>[0];
 
 export class RunController {
     phase: Phase = 'ready';
@@ -28,7 +29,7 @@ export class RunController {
     upgrade: Upgrade = 'none';
     private sim: Sim | undefined;
     private current: GameSnapshot | undefined;
-    private pointer: Point | null | undefined;
+    private input: Input;
 
     get snapshot(): GameSnapshot | undefined {
         return this.current;
@@ -38,7 +39,7 @@ export class RunController {
         this.upgrade = 'none';
         this.begin(
             'yard-one',
-            yardSpec(1, { upgrade: 'none', secondCircle: false }),
+            yardSpec(1, { upgrade: 'none', extraTrap: false }),
         );
     }
 
@@ -47,21 +48,21 @@ export class RunController {
         this.upgrade = choice;
         this.begin(
             'yard-two',
-            yardSpec(2, { upgrade: choice, secondCircle: this.unlocked }),
+            yardSpec(2, { upgrade: choice, extraTrap: this.unlocked }),
         );
     }
 
-    /** Sets the wisp destination. Applied before the next tick; the last destination persists. */
-    steer(at: Point | null): void {
+    /** Says where the kid goes from the next tick on, until told otherwise. */
+    steer(input: Input): void {
         if (this.phase !== 'yard-one' && this.phase !== 'yard-two') return;
-        this.pointer = at === null ? null : { x: at.x, y: at.y };
+        this.input = input;
     }
 
     /** Advances the active yard by one fixed tick. */
     tick(): void {
         if (!this.sim) return;
-        const input = this.pointer;
-        this.pointer = undefined;
+        const input = this.input;
+        this.input = undefined;
         const next = this.sim.step(input);
         this.current = next;
         if (next.status === 'running') return;
@@ -77,7 +78,7 @@ export class RunController {
     private begin(phase: Phase, spec: ReturnType<typeof yardSpec>): void {
         this.sim = createSimulation(spec);
         this.current = this.sim.snapshot();
-        this.pointer = undefined;
+        this.input = undefined;
         this.setPhase(phase);
     }
 
