@@ -656,7 +656,8 @@ the player does, and take the first row that fits:
 
 - **A character never goes to the finger,** because the finger then hides it and what comes at
   it. Only a paddle follows the finger, and an
-  unseen kind that is at a tap at once to put something down. `npm run check:game` refuses
+  unseen kind or a tool, such as Chain Reaction's match, that is at a tap at once to put
+  something down. `npm run check:game` refuses
   any other game that does.
 - **If two rows fit,** take the one that keeps the thumb off what the player has to watch. If
   both do, take the one that needs fewer thumbs.
@@ -708,7 +709,7 @@ For buttons, a live count and a bot, add any of these to the definition.
 
 - `tools` puts arcade push buttons on the control panel, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
-  give the command to an unseen kind whose `pointer` movement crosses the arena in
+  give the command to a kind, unseen or a tool, whose `pointer` movement crosses the arena in
   one tick.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of every counter. Five short

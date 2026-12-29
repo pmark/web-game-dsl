@@ -1,6 +1,7 @@
 import { glowPicture } from '../../src/gamespec/scenery';
 import type { SoundTable } from '../../src/gamespec/sound';
 import type { SpriteTable } from '../../src/gamespec/sprites';
+import { svgPicture } from '../../src/gamespec/sprites';
 
 /** K ink, W white. The rest differ from picture to picture. */
 const INK = { K: '#1b1626', W: '#ffffff' };
@@ -41,6 +42,20 @@ const keg = (
         colors: { ...INK, R, L, D, Y },
     };
 };
+
+/** A match in a 40 by 40 picture, with its head in the middle, where the tap is. */
+const stick = (color: string) =>
+    `<path d="M21 21l13 16" stroke="#15161c" stroke-width="7" stroke-linecap="round"/><path d="M21 21l13 16" stroke="${color}" stroke-width="4" stroke-linecap="round"/>`;
+const flame = (high: number) =>
+    `<path d="M20 ${
+        3 - high
+    }q10 11 7 18a7.5 7.5 0 0 1-14 0q-2-6 3-10q1 3 3 3q2-5 1-11z" fill="#ff7a2f" stroke="#15161c" stroke-width="1.5"/><path d="M20 ${
+        13 - high
+    }q5 6 3 10a4 4 0 0 1-7 0q-1-4 4-10z" fill="#ffe58a"/>`;
+
+/** A hand that points at the top left, `up` a little before it taps. */
+const pointing = (up: number) =>
+    `<g transform="translate(${up} ${up})" fill="#fff" stroke="#15161c" stroke-width="2" stroke-linejoin="round"><path d="M10 11a3 3 0 0 1 6 0v10l1-1a3 3 0 0 1 5 1a3 3 0 0 1 5 1a3 3 0 0 1 5 2v6q0 7-8 7h-4q-5 0-8-5l-5-8a3 3 0 0 1 4-3l0-1z"/></g>`;
 
 export const sprites: SpriteTable = {
     pictures: {
@@ -124,6 +139,24 @@ export const sprites: SpriteTable = {
         tarfire: glowPicture('#ff5a36', 0.9),
         pop: glowPicture('#9dffc4', 0.9),
         spark: { circle: '#fff3b0' },
+        smoke: glowPicture('#c9d3dc', 0.7),
+        match: svgPicture(40, 40, stick('#e8c48a') + flame(0)),
+        matchHigh: svgPicture(40, 40, stick('#e8c48a') + flame(2)),
+        burnt: svgPicture(
+            40,
+            40,
+            `${stick(
+                '#8a7458',
+            )}<path d="M20 20l3 4" stroke="#15161c" stroke-width="6" stroke-linecap="round"/><path d="M19 15q-4-4 0-7t0-7" fill="none" stroke="#dfe6ec" stroke-width="2" stroke-linecap="round" opacity=".8"/>`,
+        ),
+        hand: svgPicture(40, 40, pointing(3)),
+        handDown: svgPicture(
+            40,
+            40,
+            `<circle cx="13" cy="10" r="8" fill="none" stroke="#ffe07a" stroke-width="2.5"/>${pointing(
+                0,
+            )}`,
+        ),
         pull: {
             ring: '#dca2ffcc',
             width: 0.14,
@@ -145,7 +178,10 @@ export const sprites: SpriteTable = {
         hop: { pictures: ['slimelet'], size: 1.3, faces: 'left' },
         slimelet: { pictures: ['slimelet'], size: 1.2, faces: 'left' },
         spark: 'spark',
-        finger: null,
+        hand: { pictures: ['hand', 'handDown'], every: 5, size: 1.1 },
+        smoke: 'smoke',
+        burnt: { pictures: ['burnt'], size: 18 },
+        match: { pictures: ['match', 'matchHigh'], every: 2, size: 20 },
     },
 };
 
@@ -173,6 +209,13 @@ export const sound: SoundTable = {
             slide: 0.25,
             seconds: 0.22,
             volume: 0.5,
+        },
+        pfft: {
+            wave: 'noise',
+            notes: [900],
+            slide: 0.3,
+            seconds: 0.18,
+            volume: 0.35,
         },
         fizz: {
             wave: 'noise',
@@ -212,6 +255,7 @@ export const sound: SoundTable = {
         { on: 'spawn', who: 'fire', sound: 'boom' },
         { on: 'spawn', who: 'blaze', sound: 'boom' },
         { on: 'defeat', who: 'sparkler', sound: 'fizz' },
+        { on: 'spawn', who: 'smoke', sound: 'pfft' },
         { on: 'spawn', who: 'pull', sound: 'pull' },
         { on: 'defeat', who: 'slime', sound: 'splat' },
         { on: 'defeat', who: 'slimelet', sound: 'splat' },

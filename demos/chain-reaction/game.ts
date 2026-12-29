@@ -3,7 +3,7 @@ import type { GameDefinition } from '../../scaffold/definition';
 import { ripples } from '../../src/gamespec/scenery';
 import { sound, sprites } from './art';
 import { patient } from './bot';
-import { ARENA, levelOf, rules } from './spec';
+import { ARENA, specOf } from './spec';
 
 /** Where the moon shines on the water. */
 const MOON = { x: 13, y: 3 };
@@ -40,7 +40,7 @@ export const game: GameDefinition = {
         buttons: ['#e5281f', '#ffc91f'],
     },
     instructions:
-        'You get one tap. It lights a fire, and whatever drifts into a fire goes off too. Wait for a crowd, then tap before the fuse runs out. Set off as many as the level asks for.',
+        'You have one match, so tap one spot. Whatever the fire touches goes off and sets off more. Wait for a crowd, and light it before the fuse runs out.',
     floor: '#152a4a',
     scene,
     layers: [
@@ -84,7 +84,7 @@ export const game: GameDefinition = {
             { on: 'defeat', who: 'barrel', burst: 'bang' },
             { on: 'defeat', who: 'slimy', burst: 'splat' },
             { on: 'defeat', who: 'cargo', burst: 'points' },
-            { on: 'state', state: 'enough', at: 'finger', burst: 'enough' },
+            { on: 'state', state: 'enough', at: 'held', burst: 'enough' },
         ],
     },
     tap: { command: 'light' },
@@ -94,7 +94,7 @@ export const game: GameDefinition = {
         { label: 'Fuse', counter: 'fuse', low: 5 },
     ],
     score: 'score',
-    spec: rules(levelOf(1)),
-    next: (level) => rules(levelOf(level)),
+    spec: specOf(1),
+    next: specOf,
     bot: patient,
 };
