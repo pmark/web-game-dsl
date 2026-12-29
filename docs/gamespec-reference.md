@@ -13,8 +13,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | Idea | Feature |
 | --- | --- |
 | 3D backgrounds | [Look](#look) |
+| 3D characters | [Model](#model) |
 | a pace car | [recordGhost](#recordghost) |
 | a rival to chase | [recordGhost](#recordghost) |
+| a world that differs from level to level | [Setting](#setting) |
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -35,6 +37,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
 | bay with treasure | [Cove](#cove) |
+| beams of light | [Part](#part) |
+| behind the boat | [ChaseOptions](#chaseoptions) |
 | bell | [Tones](#tones) |
 | best time | [createBest](#createbest) |
 | best time on each level | [createGhosts](#createghosts) |
@@ -44,6 +48,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
 | bluffing and feints | [ForesightOptions](#foresightoptions) |
+| boats | [Part](#part) |
 | bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
 | bonus for a near miss | [Proximity](#proximity) |
@@ -68,6 +73,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons over the game | [mountOverlay](#mountoverlay) |
 | campaign | [WorldMap](#worldmap) |
 | canyon | [CanyonOptions](#canyonoptions) |
+| canyon at night | [Setting](#setting) |
+| canyons | [Land](#land) |
 | cap on enemies | [Limits](#limits) |
 | car that drives over hills | [Movement: pointer](#movement-pointer) |
 | car that never stops | [PilotOptions](#pilotoptions) |
@@ -103,6 +110,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | count defeats | [CounterDrop](#counterdrop) |
 | countdown | [Timer](#timer) |
 | countdown | [TallyItem](#tallyitem) |
+| craters | [Land](#land) |
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
 | crowd that feels alive but stays in the background | [Look](#look) |
@@ -174,11 +182,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | fire that spreads | [Status](#status) |
 | fit the phone | [createScreen](#createscreen) |
 | flames on a burning enemy | [Look](#look) |
+| flapping wings | [Part](#part) |
 | flick | [Launch](#launch) |
+| flight over a canyon | [ChaseOptions](#chaseoptions) |
 | floating islands | [Scenery](#scenery) |
 | floating joystick | [createJoystick](#createjoystick) |
 | floating joystick | [createStick](#createstick) |
 | floor | [Box](#box) |
+| flying enemies | [Model](#model) |
 | flying over hills | [createTerrain](#createterrain) |
 | force field | [RingPicture](#ringpicture) |
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
@@ -199,6 +210,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | glowing hero | [Look](#look) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
+| glowing shots | [Model](#model) |
 | goal that unlocks later | [Transition](#transition) |
 | goalkeeper that reads the shot | [ForesightOptions](#foresightoptions) |
 | gold for a kill | [CounterDrop](#counterdrop) |
@@ -225,14 +237,19 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | hero steered with a thumb stick or joystick | [Movement: pointer](#movement-pointer) |
 | high score | [Levels](#levels) |
 | high score | [createBest](#createbest) |
+| hills | [Land](#land) |
+| hills | [Setting](#setting) |
 | hit sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | home base | [Flat](#flat) |
 | homing missile | [Movement: flee and seek](#movement-flee-and-seek) |
+| houses | [Prop](#prop) |
 | hovercraft | [PilotOptions](#pilotoptions) |
 | how many are left on each side | [TallyItem](#tallyitem) |
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
 | income from each building | [Timer](#timer) |
+| islands | [Land](#land) |
+| islands by day | [Setting](#setting) |
 | jetpack | [Launch](#launch) |
 | jingle | [Tone](#tone) |
 | joystick on screen | [Cabinet](#cabinet) |
@@ -240,12 +257,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | joystick or directional pad for the hero | [Stick](#stick) |
 | juice | [Burst](#burst) |
 | knockback | [Push](#push) |
+| lake | [Water](#water) |
 | lake | [RippleOptions](#rippleoptions) |
 | lamp | [glowPicture](#glowpicture) |
 | landing | [createTerrain](#createterrain) |
 | landing pad | [Flat](#flat) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
+| lava | [Water](#water) |
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
 | leader that stands out from its swarm | [Look](#look) |
@@ -253,6 +272,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | level completion screen | [createMenu](#createmenu) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
+| lighthouses | [Part](#part) |
+| lighthouses | [Prop](#prop) |
 | line that splits when it is hit | [Movement: march](#movement-march) |
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
@@ -318,6 +339,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pickup | [EntityKind](#entitykind) |
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
 | pickup sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| pickups that hover and spin | [Model](#model) |
 | pillars | [Scenery](#scenery) |
 | pinball | [Bounce](#bounce) |
 | pinball bumper | [Launch](#launch) |
@@ -352,8 +374,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | race track | [Path](#path) |
 | race track with jumps | [smooth](#smooth) |
 | race track with walls | [CanyonOptions](#canyonoptions) |
+| race tracks | [Land](#land) |
 | race your own best time | [ghostAt](#ghostat) |
 | race your own best time | [createGhosts](#createghosts) |
+| racing camera | [ChaseOptions](#chaseoptions) |
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
@@ -367,6 +391,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | recorded sound effect | [SoundFile](#soundfile) |
 | recruit a follower | [ContactEffect: join](#contacteffect-join) |
 | reduced motion | [CameraOptions](#cameraoptions) |
+| reeds | [Prop](#prop) |
 | replay a level | [createMenu](#createmenu) |
 | repulsor | [Field](#field) |
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
@@ -378,12 +403,15 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ripples | [RippleOptions](#rippleoptions) |
 | rising embers | [WeatherOptions](#weatheroptions) |
 | rising embers or bubbles | [Scenery](#scenery) |
+| river | [Water](#water) |
 | river current | [Launch](#launch) |
 | rivers | [MapPath](#mappath) |
 | road for tower defense enemies | [Path](#path) |
 | roads | [MapPath](#mappath) |
+| robots | [Part](#part) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| rocks | [Prop](#prop) |
 | roll the dice | [createDice](#createdice) |
 | rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
@@ -406,7 +434,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | scoring sound | [Cue: counter](#cue-counter) |
 | screen shake | [Burst](#burst) |
 | screen shake | [CameraOptions](#cameraoptions) |
+| sea | [Water](#water) |
 | sea | [RippleOptions](#rippleoptions) |
+| sea floor | [Land](#land) |
 | second weapon on one character | [Carry](#carry) |
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
@@ -414,6 +444,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
+| ships | [Model](#model) |
 | shockwave | [Field](#field) |
 | shockwave ring | [Burst](#burst) |
 | shooting | [Emitter](#emitter) |
@@ -470,7 +501,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop text selection | [touchLikeApp](#touchlikeapp) |
 | stop the long-press menu | [touchLikeApp](#touchlikeapp) |
 | stop zooming | [touchLikeApp](#touchlikeapp) |
+| streaks of wind | [Part](#part) |
 | survive for a while | [Condition: tick](#condition-tick) |
+| swamp | [Water](#water) |
 | swap a weapon | [Command](#command) |
 | swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
@@ -483,6 +516,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
 | test every seed of a generated level | [runTrials](#runtrials) |
 | test that every level can be won | [playLevels](#playlevels) |
+| third-person camera | [ChaseOptions](#chaseoptions) |
 | throw where you point | [ContactEffect: spawn](#contacteffect-spawn) |
 | thrust | [Launch](#launch) |
 | thumb stick | [createJoystick](#createjoystick) |
@@ -514,6 +548,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | trap that opens when someone comes close | [Emitter](#emitter) |
 | trap that releases enemies | [ContactEffect: spawn](#contacteffect-spawn) |
 | trap that springs when you come near | [Proximity](#proximity) |
+| trees | [Part](#part) |
+| trees | [Prop](#prop) |
 | treetops | [RidgeOptions](#ridgeoptions) |
 | tune how fast levels get harder | [playLevels](#playlevels) |
 | tune the difficulty | [runTrials](#runtrials) |
@@ -553,7 +589,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | win | [Outcome](#outcome) |
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
+| windmills | [Part](#part) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
+| world that turns with the road | [ChaseOptions](#chaseoptions) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
 | zoom out up high | [ViewOptions](#viewoptions) |
 
@@ -1801,6 +1839,53 @@ What `createCanyon` returns.
 type Canyon = ReturnType<typeof createCanyon>
 ```
 
+## chase.ts
+
+Source: [`src/gamespec/chase.ts`](../src/gamespec/chase.ts)
+
+### ChaseOptions
+
+How the camera of a 3D game follows. Every length is in arena units.
+
+```ts
+{ follows: 'boat', distance: 20, pitch: 45, with: 'raft', ahead: 3 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `follows` | `string` | yes | The kind to follow. When there is none left, it stays where it was. |
+| `distance` | `number` | yes | How far away the camera is. |
+| `pitch` | `number` | no | How steeply it looks down, in degrees: 90 is straight down. Defaults to 45. |
+| `ahead` | `number` | no | Looks this far ahead of what it follows. Defaults to 0. |
+| `with` | `string` | no | A second kind to keep in the picture. The camera leans towards it and backs off, up to a point. |
+| `wide` | `number` | no | How high the picture reaches from its middle, in degrees. Defaults to 25. |
+
+### ChaseView
+
+Where the camera is, in arena units, with `z` for the height.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `eye` | `object` | yes | The camera's own place. |
+| `eye.x` | `number` | yes | Across the arena. |
+| `eye.y` | `number` | yes | Down the arena. |
+| `eye.z` | `number` | yes | Above the ground. |
+| `to` | `Point` | yes | The place on the ground that it looks at. |
+| `way` | `number` | yes | Which way is up the screen, as an angle in the arena. |
+| `moving` | `boolean` | yes | Whether it is still on its way, so drawing should go on. |
+
+### createChase
+
+```ts
+createChase({ distance, pitch = 45, ahead = 0 }: ChaseOptions, way: (at: Point) => number = () => -Math.PI / 2, height: (at: Point) => number = () => 0)
+```
+
+A camera that follows from behind and above. `way` says which way the world goes at a place, such as down a canyon, and the camera turns to look along it. `height` is how high the land is, and the camera rises when land would hide what it follows. It only looks, so it can't change the rules.
+
+- `reset: () => void` Goes to a new place at once, for a new level.
+- `move: (seconds: number, target?: Point, other?: Point) => ChaseView` Follows `target` for this many seconds, with `other` in the picture if it can be.
+- `steer: ({ x, y }: Point) => Point` Turns a stick, where up is `y` of -1, into a way in the arena, so that a thumb that slides up always goes up the screen.
+
 ## dice.ts
 
 Source: [`src/gamespec/dice.ts`](../src/gamespec/dice.ts)
@@ -2245,6 +2330,68 @@ Menus that lie over the whole screen, with their buttons where the thumbs are: n
 - `hide: () => void` Takes it away, or stops it from appearing.
 - `fit: () => void` Makes long words smaller on a small phone, so that nobody has to scroll.
 
+## models.ts
+
+Source: [`src/gamespec/models.ts`](../src/gamespec/models.ts)
+
+### Triple
+
+Three numbers: forward, to the left and up.
+
+```ts
+type Triple = readonly [number, number, number]
+```
+
+### Part
+
+One piece of a model. Lengths are in arena units and go forward, to the left and up. A model stands on the ground, which is at 0, and faces forward.
+
+```ts
+{ shape: 'box', color: '#d98a4e', at: [0, 0, 0.5], size: [2, 1, 1] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `shape` | `\| 'box' \| 'ball' \| 'cone' \| 'pillar' \| 'rock' \| 'crystal' \| 'hull' \| 'disc' \| 'ring'` | yes | `box`, `ball`, `cone`, `pillar`, `rock` and `crystal` are what they say. A `hull` is a boat with its bow forward, a `disc` lies flat and a `ring` is a hoop that lies flat. |
+| `color` | `string` | yes | A CSS color. |
+| `at` | `Triple` | no | Its middle: forward, left and up. Defaults to the middle of the model, on the ground. |
+| `size` | `number \| Triple` | yes | How long, how wide and how tall it is. One number is all three. |
+| `turn` | `Triple` | no | Turned by this many degrees around the forward, left and up lines. |
+| `top` | `number` | no | How wide the top of a `pillar` is, as a part of its bottom. Defaults to 1. |
+| `thick` | `number` | no | How thick the hoop of a `ring` is, as a part of its size. Defaults to 0.05. |
+| `arc` | `number` | no | How much of a `ring` or a `disc` there is, from 0 to 1. Defaults to all of it. |
+| `glows` | `true` | no | Shines by itself instead of being lit. |
+| `clear` | `number` | no | See-through, from 0 for not there to 1 for solid. It always `glows`. |
+| `hinge` | `Triple` | no | Where it hangs, for `spins` and `swings`: forward, left and up. Defaults to its own middle. |
+| `spins` | `number` | no | Turns round and round, at this many full turns a second. Negative goes the other way. |
+| `swings` | `object` | no | Swings around its hinge `far` degrees to both sides, once `every` so many seconds: like a wing if it `rolls`, or else like a tail. |
+| `swings.far` | `number` | yes | Degrees to each side. |
+| `swings.every` | `number` | yes | Seconds for one swing there and back. |
+| `swings.rolls` | `true` | no | Swings up and down, like a wing. |
+| `slides` | `object` | no | Slides this far, forward, left and up, `every` so many seconds, and starts again. It grows and shrinks at the ends. |
+| `slides.far` | `Triple` | yes | How far, from its start to its end. |
+| `slides.every` | `number` | yes | Seconds that it takes. |
+| `slides.starts` | `number` | no | The part of that time, from 0 to 1, that it has behind it at first, so that several don't go in step. |
+
+### Cluster
+
+Parts that look and move alike, joined into one shape.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `geometry` | `BufferGeometry` | yes | All of its parts in one, with their colors. |
+| `glows` | `boolean` | yes | Whether it shines by itself. |
+| `clear` | `number` | yes | How see-through it is, where 1 is solid. |
+| `motion` | `(into: Matrix4, seconds: number) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `late` sets two copies apart. |
+
+### moldParts
+
+```ts
+moldParts(parts: readonly Part[]): Cluster[]
+```
+
+Turns parts into as few shapes as a graphics processor can draw them with: one for all that move together and look alike. `createScene3D` does this for you.
+
 ## moments.ts
 
 Source: [`src/gamespec/moments.ts`](../src/gamespec/moments.ts)
@@ -2594,18 +2741,20 @@ What the map shows. Kinds that aren't listed are left out.
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `height` | `number` | yes | Its height in arena units, at the top of the window. |
+| `width` | `number` | no | Its width in arena units, at the right. Without it, it goes from side to side. |
 | `line` | `string` | yes | The color of the ground and the frame. |
 | `dots` | `Readonly<Record<string, string>>` | yes | A color for each kind. Later ones are drawn on top. |
 
 ### radarBox
 
 ```ts
-radarBox(across: number, height: number, unit: number)
+radarBox(across: number, { height, width }: Pick<RadarOptions, 'height' | 'width'>, unit: number)
 ```
 
 Where the map goes on a canvas this wide, in whole pixels.
 
-- `edge: number` From the top and the left of the canvas.
+- `edge: number` From the top of the canvas.
+- `left: number` From the left of the canvas.
 - `width: number` From side to side.
 - `height: number` From top to bottom.
 - `round: number` The radius of its corners.
@@ -2613,10 +2762,10 @@ Where the map goes on a canvas this wide, in whole pixels.
 ### drawRadar
 
 ```ts
-drawRadar(g: CanvasRenderingContext2D, { height, line, dots }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, sides: Readonly<{ left: number; right: number; top: number; bottom: number; }>, terrain?: Terrain, ground?: CanvasImageSource)
+drawRadar(g: CanvasRenderingContext2D, { line, dots, ...size }: RadarOptions, arena: GameSpec['arena'], { entities }: Pick<GameSnapshot, 'entities'>, unit: number, seen: | readonly Point[] | Readonly<{ left: number; right: number; top: number; bottom: number; }>, terrain?: Terrain, ground?: CanvasImageSource)
 ```
 
-Draws the map across the top of the canvas. `unit` is canvas pixels for an arena unit, and `sides` marks the part that the window shows. In an arena that `loops`, the window stays in the middle and the world slides past it.
+Draws the map across the top of the canvas. `unit` is canvas pixels for an arena unit, and `seen` marks the part that the window shows. In 3D that is any shape, given by its corners. In an arena that `loops`, the window stays in the middle and the world slides past it.
 
 
 ## random.ts
@@ -2663,6 +2812,128 @@ Pulses of radar ahead of a shooter whose `aim` or `near` has a `within`. They co
 
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Notes what is in range, and whether any of it is ahead.
 - `draw: (g: CanvasRenderingContext2D, { entities, unit, seconds, tick }: Frame, heading: (id: number) => number) => void` Draws the arcs, brighter or fainter by the time since the last frame.
+
+## scene3d.ts
+
+Source: [`src/gamespec/scene3d.ts`](../src/gamespec/scene3d.ts)
+
+### Model
+
+How a kind looks in 3D.
+
+```ts
+{ parts: [{ shape: 'ball', color: '#ff8f8a', size: 1.6 }], hover: 1.2, shadow: 1.4 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `parts` | `readonly Part[]` | yes | What it is built of, in arena units. |
+| `hover` | `number` | no | How high it floats above the ground or the water. |
+| `heads` | `true` | no | Faces the way it goes. Otherwise it always faces right in the arena. |
+| `bobs` | `number` | no | Rocks on the waves by this many arena units. |
+| `shadow` | `number` | no | How wide the soft shadow under it is. It tells how high something flies. |
+| `light` | `object` | no | Lights up what is around the first one of its kind. Each costs a little in every pixel, so have one or two. |
+| `light.color` | `string` | yes | A CSS color. |
+| `light.reach` | `number` | yes | How far it shines, in arena units. |
+| `light.up` | `number` | yes | How high the lamp is. |
+| `wake` | `object` | no | Leaves foam behind it as it moves. |
+| `wake.color` | `string` | yes | A CSS color. |
+| `wake.back` | `number` | yes | How far behind the middle it starts. |
+| `wake.side` | `number` | yes | How far to each side. |
+
+### Land
+
+The shape of the ground. Under 0 it is under water.
+
+```ts
+{ height: ({ x }) => Math.sin(x / 5), color: (height) => (height > 0.5 ? '#6b8f5a' : '#e8c78a') }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `height` | `(at: Point) => number` | yes | How high it is at a place, in arena units. It only shows, so solid cliffs need a kind in the rules too. |
+| `color` | `(height: number, at: Point) => string` | yes | The color of a slope at that height and place. |
+| `step` | `number` | no | Arena units from one corner to the next. Smaller is finer, and slower. Defaults to 1. |
+| `margin` | `number` | no | How far it goes on past the arena. Defaults to 24. |
+
+### Water
+
+Water at the height of 0, with waves and foam along the shore. It needs `land`, which says where the shore is.
+
+```ts
+{ shallow: '#4fb3ac', deep: '#164a66', foam: '#eafff8' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `shallow` | `string` | yes | Its color at the shore. |
+| `deep` | `string` | yes | Its color where the land is 2 or more under it. |
+| `foam` | `string` | yes | The color of foam and glints. |
+
+### Prop
+
+Something that only stands there, in many places.
+
+```ts
+{ parts: [{ shape: 'cone', color: '#3f6b57', at: [0, 0, 1], size: [1, 1, 2] }], at: [{ x: 4, y: 9 }, { x: 7, y: 3, size: 1.4 }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `parts` | `readonly Part[]` | yes | What it is built of. |
+| `at` | `list` | yes | Where it stands, on the land. |
+| `at[].x` | `number` | yes | Across the arena. |
+| `at[].y` | `number` | yes | Down the arena. |
+| `at[].size` | `number` | no | How many times larger. Defaults to 1. |
+| `at[].turn` | `number` | no | Degrees that it is turned. |
+
+### Setting
+
+The world of one level, in 3D.
+
+```ts
+{ haze: '#2b2450', light: '#ffd9b0', shade: '#6a5c9e' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `haze` | `string` | yes | The color that everything fades to far away. |
+| `light` | `string` | yes | The color of the sun or the moon. |
+| `shade` | `string` | yes | The color of what the sun doesn't reach. |
+| `land` | `Land` | no | The ground. |
+| `water` | `Water` | no | The water in it. |
+| `props` | `readonly Prop[]` | no | What stands on it. |
+| `way` | `(at: Point) => number` | no | Which way the world goes at a place, as an angle in the arena. The camera looks that way. Without it, up the arena is always up the screen. |
+
+### Scene3DOptions
+
+What a game gives `createScene3D`.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `camera` | `ChaseOptions` | yes | How the camera follows. |
+| `models` | `Readonly<Record<string, Model>>` | yes | A model for each kind. A kind without one isn't drawn. |
+| `statuses` | `Readonly<Record<string, Model>>` | no | Shown on top of an entity's own model while it has this status. |
+| `bursts` | `BurstTable` | no | The same table that a flat game has. Pieces fly up and fall down. |
+| `arrows` | `Readonly<Record<string, string>>` | no | An arrow of this color at the edge of the screen for each of these kinds that is out of sight. |
+| `setting` | `(spec: GameSpec) => Setting` | yes | The world of a level, made once for each. |
+
+### createScene3D
+
+```ts
+createScene3D(canvas: HTMLCanvasElement, options: Scene3DOptions, force = false)
+```
+
+Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp.
+
+
+### Scene3D
+
+What `createScene3D` returns when it can draw.
+
+```ts
+type Scene3D = NonNullable<ReturnType<typeof createScene3D>>
+```
 
 ## scenery.ts
 

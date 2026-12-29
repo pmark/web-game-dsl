@@ -5,6 +5,7 @@ import type { Gauge } from '../src/gamespec/gauge.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
+import type { Scene3D } from '../src/gamespec/scene3d.js';
 import type { SoundTable } from '../src/gamespec/sound.js';
 import type { SparkStyle, Spray } from '../src/gamespec/sparks.js';
 import type { GameSpec } from '../src/gamespec/spec.js';
@@ -99,6 +100,17 @@ export type GameDefinition = Readonly<{
      * it can draw the walls of a maze from its `spawns`.
      */
     scene?: (g: CanvasRenderingContext2D, unit: number, spec: GameSpec) => void;
+    /**
+     * Draws the game in 3D, usually with `(canvas, force) => createScene3D(canvas, options, force)`.
+     * The rules, the sounds, the map and the controls stay the same. It needs a `view`,
+     * for the shape of the screen. Keep the `sprites`: a device that can't draw in 3D
+     * shows them instead, and so does the page with `?flat`. With `?3d` it is
+     * forced, for pictures of it on a computer without a graphics processor.
+     */
+    scene3d?: (
+        canvas: HTMLCanvasElement,
+        force: boolean,
+    ) => Scene3D | undefined;
     /** Sounds, and when each one plays. */
     sound?: SoundTable;
     /** Lines that kinds leave behind them. */

@@ -1,6 +1,6 @@
 /** A small map of the whole arena, for a game that shows only a part of it. */
 import type { GameSnapshot } from './simulation.js';
-import type { GameSpec } from './spec.js';
+import type { GameSpec, Point } from './spec.js';
 import type { Terrain } from './terrain.js';
 
 /**
@@ -12,6 +12,8 @@ import type { Terrain } from './terrain.js';
 export type RadarOptions = Readonly<{
     /** Its height in arena units, at the top of the window. */
     height: number;
+    /** Its width in arena units, at the right. Without it, it goes from side to side. */
+    width?: number;
     /** The color of the ground and the frame. */
     line: string;
     /** A color for each kind. Later ones are drawn on top. */
@@ -19,13 +21,21 @@ export type RadarOptions = Readonly<{
 }>;
 
 /** Where the map goes on a canvas this wide, in whole pixels. */
-export function radarBox(across: number, height: number, unit: number) {
+export function radarBox(
+    across: number,
+    { height, width }: Pick<RadarOptions, 'height' | 'width'>,
+    unit: number,
+) {
     const inset = Math.round(0.6 * unit);
+    const most = across - 2 * inset;
+    const wide = width ? Math.min(most, Math.round(width * unit)) : most;
     return {
-        /** From the top and the left of the canvas. */
+        /** From the top of the canvas. */
         edge: inset,
+        /** From the left of the canvas. */
+        left: across - inset - wide,
         /** From side to side. */
-        width: across - 2 * inset,
+        width: wide,
         /** From top to bottom. */
         height: Math.round(height * unit),
         /** The radius of its corners. */
@@ -35,26 +45,40 @@ export function radarBox(across: number, height: number, unit: number) {
 
 /**
  * Draws the map across the top of the canvas. `unit` is canvas pixels for an
- * arena unit, and `sides` marks the part that the window shows. In an arena
+ * arena unit, and `seen` marks the part that the window shows. In 3D
+ * that is any shape, given by its corners. In an arena
  * that `loops`, the window stays in the middle and the world slides past it.
  */
 export function drawRadar(
     g: CanvasRenderingContext2D,
-    { height, line, dots }: RadarOptions,
+    { line, dots, ...size }: RadarOptions,
     arena: GameSpec['arena'],
     { entities }: Pick<GameSnapshot, 'entities'>,
     unit: number,
-    sides: Readonly<{
-        left: number;
-        right: number;
-        top: number;
-        bottom: number;
-    }>,
+    seen:
+        | readonly Point[]
+        | Readonly<{
+              left: number;
+              right: number;
+              top: number;
+              bottom: number;
+          }>,
     terrain?: Terrain,
     /** The whole arena seen from above, to draw under the dots, as large as `radarBox` says. */
     ground?: CanvasImageSource,
 ) {
-    const box = radarBox(g.canvas.width, height, unit);
+    const corners = 'left' in seen ? undefined : seen;
+    const middle = { x: arena.width / 2, y: arena.height / 2 };
+    const sides =
+        'left' in seen
+            ? seen
+            : {
+                  left: middle.x,
+                  right: middle.x,
+                  top: middle.y,
+                  bottom: middle.y,
+              };
+    const box = radarBox(g.canvas.width, size, unit);
     const across = box.width / arena.width;
     /** The place at the left edge of the map. */
     const first =
@@ -68,7 +92,7 @@ export function drawRadar(
     /** Only then does the window's top and bottom say something. */
     const tall = arena.loopsY || ground !== undefined;
     g.save();
-    g.setTransform(1, 0, 0, 1, box.edge, box.edge);
+    g.setTransform(1, 0, 0, 1, box.left, box.edge);
     if (ground) g.drawImage(ground, 0, 0);
     else {
         g.fillStyle = '#00000038';
@@ -88,12 +112,26 @@ export function drawRadar(
         }
         g.stroke();
     }
-    g.strokeRect(
-        (sides.left - first) * across,
-        tall ? (sides.top - top) * down : 0,
-        (sides.right - sides.left) * across,
-        tall ? (sides.bottom - sides.top) * down : box.height,
-    );
+    if (corners) {
+        g.save();
+        g.beginPath();
+        g.roundRect(0, 0, box.width, box.height, box.round);
+        g.clip();
+        g.beginPath();
+        for (const { x, y } of corners)
+            g.lineTo((x - first) * across, (y - top) * down);
+        g.closePath();
+        g.fillStyle = '#ffffff24';
+        g.fill();
+        g.stroke();
+        g.restore();
+    } else
+        g.strokeRect(
+            (sides.left - first) * across,
+            tall ? (sides.top - top) * down : 0,
+            (sides.right - sides.left) * across,
+            tall ? (sides.bottom - sides.top) * down : box.height,
+        );
     for (const [kind, color] of Object.entries(dots)) {
         g.fillStyle = color;
         const wide = 0.42 * unit;

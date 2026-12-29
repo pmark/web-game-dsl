@@ -129,6 +129,7 @@ handles drawing, input and frame rate.
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
+| A whole game in 3D, with a camera that follows from behind | [Beacon Defense 3D](../demos/beacon-3d/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
@@ -169,7 +170,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [A whole game in 3D](#a-whole-game-in-3d), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## After a win
@@ -687,6 +688,54 @@ main { position: relative; }
   goes on without it. Browsers without a graphics processor never show it, so
   `npm run check:fps` measures the game without its backdrop on such a machine.
   Try a real phone before you hand over a game that has one.
+
+## A whole game in 3D
+
+The rules don't know how a game is drawn, so any scaffold game with a `view` can be shown
+in 3D. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
+field, and is the example to copy:
+
+```ts
+import { createScene3D } from '../../src/gamespec/scene3d';
+
+export const game: GameDefinition = {
+    ...flat,
+    scene3d: (canvas, force) => createScene3D(canvas, {
+        camera: { follows: 'boat', distance: 24, pitch: 42, ahead: 4 },
+        models: {
+            boat: { heads: true, bobs: 0.4, shadow: 3, parts: [
+                { shape: 'hull', color: '#0f6f73', at: [0, 0, 0.3], size: [3.3, 1.8, 0.8] },
+                { shape: 'ball', color: '#f2fff9', at: [0, 0, 1.4], size: 0.8, glows: true },
+            ] },
+        },
+        bursts: flat.bursts,
+        setting: (spec) => ({ haze: '#3a3266', light: '#ffd0a0', shade: '#9d93d8' }),
+    }, force),
+};
+```
+
+- **`models` replace `sprites`.** Build each kind from [parts](gamespec-reference.md#part):
+  plain shapes with a place, a size and a color, forward, left and up. Parts can spin,
+  swing like a wing or slide like a gust. Keep them at the size of the kind's `radius`.
+- **`setting` is the world of a level.** `land` is a function for the height of the
+  ground, `water` fills what is under 0, and `props` are trees, rocks and houses. The
+  land only shows. Cliffs that stop someone need a solid kind in the rules, from the
+  same numbers, as [`createCanyon`](gamespec-reference.md#createcanyon) gives.
+- **The camera follows from behind.** With `way` it turns to look down a road or a
+  canyon, and the scaffold turns the `pilot`'s stick with it, so sliding up always goes up
+  the screen. It rises when land would hide the player. Without `way` it never turns. Only a `pilot` and a `gun`
+  turn this way: a kind with `pointer` movement would go to the wrong place.
+- **What is out of sight** needs an arrow at the edge, from `arrows`, or a small
+  `radar` with a `width`.
+- **`bursts`, sounds, tally and menus** are the flat game's. `trails`, `exhaust`, `layers` and
+  `scanner` aren't drawn in 3D. A model has its own `wake` and `shadow`.
+- **ThreeJS comes with it.** `new --from beacon-3d` adds it to a game in its own folder. In one that
+  exists already, run `npm install three`.
+- **Keep the `sprites`.** A device without a graphics processor plays the flat game, and
+  so does the page with `?flat`. A phone that can't keep up gets a less sharp picture.
+- **`npm run check:fps` measures the flat game** on a machine without a graphics
+  processor. Open the page with `?3d` there to look at the 3D one, slowly. Keep to about
+  100 draw calls and 60,000 triangles, and try a real phone.
 
 ## Pictures and sound
 

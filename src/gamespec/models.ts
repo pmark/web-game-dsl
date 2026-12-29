@@ -1,0 +1,273 @@
+/** Things in 3D, built from a few plain shapes and written as data. */
+import {
+    BoxGeometry,
+    BufferAttribute,
+    BufferGeometry,
+    CircleGeometry,
+    Color,
+    ConeGeometry,
+    CylinderGeometry,
+    DodecahedronGeometry,
+    Euler,
+    IcosahedronGeometry,
+    Matrix4,
+    OctahedronGeometry,
+    Quaternion,
+    TorusGeometry,
+    Vector3,
+} from 'three';
+
+/**
+ * Three numbers: forward, to the left and up.
+ *
+ * @plain
+ */
+export type Triple = readonly [number, number, number];
+
+/**
+ * One piece of a model. Lengths are in arena units and go forward, to the left
+ * and up. A model stands on the ground, which is at 0, and faces forward.
+ *
+ * @ideas boats; lighthouses; trees; robots; windmills; flapping wings; beams of light; streaks of wind
+ * @example { shape: 'box', color: '#d98a4e', at: [0, 0, 0.5], size: [2, 1, 1] }
+ */
+export type Part = Readonly<{
+    /**
+     * `box`, `ball`, `cone`, `pillar`, `rock` and `crystal` are what they say. A `hull` is
+     * a boat with its bow forward, a `disc` lies flat and a `ring` is a hoop that lies flat.
+     */
+    shape:
+        | 'box'
+        | 'ball'
+        | 'cone'
+        | 'pillar'
+        | 'rock'
+        | 'crystal'
+        | 'hull'
+        | 'disc'
+        | 'ring';
+    /** A CSS color. */
+    color: string;
+    /** Its middle: forward, left and up. Defaults to the middle of the model, on the ground. */
+    at?: Triple;
+    /** How long, how wide and how tall it is. One number is all three. */
+    size: number | Triple;
+    /** Turned by this many degrees around the forward, left and up lines. */
+    turn?: Triple;
+    /** How wide the top of a `pillar` is, as a part of its bottom. Defaults to 1. */
+    top?: number;
+    /** How thick the hoop of a `ring` is, as a part of its size. Defaults to 0.05. */
+    thick?: number;
+    /** How much of a `ring` or a `disc` there is, from 0 to 1. Defaults to all of it. */
+    arc?: number;
+    /** Shines by itself instead of being lit. */
+    glows?: true;
+    /** See-through, from 0 for not there to 1 for solid. It always `glows`. */
+    clear?: number;
+    /** Where it hangs, for `spins` and `swings`: forward, left and up. Defaults to its own middle. */
+    hinge?: Triple;
+    /** Turns round and round, at this many full turns a second. Negative goes the other way. */
+    spins?: number;
+    /** Swings around its hinge `far` degrees to both sides, once `every` so many seconds: like a wing if it `rolls`, or else like a tail. */
+    swings?: Readonly<{
+        /** Degrees to each side. */
+        far: number;
+        /** Seconds for one swing there and back. */
+        every: number;
+        /** Swings up and down, like a wing. */
+        rolls?: true;
+    }>;
+    /** Slides this far, forward, left and up, `every` so many seconds, and starts again. It grows and shrinks at the ends. */
+    slides?: Readonly<{
+        /** How far, from its start to its end. */
+        far: Triple;
+        /** Seconds that it takes. */
+        every: number;
+        /** The part of that time, from 0 to 1, that it has behind it at first, so that several don't go in step. */
+        starts?: number;
+    }>;
+}>;
+
+/**
+ * Parts that look and move alike, joined into one shape.
+ *
+ * @plain
+ */
+export type Cluster = Readonly<{
+    /** All of its parts in one, with their colors. */
+    geometry: BufferGeometry;
+    /** Whether it shines by itself. */
+    glows: boolean;
+    /** How see-through it is, where 1 is solid. */
+    clear: number;
+    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `late` sets two copies apart. */
+    motion?: (into: Matrix4, seconds: number) => Matrix4;
+}>;
+
+/** A boat seen from above, from its stern to its bow and back, one long and one wide. */
+const DECK = [
+    [-0.5, -0.38],
+    [0.12, -0.5],
+    [0.36, -0.3],
+    [0.5, 0],
+    [0.36, 0.3],
+    [0.12, 0.5],
+    [-0.5, 0.38],
+] as const;
+
+function hull() {
+    const places: number[] = [];
+    /** Its bottom is narrower than its deck. */
+    const at = (i: number, deck: boolean): Triple => {
+        const [x, y] = DECK[i % DECK.length];
+        return deck ? [x, y, 0.5] : [x * 0.82 - 0.03, y * 0.6, -0.5];
+    };
+    for (let i = 0; i < DECK.length; i++) {
+        const [a, b, c, d] = [
+            at(i, false),
+            at(i + 1, false),
+            at(i, true),
+            at(i + 1, true),
+        ];
+        places.push(...a, ...b, ...d, ...a, ...d, ...c);
+        places.push(0, 0, 0.5, ...c, ...d);
+        places.push(0, 0, -0.5, ...b, ...a);
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(
+        'position',
+        new BufferAttribute(new Float32Array(places), 3),
+    );
+    return geometry;
+}
+
+/** Each is one unit long, wide and tall, with its height along z. */
+function shapeOf({ shape, top = 1, thick = 0.05, arc = 1 }: Part) {
+    const round = Math.PI * 2 * arc;
+    switch (shape) {
+        case 'box':
+            return new BoxGeometry(1, 1, 1);
+        case 'ball':
+            return new IcosahedronGeometry(0.5, 1);
+        case 'cone':
+            return new ConeGeometry(0.5, 1, 8).rotateX(Math.PI / 2);
+        case 'pillar':
+            return new CylinderGeometry(0.5 * top, 0.5, 1, 10).rotateX(
+                Math.PI / 2,
+            );
+        case 'rock':
+            return new DodecahedronGeometry(0.5);
+        case 'crystal':
+            return new OctahedronGeometry(0.5);
+        case 'hull':
+            return hull();
+        case 'disc':
+            return new CircleGeometry(0.5, Math.ceil(28 * arc) + 1, 0, round);
+        case 'ring':
+            return new TorusGeometry(
+                0.5 - thick / 2,
+                thick / 2,
+                4,
+                Math.ceil(48 * arc) + 2,
+                round,
+            );
+    }
+}
+
+const UP = new Vector3(0, 0, 1);
+const FORWARD = new Vector3(1, 0, 0);
+const three = (value: Part['size']): Triple =>
+    typeof value === 'number' ? [value, value, value] : value;
+const degrees = Math.PI / 180;
+
+function motionOf(part: Part): Cluster['motion'] {
+    const { spins, swings, slides } = part;
+    if (!spins && !swings && !slides) return undefined;
+    const hinge = new Vector3(...(part.hinge ?? part.at ?? [0, 0, 0]));
+    const back = new Matrix4().makeTranslation(hinge.clone().negate());
+    const turn = new Quaternion();
+    const place = new Vector3();
+    const size = new Vector3(1, 1, 1);
+    return (into, seconds) => {
+        place.copy(hinge);
+        if (swings)
+            turn.setFromAxisAngle(
+                swings.rolls ? FORWARD : UP,
+                Math.sin((seconds / swings.every) * Math.PI * 2) *
+                    swings.far *
+                    degrees,
+            );
+        else turn.setFromAxisAngle(UP, (spins ?? 0) * seconds * Math.PI * 2);
+        if (slides) {
+            const part = (seconds / slides.every + (slides.starts ?? 0)) % 1;
+            place.x += slides.far[0] * (part - 0.5);
+            place.y += slides.far[1] * (part - 0.5);
+            place.z += slides.far[2] * (part - 0.5);
+            size.setScalar(Math.max(0.001, Math.sin(part * Math.PI)));
+        }
+        return into.compose(place, turn, size).multiply(back);
+    };
+}
+
+/** Puts shapes together into one, with a color at each corner. */
+function join(parts: readonly Part[]) {
+    const pieces = parts.map((part) => {
+        const [x, y, z] = part.turn ?? [0, 0, 0];
+        const matrix = new Matrix4().compose(
+            new Vector3(...(part.at ?? [0, 0, 0])),
+            new Quaternion().setFromEuler(
+                new Euler(x * degrees, y * degrees, z * degrees),
+            ),
+            new Vector3(...three(part.size)),
+        );
+        const made = shapeOf(part);
+        const flat = made.index ? made.toNonIndexed() : made;
+        flat.applyMatrix4(matrix);
+        const places = flat.getAttribute('position').array;
+        made.dispose();
+        flat.dispose();
+        return { places, color: new Color(part.color) };
+    });
+    const count = pieces.reduce((sum, { places }) => sum + places.length, 0);
+    const places = new Float32Array(count);
+    const colors = new Float32Array(count);
+    let at = 0;
+    for (const { places: some, color } of pieces) {
+        places.set(some, at);
+        for (let i = 0; i < some.length; i += 3) color.toArray(colors, at + i);
+        at += some.length;
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(places, 3));
+    geometry.setAttribute('color', new BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/**
+ * Turns parts into as few shapes as a graphics processor can draw them with: one for
+ * all that move together and look alike. `createScene3D` does this for you.
+ */
+export function moldParts(parts: readonly Part[]): Cluster[] {
+    const groups = new Map<string, Part[]>();
+    for (const part of parts) {
+        const { spins, swings, slides, clear = 1 } = part;
+        const moves = spins || swings || slides;
+        const key = JSON.stringify([
+            clear < 1 ? clear : part.glows ?? false,
+            moves
+                ? [spins, swings, slides, part.hinge ?? part.at ?? 0]
+                : 'still',
+        ]);
+        groups.set(key, [...(groups.get(key) ?? []), part]);
+    }
+    return [...groups.values()].map((group) => {
+        const [{ clear = 1, glows = false }] = group;
+        return {
+            geometry: join(group),
+            glows: glows || clear < 1,
+            clear,
+            motion: motionOf(group[0]),
+        };
+    });
+}

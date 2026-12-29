@@ -56,6 +56,7 @@ export default {
     "<rootDir>/demos/honey-hurry/*.test.ts",
     "<rootDir>/demos/polar-eddy/*.test.ts",
     "<rootDir>/demos/beacon-campaign/*.test.ts",
+    "<rootDir>/demos/beacon-3d/*.test.ts",
     "<rootDir>/demos/wrong-foot/*.test.ts",
   ],
 };

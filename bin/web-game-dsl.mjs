@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const { version } = JSON.parse(
+const { version, devDependencies } = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8'),
 );
 
@@ -46,6 +46,40 @@ const examples = readdirSync(join(root, 'demos')).filter(
             existsSync(join(root, 'demos', id, file)),
         ),
 );
+
+/**
+ * Copies an example's files, with their imports as a game in its own folder has them.
+ * One that builds on another example gets that one too, in a folder inside.
+ */
+function copyExample(from, target) {
+    mkdirSync(target, { recursive: true });
+    const others = new Set();
+    for (const name of readdirSync(join(root, 'demos', from))) {
+        if (/\.test\.ts$|\.md$/.test(name)) continue;
+        const text = readFileSync(join(root, 'demos', from, name), 'utf8')
+            .replace(`npm run trials -- ${from}`, 'npm run trials -- bot.ts')
+            .replace(
+                /'\.\.\/\.\.\/src\/gamespec\/(\w+)(\.js)?'/g,
+                "'web-game-dsl/$1'",
+            )
+            .replace(
+                /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
+                "'web-game-dsl'",
+            )
+            .replace(/'\.\.\/([\w-]+)\/(\w+)'/g, (_, other, file) => {
+                others.add(other);
+                return `'./${other}/${file}'`;
+            });
+        writeFileSync(join(target, name), text);
+    }
+    for (const other of others) copyExample(other, join(target, other));
+}
+
+/** Whether a game draws in 3D, which needs ThreeJS. */
+const drawsIn3D = (target) =>
+    /'web-game-dsl\/(scene3d|backdrop)'/.test(
+        readFileSync(join(target, 'game.ts'), 'utf8'),
+    );
 
 /**
  * Puts the skill where coding agents look for one. Claude Code looks in a folder
@@ -92,26 +126,7 @@ function create(folder, from) {
     writeFileSync(join(target, '.gitignore'), 'node_modules/\ndist/\n');
     if (from === undefined)
         cpSync(join(root, 'template/game.ts'), join(target, 'game.ts'));
-    else
-        for (const name of readdirSync(join(root, 'demos', from))) {
-            if (/\.test\.ts$|\.md$/.test(name)) continue;
-            const text = readFileSync(
-                join(root, 'demos', from, name),
-                'utf8',
-            ).replace(`npm run trials -- ${from}`, 'npm run trials -- bot.ts');
-            writeFileSync(
-                join(target, name),
-                text
-                    .replace(
-                        /'\.\.\/\.\.\/src\/gamespec\/(\w+)(\.js)?'/g,
-                        "'web-game-dsl/$1'",
-                    )
-                    .replace(
-                        /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
-                        "'web-game-dsl'",
-                    ),
-            );
-        }
+    else copyExample(from, target);
 
     // In a clone, the game uses that clone. npm would link to it, and an agent that
     // reads a guide through the link would also get the clone's AGENTS.md, which is
@@ -138,6 +153,7 @@ function create(folder, from) {
         },
         dependencies: {
             'web-game-dsl': clone ? `file:${path}` : `^${version}`,
+            ...(drawsIn3D(target) && { three: devDependencies.three }),
         },
         devDependencies: { typescript: '^5.4.2' },
     };
