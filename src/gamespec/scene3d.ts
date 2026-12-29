@@ -5,6 +5,7 @@ import {
     Color,
     DirectionalLight,
     DynamicDrawUsage,
+    Euler,
     Fog,
     HemisphereLight,
     InstancedMesh,
@@ -31,6 +32,7 @@ import {
     type Scene3D,
     createChase,
 } from './chase.js';
+import { type FlightOptions, type Spot, createFlight } from './flight.js';
 import { type Cluster, type Part, moldParts } from './models.js';
 import { createPace } from './pace.js';
 import type { Frame } from './play.js';
@@ -127,6 +129,8 @@ export type Prop = Readonly<{
         size?: number;
         /** Degrees that it is turned. */
         turn?: number;
+        /** How high above the land it is, such as a cloud. Defaults to 0. */
+        up?: number;
     }>[];
 }>;
 
@@ -143,6 +147,13 @@ export type Setting = Readonly<{
     light: string;
     /** The color of what the sun doesn't reach. */
     shade: string;
+    /** How large the world is, where the land and the props are. Defaults to the arena. A `flight` needs it. */
+    size?: Readonly<{
+        /** Across. */
+        width: number;
+        /** Down. */
+        height: number;
+    }>;
     /** The ground. */
     land?: Land;
     /** The water in it. */
@@ -169,6 +180,12 @@ export type Scene3DOptions = Readonly<{
     bursts?: BurstTable;
     /** An arrow of this color at the edge of the screen for each of these kinds that is out of sight. */
     arrows?: Readonly<Record<string, string>>;
+    /**
+     * Flies the arena along a course through the world, in place of laying it on the
+     * ground. The camera then goes with the flight, and `camera` only says how `wide` it
+     * sees, and with `distance` where the haze is: it is thick at three times that.
+     */
+    flight?: FlightOptions;
     /** The world of a level, made once for each. */
     setting: (spec: GameSpec) => Setting;
 }>;
@@ -180,14 +197,19 @@ const CHUNK = 14;
 const MOST_PIECES = 360;
 const MOST_FOAM = 140;
 const MOST_RINGS = 12;
+const MOST_SMOKE = 420;
+/** From one puff of smoke to the next, as a part of how wide they are. */
+const PUFF = 0.65;
 /** Pieces fall this much faster each second, unless their burst says how much. */
 const FALLS = 14;
 const DRAG = 0.3;
 const UP = new Vector3(0, 0, 1);
+const NO_PLOT: Plot = { arena: { width: 0, height: 0 } };
 
 /** The one place that knows how the arena lies in the scene: y goes down there, and up here. */
-const across = (spec: GameSpec, x: number) => x - spec.arena.width / 2;
-const along = (spec: GameSpec, y: number) => spec.arena.height / 2 - y;
+type Plot = Readonly<{ arena: Readonly<{ width: number; height: number }> }>;
+const across = (spec: Plot, x: number) => x - spec.arena.width / 2;
+const along = (spec: Plot, y: number) => spec.arena.height / 2 - y;
 
 function materialFor({ glows, clear }: Pick<Cluster, 'glows' | 'clear'>) {
     if (!glows)
@@ -254,7 +276,7 @@ function createCrowd(scene: Scene, parts: readonly Part[], room = 8) {
 /** Builds the land as flat facets, and the water over the parts that are under 0. */
 function addLand(
     scene: Scene,
-    spec: GameSpec,
+    spec: Plot,
     { height, color, step = 1, margin = 24 }: Land,
     water: Material | undefined,
 ) {
@@ -262,7 +284,8 @@ function addLand(
     const solid = new MeshLambertMaterial({ vertexColors: true });
     const columns = Math.ceil((arena.width + 2 * margin) / step);
     const rows = Math.ceil((arena.height + 2 * margin) / step);
-    const size = Math.max(1, Math.round(CHUNK / step));
+    // Not too few squares in each, or there are too many to draw one by one.
+    const size = Math.max(8, Math.round(CHUNK / step));
     /** Every other corner is a little off, or the grid would show. */
     const corner = (column: number, row: number) => ({
         x:
@@ -459,8 +482,8 @@ function createSpecks(
         clear() {
             all = [];
         },
-        /** Moves them on and draws them. Returns whether any are left. */
-        move(seconds: number) {
+        /** Moves them on and draws them. Returns whether any are left. Those that come close to `eye` get small, so that they never fill the picture. */
+        move(seconds: number, eye?: Vector3) {
             const keep = DRAG ** seconds;
             for (const piece of all) {
                 piece.left -= seconds;
@@ -470,7 +493,10 @@ function createSpecks(
             }
             all = all.filter(({ left }) => left > 0);
             all.forEach(({ at, size: full, left, life, color }, i) => {
-                wide.setScalar(full * size(1 - left / life));
+                const near = eye
+                    ? Math.min(1, Math.max(0, eye.distanceTo(at) - 5) / 20)
+                    : 1;
+                wide.setScalar(full * near * size(1 - left / life));
                 mesh.setMatrixAt(i, matrix.compose(at, turn, wide));
                 mesh.setColorAt(i, color);
             });
@@ -487,6 +513,8 @@ function createSpecks(
 function build(spec: GameSpec, options: Scene3DOptions) {
     const setting = options.setting(spec);
     const { land, props = [], way } = setting;
+    /** The world, which is larger than the window of a flight. */
+    const plot: Plot = { arena: setting.size ?? spec.arena };
     const scene = new Scene();
     scene.background = new Color(setting.haze);
     const { distance } = options.camera;
@@ -496,7 +524,7 @@ function build(spec: GameSpec, options: Scene3DOptions) {
     sun.position.set(-0.7, 0.45, 0.75);
     scene.add(sun);
     const water = setting.water && createWater(setting.water);
-    if (land) addLand(scene, spec, land, water);
+    if (land) addLand(scene, plot, land, water);
     /** How high something stands: on the land, or on the water. */
     const ground = (at: Point) => Math.max(0, land?.height(at) ?? 0);
 
@@ -526,13 +554,13 @@ function build(spec: GameSpec, options: Scene3DOptions) {
     );
     const stands = props.map(({ parts, at }) => {
         const crowd = createCrowd(scene, parts, at.length);
-        const copies = at.map(({ x, y, size = 1, turn = 0 }, id) => ({
+        const copies = at.map(({ x, y, size = 1, turn = 0, up = 0 }, id) => ({
             id,
             matrix: new Matrix4().compose(
                 new Vector3(
-                    across(spec, x),
-                    along(spec, y),
-                    land?.height({ x, y }) ?? 0,
+                    across(plot, x),
+                    along(plot, y),
+                    (land?.height({ x, y }) ?? 0) + up,
                 ),
                 new Quaternion().setFromAxisAngle(UP, (turn * Math.PI) / 180),
                 new Vector3(size, size, size),
@@ -541,8 +569,21 @@ function build(spec: GameSpec, options: Scene3DOptions) {
         crowd.show(copies, 0);
         return { crowd, copies };
     });
+    const { flight: planned } = options;
+    const smoke = planned?.smoke;
     return {
         spec,
+        plot,
+        flight: planned && createFlight(planned, spec.arena),
+        smoke:
+            smoke &&
+            createSpecks(
+                scene,
+                { shape: 'rock', color: '#fff', size: 1 },
+                MOST_SMOKE,
+                (part) => Math.min(1, 0.4 + part * 5) * (1 - part ** 2),
+                false,
+            ),
         scene,
         water,
         ground,
@@ -619,6 +660,8 @@ export function createScene3D(
     let seen = new Map<number, Point & { way: number; age: number }>();
     let words: { at: Vector3; text: string; color: string; left: number }[] =
         [];
+    /** Where smoke last came out, and which color it has. */
+    let puffs: { at: Vector3[]; color: number } = { at: [], color: 0 };
     let shaking = { far: 0, left: 0, life: 1 };
     let seconds = 0;
     let sharpness: number = SHARPNESS[0];
@@ -634,20 +677,106 @@ export function createScene3D(
         size();
     });
 
+    /** A place in a flight's world, in the scene. */
+    const vector = ({ x, y, z }: Spot) =>
+        new Vector3(
+            across(world?.plot ?? NO_PLOT, x),
+            along(world?.plot ?? NO_PLOT, y),
+            z,
+        );
+
+    /** Puts every entity where the flight has it, and leaves smoke. */
+    function fly(frame: Frame) {
+        if (!world?.flight) return;
+        const { flight, ground, crowds, shades, plot } = world;
+        const copies = new Map<string, { matrix: Matrix4; id: number }[]>();
+        const under: { matrix: Matrix4; id: number }[] = [];
+        for (const entity of frame.entities) {
+            const { kind, statuses = [] } = entity;
+            const looks = [
+                [`kind ${kind}`, options.models[kind]] as const,
+                ...statuses.map(
+                    (one) =>
+                        [`status ${one}`, options.statuses?.[one]] as const,
+                ),
+            ].filter(([, model]) => model);
+            if (!looks.length) continue;
+            const { at, forward, up, turn } = flight.pose(entity);
+            const place = vector(at);
+            const ahead = new Vector3(forward.x, -forward.y, forward.z);
+            const high = new Vector3(up.x, -up.y, up.z);
+            const matrix = new Matrix4()
+                .makeBasis(ahead, high.clone().cross(ahead), high)
+                .multiply(
+                    new Matrix4().makeRotationFromEuler(
+                        // Leans first, then puts its nose up, then turns.
+                        new Euler(turn.lean, -turn.up, -turn.right, 'ZYX'),
+                    ),
+                )
+                .setPosition(place);
+            for (const [look, model] of looks) {
+                const list = copies.get(look) ?? [];
+                // All of a kind move in step, or one would jump as it turns into the next kind.
+                list.push({ id: 0, matrix });
+                copies.set(look, list);
+                if (!model?.shadow) continue;
+                const floor = ground(at) + 0.12;
+                under.push({
+                    id: 0,
+                    matrix: new Matrix4()
+                        .makeScale(model.shadow, model.shadow, 1)
+                        .setPosition(place.x, place.y, floor),
+                });
+            }
+            if (kind === options.flight?.follows) puff(matrix);
+        }
+        for (const [look, crowd] of crowds)
+            crowd.show(copies.get(look) ?? [], calm ? 0 : seconds);
+        shades.show(under, 0);
+        if (world.water)
+            world.water.uniforms.seconds.value = calm ? 0 : seconds;
+    }
+
+    /** Leaves puffs all the way from where the flyer was, however fast frames come. */
+    function puff(now: Matrix4) {
+        const look = options.flight?.smoke;
+        if (!world?.smoke || !look) return;
+        const { from, colors, size: wide = 0.7, seconds: life = 3 } = look;
+        const color = new Color(colors[puffs.color % colors.length]);
+        const tips = from.map((tip) => new Vector3(...tip).applyMatrix4(now));
+        const long = puffs.at.length ? puffs.at[0].distanceTo(tips[0]) : 0;
+        const count = Math.floor(long / (wide * PUFF));
+        if (puffs.at.length && count === 0) return;
+        for (let i = 1; i <= Math.min(count, 40); i++)
+            tips.forEach((tip, which) => {
+                world?.smoke?.add({
+                    at: puffs.at[which].clone().lerp(tip, i / count),
+                    speed: new Vector3(),
+                    falls: 0,
+                    size: wide,
+                    life,
+                    color,
+                });
+            });
+        puffs.at = tips;
+    }
+
     /** Shows a burst from the game's table at a place. */
     function burst(name: string, at: Point, says?: string) {
         const table = options.bursts;
         if (!world || !table) return;
-        const { spec, ground, pieces, rings } = world;
+        const { spec, ground, pieces, rings, flight } = world;
         const look = table.bursts[name];
         const { colors, speed = 8, seconds: life = 0.6, falls = FALLS } = look;
         const other = look.ring || look.says !== undefined || look.shake;
         const { count = other ? 0 : 12 } = look;
-        const from = new Vector3(
-            across(spec, at.x),
-            along(spec, at.y),
-            ground(at) + 0.9,
-        );
+        const from = flight
+            ? vector(flight.spot(at))
+            : new Vector3(
+                  across(spec, at.x),
+                  along(spec, at.y),
+                  ground(at) + 0.9,
+              );
         for (let i = 0; i < count; i++) {
             const way = Math.random() * Math.PI * 2;
             const fast = speed * (0.25 + 0.75 * Math.random());
@@ -799,6 +928,20 @@ export function createScene3D(
 
     function aim(frame: Frame, passed: number) {
         if (!world) return;
+        if (world.flight) {
+            const { wide = 25, distance } = options.camera;
+            camera.fov = wide * 2;
+            camera.aspect = width / Math.max(1, height);
+            camera.near = 1;
+            camera.far = distance * 4;
+            camera.updateProjectionMatrix();
+            const tall = Math.tan((wide * Math.PI) / 180);
+            const { eye, to } = world.flight.camera(tall, tall * camera.aspect);
+            camera.position.copy(vector(eye));
+            camera.lookAt(vector(to));
+            camera.updateMatrixWorld();
+            return;
+        }
         const { follows, with: other, wide = 25 } = options.camera;
         const find = (kind?: string) =>
             frame.entities.find((entity) => entity.kind === kind)?.at;
@@ -908,8 +1051,15 @@ export function createScene3D(
                 world = build(spec, options);
             }
             world.chase.reset();
-            for (const some of [world.pieces, world.foam, world.rings])
-                some.clear();
+            world.flight?.reset();
+            puffs = { at: [], color: 0 };
+            for (const some of [
+                world.pieces,
+                world.foam,
+                world.rings,
+                world.smoke,
+            ])
+                some?.clear();
             seen = new Map();
             words = [];
             shaking.left = 0;
@@ -921,7 +1071,12 @@ export function createScene3D(
         },
         /** Sets off what this tick calls for. */
         ticked(before: GameSnapshot, after: GameSnapshot) {
-            if (!world || !options.bursts) return;
+            if (!world) return;
+            world.flight?.ticked(before, after);
+            const paint = options.flight?.smoke?.counter;
+            if (paint && after.counters[paint] > before.counters[paint])
+                puffs.color++;
+            if (!options.bursts) return;
             for (const { burst: name, at, says } of burstsFor(
                 world.spec,
                 options.bursts,
@@ -940,11 +1095,15 @@ export function createScene3D(
             const passed = frame.seconds;
             if (playing && !force) pace(passed);
             seconds += passed;
-            arrange(frame, passed);
+            if (world.flight) {
+                world.flight.move(frame);
+                fly(frame);
+            } else arrange(frame, passed);
             for (const { crowd, copies } of world.stands)
                 if (crowd.lively && !calm) crowd.show(copies, seconds);
             const busy = [world.pieces, world.foam, world.rings]
                 .map((some) => some.move(passed))
+                .concat(world.smoke?.move(passed, camera.position) ?? false)
                 .some(Boolean);
             aim(frame, passed);
             renderer.render(world.scene, camera);
@@ -960,7 +1119,8 @@ export function createScene3D(
             );
         },
         /** Turns a stick into a way in the arena, so that up is always up the screen. */
-        steer: (stick: Point): Point => world?.chase.steer(stick) ?? stick,
+        steer: (stick: Point): Point =>
+            world && !world.flight ? world.chase.steer(stick) : stick,
         /** The corners of the ground that the screen shows, for a map. Nothing farther than `most` arena units. */
         shows(most: number): Point[] {
             if (!world || !view) return [];

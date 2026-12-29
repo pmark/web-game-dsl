@@ -46,6 +46,7 @@ export async function buildPage(definition) {
                 import { checkTally } from './src/gamespec/tally';
                 import { checkAreaMap } from './src/gamespec/areaMap';
                 import { createWorldMap } from './src/gamespec/worldMap';
+                import { steersBy } from './scaffold/steer';
                 createSimulation(game.spec);
                 if (game.sprites) checkSprites(game.spec, game.sprites);
                 if (game.sound) checkSounds(game.spec, game.sound);
@@ -61,7 +62,7 @@ export async function buildPage(definition) {
                     const { arena } = game.spec;
                     const flat = arena.loops !== undefined ? 'an arena that loops'
                         : game.tap || game.flick || game.tools?.some(({ tap }) => tap) ? 'taps or flicks'
-                        : !game.view || !game.pilot ? 'a game without a view and a pilot' : undefined;
+                        : !game.pilot && !['gradual', 'steady'].includes(steersBy(game)) ? 'a game without a joystick or a pilot' : undefined;
                     if (flat) throw new TypeError(\`Invalid scene3d: \${flat} can't be played in 3D yet\`);
                 }
                 if (game.levels && (game.next || game.score !== undefined))

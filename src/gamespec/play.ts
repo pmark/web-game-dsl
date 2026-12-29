@@ -98,6 +98,8 @@ export type PlayOptions = Readonly<{
      * `surface` and `stick`.
      */
     joystick?: 'gradual' | 'steady';
+    /** Turns the way that the `joystick` points, for a camera that turns. */
+    turn?: (way: Point) => Point;
     /**
      * The kind that arrow keys steer, in a game that follows the finger. Omit it
      * for pointer input only.
@@ -225,7 +227,13 @@ export function play(first: GameSpec, options: PlayOptions) {
             steady: options.joystick === 'steady',
             playing: () => phase === 'playing',
         });
-    const stick = joystick ? joystick.read : options.stick;
+    const { turn } = options;
+    const stick = joystick
+        ? () => {
+              const way = joystick.read();
+              return way && turn ? turn(way) : way;
+          }
+        : options.stick;
 
     /** Tells whoever subscribed, after the page itself has caught up. */
     function announce() {

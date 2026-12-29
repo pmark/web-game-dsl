@@ -129,6 +129,7 @@ describe('models', () => {
             'hull',
             'disc',
             'ring',
+            'star',
         ] as const;
         for (const shape of shapes) {
             const [{ geometry }] = moldParts([

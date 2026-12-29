@@ -12,6 +12,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 
 | Idea | Feature |
 | --- | --- |
+| 2D game in a 3D world | [FlightOptions](#flightoptions) |
 | 3D backgrounds | [Look](#look) |
 | 3D characters | [Model](#model) |
 | a pace car | [recordGhost](#recordghost) |
@@ -71,6 +72,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons beside the game | [isControl](#iscontrol) |
 | buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
+| camera that changes from behind to the side to above | [FlightOptions](#flightoptions) |
 | campaign | [WorldMap](#worldmap) |
 | canyon | [CanyonOptions](#canyonoptions) |
 | canyon at night | [Setting](#setting) |
@@ -148,6 +150,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
 | endless arcade game | [Levels](#levels) |
+| endless runner in 3D | [FlightOptions](#flightoptions) |
 | endless spawning | [Emitter](#emitter) |
 | enemies that learn your habits | [ForesightOptions](#foresightoptions) |
 | enemy | [EntityKind](#entitykind) |
@@ -186,6 +189,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | flames on a burning enemy | [Look](#look) |
 | flapping wings | [Part](#part) |
 | flick | [Launch](#launch) |
+| flight around an island | [CoursePlan](#courseplan) |
+| flight game for small children | [FlightOptions](#flightoptions) |
 | flight over a canyon | [ChaseOptions](#chaseoptions) |
 | floating islands | [Scenery](#scenery) |
 | floating joystick | [createJoystick](#createjoystick) |
@@ -282,6 +287,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
 | long shelf | [Box](#box) |
+| loop-the-loop | [CoursePlan](#courseplan) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
@@ -377,6 +383,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | race a bot | [recordGhost](#recordghost) |
 | race a bot | [ghostAt](#ghostat) |
 | race track | [Path](#path) |
+| race track in the air | [CoursePlan](#courseplan) |
 | race track with jumps | [smooth](#smooth) |
 | race track with walls | [CanyonOptions](#canyonoptions) |
 | race tracks | [Land](#land) |
@@ -384,6 +391,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | race your own best time | [createGhosts](#createghosts) |
 | racing camera | [ChaseOptions](#chaseoptions) |
 | radar | [RadarOptions](#radaroptions) |
+| rail shooter | [FlightOptions](#flightoptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
 | random seed | [createDice](#createdice) |
@@ -418,6 +426,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | rocket flame | [Spray](#spray) |
 | rocks | [Prop](#prop) |
 | roll the dice | [createDice](#createdice) |
+| roller coaster | [CoursePlan](#courseplan) |
 | rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
 | rolling hills | [RidgeOptions](#ridgeoptions) |
@@ -487,6 +496,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sound pack | [SoundFile](#soundfile) |
 | sound when something catches fire | [Cue: status](#cue-status) |
 | space | [Look](#look) |
+| space tunnel | [FlightOptions](#flightoptions) |
 | spaceship with inertia | [PilotOptions](#pilotoptions) |
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
@@ -509,6 +519,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop the long-press menu | [touchLikeApp](#touchlikeapp) |
 | stop zooming | [touchLikeApp](#touchlikeapp) |
 | streaks of wind | [Part](#part) |
+| stunt plane | [FlightOptions](#flightoptions) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swamp | [Water](#water) |
 | swap a weapon | [Command](#command) |
@@ -2063,6 +2074,114 @@ applyFields(fields: readonly Field[], bodies: Bodies, seconds: number, except: '
 Lets fields change the speed of things over `seconds`. It doesn't move them: add each speed to its place afterwards, which keeps orbits steady. `except` leaves out the field with the same number as each thing, for fields that move each other. It uses no angles, so the same numbers give the same result in every browser.
 
 
+## flight.ts
+
+Source: [`src/gamespec/flight.ts`](../src/gamespec/flight.ts)
+
+### FlightView
+
+Where the camera is, and so what the two directions of the arena mean. The thumb moves the flyer the same way on the screen in all three. - `behind`: left and right, and up and down. - `side`: ahead and back, and up and down. - `above`: left and right, and ahead and back.
+
+```ts
+type FlightView = 'behind' | 'side' | 'above'
+```
+
+### Spot
+
+A place in the world, or a way in it, in arena units.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Across the world. |
+| `y` | `number` | yes | Down the world, as on a map. |
+| `z` | `number` | yes | Up from the water. |
+
+### CoursePlan
+
+A course around the world that never ends. It goes smoothly through its corners and back to the first.
+
+```ts
+{ corners: [{ x: 0, y: 50, z: 12 }, { x: 50, y: 0, z: 16 }, { x: 100, y: 50, z: 12 }, { x: 50, y: 100, z: 14 }], loops: [{ at: 0.4, radius: 10 }] }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `corners` | `readonly Spot[]` | yes | Where it goes through, at least 3. |
+| `loops` | `list` | no | Where it goes over its own head and on: `at` is the part of the way around, from 0 to 1. |
+| `loops[].at` | `number` | yes | The part of the way around, from 0 to 1. |
+| `loops[].radius` | `number` | yes | How large the circle is, in arena units. |
+
+### FlightOptions
+
+Flies a flat game through a 3D world. The rules stay flat: the arena is a window that moves along the `course`, and `views` says how it lies there. So one game can be seen from behind, from the side and from above, and the rules never know. What comes from far away can't start inside the window. Give it a kind that waits at the window's edge, or anywhere in it for `behind`, with a `lifetime`, and name it in `things` with the same number as `ahead`. It is then drawn that far ahead, and comes closer.
+
+```ts
+{ follows: 'jet', speed: 0.4, course: { corners: [{ x: 0, y: 50, z: 12 }, { x: 50, y: 0, z: 16 }, { x: 100, y: 50, z: 12 }] }, views: [{ from: 0, view: 'behind' }, { from: 400, view: 'side' }], things: { hoop: { view: 'side' }, farHoop: { view: 'side', ahead: 90 } } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `follows` | `string` | yes | The kind that flies. |
+| `speed` | `number` | yes | How far the window goes along the course in each tick. |
+| `course` | `CoursePlan` | yes | The way through the world. |
+| `views` | `list` | yes | Which view begins how many ticks into each lap. The first begins at 0. |
+| `views[].from` | `number` | yes | Ticks after the lap began. |
+| `views[].view` | `FlightView` | yes | The view from then on. |
+| `swings` | `number` | no | Ticks that the camera takes from one view to the next. Defaults to 45. Leave the window empty for as long. |
+| `things` | `list` | yes | How each other kind lies in the world. One that isn't listed goes with the camera's view. |
+| `things.*.view` | `FlightView` | yes | The view that it is made for. |
+| `things.*.ahead` | `number` | no | Ticks until it reaches its place in the window, counted from its birth. It goes on past it. Leave it out for one that moves by the rules. |
+| `rolls` | `string` | no | The flyer rolls once around when this counter goes up. |
+| `smoke` | `object` | no | Smoke that the flyer leaves behind. |
+| `smoke.from` | `readonly (readonly [number, number, number])[]` | yes | Where it comes out: forward, left and up from the flyer's middle. |
+| `smoke.colors` | `readonly string[]` | yes | CSS colors. |
+| `smoke.counter` | `string` | no | Takes the next color when this counter goes up. |
+| `smoke.seconds` | `number` | no | Seconds until it is gone. Defaults to 3. |
+| `smoke.size` | `number` | no | How wide a puff is. Defaults to 0.7. |
+
+### Pose
+
+How something lies in the world.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `at` | `Spot` | yes | Its middle. |
+| `forward` | `Spot` | yes | Which way it faces, one long. |
+| `up` | `Spot` | yes | Which way its top is, one long. |
+| `turn` | `object` | yes | How it lies in the air, in radians. |
+| `turn.right` | `number` | yes | How far its nose points to the right. |
+| `turn.up` | `number` | yes | How far its nose points up. |
+| `turn.lean` | `number` | yes | How far it leans to the right. |
+
+### createCourse
+
+```ts
+createCourse({ corners, loops = [] }: CoursePlan)
+```
+
+Measures a course, and says where it is after any distance.
+
+- `length: number` Arena units once around, with its circles.
+- `after: (at: number) => number` Arena units from the start to where a view of the part `at` begins, with the circles before it.
+- `at: (distance: number) => { at: Readonly<{ x: number; y: number; z: number; }>; forward: Readonly<{ x: number; y: number; z: number; }>; up: Readonly<{ x: number; y: number; z: number; }>; right: Readonly<{ x: number; y: number; z: number; }>; }` Where it is after this distance, and which way it goes there.
+- `calm: (distance: number) => { at: Readonly<{ x: number; y: number; z: number; }>; forward: Readonly<{ x: number; y: number; z: number; }>; up: { x: number; y: number; z: number; }; right: Readonly<{ x: number; y: number; z: number; }>; }` The same for a camera, which doesn't go over its own head, and doesn't jerk.
+
+### createFlight
+
+```ts
+createFlight(options: FlightOptions, arena: GameSpec['arena'])
+```
+
+Keeps track of one flight: where everything in a flat game is in the world, and where the camera is. `createScene3D` makes one when its options have a `flight`.
+
+- `lap: number` Ticks once around the course.
+- `reset: () => void` Goes back to the start of the course.
+- `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Call after each tick, to know when everything was born.
+- `move: (frame: Pick<Frame, 'entities' | 'tick' | 'seconds'>) => void` Moves on to this frame. Call it before `pose` and `camera`.
+- `pose: ({ id, kind, at }: GameSnapshot['entities'][number]) => Pose` Where an entity is in the world now.
+- `spot: (at: Point) => Spot` Where in the world a place in the window is now, such as for a burst.
+- `camera: (tall: number, wide: number) => Readonly<{    eye: Spot;    to: Spot;}>` Where the camera is and what it looks at. `tall` and `wide` are how far the picture reaches from its middle, one unit away. The whole window always fits.
+
 ## foresight.ts
 
 Source: [`src/gamespec/foresight.ts`](../src/gamespec/foresight.ts)
@@ -2444,7 +2563,7 @@ One piece of a model. Lengths are in arena units and go forward, to the left and
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
-| `shape` | `\| 'box' \| 'ball' \| 'cone' \| 'pillar' \| 'rock' \| 'crystal' \| 'hull' \| 'disc' \| 'ring'` | yes | `box`, `ball`, `cone`, `pillar`, `rock` and `crystal` are what they say. A `hull` is a boat with its bow forward, a `disc` lies flat and a `ring` is a hoop that lies flat. |
+| `shape` | `\| 'box' \| 'ball' \| 'cone' \| 'pillar' \| 'rock' \| 'crystal' \| 'hull' \| 'disc' \| 'ring' \| 'star'` | yes | `box`, `ball`, `cone`, `pillar`, `rock` and `crystal` are what they say. A `hull` is a boat with its bow forward, a `disc` lies flat and a `ring` is a hoop that lies flat. A `star` has five points and lies flat, with one point forward. |
 | `color` | `string` | yes | A CSS color. |
 | `at` | `Triple` | no | Its middle: forward, left and up. Defaults to the middle of the model, on the ground. |
 | `size` | `number \| Triple` | yes | How long, how wide and how tall it is. One number is all three. |
@@ -2727,6 +2846,7 @@ What a page tells `play` about its game.
 | `surface` | `HTMLElement` | no | Where fingers steer and pull, if not only on the canvas, such as `document.body`. A thumb can then rest under the game and not cover it. Buttons in it still work, and a tap that gives an order must be on the canvas. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
+| `turn` | `(way: Point) => Point` | no | Turns the way that the `joystick` points, for a camera that turns. |
 | `player` | `string` | no | The kind that arrow keys steer, in a game that follows the finger. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
@@ -2993,6 +3113,7 @@ Something that only stands there, in many places.
 | `at[].y` | `number` | yes | Down the arena. |
 | `at[].size` | `number` | no | How many times larger. Defaults to 1. |
 | `at[].turn` | `number` | no | Degrees that it is turned. |
+| `at[].up` | `number` | no | How high above the land it is, such as a cloud. Defaults to 0. |
 
 ### Setting
 
@@ -3007,6 +3128,9 @@ The world of one level, in 3D.
 | `haze` | `string` | yes | The color that everything fades to far away. |
 | `light` | `string` | yes | The color of the sun or the moon. |
 | `shade` | `string` | yes | The color of what the sun doesn't reach. |
+| `size` | `object` | no | How large the world is, where the land and the props are. Defaults to the arena. A `flight` needs it. |
+| `size.width` | `number` | yes | Across. |
+| `size.height` | `number` | yes | Down. |
 | `land` | `Land` | no | The ground. |
 | `water` | `Water` | no | The water in it. |
 | `props` | `readonly Prop[]` | no | What stands on it. |
@@ -3023,6 +3147,7 @@ What a game gives `createScene3D`.
 | `statuses` | `Readonly<Record<string, Model>>` | no | Shown on top of an entity's own model while it has this status. |
 | `bursts` | `BurstTable` | no | The same table that a flat game has. Pieces fly up and fall down. |
 | `arrows` | `Readonly<Record<string, string>>` | no | An arrow of this color at the edge of the screen for each of these kinds that is out of sight. |
+| `flight` | `FlightOptions` | no | Flies the arena along a course through the world, in place of laying it on the ground. The camera then goes with the flight, and `camera` only says how `wide` it sees, and with `distance` where the haze is: it is thick at three times that. |
 | `setting` | `(spec: GameSpec) => Setting` | yes | The world of a level, made once for each. |
 
 ### createScene3D

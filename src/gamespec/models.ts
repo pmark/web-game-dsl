@@ -35,6 +35,7 @@ export type Part = Readonly<{
     /**
      * `box`, `ball`, `cone`, `pillar`, `rock` and `crystal` are what they say. A `hull` is
      * a boat with its bow forward, a `disc` lies flat and a `ring` is a hoop that lies flat.
+     * A `star` has five points and lies flat, with one point forward.
      */
     shape:
         | 'box'
@@ -45,7 +46,8 @@ export type Part = Readonly<{
         | 'crystal'
         | 'hull'
         | 'disc'
-        | 'ring';
+        | 'ring'
+        | 'star';
     /** A CSS color. */
     color: string;
     /** Its middle: forward, left and up. Defaults to the middle of the model, on the ground. */
@@ -141,6 +143,26 @@ function hull() {
     return geometry;
 }
 
+/** A star with a ridge to each of its five points. */
+function star() {
+    const places: number[] = [];
+    const rim = Array.from({ length: 10 }, (_, i): Triple => {
+        const [way, far] = [(i * Math.PI) / 5, i % 2 ? 0.24 : 0.5];
+        return [Math.cos(way) * far, Math.sin(way) * far, 0];
+    });
+    rim.forEach((from, i) => {
+        const to = rim[(i + 1) % rim.length];
+        places.push(0, 0, 0.5, ...from, ...to);
+        places.push(0, 0, -0.5, ...to, ...from);
+    });
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(
+        'position',
+        new BufferAttribute(new Float32Array(places), 3),
+    );
+    return geometry;
+}
+
 /** Each is one unit long, wide and tall, with its height along z. */
 function shapeOf({ shape, top = 1, thick = 0.05, arc = 1 }: Part) {
     const round = Math.PI * 2 * arc;
@@ -163,6 +185,8 @@ function shapeOf({ shape, top = 1, thick = 0.05, arc = 1 }: Part) {
             return hull();
         case 'disc':
             return new CircleGeometry(0.5, Math.ceil(28 * arc) + 1, 0, round);
+        case 'star':
+            return star();
         case 'ring':
             return new TorusGeometry(
                 0.5 - thick / 2,

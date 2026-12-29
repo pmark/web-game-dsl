@@ -130,6 +130,7 @@ handles drawing, input and frame rate.
 | Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | A whole game in 3D, with a camera that follows from behind | [Beacon Defense 3D](../demos/beacon-3d/README.md) |
+| Flying through a 3D world, seen from behind, the side and above | [Stunt Jet](../demos/stunt-jet/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
@@ -585,7 +586,7 @@ the player does, and take the first row that fits:
 | The player | Control | How to get it | Examples |
 | --- | --- | --- | --- |
 | Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
-| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox |
+| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox, Stunt Jet |
 | Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Beacon Defense, Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
 | Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
 | Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
@@ -724,7 +725,7 @@ main { position: relative; }
 
 ## A whole game in 3D
 
-The rules don't know how a game is drawn, so a scaffold game with a `view` and a `pilot` can be
+The rules don't know how a game is drawn, so a scaffold game that a joystick steers can be
 shown in 3D. Arenas that loop, taps and flicks don't work in 3D yet, and the build says so. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
 field, and is the example to copy:
 
@@ -770,6 +771,26 @@ export const game: GameDefinition = {
 - **`npm run check:fps` measures the flat game** on a machine without a graphics
   processor. With one, it measures the 3D game. Without one, open the page with `?3d` to look at the 3D one, slowly. Keep to about
   100 draw calls and 60,000 triangles, and try a real phone.
+
+### Fly through the world
+
+Give `createScene3D` a [`flight`](gamespec-reference.md#flightoptions) as well, and the flat arena becomes a
+window that flies along a course through the world. The camera can change between `behind`, `side`
+and `above`. The rules stay flat and never know. It suits small children, because the flight goes on by
+itself and a thumb only has two ways to move. Copy [Stunt Jet](../demos/stunt-jet/README.md).
+
+- **The arena is the window,** so give it the shape of the screen. The player has `pointer`
+  movement. Up on the stick is up on the screen in every view.
+- **A thing that stands still in the world moves in the window,** by the flight's `speed`: to the left from the
+  side, and down from above. From `behind` it stays at its place in the window.
+- **Let things be seen before they arrive.** They can't start outside the window, so spawn a kind that waits, with
+  a `lifetime`, and turns into the real one with a drop on `expire`. Give the waiting kind the same number as `ahead` in
+  `things`, and it is drawn that far along the course.
+- **From behind, a thing is only there for a moment.** Give the kind that can be touched a `lifetime` of 4 and an `ahead` of 0,
+  and let it leave one with an `ahead` of -4, which goes past the camera.
+- **Leave `swings` ticks empty** when the view changes, and put a `loops` where the view is `side`.
+- **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
+  higher over the land than half the arena's height.
 
 ## Pictures and sound
 

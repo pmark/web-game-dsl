@@ -113,6 +113,12 @@ export const games = [
         picture: { open: '?autoplay&3d', seconds: 9 },
     },
     {
+        id: 'stunt-jet',
+        about: 'A toy jet for small hands. Slide a thumb to fly it through hoops around an island, seen from behind, from the side through a loop, and from above.',
+        // The build has no graphics processor, so it has to ask for the 3D picture.
+        picture: { open: '?autoplay&3d', seconds: 26 },
+    },
+    {
         id: 'three-loop-roguelite',
         about: 'Steer a salvage ship to both gold cores before the window closes.',
     },

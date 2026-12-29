@@ -124,8 +124,8 @@ export type GameDefinition = Readonly<{
     scene?: (g: CanvasRenderingContext2D, unit: number, spec: GameSpec) => void;
     /**
      * Draws the game in 3D, usually with `(canvas, force) => createScene3D(canvas, options, force)`.
-     * The rules, the sounds, the map and the controls stay the same. It needs a `view`,
-     * for the shape of the screen, and a `pilot`. Not in an arena that `loops`, or with a `tap`, `flick` or `tools` that tap. Keep the `sprites`: a device that can't draw in 3D
+     * The rules, the sounds, the map and the controls stay the same. It needs a
+     * joystick: a `pilot`, or a kind with `pointer` movement. Not in an arena that `loops`, or with a `tap`, `flick` or `tools` that tap. Keep the `sprites`: a device that can't draw in 3D
      * shows them instead, and so does the page with `?flat`. With `?3d` it is
      * forced, for pictures of it on a computer without a graphics processor.
      */
