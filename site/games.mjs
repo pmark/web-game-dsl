@@ -33,6 +33,11 @@ export const games = [
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
+        id: 'peel',
+        about: 'Pull the skin off an orange. A slow pull lifts a wide sheet, a hasty one tears, and the cracked spots split first.',
+        picture: { open: '?autoplay&best', seconds: 20 },
+    },
+    {
         id: 'undertow',
         about: 'A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.',
         picture: { open: '?best', seconds: 20 },
