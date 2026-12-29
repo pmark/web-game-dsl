@@ -369,10 +369,19 @@ function randomSpec(seed: number): GameSpec {
                               { way: { x: 1, y: between(-2, 2) } },
                           ]),
                       };
-            case 'push':
-                return chance(0.5)
-                    ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
-                    : { type, side, share: 0, distance: between(-3, 3) };
+            case 'push': {
+                if (chance(0.5))
+                    return { type, side, ...(chance(0.5) && { share: 0.5 }) };
+                const distance = between(-3, 3);
+                return {
+                    type,
+                    side,
+                    share: 0,
+                    distance,
+                    // Only a push away can have one.
+                    ...(distance > 0 && { way: { x: distance - 1, y: 1 } }),
+                };
+            }
             case 'swap':
                 return { type };
             case 'join':
@@ -434,7 +443,9 @@ function randomSpec(seed: number): GameSpec {
             effects: pairs
                 ? some(3, () => ({ ...effect(target, other), ...luck() }))
                       // An order aims it instead.
-                      .filter((item) => !('way' in item))
+                      .filter(
+                          (item) => item.type !== 'launch' || !('way' in item),
+                      )
                 : effectsOn(target),
         };
     };

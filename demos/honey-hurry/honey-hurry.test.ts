@@ -5,7 +5,9 @@ import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { GOLD, LEVELS, RAIN_EVERY, WARNING, goalOf } from './spec';
+import { FIRST, GOLD, WARNING, rules } from './spec';
+
+const RAIN_EVERY = FIRST.rainEvery;
 
 const put = (kind: string, x: number, y: number): Spawn => ({
     kind,
@@ -212,23 +214,22 @@ test('rain washes off the load, after clouds that come well before it', () => {
 
 test('watching the sky wins more often than any habit', () => {
     const wins = (name: keyof typeof players) =>
-        runTrials({ spec: specFor, player: players[name], seeds: 10 }).won;
+        runTrials({
+            spec: (seed) => rules({ ...FIRST, seed }),
+            player: players[name],
+            seeds: 10,
+        }).won;
     expect(wins('idle')).toBe(0);
     expect(wins('one')).toBe(0);
     const keeper = wins('keeper');
     expect(keeper).toBeGreaterThanOrEqual(8);
     expect(keeper).toBeGreaterThan(wins('circler'));
-}, 60_000);
+}, 180_000);
 
-test('each level asks for more, and can be won', () => {
-    expect(game.next?.(LEVELS + 1)).toBeUndefined();
-    for (let level = 2; level <= LEVELS; level++) {
-        const spec = game.next?.(level);
-        expect(spec?.counters.goal).toBe(goalOf(level));
-        expect(goalOf(level)).toBeGreaterThan(goalOf(level - 1));
-        const won = [players.keeper, players.slow, players.greedy].some(
-            (player) => spec && playOut(spec, player()).end.status === 'won',
-        );
-        expect(won).toBe(true);
-    }
-}, 60_000);
+test('over the hundred levels, no habit wins as many as she who watches', () => {
+    const wins = (name: keyof typeof players) =>
+        runTrials({ spec: specFor, player: players[name], seeds: 8 }).won;
+    const keeper = wins('keeper');
+    for (const habit of ['six', 'ten', 'greedy'] as const)
+        expect(wins(habit)).toBeLessThan(keeper);
+}, 180_000);

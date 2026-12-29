@@ -282,7 +282,7 @@ describe('the game uses every GameSpec option', () => {
         expect(effects.some((effect) => 'chance' in effect)).toBe(true);
         expectAll<Exclude<keyof Push, 'chance'>>(
             fields(effects.filter(({ type }) => type === 'push')),
-            { type: true, side: true, share: true, distance: true },
+            { type: true, side: true, share: true, distance: true, way: true },
         );
         expectAll<'x' | 'y'>(
             effects.flatMap((effect) =>

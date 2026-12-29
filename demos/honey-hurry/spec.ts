@@ -7,65 +7,72 @@
  * two small ones, and there is more to lose. Speeds are arena units per tick and
  * durations are ticks, at 20 per second.
  */
-import type { ContactEffect, GameSpec, Spawn } from '../../src/gamespec/spec';
+import type {
+    ContactEffect,
+    GameSpec,
+    Point,
+    Spawn,
+} from '../../src/gamespec/spec';
 
-export const LEVELS = 10;
-/** The honey that a level asks for. */
-export const goalOf = (level: number) => 500 + 50 * (level - 1);
-/** Ticks from one downpour to the next. There are 20 in a second. */
-export const RAIN_EVERY = 240;
 /** The clouds come this many ticks before the rain, and the sky darkens until then. */
 export const WARNING = 80;
+/** The last roll of thunder comes this many ticks before the rain. */
+const LAST_CALL = 40;
 const FIRST_DROPS = 45;
 const POURS_FOR = 30;
-/** How long a day lasts, in ticks. */
-const LASTS = 1080;
 /** A golden flower counts as this many. */
 export const GOLD = 4;
 /** How long royal jelly makes the bees fast, in ticks. */
 export const RUSH = 120;
 
-/** Pairs of brambles with a tight gap between them, where golden flowers grow. */
-const GAPS = [
-    { x: 19.5, y: 5, across: true },
-    { x: 4.5, y: 19.5, across: false },
-    { x: 19.5, y: 19.5, across: true },
-] as const;
+/** Something that stands in a meadow from the start. */
+export type Thing = Readonly<{ kind: string; at: Point }>;
+
+/** What makes one meadow differ from another. */
+export type Meadow = Readonly<{
+    /** Decides where flowers grow. */
+    seed: number;
+    /** The honey that it takes to win. */
+    goal: number;
+    /** Ticks from one downpour to the next. There are 20 in a second. */
+    rainEvery: number;
+    /** How long the day lasts, in ticks. */
+    lasts: number;
+    /** Ticks between new flowers. */
+    blooms: number;
+    hive: Point;
+    things: readonly Thing[];
+}>;
+
 /** From the middle of a gap to the middle of each bramble beside it. */
 const APART = 2.2;
-const SMOOTH = [
-    ['stone', 5.5, 7],
-    ['log', 11, 18.5],
-    ['stone', 20.8, 12.5],
-    ['log', 11.5, 4],
-    ['stone', 3, 12],
-] as const;
-
-/** What stands in the meadow: more on each of the first six levels. */
-function standing(level: number): Spawn[] {
-    const gaps = GAPS.slice(0, Math.ceil(level / 2));
-    const put = (kind: string, x: number, y: number): Spawn => ({
-        kind,
-        tick: 0,
-        at: { x, y },
-    });
+/** Two brambles with a tight gap between them, where golden flowers grow. */
+export const gap = ({ x, y }: Point, across: boolean): Thing[] => {
+    const [dx, dy] = across ? [APART, 0] : [0, APART];
     return [
-        ...SMOOTH.slice(0, 1 + Math.ceil(level / 2)).map(([kind, x, y]) =>
-            put(kind, x, y),
-        ),
-        ...gaps.flatMap(({ x, y, across }) => {
-            const [dx, dy] = across ? [APART, 0] : [0, APART];
-            return [
-                put('bramble', x - dx, y - dy),
-                put('bramble', x + dx, y + dy),
-                put('crack', x, y),
-            ];
-        }),
+        { kind: 'bramble', at: { x: x - dx, y: y - dy } },
+        { kind: 'bramble', at: { x: x + dx, y: y + dy } },
+        { kind: 'crack', at: { x, y } },
     ];
-}
+};
+
+/** The first meadow. */
+export const FIRST: Meadow = {
+    seed: 1,
+    goal: 500,
+    rainEvery: 240,
+    lasts: 1080,
+    blooms: 14,
+    hive: { x: 12, y: 12 },
+    things: [
+        { kind: 'stone', at: { x: 5.5, y: 7 } },
+        { kind: 'log', at: { x: 11, y: 18.5 } },
+        ...gap({ x: 19.5, y: 5 }, true),
+    ],
+};
 
 /** Clouds, a few first drops, and then the downpour. They only show what is coming. */
-function weather(): Spawn[] {
+function weather({ rainEvery, lasts }: Meadow): Spawn[] {
     const shown: Spawn[] = [];
     const drop = (tick: number, n: number): Spawn => ({
         kind: 'drop',
@@ -75,7 +82,7 @@ function weather(): Spawn[] {
         velocity: { x: -0.08, y: 0.6 },
     });
     let n = 0;
-    for (let rain = RAIN_EVERY; rain < LASTS; rain += RAIN_EVERY) {
+    for (let rain = rainEvery; rain < lasts; rain += rainEvery) {
         shown.push({
             kind: 'cloud',
             tick: rain - WARNING,
@@ -99,16 +106,17 @@ const pick: ContactEffect[] = [
     ]),
 ];
 
-export const specFor = (seed: number, level = 1): GameSpec => ({
+/** The rules of a meadow. */
+export const rules = (meadow: Meadow): GameSpec => ({
     version: 1,
-    seed,
+    seed: meadow.seed,
     arena: { width: 24, height: 24 },
     // `sky` is the light that is left before the rain. `lost` counts what it washed away.
     // `total` is the honey there would be if the load were home, and `calls` counts how
     // often the hive has called for a load that is enough.
     counters: {
         honey: 0,
-        goal: goalOf(level),
+        goal: meadow.goal,
         pollen: 0,
         nectar: 0,
         total: 0,
@@ -117,8 +125,9 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         jelly: 0,
         lost: 0,
         shower: 12,
-        time: LASTS / 20,
-        sky: RAIN_EVERY,
+        rumbles: 0,
+        time: meadow.lasts / 20,
+        sky: meadow.rainEvery,
     },
     limits: { entities: 140 },
     // `enough` as long as bringing the load home would end the level.
@@ -131,7 +140,7 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 type: 'counter',
                 counter: 'total',
                 comparison: 'at-least',
-                value: goalOf(level),
+                value: meadow.goal,
             },
         },
         // The rain took it.
@@ -142,7 +151,7 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 type: 'counter',
                 counter: 'total',
                 comparison: 'at-most',
-                value: goalOf(level) - 1,
+                value: meadow.goal - 1,
             },
         },
     ],
@@ -157,7 +166,7 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         { id: 'hive', radius: 1.6, tags: ['home'] },
         { id: 'openHive', radius: 1.6, tags: ['home'] },
         { id: 'stone', radius: 1.5, tags: ['solid'] },
-        { id: 'bramble', radius: 1.3, tags: ['solid'] },
+        { id: 'bramble', radius: 1.3, tags: ['solid', 'thorny'] },
         {
             id: 'log',
             radius: 0.6,
@@ -172,7 +181,11 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         {
             id: 'meadow',
             radius: 0.1,
-            emitter: { kind: 'flower', cooldown: 14, place: 'anywhere' },
+            emitter: {
+                kind: 'flower',
+                cooldown: meadow.blooms,
+                place: 'anywhere',
+            },
         },
         {
             id: 'crack',
@@ -222,14 +235,18 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         { id: 'drop', radius: 0.3, lifetime: 7 },
     ],
     spawns: [
-        { kind: 'bee', tick: 0, at: { x: 12, y: 15 } },
-        { kind: 'hive', tick: 0, at: { x: 12, y: 12 } },
+        {
+            kind: 'bee',
+            tick: 0,
+            at: { x: meadow.hive.x, y: meadow.hive.y + 3 },
+        },
+        { kind: 'hive', tick: 0, at: meadow.hive },
         ...(['meadow', 'comb'] as const).map((kind) => ({
             kind,
             tick: 0,
             at: { x: 12, y: 12 },
         })),
-        ...standing(level),
+        ...meadow.things.map((thing) => ({ ...thing, tick: 0 })),
         ...Array.from({ length: 10 }, (_, i) => ({
             kind: 'flower',
             tick: 0,
@@ -237,14 +254,14 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 x:
                     12 +
                     (6 + (i % 2) * 3) *
-                        Math.cos((i * Math.PI) / 5 + seed * 0.1),
+                        Math.cos((i * Math.PI) / 5 + meadow.seed * 0.1),
                 y:
                     12 +
                     (6 + (i % 2) * 3) *
-                        Math.sin((i * Math.PI) / 5 + seed * 0.1),
+                        Math.sin((i * Math.PI) / 5 + meadow.seed * 0.1),
             },
         })),
-        ...weather(),
+        ...weather(meadow),
     ],
     contacts: [
         // Only bees in a rush are this fast.
@@ -254,7 +271,7 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 ['worker', 'dazed'],
             ] as const
         ).map(([second, kind]) => ({
-            first: 'bramble',
+            first: 'thorny',
             second,
             speed: { above: 0.3 },
             effects: [
@@ -345,12 +362,21 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
             every: 1,
             effects: [{ type: 'add', counter: 'sky', amount: -1 }],
         },
+        {
+            at: meadow.rainEvery - LAST_CALL,
+            every: meadow.rainEvery,
+            effects: [{ type: 'add', counter: 'rumbles', amount: 1 }],
+        },
         // It clears up once the rain has stopped.
         {
-            at: RAIN_EVERY + POURS_FOR,
-            every: RAIN_EVERY,
+            at: meadow.rainEvery + POURS_FOR,
+            every: meadow.rainEvery,
             effects: [
-                { type: 'set', counter: 'sky', to: RAIN_EVERY - POURS_FOR },
+                {
+                    type: 'set',
+                    counter: 'sky',
+                    to: meadow.rainEvery - POURS_FOR,
+                },
             ],
         },
         {
@@ -362,8 +388,8 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
             ],
         },
         {
-            at: RAIN_EVERY,
-            every: RAIN_EVERY,
+            at: meadow.rainEvery,
+            every: meadow.rainEvery,
             effects: [
                 { type: 'add', counter: 'lost', amount: 1, times: 'nectar' },
                 { type: 'add', counter: 'total', amount: -1, times: 'nectar' },
@@ -380,9 +406,9 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
                 type: 'counter',
                 counter: 'honey',
                 comparison: 'at-least',
-                value: goalOf(level),
+                value: meadow.goal,
             },
         },
-        { result: 'lost', when: { type: 'tick', atLeast: LASTS } },
+        { result: 'lost', when: { type: 'tick', atLeast: meadow.lasts } },
     ],
 });

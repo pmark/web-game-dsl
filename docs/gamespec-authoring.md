@@ -252,7 +252,8 @@ export const game: GameDefinition = {
 A small game can have a hundred levels that differ, get harder and can all be won, without
 anybody drawing them by hand. [`createLevelMaker`](gamespec-reference.md#createlevelmaker)
 does the choosing. Copy [Courier Run](../demos/courier/README.md) if a search can judge your levels,
-and [Huddle](../demos/huddle/README.md) if bots have to play them.
+and [Huddle](../demos/huddle/README.md) or [Honey Hurry](../demos/honey-hurry/README.md) if bots
+have to play them. Honey Hurry keeps its first level's rules as they were and adds each new thing beside them.
 
 **1. Write one line for each level.** The words are yours. The list decides when a new thing
 arrives, what it is mixed with, and where the rests are.
@@ -267,6 +268,9 @@ const LIST = readRecipes(`
 
 About 15 parts and 5 twists are enough for a hundred mixes, and the later ones can be older ones
 put together in a new way: two that alternate, all at once, twice as fast.
+
+A table of pictures may only name kinds that a level has, so declare every kind in every level, and
+leave out only the `spawns`.
 
 **2. Give the maker three functions.**
 
@@ -464,7 +468,10 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
   solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
 - **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
-  bends shots too, if they have a contact with it.
+  bends shots too, if they have a contact with it. It doesn't move whoever is steered, because
+  steering comes before a launch. A `push` with a `share` of 0, a small `distance` and a `way`
+  does: they still steer, and drift along. [Honey Hurry](../demos/honey-hurry/README.md) has both a
+  breeze that shows which way and the wind after it.
 - **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
   with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind

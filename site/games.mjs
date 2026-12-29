@@ -24,7 +24,7 @@ export const games = [
     {
         id: 'honey-hurry',
         featured: true,
-        about: 'Every flower turns out another bee. Steer the swarm around stones and through tight gaps, and bring one big load home before the rain.',
+        about: 'Every flower turns out another bee. Steer the swarm around stones, bears and wasps, and bring one big load home before the rain. A hundred levels.',
         picture: { open: '?autoplay', seconds: 9 },
     },
     {

@@ -1874,7 +1874,7 @@ export function createSimulation(data: unknown) {
     function knocksOf(pairs: readonly Shove[]): Map<Entity, Point> {
         const sums = new Map<Entity, { out: Point; in: Point; most: number }>();
         for (const { first, second, pushes, facing } of pairs) {
-            for (const { side, distance: extra = 0 } of pushes) {
+            for (const { side, distance: extra = 0, way: to } of pushes) {
                 const target = side === 'first' ? first : second;
                 if (!extra || target.removed || target.circling) continue;
                 const { gap, x, y } = facing ?? between(first, second);
@@ -1887,7 +1887,10 @@ export function createSimulation(data: unknown) {
                     most: 0,
                 };
                 const way = extra > 0 ? 'out' : 'in';
-                sum[way] = { x: sum[way].x + x * by, y: sum[way].y + y * by };
+                sum[way] = {
+                    x: sum[way].x + (to ? to.x * extra : x * by),
+                    y: sum[way].y + (to ? to.y * extra : y * by),
+                };
                 if (extra < 0) sum.most = Math.max(sum.most, gap);
                 sums.set(target, sum);
             }

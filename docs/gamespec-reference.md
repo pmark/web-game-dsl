@@ -309,6 +309,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | moonlight on water | [RippleOptions](#rippleoptions) |
 | mountains | [HillOptions](#hilloptions) |
+| moving walkway | [Push](#push) |
 | muzzle flash | [Spray](#spray) |
 | name every level | [readRecipes](#readrecipes) |
 | new random level | [createDice](#createdice) |
@@ -607,6 +608,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | who is playing | [createPlayerButton](#createplayerbutton) |
 | whoosh on a swerve | [Cue: turn](#cue-turn) |
 | win | [Outcome](#outcome) |
+| wind or current that carries a steered hero | [Push](#push) |
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
 | wings | [Movement: mount](#movement-mount) |
@@ -1185,6 +1187,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 | `chance` | `Chance` | no | Probability of pushing. A push with a chance below 1 does not act as a solid obstacle to knockback. |
 | `share` | `number` | no | How much of the overlap this side gives way by, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 to share it. Less than 1 in all is softer, and more than 1 is scaled down. |
 | `distance` | `number` | no | Moves it this much farther, for knockback. A negative distance pulls it instead, never past the other's center. Defaults to 0. |
+| `way` | `Point` | no | Sends the `distance` this way, wherever the other side is, such as `{ x: 1, y: 0 }` for a wind to the right. Only its direction counts, not how long it is. Needs a `distance` above 0. With a `share` of 0 on a wide unseen circle, it carries along whoever is steered, in every tick. |
 
 ### Contact
 
