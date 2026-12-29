@@ -99,7 +99,7 @@ export const games = [
     },
     {
         id: 'ghost-lure',
-        about: 'You are a wisp that ghosts drift toward. Lead them across the salt without being touched.',
+        about: "Ghosts can't resist your lantern. Lead them over the traps, which pull them into another dimension, and don't let one touch you.",
     },
     {
         id: 'beacon-campaign',
