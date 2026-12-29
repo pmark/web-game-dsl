@@ -70,10 +70,13 @@ function copyExample(from, target, within = []) {
                 /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
                 "'web-game-dsl'",
             )
-            .replace(/'\.\.\/([\w-]+)\/(\w+)(?:\.js)?'/g, (_, other, file) => {
-                others.add(other);
-                return `'./${other}/${file}'`;
-            });
+            .replace(
+                /'\.\.\/([\w-]+)\/([\w-]+)(?:\.js)?'/g,
+                (_, other, file) => {
+                    others.add(other);
+                    return `'./${other}/${file}'`;
+                },
+            );
         writeFileSync(join(target, name), text);
     }
     for (const other of others)
@@ -82,9 +85,13 @@ function copyExample(from, target, within = []) {
 
 /** Whether a game draws in 3D, which needs ThreeJS. */
 const drawsIn3D = (target) =>
-    /'web-game-dsl\/(scene3d|backdrop)'/.test(
-        readFileSync(join(target, 'game.ts'), 'utf8'),
-    );
+    readdirSync(target)
+        .filter((name) => name.endsWith('.ts'))
+        .some((name) =>
+            /'web-game-dsl\/(scene3d|backdrop|models)'/.test(
+                readFileSync(join(target, name), 'utf8'),
+            ),
+        );
 
 /**
  * Puts the skill where coding agents look for one. Claude Code looks in a folder

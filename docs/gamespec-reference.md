@@ -86,7 +86,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | chance to score | [ContactEffect: add](#contacteffect-add) |
 | check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
-| choose the next room | [WorldMap](#worldmap) |
+| choose the next level | [WorldMap](#worldmap) |
+| choose where to go | [createAreaMap](#createareamap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
 | clearing | [Cove](#cove) |
 | clock | [Timer](#timer) |
@@ -104,6 +105,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
+| continue where you left off | [openRecord](#openrecord) |
 | conveyor | [Path](#path) |
 | conveyor belt | [Launch](#launch) |
 | conveyor in rows | [Movement: march](#movement-march) |
@@ -270,6 +272,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | leader that stands out from its swarm | [Look](#look) |
 | level clear | [createMenu](#createmenu) |
 | level completion screen | [createMenu](#createmenu) |
+| level select | [AreaMap](#areamap) |
+| level select | [createAreaMap](#createareamap) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | lighthouses | [Part](#part) |
@@ -315,6 +319,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| overworld | [AreaMap](#areamap) |
 | oxygen | [Gauge](#gauge) |
 | paddle | [Box](#box) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
@@ -425,6 +430,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | safe area and notch | [createScreen](#createscreen) |
 | sand dunes from above | [RippleOptions](#rippleoptions) |
 | sand or ice underfoot | [Status](#status) |
+| save progress | [openRecord](#openrecord) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score multiplier | [ContactEffect: add](#contacteffect-add) |
@@ -493,6 +499,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
+| stars on each level | [AreaMap](#areamap) |
 | stars that pass by | [WeatherOptions](#weatheroptions) |
 | start over | [createScreen](#createscreen) |
 | starting layout | [Spawn](#spawn) |
@@ -540,6 +547,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
 | trade places with an enemy | [ContactEffect: swap](#contacteffect-swap) |
+| trail of levels | [AreaMap](#areamap) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train car | [Box](#box) |
 | train of wagons | [Movement: follow](#movement-follow) |
@@ -559,6 +567,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
 | type a seed | [createDice](#createdice) |
+| unlock levels | [WorldMap](#worldmap) |
+| unlocks that stay | [openRecord](#openrecord) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | upgrade choices | [Menu](#menu) |
@@ -591,6 +601,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | winding river | [CanyonOptions](#canyonoptions) |
 | windmills | [Part](#part) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
+| world map | [AreaMap](#areamap) |
+| world map | [createAreaMap](#createareamap) |
+| world map | [WorldMap](#worldmap) |
 | world that turns with the road | [ChaseOptions](#chaseoptions) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
 | zoom out up high | [ViewOptions](#viewoptions) |
@@ -1459,6 +1472,71 @@ Keeps the best score on this device, under a name that no other game uses. Where
 - `read: () => number` The best so far, or 0.
 - `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
 
+## areaMap.ts
+
+Source: [`src/gamespec/areaMap.ts`](../src/gamespec/areaMap.ts)
+
+### MapMark
+
+What a letter on an area map shows.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `place` | `string` | no | The `id` of the place that a tap here plays. Without it, this is only scenery. |
+| `picture` | `ImagePicture` | yes | What it looks like. `svgPicture` makes one. |
+| `size` | `number` | no | How many cells wide it is. Defaults to 1. A place should be a thumb wide, a quarter of the map or so. |
+
+### AreaMap
+
+A map of an area as a drawing: one string per row, one letter per cell. Each place is a letter, and the roads between them draw themselves from the places' `next`.
+
+```ts
+{ rows: ['...B', '.~..', 'A...'], legend: { '.': null, A: { place: 'gate', picture: { file: 'gate.png' } }, B: { place: 'keep', picture: { file: 'keep.png' } }, '~': { picture: { file: 'wave.png' } } }, floor: '#246b7b', road: '#ffe0a3' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `rows` | `readonly string[]` | yes | Top row first. Every row has the same length. About the shape of the screen looks best. |
+| `legend` | `Readonly<Record<string, MapMark \| null>>` | yes | What each letter shows, or null for nothing. Every place needs one letter, used once. |
+| `floor` | `string` | yes | The color under everything. |
+| `road` | `string` | yes | The color of the roads. |
+
+### MapMarks
+
+How well a place was won, as a few dots under it.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `most` | `number` | yes | The most there can be. |
+| `color` | `string` | yes | The color of one that was won. |
+
+### checkAreaMap
+
+```ts
+checkAreaMap(map: AreaMap, { nodes }: WorldMap)
+```
+
+Throws an error that lists everything wrong with a drawing.
+
+
+### markDots
+
+```ts
+markDots(marks: number, { most, color }: MapMarks): Element
+```
+
+A row of dots, as many of them lit as there are marks.
+
+### createAreaMap
+
+```ts
+createAreaMap(map: AreaMap, world: Readonly<{ start: string; nodes: readonly (WorldMap['nodes'][number] & Readonly<{ name: string }>)[]; }>, pick: (place: string) => void, marks?: MapMarks)
+```
+
+Makes the picture of an area map, for the `cover` of a menu. Places that are open can be tapped, the suggested one glows, and closed ones are dark. The scaffold shows it for a game with `places`.
+
+- `show: (now: ReturnType<ReturnType<typeof createWorldMap>['snapshot']>, says?: string) => Element` The map as the journey stands now, with a few words under it if there are any.
+
 ## backdrop.ts
 
 Source: [`src/gamespec/backdrop.ts`](../src/gamespec/backdrop.ts)
@@ -2320,6 +2398,7 @@ What a menu says, and what can be done next.
 | `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
 | `note` | `string` | no | One more thing to be glad about, such as a new best. |
 | `content` | `Element` | no | Something of the page's own, such as a choice of powers. |
+| `cover` | `Element` | no | Fills the whole screen of the game in place of the words, such as a map to tap. `title` is then only read aloud. |
 | `actions` | `readonly MenuAction[]` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
 | `ends` | `boolean` | no | For the end of a level or a game. It waits a moment, so that the last thing that happened can be seen, and ignores a tap that was still meant for the game. |
 
@@ -2796,6 +2875,21 @@ Repeatable randomness. The same seed and names always give the same luck. Each u
 - `next: () => number` From 0 up to but not including 1.
 - `pick: <T>(from: readonly T[]) => T` Picks one item from a nonempty list.
 - `some: <T>(from: readonly T[], count: number) => T[]` `count` different items, or all of them if there are fewer.
+
+## record.ts
+
+Source: [`src/gamespec/record.ts`](../src/gamespec/record.ts)
+
+### openRecord
+
+```ts
+openRecord(game: string)
+```
+
+Opens the one record that a game keeps between visits, such as the places that were won. It holds anything that JSON can. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
+
+- `read: () => unknown` What was written last, also by another tab, or undefined if there is nothing that can be read.
+- `write: (value: unknown) => void` Replaces the whole record.
 
 ## route.ts
 
@@ -3912,7 +4006,7 @@ One place on a world map, such as a level or a room.
 
 ### WorldMap
 
-A campaign's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place. Only the exits of the last place won are open, so a won place can't be replayed and a branch that wasn't chosen closes.
+A journey's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place. A win opens the places after it, for good, and a place that was won can be played again.
 
 ```ts
 { start: 'gate', nodes: [{ id: 'gate', next: ['keep'] }, { id: 'keep', next: [] }] }
@@ -3923,15 +4017,26 @@ A campaign's places and the routes between them. Every place must be reachable f
 | `start` | `string` | yes | The place that is open first. |
 | `nodes` | `readonly MapNode[]` | yes | Every place on the map. |
 
+### JourneyRecord
+
+What a journey keeps between visits. It only grows, and says nothing that the map can tell, such as which places are open.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `v` | `1` | yes | The version of this record. |
+| `won` | `Readonly<Record<string, number>>` | yes | The places that were won, by their `id`, with the most marks that each was won with. |
+
 ### createWorldMap
 
 ```ts
-createWorldMap(spec: WorldMap)
+createWorldMap(spec: WorldMap, record?: unknown)
 ```
 
-Tracks one route through a world map. It doesn't run anything itself: play each place as its own simulation, then report how it ended. Throws an `Error` if the map isn't valid.
+Follows a journey through a world map. It doesn't run or store anything itself: play each place as its own simulation, report how it ended, and keep its `record` with [openRecord](#openrecord). Throws an `Error` if the map isn't valid.
 
-- `snapshot: () => { cleared: string[]; current: string | null; available: string[]; complete: boolean; }` What is `cleared`, the place being played now, what is open, and whether the campaign is over.
-- `enter: (id: string) => boolean` Starts an open place. Returns false, and does nothing, if it isn't open.
-- `finish: (result: 'won' | 'lost') => boolean` Ends the place being played. A win opens its exits. A loss leaves the route as it was. Returns false if nothing was being played.
-- `reset: () => void` Clears the route and goes back to the start.
+- `snapshot: () => { won: string[]; open: string[]; current: string | null; suggested: string; marks: { [k: string]: number; }; total: number; reached: boolean; }` The places that are `won` and `open`, which has the won ones too, the one being played now, a `suggested` one to play next, the `marks` of each won place and their `total`, and whether the journey's end was `reached`.
+- `enter: (id: string) => boolean` Starts an open place, and gives up one that is being played. Returns false, and does nothing, if it isn't open.
+- `finish: (result: 'won' | 'lost', marks?: number) => boolean` Ends the place being played. A win opens the places after it and keeps its `marks`, such as how much health was left, if they are the most so far. A loss changes nothing. Returns false if nothing was being played.
+- `record: () => JourneyRecord` What to keep between visits.
+- `join: (other: unknown) => void` Adds what another record has, such as one from another tab. Nothing that was won is lost.
+- `load: (other?: unknown) => void` Goes on from another record, such as another player's, or starts afresh without one.

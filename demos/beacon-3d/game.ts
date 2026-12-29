@@ -50,7 +50,7 @@ function cliff(deep: number) {
 
 export function settingOf(spec: GameSpec): Setting {
     // By its canyon, because one place may come with more than one set of rules.
-    const route = spec.paths?.[0].points;
+    const route = spec.paths?.[0]?.points;
     const place = places.nodes.find(({ id }) => canyonOf(id).course === route);
     if (!place) throw new Error('These rules are for no canyon of the game');
     const { id } = place;

@@ -1,4 +1,5 @@
 import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
+import type { AreaMap, MapMarks } from '../src/gamespec/areaMap.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
 import type { Scene3D } from '../src/gamespec/chase.js';
@@ -44,12 +45,33 @@ export type Place = MapNode &
     Readonly<{
         /** What its button says, such as `West Shoals`. */
         name: string;
-        /** One short sentence that helps to choose it. */
+        /** One short sentence that helps to choose it. The map shows the glowing one's. */
         about: string;
-        /** Its rules. */
-        spec: GameSpec;
+        /**
+         * Its rules. A function gets the `marks` of the whole journey added up,
+         * so that what was won in one place can help in every other.
+         */
+        spec: GameSpec | ((marks: number) => GameSpec);
         /** The player that shows it off when the page has `?autoplay`, if it isn't the game's `bot`. */
         bot?: () => Player;
+    }>;
+
+/** A journey: places that open each other, and the map to choose them on. */
+export type Places = Omit<WorldMap, 'nodes'> &
+    Readonly<{
+        nodes: readonly Place[];
+        /** The map, drawn as text. */
+        map: AreaMap;
+        /**
+         * The counter that says how well a place was won, from 0 to `most`, such as
+         * the hearts that were left. Each place keeps its best as dots on the map.
+         */
+        marks?: MapMarks &
+            Readonly<{
+                counter: string;
+                /** A few words for the map about what all of them together give, or nothing. */
+                gives?: (total: number) => string | undefined;
+            }>;
     }>;
 
 /** What a game gives the scaffold. */
@@ -74,12 +96,12 @@ export type GameDefinition = Readonly<{
      */
     next?: (level: number) => GameSpec | undefined;
     /**
-     * A map of places, where a win opens the next ones and the player chooses
-     * between them. `spec` is the rules of its `start`. A lost place can be tried again, and
-     * Start over in the Pause menu starts only the place that is being played. Not
-     * with `levels` or `next`.
+     * A map of places to tap, where a win opens the next ones. `spec` is the rules of its
+     * `start`. The page keeps what was won between visits, under the game's `title`, and
+     * every open place can be played again. Start over in the Pause menu starts only the
+     * place that is being played, and the map has New journey. Not with `levels` or `next`.
      */
-    places?: WorldMap & Readonly<{ nodes: readonly Place[] }>;
+    places?: Places;
     /**
      * The counter that says how well a run went, where more is better. The page
      * keeps the best of each level. Without it, the time that a win took counts.
