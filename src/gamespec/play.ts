@@ -107,6 +107,13 @@ export type PlayOptions = Readonly<{
      */
     regrips?: string;
     /**
+     * How hard a key pushes the joystick in each of these states, from 0 to 1, where a thumb could be gentle and a key can't.
+     * In a state that isn't listed, a key pushes all the way.
+     *
+     * @example { landing: 0.6 }
+     */
+    softKeys?: Readonly<Record<string, number>>;
+    /**
      * The kind that arrow keys steer, in a game that follows the finger. Omit it
      * for pointer input only.
      */
@@ -232,6 +239,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         createJoystick({
             steady: options.joystick === 'steady',
             playing: () => phase === 'playing',
+            keys: () => options.softKeys?.[current.state ?? ''] ?? 1,
         });
     const { turn } = options;
     const stick = joystick

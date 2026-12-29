@@ -147,6 +147,7 @@ export function createJoystick({
     area = document.body,
     steady = false,
     playing,
+    keys = () => 1,
 }: Readonly<{
     /** Where thumbs may land. Defaults to the whole page. */
     area?: HTMLElement;
@@ -154,6 +155,8 @@ export function createJoystick({
     steady?: boolean;
     /** Whether touches are for the game now, and not for a menu. */
     playing: () => boolean;
+    /** How hard a key pushes now, as a part of a full slide. A key can't be pushed gently by hand. Defaults to all of it. */
+    keys?: () => number;
 }>) {
     const stick = createStick(area, {
         slide: SLIDE,
@@ -162,10 +165,22 @@ export function createJoystick({
         takes: ({ target }) => !isControl(target),
         playing,
     });
-    const { draw } = showSticks(area, [stick], SLIDE, playing);
+    /** The same way, but only as hard as keys push if no finger does it. */
+    function read(): Point | undefined {
+        const way = stick.read();
+        if (!way || stick.finger()) return way;
+        const hard = keys();
+        return { x: way.x * hard, y: way.y * hard };
+    }
+    const { draw } = showSticks(
+        area,
+        [{ finger: stick.finger, read }],
+        SLIDE,
+        playing,
+    );
     return {
         /** Where it points, at most 1 long, or nothing while nobody holds it. */
-        read: stick.read,
+        read,
         /** Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else. */
         draw: (hidden?: boolean) => draw(hidden),
         /** Lets go, such as when the game pauses. */
