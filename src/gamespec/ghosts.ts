@@ -1,4 +1,5 @@
 /** Races against a run that is over: a bot's, or the player's own best. */
+import { openSave } from './players.js';
 import { type GameSnapshot, createSimulation } from './simulation.js';
 import type { GameSpec, Point } from './spec.js';
 import type { Player } from './trials.js';
@@ -109,7 +110,7 @@ function parse(text: string | null): Ghost | undefined {
 }
 
 /**
- * Keeps the quickest ghost of each level on this device, under a name that no
+ * Keeps the quickest ghost of each level for whoever plays, under a name that no
  * other game uses. Change the name when the levels change, or an old ghost will
  * swim through new walls. Without a name, or where a page may not store
  * anything, ghosts last until the page closes.
@@ -118,15 +119,15 @@ function parse(text: string | null): Ghost | undefined {
  */
 export function createGhosts(name?: string) {
     const kept = new Map<number, Ghost | undefined>();
-    const key = (level: number) => `gamespec-ghost-${name}-${level}`;
+    const save = (level: number) => openSave('ghost', `${name}-${level}`);
     /** The quickest run of a level so far. */
     function read(level: number): Ghost | undefined {
         if (kept.has(level)) return kept.get(level);
         let ghost: Ghost | undefined;
         try {
-            if (name) ghost = parse(localStorage.getItem(key(level)));
+            if (name) ghost = parse(save(level).read());
         } catch {
-            // Some embedded pages may not store anything.
+            // It is damaged.
         }
         kept.set(level, ghost);
         return ghost;
@@ -139,12 +140,7 @@ export function createGhosts(name?: string) {
             const best = read(level);
             if (best && best.length <= ghost.length) return false;
             kept.set(level, ghost);
-            try {
-                if (name)
-                    localStorage.setItem(key(level), JSON.stringify(ghost));
-            } catch {
-                // The page still has it.
-            }
+            if (name) save(level).write(JSON.stringify(ghost));
             return true;
         },
     };

@@ -15,6 +15,8 @@ import {
     createSticks,
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
+import { createPlayerButton } from '../src/gamespec/playerPicker.js';
+import { readPlayers } from '../src/gamespec/players.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { openRecord } from '../src/gamespec/record.js';
 import { createScanner } from '../src/gamespec/scanner.js';
@@ -215,8 +217,27 @@ function paintGround() {
     chart = paint(box.width, box.height, box.round);
 }
 
+const purse = game.keeps && openRecord(`${game.title} keeps`);
+/** The rules, with the counters that this player has kept. */
+function withKept(spec: GameDefinition['spec']) {
+    if (!purse || !game.keeps || autoplay) return spec;
+    const kept = Object(purse.read());
+    const counters = { ...spec.counters };
+    for (const name of game.keeps)
+        if (Number.isFinite(kept[name])) counters[name] = kept[name];
+    return { ...spec, counters };
+}
+function keep() {
+    if (!purse || !game.keeps || autoplay) return;
+    const { counters } = run.snapshot();
+    purse.write(
+        Object.fromEntries(game.keeps.map((name) => [name, counters[name]])),
+    );
+}
+
 /** Starts a level and says its number, if there is more than one. */
-function begin(made: LevelStart, spec: GameDefinition['spec']) {
+function begin(made: LevelStart, rules: GameDefinition['spec']) {
+    const spec = withKept(rules);
     clearTimeout(next);
     bursts?.clear();
     sparks?.clear();
@@ -367,7 +388,6 @@ function keepScore() {
         bestHere().offer(run.snapshot().counters[score]);
 }
 
-/** Kept for the whole visit, because a page that may not store anything has only these. */
 const bests = new Map<string, ReturnType<typeof createBest>>();
 /** The best score or time of the level that is being played. */
 function bestHere(timed = false) {
@@ -763,6 +783,7 @@ const run = play(game.spec, {
             thumbs?.release();
             flying?.draw();
         }
+        if (phase === 'paused' || phase === 'over') keep();
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
         else screen.changed(phase);
@@ -851,6 +872,10 @@ else {
         title: game.title,
         text: game.instructions,
         lines: record ? [['Best', String(record)]] : [],
+        content:
+            game.players || readPlayers().players.length > 1
+                ? createPlayerButton(() => location.reload())
+                : undefined,
         actions: [{ label: 'Play', press: beginAgain }],
     });
 }

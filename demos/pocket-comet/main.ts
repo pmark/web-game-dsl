@@ -2,7 +2,9 @@
  * Pocket Comet page. It draws snapshots and turns a pull into a flick. Every
  * rule lives in `game.ts`.
  */
+import { createBest } from '../../src/gamespec/arcade.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { adoptSave } from '../../src/gamespec/players.js';
 import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import type { Point } from '../../src/gamespec/spec.js';
@@ -53,22 +55,10 @@ let unit = 1;
 let sprites = new Map<string, HTMLCanvasElement>();
 let rings: Ring[] = [];
 
-const bestKey = () => `pocket-comet-best-${table}`;
-/** The best score on this table. Without storage there is none to beat. */
-function best() {
-    try {
-        return Number(localStorage.getItem(bestKey())) || 0;
-    } catch {
-        return 0;
-    }
-}
-function saveBest(score: number) {
-    try {
-        localStorage.setItem(bestKey(), String(score));
-    } catch {
-        // Playing still works when the browser refuses to store anything.
-    }
-}
+const bests = tables.map((_, i) => {
+    adoptSave(`pocket-comet-best-${i}`, 'best', `pocket-comet-${i}`);
+    return createBest(`pocket-comet-${i}`);
+});
 
 function disc(
     on: CanvasRenderingContext2D,
@@ -332,9 +322,9 @@ function changed(phase: Phase) {
     screen.changed(phase);
     if (phase !== 'over') return;
     const next = tables[table + 1];
-    const record = best();
+    const record = bests[table].read();
     const won = status === 'won';
-    if (won && counters.score > record) saveBest(counters.score);
+    if (won && counters.score > record) bests[table].offer(counters.score);
     screen.show(
         won
             ? {

@@ -107,6 +107,18 @@ export type GameDefinition = Readonly<{
      * With `levels`, theirs counts.
      */
     score?: string;
+    /**
+     * Counters that stay with whoever plays from one game to the next, such as coins, a
+     * number of hats or the last level that was reached. The page puts what the player has into the rules
+     * before every run, and keeps it when a run is paused, given up or over. A bot's aren't kept.
+     */
+    keeps?: readonly string[];
+    /**
+     * Shows who plays on the title, and lets people take turns with progress of their own. Without
+     * it, the title shows that only when the device already has more than one player, as in
+     * the arcade. For a game that a family opens by itself.
+     */
+    players?: boolean;
     /** A disc of this color for each kind, when there are no `sprites`. */
     colors?: Readonly<Record<string, string>>;
     /** Pictures for each kind. */

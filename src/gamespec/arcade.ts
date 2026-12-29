@@ -1,4 +1,5 @@
 /** Endless levels that keep the score, as arcade games have. */
+import { openSave } from './players.js';
 import type { GameSnapshot } from './simulation.js';
 import type { GameSpec } from './spec.js';
 import { type Player, playOut } from './trials.js';
@@ -113,34 +114,25 @@ export function playLevels(
 }
 
 /**
- * Keeps the best score on this device, under a name that no other game uses.
+ * Keeps the best score of whoever plays, under a name that no other game uses. Each
+ * [player](#readplayers) on the device has their own.
  * Where a page may not store anything, it lasts until the page closes. With
  * `lowest`, less is better, as it is for a time.
  *
  * @ideas high score; personal best; best time
  */
 export function createBest(name: string, lowest = false) {
-    const key = `gamespec-best-${name}`;
-    let best = 0;
-    try {
-        best = Number(localStorage.getItem(key)) || 0;
-    } catch {
-        // Some embedded pages may not store anything.
-    }
+    const save = openSave('best', name);
+    const read = () => Number(save.read()) || 0;
     return {
         /** The best so far, or 0. */
-        read: () => best,
+        read: () => read(),
         /** Keeps `score` if it beats the best or is the first above 0, and returns whether it did. */
         offer(score: number): boolean {
+            const best = read();
             const beats = lowest && best > 0 ? score < best : score > best;
-            if (!beats) return false;
-            best = score;
-            try {
-                localStorage.setItem(key, String(score));
-            } catch {
-                // The page still has it.
-            }
-            return true;
+            if (beats) save.write(String(score));
+            return beats;
         },
     };
 }
