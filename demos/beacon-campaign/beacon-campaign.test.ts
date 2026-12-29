@@ -2,12 +2,21 @@ import { createSimulation } from '../../src/gamespec/simulation';
 import type { GameSpec, Point, Spawn } from '../../src/gamespec/spec';
 import { createWorldMap } from '../../src/gamespec/worldMap';
 import { escort, parked, players, specFor } from './bot';
-import { HALO, TICKS_PER_SECOND, canyonOf, places, sites } from './spec';
+import {
+    CHARGE,
+    HALO,
+    TICKS_PER_SECOND,
+    canyonOf,
+    idOf,
+    places,
+    sites,
+    specWith,
+} from './spec';
 
 type Make = (seed?: number) => ReturnType<typeof escort>;
 /** Plays the place with this number to its end, seeing it so many ticks `late`. */
-function finish(seed: number, make: Make, late = 0) {
-    const sim = createSimulation(specFor(seed));
+function finish(seed: number, make: Make, late = 0, spec = specFor(seed)) {
+    const sim = createSimulation(spec);
     const player = make(seed);
     let now = sim.snapshot();
     const seen = [now];
@@ -119,13 +128,41 @@ test('wreckage, embers and the dock are in the water', () => {
     }
 });
 
-test('either coast leads to the lighthouse', () => {
+describe('embers for lamps that were saved', () => {
+    const most = CHARGE * sites.length;
+    const all = sites.map(({ id }, i) => ({ id, seed: i + 1 }));
+    test.each(all)('are in the water of $id, which stays its own', ({ id }) => {
+        const count = (lamps: number) =>
+            specWith(id, lamps).spawns.filter(({ kind }) => kind === 'ember')
+                .length;
+        expect([2, 3, 6, most].map((lamps) => count(lamps) - count(0))).toEqual(
+            [0, 1, 2, 3],
+        );
+        expect(idOf(specWith(id, most))).toBe(id);
+        for (const { kind, at } of specWith(id, most).spawns)
+            if (kind === 'ember')
+                expect(canyonOf(id).room(at)).toBeGreaterThan(1);
+    });
+    test.each(all)('do not win $id by themselves', ({ id, seed }) => {
+        const spec = specWith(id, most);
+        const lost = [
+            ...spots.map((part) => parked(part)),
+            players.hugger,
+            players.idle,
+        ].map((make) => finish(seed, make, 0, spec).status);
+        expect(new Set(lost)).toEqual(new Set(['lost']));
+        expect(finish(seed, escort, 0, spec).status).toBe('won');
+    });
+});
+
+test('one win opens both coasts, and either leads to the lighthouse', () => {
     for (const coast of ['shoals', 'breakwater']) {
-        const map = createWorldMap(places);
+        const journey = createWorldMap(places);
         for (const id of ['harbor', coast, 'lighthouse']) {
-            expect(map.enter(id)).toBe(true);
-            map.finish('won');
+            expect(journey.enter(id)).toBe(true);
+            journey.finish('won', 3);
         }
-        expect(map.snapshot().complete).toBe(true);
+        const { reached, open, total } = journey.snapshot();
+        expect([reached, open.length, total]).toEqual([true, 4, 9]);
     }
 });

@@ -1,6 +1,8 @@
 import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
+import type { AreaMap, MapMarks } from '../src/gamespec/areaMap.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
+import type { Gauge } from '../src/gamespec/gauge.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
@@ -42,12 +44,33 @@ export type Place = MapNode &
     Readonly<{
         /** What its button says, such as `West Shoals`. */
         name: string;
-        /** One short sentence that helps to choose it. */
+        /** One short sentence that helps to choose it. The map shows the glowing one's. */
         about: string;
-        /** Its rules. */
-        spec: GameSpec;
+        /**
+         * Its rules. A function gets the `marks` of the whole journey added up,
+         * so that what was won in one place can help in every other.
+         */
+        spec: GameSpec | ((marks: number) => GameSpec);
         /** The player that shows it off when the page has `?autoplay`, if it isn't the game's `bot`. */
         bot?: () => Player;
+    }>;
+
+/** A journey: places that open each other, and the map to choose them on. */
+export type Places = Omit<WorldMap, 'nodes'> &
+    Readonly<{
+        nodes: readonly Place[];
+        /** The map, drawn as text. */
+        map: AreaMap;
+        /**
+         * The counter that says how well a place was won, from 0 to `most`, such as
+         * the hearts that were left. Each place keeps its best as dots on the map.
+         */
+        marks?: MapMarks &
+            Readonly<{
+                counter: string;
+                /** A few words for the map about what all of them together give, or nothing. */
+                gives?: (total: number) => string | undefined;
+            }>;
     }>;
 
 /** What a game gives the scaffold. */
@@ -72,12 +95,12 @@ export type GameDefinition = Readonly<{
      */
     next?: (level: number) => GameSpec | undefined;
     /**
-     * A map of places, where a win opens the next ones and the player chooses
-     * between them. `spec` is the rules of its `start`. A lost place can be tried again, and
-     * Start over in the Pause menu starts only the place that is being played. Not
-     * with `levels` or `next`.
+     * A map of places to tap, where a win opens the next ones. `spec` is the rules of its
+     * `start`. The page keeps what was won between visits, under the game's `title`, and
+     * every open place can be played again. Start over in the Pause menu starts only the
+     * place that is being played, and the map has New journey. Not with `levels` or `next`.
      */
-    places?: WorldMap & Readonly<{ nodes: readonly Place[] }>;
+    places?: Places;
     /**
      * The counter that says how well a run went, where more is better. The page
      * keeps the best of each level. Without it, the time that a win took counts.
@@ -185,7 +208,9 @@ export type GameDefinition = Readonly<{
     radar?: RadarOptions;
     /** The `scene` fades into `floor` as this counter falls from `from` to 0, such as a day that ends. */
     fades?: Readonly<{ counter: string; from: number }>;
-    /** What to count above the game, in place of every counter by its name. */
+    /** A glass tube over the game for one counter, such as fuel. While a `flick` is pulled back, what it costs blinks. Put it where nothing important happens. */
+    gauge?: Gauge;
+    /** What to count above the game, in place of every counter by its name but the `gauge`'s. */
     tally?: readonly TallyItem[];
     /** Makes the player that shows the game off when the page has `?autoplay`. */
     bot?: () => Player;
