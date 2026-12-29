@@ -1072,6 +1072,20 @@ counts only frames that send new shapes to the graphics processor, as
 [Undertow](../demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
 doesn't replace trying a real phone.
 
+### Buttons in line
+
+`npm run check:fps` also looks at each game's arcade buttons, on eight screen sizes:
+at the start, while playing and in the Pause menu. It fails when two buttons of a row
+are not on one line, or when a button or its name is cut off. It also tries longer
+names than the game has, and six buttons in each menu, so a new name or button can't
+bring the fault back. Still, give a menu four buttons at most if you can. What only a developer
+needs belongs one menu deeper, as Kitchen Sink's event log does.
+
+The cabinet keeps the line by itself: a name grows downwards, and the ring above
+it stays where it is. A row that is too long gets narrower. Don't give a push button a layout, height or margin of its own.
+
+### Keep it smooth
+
 The scaffold already follows these rules. Keep to them in a custom page:
 
 - Step rules on a fixed tick and draw from one `requestAnimationFrame` loop.
