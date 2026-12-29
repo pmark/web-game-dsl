@@ -169,10 +169,15 @@ function farthest() {
     if (autoplay || level < 2) return 1;
     if (game.levels)
         return game.levels.camps ? campOf(game.levels.camps, level) : 1;
-    return game.next?.(level) ? level : 1;
+    // The game may have fewer levels than it once had.
+    let there = level;
+    while (there > 1 && !game.next?.(there)) there--;
+    return there;
 }
 /** `?level=37` starts there, to try it out. */
 const askedLevel = Math.max(1, Math.floor(Number(asked.get('level')) || 1));
+/** Whether how far it goes and its score are kept: not a bot's, and not from a level that was only tried out. */
+const isKept = () => !autoplay && askedLevel === 1;
 /** The level at which this game began. */
 let first = askedLevel;
 const newGame = () =>
@@ -249,7 +254,7 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     news.textContent =
         place?.name ??
         (called ? `${made.level}. ${called}` : `Level ${made.level}`);
-    if (!place && !autoplay) reached.offer(made.level);
+    if (!place && isKept()) reached.offer(made.level);
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
@@ -382,7 +387,7 @@ function showPlaces() {
 
 /** A record counts, even when its game is given up. */
 function keepScore() {
-    if (score !== undefined && !autoplay)
+    if (score !== undefined && isKept())
         bestHere().offer(run.snapshot().counters[score]);
 }
 
@@ -410,7 +415,7 @@ function compare(
     write: (value: number) => string,
 ): Pick<Menu, 'lines' | 'note'> {
     const before = kept.read();
-    const record = !autoplay && kept.offer(value);
+    const record = isKept() && kept.offer(value);
     const lines: [string, string][] = [[label, write(value)]];
     // The first one has nothing to compare with.
     if (before) lines.push(['Best', write(kept.read())]);
@@ -825,7 +830,11 @@ function beginAgain(from = first) {
             if (phase !== 'ready') run.load(game.spec);
             showMap();
         }
-    } else playLevel((first > 1 && game.next?.(first)) || game.spec, first);
+    } else {
+        const later = first > 1 ? game.next?.(first) : undefined;
+        if (!later) first = 1;
+        playLevel(later ?? game.spec, first);
+    }
 }
 const screen = createScreen({
     title: game.title,

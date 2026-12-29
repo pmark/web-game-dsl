@@ -51,7 +51,7 @@ Hot Wire Garden: hedge beam hedge beam hedge
 Hedge Maze: maze car
 Rolling Rows: roll roll roll roll
 Ring Road: car ring car
-Two Boulders: boulder scooter boulder scooter
+Two Boulders: boulder scooter boulder scooter | two corner
 Maze Runner: scooter maze vents | corner
 
 Bowling Alley: bowl vents
@@ -62,7 +62,7 @@ Bowling for Trucks: truck bowl truck
 The Vault: vault car
 Tunnel of Steam: hedge vents vents hedge scooter
 Bumper Cars: car car car car car car | jam
-Boulder Fair: scooter boulder wheel boulder
+Boulder Fair: boulder wheel scooter | two
 Grand Parade: truck scooter train scooter truck | oneway
 
 Crossfire: car cross car vents
@@ -106,12 +106,12 @@ Avalanche: boulder diamond scooter scooter | three
 Pinwheel: car pinwheel car vents
 Icy Hedges: hedge roll maze roll car
 Ski Lift: cross roll cross | three
-Cold Steam: geyser vents geyser vents geyser | two
+Cold Steam: geyser vents geyser vents geyser | three
 Summit: diamond pinwheel | corner three
 
 Minefield: car minefield car vents
 Container Ships: truck truck truck truck | wave
-Propellers: pinwheel whirl | two
+Propellers: pinwheel whirl | three
 Dock Express: express truck express truck | oneway
 Harbor Mines: roll minefield roll truck truck
 Portcullis: portcullis car
@@ -120,7 +120,7 @@ Rigging: diamond beam cross | three
 Customs: portcullis vault portcullis
 High Tide: minefield minefield | three
 
-Stampede: stampede scooter stampede
+Stampede: stampede scooter stampede | three
 Moon Wheel: wheel pinwheel | three
 Ghost Train: express blackout express blackout
 Night Shift: portcullis minefield car

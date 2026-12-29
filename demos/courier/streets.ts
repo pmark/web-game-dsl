@@ -57,6 +57,8 @@ const BOTTOM = 17.5;
 
 /** Falls all the way to level 100, and each district starts a little easier than the last one ended. */
 const eases = easeCurve({ from: 0.9, to: 0.1, chapter: DISTRICT });
+/** Anything harder can be won, but only in a blink that comes round every four seconds. */
+const LEAST = 0.06;
 /** How often walking straight ahead without looking may work. */
 const blind = (level: number) => Math.max(0.08, 0.7 * 0.8 ** (level - 1));
 
@@ -520,7 +522,7 @@ export function* judge(street: Street, level: number) {
     if (!fields) return undefined;
     const goals = goalsOf(street);
     const room = yield* ease(fields, goals);
-    if (room === 0) return undefined;
+    if (room < LEAST) return undefined;
     const faults = 2 * Math.max(0, luck(fields[0], goals) - blind(level));
     return { ease: room, faults, proof: fields };
 }

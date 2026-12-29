@@ -1988,7 +1988,7 @@ What a crossing is like in one game.
 createCrossing({ arena, runner, loop: LOOP, ticks: TICKS, hot: hotTag, solid: solidTag, rooms: ROOMS, seen: inSight = () => true, }: CrossingOptions)
 ```
 
-Finds out whether and how easily a runner can get from one place to another past things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does. `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
+Finds out whether and how easily a runner can get from one place to another past things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does. The arena becomes at most 30 cells across, and only the middle of each is looked at. In a wide arena with small things in it, let a bot play the plan as well, as `proven`. `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
 
 - `watch: (spec: GameSpec) => Slowly<Field[] | undefined>` Watches the rules for a loop, and gives a field for each of `ROOMS`. Gives nothing if it doesn't come round the same.
 - `ease: (fields: readonly Field[], goals: Crossing) => Slowly<number>` How much room there is to get across, from 0 for never to 1 for the most whenever one leaves.
@@ -2383,10 +2383,10 @@ What a game tells the maker. `Made` is any plain data that the game turns into r
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `draft` | `(level: number, random: Luck) => Made` | yes | Draws a level at random. Use only `random` for luck. It may well be impossible. |
-| `judge` | `( made: Made, level: number, ) => Judged<Proof> \| undefined \| Slowly<Judged<Proof> \| undefined>` | yes | Says how easy a draft is, or nothing if it can't be won. A search can work that out, as [createCrossing](#createcrossing) does, or let bots play it and take the part of the runs that they win. A generator that yields can do it a little at a time. |
+| `judge` | `( made: Made, level: number, ) => Judged<Proof> \| undefined \| Slowly<Judged<Proof> \| undefined>` | yes | Says how easy a draft is, or nothing if it can't be won, which an `ease` of 0 also says. A search can work that out, as [createCrossing](#createcrossing) does, or let bots play it and take the part of the runs that they win. A generator that yields can do it a little at a time. |
 | `proven` | `( made: Made, level: number, proof?: Proof, ) => boolean \| Slowly<boolean>` | no | A last word on a draft that would be kept: a bot plays it by the real rules, and has to win. |
 | `eases` | `(level: number) => number` | yes | The ease that a level should have. See [easeCurve](#easecurve). |
-| `drafts` | `number` | no | Drafts that can be won to look at before the best is kept, if none is near enough. 6 by default. |
+| `drafts` | `number` | no | Drafts that can be won to look at before the best is kept, if none is near enough. 8 by default. |
 | `near` | `number` | no | A draft whose ease is this near is taken at once. 0.08 by default. |
 | `picks` | `readonly Pick[]` | no | Drafts found ahead of time, for level 1 and up. Then `make` judges nothing and ignores the seed in these levels. |
 

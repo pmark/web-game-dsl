@@ -116,6 +116,9 @@ const TRIED = 15;
  * things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs
  * rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does.
  *
+ * The arena becomes at most 30 cells across, and only the middle of each is looked at. In a wide arena
+ * with small things in it, let a bot play the plan as well, as `proven`.
+ *
  * `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
  *
  * @ideas prove that a level can be won; crossing a road; plan a dash; a bot that finds the way past moving things

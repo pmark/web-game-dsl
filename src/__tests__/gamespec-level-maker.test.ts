@@ -89,3 +89,22 @@ test('picks found ahead of time need no judging, and say when they are out of da
     });
     expect(changed.stale()).toEqual([1, 2, 3]);
 });
+
+test('an ease of 0 is a level that nobody can win', () => {
+    const maker = createLevelMaker({
+        draft: (_, random) => ({ open: random.next() < 0.3 }),
+        judge: ({ open }) => ({ ease: open ? 0.9 : 0 }),
+        eases: easeCurve({ from: 0.9, to: 0.1 }),
+    });
+    for (let level = 60; level <= 100; level++)
+        expect(maker.make(level, 5).open).toBe(true);
+});
+
+test('says so when no draft can be won, also after thinking ahead', () => {
+    jest.useFakeTimers();
+    const maker = createLevelMaker({ ...options, judge: () => undefined });
+    maker.ahead(3, 1);
+    jest.runAllTimers();
+    expect(() => maker.make(3, 1)).toThrow('level 3 can be won');
+    jest.useRealTimers();
+});

@@ -69,7 +69,7 @@ export function ramp(
     to: number,
     levels = 100,
 ): number {
-    const part = (level - 1) / (levels - 1);
+    const part = (level - 1) / Math.max(1, levels - 1);
     return from + (to - from) * Math.min(1, Math.max(0, part));
 }
 
@@ -151,7 +151,7 @@ export type LevelMakerOptions<Made, Proof = unknown> = Readonly<{
     /** Draws a level at random. Use only `random` for luck. It may well be impossible. */
     draft: (level: number, random: Luck) => Made;
     /**
-     * Says how easy a draft is, or nothing if it can't be won. A search can work that out, as
+     * Says how easy a draft is, or nothing if it can't be won, which an `ease` of 0 also says. A search can work that out, as
      * [createCrossing](#createcrossing) does, or let bots play it and take the part of
      * the runs that they win. A generator that yields can do it a little at a time.
      */
@@ -167,7 +167,7 @@ export type LevelMakerOptions<Made, Proof = unknown> = Readonly<{
     ) => boolean | Slowly<boolean>;
     /** The ease that a level should have. See [easeCurve](#easecurve). */
     eases: (level: number) => number;
-    /** Drafts that can be won to look at before the best is kept, if none is near enough. 6 by default. */
+    /** Drafts that can be won to look at before the best is kept, if none is near enough. 8 by default. */
     drafts?: number;
     /** A draft whose ease is this near is taken at once. 0.08 by default. */
     near?: number;
@@ -221,7 +221,7 @@ export function createLevelMaker<Made, Proof = unknown>(
         for (let n = 0; n < HOPELESS; n++) {
             const made = draw(level, seed, n);
             const about = yield* done(judge(made, level));
-            if (about) {
+            if (about && about.ease > 0) {
                 winnable++;
                 const { ease, faults = 0, proof } = about;
                 const miss = Math.abs(ease - eases(level)) + faults;
@@ -275,10 +275,16 @@ export function createLevelMaker<Made, Proof = unknown>(
             const go = () => {
                 if (next !== mine) return;
                 const until = performance.now() + SLICE;
-                while (performance.now() < until) {
-                    const step = mine.work.next();
-                    if (!step.done) continue;
-                    mine.found = step.value;
+                try {
+                    while (performance.now() < until) {
+                        const step = mine.work.next();
+                        if (!step.done) continue;
+                        mine.found = step.value;
+                        return;
+                    }
+                } catch {
+                    // `make` looks again, and says what is wrong to whoever asked for the level.
+                    next = undefined;
                     return;
                 }
                 setTimeout(go, 16);
@@ -305,7 +311,9 @@ export function createLevelMaker<Made, Proof = unknown>(
                     if (!pick) return true;
                     const made = draw(level, PICKED, pick.pick);
                     const about = atOnce(done(judge(made, level)));
-                    return !about || Math.abs(about.ease - pick.ease) > 1e-6;
+                    return (
+                        !about?.ease || Math.abs(about.ease - pick.ease) > 1e-6
+                    );
                 },
             );
         },

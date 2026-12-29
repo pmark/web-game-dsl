@@ -60,7 +60,7 @@ The mean ease of five streets for each level, from 1 for no trouble at all to 0 
 
 | Levels | 1–10 | 11–20 | 21–30 | 31–40 | 41–50 | 51–60 | 61–70 | 71–80 | 81–90 | 91–100 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ease | 0.85 | 0.68 | 0.57 | 0.48 | 0.36 | 0.33 | 0.27 | 0.28 | 0.17 | 0.19 |
+| Ease | 0.85 | 0.68 | 0.55 | 0.50 | 0.36 | 0.32 | 0.27 | 0.27 | 0.16 | 0.18 |
 
 ## Does looking matter?
 
@@ -69,7 +69,7 @@ Whole runs from level 1 to 100, without going on after a loss, by a planner that
 | Late or early by up to | Strays by up to | Levels reached |
 | --- | --- | --- |
 | 0 | 0 | past 100, in the one run tried |
-| 0.13 seconds | 0.4 | 40, 40, 50, 57, 58 |
+| 0.13 seconds | 0.4 | 40, 40, 51, 57, 58 |
 | 0.23 seconds | 0.6 | 7, 16, 17, 21, 33 |
 | 0.33 seconds | 0.8 | 4, 4, 6, 10, 16 |
 
