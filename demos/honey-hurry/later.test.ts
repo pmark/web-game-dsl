@@ -152,6 +152,45 @@ test('a wasp dazes a queen alone, and her workers stop it', () => {
     expect(count(guarded, 'wasp')).toBe(0);
 });
 
+/** Two swarms side by side, with your queen flying into the other. */
+function clash(workers: number, drones: number, ticks: number) {
+    const later = {
+        rival: { tick: 0, at: { x: 5, y: 12 }, drones, tough: 100, bold: 40 },
+    };
+    const sim = meadow(later, ['bee', 16, 12], ...swarm(13, 9, workers));
+    for (let i = 0; i < ticks; i++) {
+        const rival = sim
+            .snapshot()
+            .entities.find(({ kind }) => kind === 'rival');
+        sim.step(rival?.at ?? { x: 16, y: 12 });
+    }
+    return sim.snapshot();
+}
+
+test('the bigger swarm steals bees from the smaller, whoever has it', () => {
+    const more = clash(16, 6, 100);
+    expect(count(more, 'worker')).toBeGreaterThan(16);
+    expect(count(more, 'drone')).toBeLessThan(6);
+    const fewer = clash(5, 16, 60);
+    expect(count(fewer, 'worker')).toBeLessThan(5);
+    expect(count(fewer, 'drone')).toBeGreaterThan(16);
+});
+
+test('a beaten rival leaves gold, and all of her bees join yours', () => {
+    const now = clash(20, 6, 260);
+    expect(count(now, 'rival')).toBe(0);
+    expect(count(now, 'drone')).toBe(0);
+    expect(count(now, 'worker')).toBeGreaterThanOrEqual(26);
+    expect(count(now, 'gold') + now.counters.gold).toBeGreaterThanOrEqual(1);
+});
+
+test('her bees daze a queen who meets them alone', () => {
+    const seen = [10, 20, 30, 40, 50, 60].map((ticks) =>
+        count(clash(0, 8, ticks), 'dazedBee'),
+    );
+    expect(Math.max(...seen)).toBe(1);
+});
+
 test('a drifting hive goes on when it opens, and turns back at the edge', () => {
     const spec = grow({ ...FIRST, things: [], drift: { x: 0.1, y: 0 } });
     const sim = createSimulation(spec);

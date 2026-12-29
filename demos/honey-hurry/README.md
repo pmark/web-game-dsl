@@ -62,6 +62,19 @@ Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 | 71 | **The hive** hangs from a balloon and drifts | A velocity, and an `edge` that bounces |
 | 81 | **Wasps** chase the queen and daze her, unless workers meet them first | `seek`, and the daze that brambles have |
 
+Every tenth level has a boss, **the rival queen**, with a violet swarm of her own. When the
+two swarms meet, the bigger one steals bees from the smaller. Hers picks your flowers
+too, and shrinks unless she feeds it. She stings back, so it takes
+a big swarm to drive her off: then she leaves golden flowers, and all of her bees join yours. She dazes a queen who comes alone.
+
+| What she does | Made of |
+| --- | --- |
+| Two swarms steal from each other | A `worker` and a `drone` have `health` and wear each other down, and each `drops` the other on `defeat`. Nobody counts them: two against one is simply faster |
+| Bees take heart again | A timer that heals them a little |
+| Her swarm shrinks | A `lifetime` on her drones, so nobody is ever too far behind |
+| She comes for you, or for flowers | Two `seek` rules, yours first and only from nearby. Later rivals see farther |
+| Her bees join you | An unseen box as wide as the meadow, dropped when she is beaten, that turns each `drone` into a `worker` |
+
 The last ten mix all of it. Each thing is a few rules in [`later.ts`](later.ts), added to
 the first level's, and drawn in [`laterArt.ts`](laterArt.ts).
 
@@ -81,34 +94,3 @@ Add `?level=61` to the page's address to start at a level.
 bot. The keeper gathers until the sky darkens or the load is enough, and keeps away from gold in
 a rush. In the first levels a habit such as ten flowers a trip wins too. From about level 20 on it
 hardly ever does.
-
-## A hundred levels
-
-| From level | Comes | Made of |
-| --- | --- | --- |
-| 11 | **Toadstools** keep a load dry when the queen waits under one | A status while she touches it, and a timer that gives back what the rain took |
-| 21 | **Webs** hold bees back, and a rush tears them for a golden flower | Two contacts, one for each `speed` |
-| 31 | **Wind** carries bees and flowers, after a breeze that shows which way | An unseen box as wide as the meadow, whose `push` has a `way` |
-| 41 | **Hedgehogs** are brambles that walk | A kind with the bramble's tags and a `patrol` |
-| 51 | **Big buds** open into golden flowers, sooner for a big swarm | `health` that every worker nearby takes a little of |
-| 61 | **Bears** hug the hive and keep it shut until enough workers sting them | `seek`, and a hive that turns into a kind without the tag `home` |
-| 71 | **The hive** hangs from a balloon and drifts | A velocity, and an `edge` that bounces |
-| 81 | **Wasps** chase the queen and daze her, unless workers meet them first | `seek`, and the daze that brambles have |
-
-The last ten mix all of it. Each thing is a few rules in [`later.ts`](later.ts), added to
-the first level's, and drawn in [`laterArt.ts`](laterArt.ts).
-
-[`meadows.ts`](meadows.ts) has a line for each level with its name and what is in it, and
-lays it out by luck. In [`judge.ts`](judge.ts) the keeper plays a layout six times with a
-person's slow and shaky hands, and [`picks.ts`](picks.ts) keeps the layout that was as hard as
-its place asks for. After any change to the rules, the bot or the lines, choose again. It takes
-some 10 minutes on four processors:
-
-```sh
-npm run pick:levels -- demos/honey-hurry/meadows.ts
-```
-
-Add `?level=61` to the page's address to start at a level.
-
-`npm run trials -- honey-hurry 20` plays the first level with each bot. The keeper
-gathers until the sky darkens or the load is enough, and keeps away from gold in a rush.

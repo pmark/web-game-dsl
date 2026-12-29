@@ -40,6 +40,17 @@ export type LaterMeadow = Meadow &
         wasps?: readonly Readonly<{ tick: number; at: Point }>[];
         /** How far it goes in a tick: the hive hangs from a balloon and drifts. */
         drift?: Point;
+        /** The boss: a queen with a swarm of her own, who picks flowers and steals workers. */
+        rival?: Readonly<{
+            tick: number;
+            at: Point;
+            /** Bees that she brings. */
+            drones: number;
+            /** How many stings she takes. She stings back, and one bee manages about 24. */
+            tough: number;
+            /** From how far away she comes for the queen. */
+            bold: number;
+        }>;
     }>;
 
 /** Rules to add. A kind with a known name takes the place of the old one. */
@@ -311,6 +322,149 @@ const wasps = (all: NonNullable<LaterMeadow['wasps']>): More => ({
     ],
 });
 
+/**
+ * Two bees of different swarms wear each other down, and the one that gives in changes
+ * sides. Two against one is twice as fast, so the bigger swarm steals from the smaller.
+ */
+const NERVE = 12;
+const FLIES = { radius: 0.6, health: NERVE };
+const rival = (her: LaterMeadow['rival'], worker: EntityKind): More => {
+    const wears = (first: string, second: string, sting = 1) => ({
+        first,
+        second,
+        effects: (['first', 'second'] as const).map(
+            (side) =>
+                ({
+                    type: 'damage',
+                    side,
+                    amount: side === 'second' ? sting : 1,
+                }) as const,
+        ),
+    });
+    return {
+        kinds: [
+            {
+                ...worker,
+                ...FLIES,
+                drops: [{ on: 'defeat', kind: 'drone' }],
+            },
+            {
+                id: 'drone',
+                ...FLIES,
+                tags: ['dusky'],
+                // So her swarm shrinks unless she feeds it, and nobody is ever too far behind.
+                lifetime: 360,
+                movement: [
+                    { type: 'seek', target: 'rival', range: 40, speed: 0.24 },
+                ],
+                drops: [{ on: 'defeat', kind: 'worker' }],
+            },
+            {
+                id: 'rival',
+                radius: 0.7,
+                health: her?.tough ?? 1,
+                tags: ['dusky'],
+                movement: [
+                    {
+                        type: 'seek',
+                        target: 'bee',
+                        range: her?.bold ?? 1,
+                        speed: 0.18,
+                    },
+                    { type: 'seek', target: 'flower', range: 40, speed: 0.18 },
+                ],
+                carries: [{ kind: 'duskyCourt' }],
+                drops: [
+                    { on: 'defeat', kind: 'truce' },
+                    ...[
+                        [-1.2, 0],
+                        [1.2, 0],
+                        [0, 1.2],
+                    ].map(([x, y]) => ({
+                        on: 'defeat' as const,
+                        kind: 'gold',
+                        offset: { x, y },
+                    })),
+                ],
+            },
+            // Unseen, as the queen's own is.
+            {
+                id: 'duskyCourt',
+                radius: 1.8,
+                movement: [{ type: 'orbit', distance: 0.01, period: 20 }],
+            },
+            // Unseen, as wide as the meadow. Without her, her bees join the queen.
+            {
+                id: 'truce',
+                radius: 1,
+                box: { width: 23.8, height: 23.8 },
+                lifetime: 3,
+            },
+        ],
+        spawns: her
+            ? [
+                  { kind: 'rival', tick: her.tick, at: her.at },
+                  ...Array.from({ length: her.drones }, (_, i) => ({
+                      kind: 'drone',
+                      tick: her.tick,
+                      at: {
+                          x: her.at.x + Math.cos(i * 2.4) * (1 + i / 12),
+                          y: her.at.y + Math.sin(i * 2.4) * (1 + i / 12),
+                      },
+                  })),
+              ]
+            : [],
+        contacts: [
+            wears('worker', 'drone'),
+            wears('worker', 'rival', 2),
+            // Queens keep apart, so it is up to their bees.
+            {
+                first: 'court',
+                second: 'rival',
+                effects: [{ type: 'push', side: 'second' }],
+            },
+            {
+                first: 'drone',
+                second: 'bee',
+                effects: [
+                    { type: 'apply', side: 'second', status: 'stunned' },
+                    { type: 'become', side: 'second', kind: 'dazedBee' },
+                ],
+            },
+            {
+                first: 'rival',
+                second: 'flower',
+                effects: [
+                    { type: 'remove', side: 'second' },
+                    { type: 'spawn', side: 'second', kind: 'drone' },
+                ],
+            },
+            {
+                first: 'solid',
+                second: 'dusky',
+                effects: [{ type: 'push', side: 'second' }],
+            },
+            ...(['duskyCourt', 'drone'] as const).map((first) => ({
+                first,
+                second: 'drone',
+                effects: [{ type: 'push', side: 'second' } as const],
+            })),
+            {
+                first: 'truce',
+                second: 'drone',
+                effects: [{ type: 'become', side: 'second', kind: 'worker' }],
+            },
+        ],
+        // They take heart again when nobody bothers them.
+        timers: (['worker', 'drone'] as const).map((target) => ({
+            at: 10,
+            every: 10,
+            target,
+            effects: [{ type: 'heal', side: 'first', amount: 1 } as const],
+        })),
+    };
+};
+
 /** Lets the hive drift under its balloon, and turn back at the edges. */
 const drifting = (spec: GameSpec, velocity: Point): GameSpec => ({
     ...spec,
@@ -333,6 +487,8 @@ const drifting = (spec: GameSpec, velocity: Point): GameSpec => ({
 
 /** The rules of a meadow with whatever is in it. Every kind is always declared, so that one table draws them all. */
 export function grow(meadow: LaterMeadow): GameSpec {
+    const first = rules(meadow);
+    const [worker] = first.kinds.filter(({ id }) => id === 'worker');
     const spec = [
         toadstools(meadow.toadstools ?? [], meadow.rainEvery),
         webs(meadow.webs ?? []),
@@ -341,8 +497,9 @@ export function grow(meadow: LaterMeadow): GameSpec {
         buds(meadow.buds ?? []),
         bears(meadow.bears ?? [], meadow.tough ?? 8),
         wasps(meadow.wasps ?? []),
+        rival(meadow.rival, worker),
         // Only shows the balloon.
         { statuses: [{ id: 'aloft', duration: 2 }] },
-    ].reduce(add, rules(meadow));
+    ].reduce(add, first);
     return meadow.drift ? drifting(spec, meadow.drift) : spec;
 }

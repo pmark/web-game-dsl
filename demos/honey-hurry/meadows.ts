@@ -17,7 +17,8 @@ import { FIRST, type Thing, gap } from './spec';
 
 /**
  * `Name: things | twists`. Every ten levels something new comes along, first by itself,
- * and then together with what is known. The last ten have it all.
+ * and then together with what is known. The last ten have it all. The tenth of each has
+ * the rival queen.
  */
 export const RECIPES = `
 First Flight:
@@ -29,7 +30,7 @@ Long Afternoon: stone log gap | long
 Rolling Stones: stone stone stone stone
 Twice as Tight: gap gap log
 Lean Pickings: stone gap | scarce
-Thorny Corner: gap gap gap stone log
+The Rival Queen: rival gap gap stone
 
 Toadstool: toadstool
 Under the Cap: toadstool stone gap | quick
@@ -40,7 +41,7 @@ Gold and Caps: toadstool gap gap
 Hop to It: toadstool log log | quick scarce
 Mushroom Ring: toadstool toadstool stone stone gap
 Puddle Jump: toadstool stone log | quick
-Cloudburst: toadstool gap gap stone log | quick
+Queen of the Cloudburst: rival toadstool gap stone log | quick
 
 Sticky Spot: web
 Two Webs: web web stone
@@ -51,7 +52,7 @@ Sticky Gold: web gap gap stone
 Silk Road: web web log log | long
 Caught in the Rain: web web toadstool gap | quick
 Thin Threads: web web stone gap | scarce
-Spider City: web web web gap toadstool
+Queen of Webs: rival web web web gap toadstool
 
 First Breeze: | wind
 Tailwind: stone log | wind
@@ -62,7 +63,7 @@ Fluttering Webs: web web | wind
 Petal Storm: stone gap toadstool | wind
 Hold Your Line: gap gap log | wind scarce
 Whistling Woods: web log stone gap | wind
-Gale Force: toadstool web gap stone | wind quick
+Queen of the Gale: rival toadstool web gap stone | wind quick
 
 Hedgehog: hedgehog
 Prickly Path: hedgehog stone log
@@ -73,7 +74,7 @@ Snuffle in the Rain: hedgehog toadstool stone | quick
 Hedgehog Highway: hedgehog hedgehog log
 Webs and Prickles: hedgehog web web gap
 Windswept Spines: hedgehog hedgehog | wind
-Rush Hour: hedgehog hedgehog gap web toadstool | quick
+Queen of Spines: rival hedgehog hedgehog gap toadstool | quick
 
 Big Bud: bud
 Many Wings: bud stone gap
@@ -84,7 +85,7 @@ Guarded Bloom: bud hedgehog stone
 Rainy Garden: bud toadstool gap | quick
 Slim Harvest: bud bud stone log | scarce
 Prickly Garden: bud bud hedgehog gap
-Garden Party: bud bud web hedgehog toadstool | wind
+Queen of the Garden: rival bud bud web hedgehog toadstool | wind
 
 Bear: bear
 Sticky Paws: bear stone gap
@@ -95,7 +96,7 @@ Buds and a Bear: bear bud gap
 Bear Webs: bear web web log
 Two Hungry Bears: bear bear toadstool | long
 Prickly Company: bear hedgehog gap
-Picnic: bear bear bud hedgehog web
+Queen of the Bears: rival bear bear bud web
 
 Up and Away: | drift
 Runaway Hive: stone log | drift
@@ -106,7 +107,7 @@ Moving House: bud stone gap | drift
 Sticky Landing: web web log | drift
 Over the Hedge: hedgehog hedgehog | drift
 Drifting Garden: bud web toadstool | drift quick
-High Winds: hedgehog bud gap stone | drift wind
+Queen of the Sky: rival hedgehog bud gap stone | drift wind
 
 Wasp: wasp
 Stay Close: wasp wasp stone
@@ -117,7 +118,7 @@ Bodyguards: wasp wasp wasp gap
 Wasps in the Garden: wasp wasp bud web
 Bear and Wasps: wasp bear toadstool
 Prickles and Stings: wasp wasp hedgehog gap | scarce
-Chasing Home: wasp wasp toadstool bud | drift
+Queen of Wasps: rival wasp wasp toadstool bud | drift
 
 Full House: bear wasp hedgehog gap | quick
 Storm Garden: bud bud toadstool wasp web | wind quick
@@ -125,10 +126,10 @@ Hungry Winter: bear bear wasp stone gap | scarce
 Loose Balloon: hedgehog hedgehog wasp web | drift wind
 Bramble Maze: gap gap gap hedgehog wasp toadstool
 Bears in a Gale: bear bear bud web | wind
-Queen of Thorns: hedgehog hedgehog gap gap bear | quick
+Thorns and Thunder: hedgehog hedgehog gap gap bear | quick
 Last Light: wasp wasp wasp web web bud | scarce
 Thunder Road: bear wasp hedgehog toadstool web | wind quick
-The Great Honey Hurry: bud bear wasp wasp hedgehog web gap toadstool | wind quick
+The Great Honey Hurry: rival bud bear wasp wasp hedgehog web gap toadstool | wind quick
 `;
 
 export const recipes = readRecipes(RECIPES);
@@ -226,6 +227,14 @@ export function draft(level: number, random: Luck): LaterMeadow {
                 { x: 22, y: between(3, 21) },
             ]),
         }));
+    /** From the edge farthest from the hive, once there is a swarm to steal from. */
+    const boss = () => ({
+        tick: 100,
+        at: { x: between(4, 20), y: hive.y > 11 ? 3 : 21 },
+        drones: Math.max(4, Math.round(dial(5, 10))),
+        tough: Math.max(80, Math.round(dial(100, 180))),
+        bold: Math.max(4, dial(5, 11)),
+    });
     const turn = random.next() * 2 * Math.PI;
     const drifts = Math.max(0.02, dial(0.03, 0.08));
     return {
@@ -260,6 +269,7 @@ export function draft(level: number, random: Luck): LaterMeadow {
                 y: drifts * Math.sin(turn),
             },
         }),
+        ...(many('rival') && { rival: boss() }),
     };
 }
 

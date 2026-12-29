@@ -98,6 +98,19 @@ const wasp = (wing: number) =>
         40,
         `<g fill="#dfe9f2" stroke="#46232c" stroke-width="1.500"><ellipse cx="24" cy="${wing}" rx="6" ry="9" transform="rotate(-25 24 ${wing})"/><ellipse cx="33" cy="${wing}" rx="6" ry="9" transform="rotate(-15 33 ${wing})"/></g><path d="m1 26 12-6v11Z" fill="#46232c"/><ellipse cx="24" cy="25" rx="15" ry="8.500" fill="#ff5a47" stroke="#46232c" stroke-width="2"/><path d="M18 17.500v15m7-16v17m7-15v13" stroke="#46232c" stroke-width="3.500"/><circle cx="44" cy="23" r="7.500" fill="#ff5a47" stroke="#46232c" stroke-width="2"/><path d="m42 19 7 3" stroke="#46232c" stroke-width="2"/><circle cx="46.500" cy="23.500" r="2" fill="#46232c"/>`,
     );
+/** Your queen's shape in the colors of the night, with a crown of spikes. */
+const rival = (wing: number) =>
+    svgPicture(
+        48,
+        44,
+        `<g stroke="#1d0f33" stroke-width="2"><ellipse cx="17" cy="${wing}" rx="10" ry="7.500" fill="#cdb8ff"/><ellipse cx="29" cy="${wing}" rx="10" ry="7.500" fill="#cdb8ff"/></g><ellipse cx="24" cy="29" rx="19" ry="12.500" fill="#7a3fd1" stroke="#1d0f33" stroke-width="3"/><path d="M15 19v20m9-22v24" stroke="#1d0f33" stroke-width="5"/><path d="m31 24 8 3" stroke="#1d0f33" stroke-width="2.500"/><circle cx="36" cy="29" r="3" fill="#ff5f8f"/><path d="m27 17-5-13 7 6 3-10 4 9 8-6-4 14Z" fill="#ff5f8f" stroke="#1d0f33" stroke-width="2" stroke-linejoin="round"/>`,
+    );
+const drone = (wing: number) =>
+    svgPicture(
+        48,
+        40,
+        `<ellipse cx="18" cy="${wing}" rx="9" ry="7" fill="#d9ccff"/><ellipse cx="30" cy="${wing}" rx="9" ry="7" fill="#e6dcff"/><ellipse cx="24" cy="25" rx="18" ry="12" fill="#a06bf0"/><path d="M17 15v20m9-21v23" stroke="#4a2390" stroke-width="5"/><circle cx="35" cy="23" r="2.500" fill="#2a1252"/>`,
+    );
 const TURNS = { right: 0, down: 90, left: 180, up: 270 };
 const breeze = (turn: number) =>
     svgPicture(
@@ -118,6 +131,10 @@ export const laterPictures = {
     balloon,
     wasp: wasp(11),
     waspUp: wasp(8),
+    rival: rival(11.5),
+    rivalUp: rival(9),
+    drone: drone(9.5),
+    droneUp: drone(7.5),
     ...Object.fromEntries(
         WAY_NAMES.map((way) => [`breeze_${way}`, breeze(TURNS[way])]),
     ),
@@ -144,6 +161,20 @@ export const laterLooks = {
             every: 2,
             size: 1.9,
             faces: 'right',
+        } as Look,
+        drone: {
+            pictures: ['drone', 'droneUp'],
+            every: 2,
+            size: 1.7,
+            faces: 'right',
+            sways: 0.6,
+        } as Look,
+        rival: {
+            pictures: ['rival', 'rivalUp'],
+            every: 2,
+            size: 3.4,
+            faces: 'right',
+            glow: '#c04dff',
         } as Look,
         ...Object.fromEntries(
             WAY_NAMES.map((way) => [
