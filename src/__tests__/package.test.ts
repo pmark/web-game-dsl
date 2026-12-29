@@ -134,7 +134,10 @@ test('the types of a flat game need nothing from ThreeJS', () => {
     const visit = (path: string) => {
         if (seen.has(path)) return;
         seen.add(path);
-        for (const [, from] of read(path).matchAll(/ from '([^']+)'/g)) {
+        for (const [, from] of read(path).matchAll(
+            // Not the ones in comments, which are examples.
+            /^(?:import|export|}).* from '([^']+)'/gm,
+        )) {
             expect([path, from]).not.toEqual([path, 'three']);
             if (from.startsWith('.'))
                 visit(join(path, '..', from.replace(/\.js$/, '.ts')));
