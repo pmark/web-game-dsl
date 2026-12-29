@@ -61,8 +61,7 @@ run every one of them exactly as written.
 ### Find an ability, or a key
 
 A contact with a `when` acts only while that holds. The gate stays shut until the hero has the
-key. For an ability that stays with the player from game to game, name its counter in `keeps`, as
-[Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) does with a leap.
+key. For an ability that stays with the player from game to game, name its counter in `keeps`.
 
 ```json
 {

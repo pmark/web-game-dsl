@@ -410,7 +410,7 @@ export const game: GameDefinition = {
 - **An ability to find,** as in Mega Man, is a counter that starts at 0, and contacts with a
   [`when`](gamespec-reference.md#contact) that asks for 1. One rule then works in every level. Show something out of reach early, so
   that coming back with the ability is a treat. When it is won, stop everything for a moment, show it on the hero from
-  then on, and let the player set it off. One that just happens isn't noticed. [Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) does it with a leap.
+  then on, and let the player set it off. One that just happens isn't noticed. Copy the recipe [Find an ability, or a key](gamespec-triggers.md#find-an-ability-or-a-key).
 - **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
   pauses. Don't keep a counter that a run has to start afresh with, such as lives.
   Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
@@ -929,7 +929,7 @@ itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
 - **Dive into the sea** by laying the course about 5 under the water, so that the window lies across the waves. Give the water `under`, and it can be
   seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](../demos/stunt-jet/kit/sea.ts).
 - **Give each level a flight of its own** with a function in place of the options: `createScene3D(canvas, (spec) => options, force)`. Every level still
-  needs the same kinds and counters. [`defineFlights`](../demos/stunt-jet/kit/looks.ts) in Stunt Jet's kit sees to that.
+  needs the same kinds, statuses and counters.
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
 

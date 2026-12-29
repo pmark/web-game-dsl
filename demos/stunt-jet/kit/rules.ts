@@ -41,11 +41,9 @@ export const rail = createRail({ things: THINGS, ahead: AHEAD });
 /** Rules that go on top of those of every flight. */
 export type Extra = Readonly<{
     counters?: GameSpec['counters'];
-    statuses?: NonNullable<GameSpec['statuses']>;
     kinds?: GameSpec['kinds'];
     spawns?: GameSpec['spawns'];
     contacts?: GameSpec['contacts'];
-    proximity?: NonNullable<GameSpec['proximity']>;
     timers?: NonNullable<GameSpec['timers']>;
     transitions?: NonNullable<GameSpec['transitions']>;
     /** How its kinds lie in the world. */
@@ -181,16 +179,16 @@ export function flightRules({
             // Last, so that nothing in a flat picture covers it.
             {
                 id: 'jet',
-                tags: ['flyer', 'held'],
+                tags: ['flyer'],
                 radius: 1.2,
                 movement: [{ type: 'pointer', speed: 0.6 }],
             },
             // Its pieces, which lie where they fall.
-            { id: 'wreck', tags: ['flyer', 'held'], radius: 1.2 },
+            { id: 'wreck', tags: ['flyer'], radius: 1.2 },
             // To land, it only goes up and down, so that a thumb that slips sideways changes nothing.
             {
                 id: 'jetDown',
-                tags: ['flyer', 'held'],
+                tags: ['flyer'],
                 radius: 1.2,
                 movement: [{ type: 'pointer', speed: 0.42, axis: 'y' }],
             },
@@ -267,8 +265,7 @@ export function flightRules({
                 'settler',
             ].map((first) => ({
                 first,
-                // A Big Leap goes over the edge.
-                second: first === 'edge' ? 'held' : 'flyer',
+                second: 'flyer',
                 effects: [{ type: 'push', side: 'second' } as const],
             })),
             {
@@ -322,10 +319,6 @@ export function flightRules({
                 ],
             },
         ],
-        ...(extras.length && {
-            statuses: extras.flatMap(({ statuses = [] }) => statuses),
-            proximity: extras.flatMap(({ proximity = [] }) => proximity),
-        }),
         timers: [
             {
                 state: 'landing',

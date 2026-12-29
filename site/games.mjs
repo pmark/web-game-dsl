@@ -122,7 +122,7 @@ export const games = [
     },
     {
         id: 'stunt-jet-rescue',
-        about: 'Lift people out of the sea and lead lost baby turtles home. Free a baby whale from its net, and it teaches the jet to leap over ships.',
+        about: 'Dive into the sea, leap out again, then hover to lift people out of the water and bring them home to a cheering village.',
         // The build has no graphics processor, so it has to ask for the 3D picture.
         picture: { open: '?autoplay&3d', seconds: 42 },
     },

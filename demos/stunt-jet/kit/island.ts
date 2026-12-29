@@ -20,15 +20,8 @@ import {
 } from '../models';
 import { type FlightPlan, STRIP, WORLD } from './plan';
 
-/** The colors of a time of day. */
-export type Sky = Readonly<
-    Record<
-        'haze' | 'light' | 'shade' | 'shallow' | 'deep' | 'cloud' | 'under',
-        string
-    >
->;
 /** Noon, sunset and night, one for each level. Painted like a picture book: plain skies, and shade that is a color of its own. */
-const SKIES: readonly Sky[] = [
+const SKIES = [
     {
         haze: '#6d9fd6',
         light: '#ffe9c4',
@@ -56,7 +49,7 @@ const SKIES: readonly Sky[] = [
         cloud: '#8d86cf',
         under: '#1d3f73',
     },
-];
+] as const;
 
 /** Autumn trees. */
 const LEAVES_OF = ['#f26a3d', '#ffb545', '#b8323a'];
@@ -168,14 +161,11 @@ export function islandFor(
     {
         seabed = SHALLOW,
         clear = false,
-        sky: own,
         more = () => [],
     }: Readonly<{
         seabed?: Seabed;
         /** The water can be seen through, for a jet that goes under it. */
         clear?: boolean;
-        /** Always this light, and not that of the level. */
-        sky?: Sky;
         more?: (finds: Finds) => Prop[];
     }> = {},
 ) {
@@ -187,7 +177,7 @@ export function islandFor(
     );
     const height = (at: Point) => heightWith(seabed, at);
     return (spec: GameSpec): Setting => {
-        const sky = own ?? SKIES[((spec.seed ?? 1) - 1) % SKIES.length];
+        const sky = SKIES[((spec.seed ?? 1) - 1) % SKIES.length];
         const random = randomFrom(5, 'island');
         /** Finds places that suit, and turns each a little differently. */
         const scatter = (
