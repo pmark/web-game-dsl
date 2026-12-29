@@ -136,6 +136,12 @@ function randomSpec(seed: number): GameSpec {
             case 'path':
                 return { type: 'path', path: pick(pathIds), speed };
             case 'link':
+                if (linked && chance(0.3))
+                    return {
+                        type: 'mount',
+                        ...(chance(0.8) && { ahead: between(-3, 3) }),
+                        ...(chance(0.8) && { aside: between(-3, 3) }),
+                    };
                 if (linked)
                     return chance(0.5)
                         ? {
@@ -248,6 +254,14 @@ function randomSpec(seed: number): GameSpec {
             }),
             ...(chance(0.3) && {
                 gravity: { x: between(-0.1, 0.1), y: between(-0.3, 0.3) },
+            }),
+            ...(chance(0.3) && {
+                turns: {
+                    most: between(1, 180),
+                    ...(chance(0.5) && {
+                        backs: { within: between(1, 90), ticks: whole(1, 9) },
+                    }),
+                },
             }),
             ...(chance(0.4) && { emitter: emitter() }),
             drops: chance(0.5) ? some(2, () => drop(causes)) : [],

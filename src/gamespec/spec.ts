@@ -216,7 +216,46 @@ export type Movement =
      * @ideas orbiting fireball; rotating shield; circling drones
      * @example { type: 'orbit', distance: 2.5, period: 24 }
      */
-    | Readonly<{ type: 'orbit'; distance: number; period: number }>;
+    | Readonly<{ type: 'orbit'; distance: number; period: number }>
+    /**
+     * Stays fixed to the owner, and turns with it: `ahead` of its middle, which is
+     * behind it when negative, and `aside`, which is to its right when positive. Both
+     * are at most 1000000 either way. It may pass outside the arena. It hits what it
+     * meets as hard as it moves, also when it only swings around. Give the owner
+     * [`turns`](#turns), or it faces wherever it last moved at once. Needs a kind that
+     * something `carries`. Several in a row make a flat side, a cup or any other shape.
+     *
+     * @ideas flat side of a paddle; bat; plow; shovel; broom; sword or shield held in front; wings; shape made of several circles; tail that hurts
+     * @example { type: 'mount', ahead: 1, aside: -0.8 }
+     */
+    | Readonly<{
+          type: 'mount';
+          /** Arena units ahead of the owner's middle. Defaults to 0. */
+          ahead?: number;
+          /** Arena units to the owner's right. Defaults to 0. */
+          aside?: number;
+      }>;
+
+/**
+ * How a kind turns to face the way it goes. Without it, a thing faces the way it last
+ * moved at once. It starts out facing the way it is launched, or else right. Snapshots
+ * give the `heading` of a kind that has this. What is a [`mount`](#movement-mount) on it
+ * turns with it, and so does the cone of its `aim`.
+ *
+ * @ideas slow turn of a heavy thing; truck; boat; tank; shovel with a flat side; backing up without turning round
+ * @example { most: 30, backs: { within: 45, ticks: 10 } }
+ */
+export type Turns = Readonly<{
+    /** The most degrees it turns in a tick, above 0 and up to 180. */
+    most: number;
+    /** Goes backward for a while before it turns round, so it can back away from something. */
+    backs?: Readonly<{
+        /** How many degrees to either side of straight back count, above 0 and up to 90. */
+        within: number;
+        /** How many ticks of that it backs up for, at least 1. Then it turns. */
+        ticks: number;
+    }>;
+}>;
 
 /**
  * Entities linked to their owner: born with it, able to `follow` or `orbit`
@@ -398,6 +437,8 @@ export type EntityKind = Readonly<{
     tags?: readonly string[];
     /** Ways to move, best first. The first that applies each tick wins. */
     movement?: readonly Movement[];
+    /** How fast it turns to face the way it goes. Without it, at once. */
+    turns?: Turns;
     /** Ticks until it expires, at least 1. Give shots one, because they can leave the arena. */
     lifetime?: number;
     /** Maximum and starting health, above 0. Without it, damage and healing do nothing. */
@@ -1213,6 +1254,29 @@ function readOrbit(distance: unknown, period: unknown, path: string) {
     return orbit;
 }
 
+function degrees(value: unknown, path: string, most: number): number {
+    const result = number(value, path, true);
+    if (result > most) invalid(path, `at most ${most} degrees`, value);
+    return result;
+}
+
+function readFacing(value: unknown, path: string): Turns {
+    const { most, backs } = record(value, path, ['most', 'backs']);
+    const turns = { most: degrees(most, `${path}.most`, 180) };
+    if (backs === undefined) return turns;
+    const { within, ticks } = record(backs, `${path}.backs`, [
+        'within',
+        'ticks',
+    ]);
+    return {
+        ...turns,
+        backs: {
+            within: degrees(within, `${path}.backs.within`, 90),
+            ticks: tick(ticks, `${path}.backs.ticks`, 1),
+        },
+    };
+}
+
 function selection(value: unknown, path: string) {
     return value === undefined ? {} : { select: choice(value, path, POLICIES) };
 }
@@ -1401,10 +1465,21 @@ function readMovement(value: unknown, path: string): Movement {
             ]);
             return { type, ...readOrbit(distance, period, path) };
         }
+        case 'mount': {
+            const fields = record(value, path, ['type', 'ahead', 'aside']);
+            const read = (name: 'ahead' | 'aside') => {
+                if (fields[name] === undefined) return {};
+                const far = number(fields[name], `${path}.${name}`);
+                if (Math.abs(far) > 1_000_000)
+                    invalid(`${path}.${name}`, 'at most 1000000 either way');
+                return { [name]: far };
+            };
+            return { type, ...read('ahead'), ...read('aside') };
+        }
         default:
             return invalid(
                 `${path}.type`,
-                'pointer, patrol, march, prowl, path, flee, seek, follow or orbit',
+                'pointer, patrol, march, prowl, path, flee, seek, follow, orbit or mount',
                 type,
             );
     }
@@ -1905,6 +1980,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'friction',
             'edge',
             'gravity',
+            'turns',
         ]);
         const id = ownName(fields.id, `${path}.id`);
         if (declared.has(id)) invalid(`${path}.id`, 'a unique kind name');
@@ -1960,6 +2036,11 @@ export function parseGameSpec(value: unknown): GameSpec {
             kind = {
                 ...kind,
                 gravity: readGravity(fields.gravity, `${path}.gravity`),
+            };
+        if (fields.turns !== undefined)
+            kind = {
+                ...kind,
+                turns: readFacing(fields.turns, `${path}.turns`),
             };
         if (fields.emitter !== undefined)
             kind = {
@@ -2539,6 +2620,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             const linked =
                 rule.type === 'follow' ||
                 rule.type === 'orbit' ||
+                rule.type === 'mount' ||
                 ('around' in rule && rule.around !== undefined);
             const owned =
                 carried.has(id) ||

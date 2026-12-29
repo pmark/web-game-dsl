@@ -7,6 +7,8 @@
  * It counts display frames whose drawn shapes differ from the frame before.
  * Counting requestAnimationFrame callbacks alone would pass a game that
  * redraws the same picture 60 times a second between slow ticks.
+ *
+ * It also fails a game whose arcade buttons are out of line or cut off.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -14,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
+import { buttonFaults } from './check-buttons.mjs';
 
 const MINIMUM_FPS = 50;
 const SAMPLE_MS = 2000;
@@ -199,7 +202,11 @@ const scratch = mkdtempSync(join(tmpdir(), 'frame-rate-'));
 const pages = process.argv.slice(2);
 const server = pages.length
     ? undefined
-    : await (await import('vite')).createServer({ root, logLevel: 'error', server: { port: 0 } });
+    : await (await import('vite')).createServer({
+          root,
+          logLevel: 'error',
+          server: { port: 0 },
+      });
 const browser = await chromium.launch(
     process.env.CHROME_PATH
         ? { executablePath: process.env.CHROME_PATH }
@@ -233,10 +240,16 @@ try {
 
     let unmeasured = 0;
     let slowGames = 0;
+    let crooked = 0;
     for (const [name, open] of games) {
         let result;
+        let faults;
         try {
-            result = await measure(browser, open());
+            const url = open();
+            result = await measure(browser, url);
+            faults = await buttonFaults(browser, url).catch((error) => [
+                `could not be looked at: ${error.message}`,
+            ]);
         } catch (error) {
             // One broken game must not hide the results of the others.
             unmeasured++;
@@ -253,11 +266,25 @@ try {
                 0,
             )}, longest pause ${worstGap.toFixed(0)} ms)`,
         );
+        if (faults.length) {
+            crooked++;
+            console.error(
+                `FAIL ${name}: ${
+                    faults.length
+                } faults in its buttons, such as\n  ${faults
+                    .slice(0, 5)
+                    .join('\n  ')}`,
+            );
+        }
     }
-    if (slowGames || unmeasured) process.exitCode = 1;
+    if (slowGames || unmeasured || crooked) process.exitCode = 1;
     if (slowGames)
         console.error(
             `\nA game must move at ${MINIMUM_FPS} or more frames per second. See "Frame rate" in docs/gamespec-authoring.md.`,
+        );
+    if (crooked)
+        console.error(
+            '\nButtons in a row must be in line, with their whole names on the screen. See "Buttons in line" in docs/gamespec-authoring.md.',
         );
 } finally {
     await browser.close();

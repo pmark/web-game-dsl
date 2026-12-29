@@ -35,6 +35,8 @@ const STYLE = `
 const WAIT_MS = 700;
 /** Sizes for the words, the largest that fits is taken. The last is still easy to read. */
 const SIZES = [1, 0.94, 0.88, 0.82, 0.77];
+/** With this many buttons, a menu needs a cabinet's whole panel. */
+export const CROWD = 4 satisfies number;
 /** Taps this soon after an ending appears were meant for the game. */
 const TOO_SOON_MS = 350;
 
@@ -136,6 +138,10 @@ export function createMenu(
 
     function cover(covers: boolean) {
         screen.hidden = !covers;
+        host.toggleAttribute(
+            'data-crowded',
+            covers && row.childElementCount >= CROWD,
+        );
         for (const part of Array.from(host.children))
             if (part !== screen) part.toggleAttribute('inert', covers);
     }

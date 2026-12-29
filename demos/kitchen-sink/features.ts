@@ -312,6 +312,14 @@ export const features: readonly Feature[] = [
     },
     {
         family: 'Links',
+        label: 'Mount and turns: foam swings round behind the duck as it turns',
+        seen: (a, b) =>
+            kept(a, b, 'duck').some(
+                ([old, now]) => old.heading !== now.heading,
+            ) && kept(a, b, 'wake').some(([old, now]) => old.at.y !== now.at.y),
+    },
+    {
+        family: 'Links',
         label: 'Orbit: gunk circles the clog',
         seen: (a, b) =>
             of(a, 'clog').length > 0 &&

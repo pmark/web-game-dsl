@@ -2,15 +2,17 @@ import { randomFrom } from '../../src/gamespec/random';
 import { playOut } from '../../src/gamespec/trials';
 import type { Player } from '../../src/gamespec/trials';
 import { patient } from './bot';
-import { FUSE, LEVELS, type Level, levelOf, rules } from './spec';
+import { FUSE, LEVELS, type Level, lesson, levelOf, rules } from './spec';
 
 /** Lights one fire at a place and tick, and keeps asking for more. */
 const tapping =
     (tick: number, at: { x: number; y: number }): Player =>
     (now, order) => {
-        const finger = now.entities.find(({ kind }) => kind === 'finger');
-        if (finger && now.tick >= tick)
-            order({ command: 'light', target: finger.id });
+        const held = now.entities.find(({ kind }) =>
+            ['match', 'burnt'].includes(kind),
+        );
+        if (held && now.tick >= tick)
+            order({ command: 'light', target: held.id });
         return at;
     };
 
@@ -57,8 +59,46 @@ describe('Chain Reaction', () => {
             tapping(6, { x: 1, y: 1 }),
         );
         expect(result).toBe('lost');
-        expect(end.counters).toMatchObject({ taps: 0, chain: 0 });
+        expect(end.counters).toMatchObject({ chain: 0 });
         expect(end.tick).toBeLessThan(40);
+    });
+
+    it('answers every tap after the first with smoke, and changes nothing', () => {
+        const once: Player = (now, order) => {
+            const match = now.entities.find(({ kind }) => kind === 'match');
+            if (match && now.tick === 6)
+                order({ command: 'light', target: match.id });
+            return now.tick < 7 ? { x: 9, y: 9 } : undefined;
+        };
+        let smoke = 0;
+        const eager: Player = (now, order, can) => {
+            const held = now.entities.find(({ kind }) => kind === 'burnt');
+            smoke += now.entities.filter(({ kind }) => kind === 'smoke').length;
+            if (!held) return once(now, order, can);
+            order({ command: 'light', target: held.id });
+            return { x: 1 + (now.tick % 16), y: 20 };
+        };
+        const calm = play(levelOf(1), once);
+        const busy = play(levelOf(1), eager);
+        expect(busy.end.counters).toEqual(calm.end.counters);
+        expect(busy.end.tick).toBe(calm.end.tick);
+        expect(smoke).toBeGreaterThan(5);
+    });
+
+    it('teaches with a first level that a tap in most places wins', () => {
+        let won = 0;
+        for (let i = 0; i < 100; i++) {
+            const at = {
+                x: 1 + (i % 10) * 1.75,
+                y: 1 + Math.floor(i / 10) * 2.4,
+            };
+            const { result } = playOut(lesson(), tapping(6, at), FUSE * 4);
+            if (result === 'won') won++;
+        }
+        expect(won).toBeGreaterThan(75);
+        const shown = playOut(lesson(), patient(), FUSE * 4);
+        expect(shown.result).toBe('won');
+        expect(shown.ticks).toBeLessThan(90);
     });
 
     it('counts each thing once and pays more for each one in the chain', () => {

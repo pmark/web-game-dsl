@@ -59,7 +59,7 @@ export const games = [
     },
     {
         id: 'paint-tag',
-        about: 'Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.',
+        about: 'Everyone chases you. Lead them to a paint can, step on it when the crowd is there, and splash them all onto your side.',
         picture: { open: '?autoplay', seconds: 14 },
     },
     {
@@ -77,15 +77,17 @@ export const games = [
     },
     {
         id: 'ducks-in-a-row',
-        about: 'Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.',
+        about: 'Lead lost ducklings to the pond in one long row. Foxes sneak in to steal them, so quack, and the whole row quacks with you.',
+        picture: { open: '?autoplay', seconds: 7 },
     },
     {
         id: 'huddle',
-        about: 'Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.',
+        about: 'Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice. A hundred levels.',
     },
     {
         id: 'ring-out',
-        about: 'Shove 35 foes into the whirlpools before the crowd shoves you in.',
+        about: 'Bump your rivals off the ice. Everybody slides, so knock one into the next.',
+        picture: { open: '?autoplay', seconds: 4 },
     },
     {
         id: 'kitchen-sink',
@@ -94,7 +96,7 @@ export const games = [
     },
     {
         id: 'chain-reaction',
-        about: 'You get one tap. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
+        about: 'You have one match. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
         picture: { open: '?autoplay', seconds: 1.4 },
     },
     {

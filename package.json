@@ -39,6 +39,7 @@
     "demos",
     "!demos/**/*.test.ts",
     "docs/gamespec-*.md",
+    "scripts/check-buttons.mjs",
     "scripts/check-frame-rate.mjs",
     "scripts/check-game.mjs",
     "scripts/dev-server.mjs",

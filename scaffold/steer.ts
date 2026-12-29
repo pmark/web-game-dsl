@@ -10,8 +10,9 @@ export const ledKind = ({ kinds }: GameSpec) => kinds.find(pointerOf);
 
 /**
  * Whether a kind may go to the finger, because the finger hides nothing that
- * matters: a paddle that slides along an `axis`, or something unseen that crosses
- * the arena in one tick, to put something down where a tap lands.
+ * matters: a paddle that slides along an `axis`, or something that crosses
+ * the arena in one tick, to put something down where a tap lands. It is unseen, or
+ * a tool such as Chain Reaction's match.
  */
 export function suitsFinger({ kinds, arena }: GameSpec): boolean {
     const led = kinds.find(pointerOf);

@@ -131,3 +131,15 @@ test('the best time is the lowest', () => {
     ]);
     expect(createBest('time test', true).read()).toBe(38);
 });
+
+test('a menu with many buttons asks the cabinet for its whole panel', () => {
+    const actions = ['Resume', 'Powers', 'Start over', 'Sound'].map(
+        (label) => ({ label, press: () => {} }),
+    );
+    menu.show({ title: 'Paused', actions: actions.slice(1) });
+    expect(document.body.hasAttribute('data-crowded')).toBe(false);
+    menu.show({ title: 'Paused', actions });
+    expect(document.body.hasAttribute('data-crowded')).toBe(true);
+    menu.hide();
+    expect(document.body.hasAttribute('data-crowded')).toBe(false);
+});
