@@ -36,6 +36,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aura around a character | [Carry](#carry) |
 | aura that acts every tick | [Contact](#contact) |
 | automatic weapon | [Emitter](#emitter) |
+| avatar beside a score | [createFace](#createface) |
 | backing up without turning round | [Turns](#turns) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
@@ -91,6 +92,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
 | checkpoints | [Camps](#camps) |
+| choose a profile | [createPlayerButton](#createplayerbutton) |
 | choose the next level | [WorldMap](#worldmap) |
 | choose where to go | [createAreaMap](#createareamap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
@@ -185,6 +187,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fall damage | [Contact](#contact) |
 | falling leaves | [WeatherOptions](#weatheroptions) |
+| family arcade | [readPlayers](#readplayers) |
 | fan or geyser | [Launch](#launch) |
 | far city | [Layer](#layer) |
 | far mountains | [RidgeOptions](#ridgeoptions) |
@@ -362,6 +365,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| player picker | [createPlayerButton](#createplayerbutton) |
+| player profiles | [readPlayers](#readplayers) |
 | plow | [Movement: mount](#movement-mount) |
 | points float up from the hero | [BurstCue](#burstcue) |
 | points that float up | [Burst](#burst) |
@@ -444,6 +449,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| several people on one device | [readPlayers](#readplayers) |
 | shape made of several circles | [Movement: mount](#movement-mount) |
 | share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
@@ -460,6 +466,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
 | show what a shot costs | [Gauge](#gauge) |
+| show who is playing | [createFace](#createface) |
 | shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
@@ -513,6 +520,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
 | switch party members | [ContactEffect: swap](#contacteffect-swap) |
+| switch player | [createPlayerButton](#createplayerbutton) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | sword or shield held in front | [Movement: mount](#movement-mount) |
 | tail that hurts | [Movement: mount](#movement-mount) |
@@ -596,6 +604,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | whirlpool | [Launch](#launch) |
 | whirlpool | [Field](#field) |
 | whirlpool | [RingPicture](#ringpicture) |
+| who is playing | [createPlayerButton](#createplayerbutton) |
 | whoosh on a swerve | [Cue: turn](#cue-turn) |
 | win | [Outcome](#outcome) |
 | wind that bends shots | [Launch](#launch) |
@@ -1520,7 +1529,7 @@ Plays whole games without a screen, one for each seed, and says how far each one
 createBest(name: string, lowest = false)
 ```
 
-Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
+Keeps the best score of whoever plays, under a name that no other game uses. Each [player](#readplayers) on the device has their own. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
 
 - `read: () => number` The best so far, or 0.
 - `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
@@ -2270,7 +2279,7 @@ Where a ghost is at a time in ticks, such as a frame's `tick`, or undefined once
 createGhosts(name?: string)
 ```
 
-Keeps the quickest ghost of each level on this device, under a name that no other game uses. Change the name when the levels change, or an old ghost will swim through new walls. Without a name, or where a page may not store anything, ghosts last until the page closes.
+Keeps the quickest ghost of each level for whoever plays, under a name that no other game uses. Change the name when the levels change, or an old ghost will swim through new walls. Without a name, or where a page may not store anything, ghosts last until the page closes.
 
 - `read: (level: number) => Ghost | undefined` The quickest run of a level so far.
 - `offer: (level: number, ghost: Ghost) => boolean` Keeps the ghost of a run that was won if it is the quickest, and returns whether it was.
@@ -2903,6 +2912,165 @@ The running game that `play` returns.
 type Game = ReturnType<typeof play>
 ```
 
+## playerPicker.ts
+
+Source: [`src/gamespec/playerPicker.ts`](../src/gamespec/playerPicker.ts)
+
+### createFace
+
+```ts
+createFace(look: Look): HTMLElement
+```
+
+Draws a player: the animal on its color, with its extra. Its size follows the font's.
+
+### createPlayerButton
+
+```ts
+createPlayerButton(changed: () => void): HTMLButtonElement
+```
+
+A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, and the plus makes a new one in three taps, from an animal, a color and a little extra. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
+
+## players.ts
+
+Source: [`src/gamespec/players.ts`](../src/gamespec/players.ts)
+
+### Animal
+
+A picture from `ANIMALS`, which is also the player's name: `fox`, `panda`, `frog`, `lion`, `octopus`, `unicorn`, `turtle`, `bee`, `penguin`, `dinosaur`, `rabbit`, `whale`.
+
+```ts
+type Animal = | 'fox' | 'panda' | 'frog' | 'lion' | 'octopus' | 'unicorn' | 'turtle' | 'bee' | 'penguin' | 'dinosaur' | 'rabbit' | 'whale'
+```
+
+- `ANIMALS`: The animals that players choose from. A player is an animal on a color, with a little extra if they like, so nobody has to type or read.
+### Color
+
+A color from `COLORS`: `yellow`, `orange`, `red`, `pink`, `purple`, `blue`, `teal`, `green`.
+
+```ts
+type Color = | 'yellow' | 'orange' | 'red' | 'pink' | 'purple' | 'blue' | 'teal' | 'green'
+```
+
+- `COLORS`: The colors behind a player's animal.
+### Extra
+
+A little thing to wear from `EXTRAS`: `none`, `crown`, `bow`, `hat`, `flower`, `star`, `heart`, `lightning`.
+
+```ts
+type Extra = | 'none' | 'crown' | 'bow' | 'hat' | 'flower' | 'star' | 'heart' | 'lightning'
+```
+
+- `EXTRAS`: The little extras that a player's animal can wear.
+### Look
+
+How a player looks. No two players on a device look the same.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `animal` | `Animal` | yes | Also the player's name. |
+| `color` | `Color` | yes | What is behind the animal. |
+| `extra` | `Extra` | yes | What the animal wears. |
+
+### Player
+
+Someone who plays on this device.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `string` | yes | Tells players apart in storage. It means nothing else. |
+| `look` | `Look` | yes | The player's picture. |
+
+### Players
+
+Everyone who plays on a device.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `players` | `readonly Player[]` | yes | Everyone, in the order they joined. |
+| `now` | `Player` | yes | Who plays on this page. |
+
+### readPlayers
+
+```ts
+readPlayers(): Players
+```
+
+Everyone who plays on this device, and who plays now. There is always at least one, whom nobody had to make.
+
+### choosePlayer
+
+```ts
+choosePlayer(id: string)
+```
+
+Changes who plays, here and on every page that is opened from now on. A game that is already running keeps what it has read, so reload its page.
+
+
+### isSameLook
+
+```ts
+isSameLook(a: Look, b: Look): boolean
+```
+
+Whether two looks are the same.
+
+### addPlayer
+
+```ts
+addPlayer(look: Look)
+```
+
+Adds a player who has saved nothing yet, and lets them play. Does nothing if someone looks like that.
+
+
+### removePlayer
+
+```ts
+removePlayer(id: string)
+```
+
+Removes a player and everything they saved, for good. The last one always stays.
+
+
+### openSave
+
+```ts
+openSave(kind: 'best' | 'ghost' | 'record', name: string)
+```
+
+One saved text of whoever plays now. [createBest](#createbest), [createGhosts](#createghosts) and [openRecord](#openrecord) are built on it, and a game should use those. Where a page may not store anything, it lasts until the page closes.
+
+- `read: () => string | null` What was written last, also by another page, or null.
+- `write: (text: string) => void` Replaces it.
+
+### adoptSave
+
+```ts
+adoptSave(old: string, kind: 'best' | 'ghost' | 'record', name: string)
+```
+
+Moves what a game stored by itself, before it saved for each player, to the device's first player. Call it before the game reads anything. It does nothing the next time.
+
+
+### followPlayer
+
+```ts
+followPlayer(atOnce = false)
+```
+
+Reloads a page that the browser kept as it was, such as when someone goes back to it, if another player was chosen meanwhile. [createScreen](#createscreen) calls it.
+
+
+### canChoosePlayer
+
+```ts
+canChoosePlayer(): boolean
+```
+
+Whether this page may store who plays. Where it may not, nobody can take turns.
+
 ## prowl.ts
 
 Source: [`src/gamespec/prowl.ts`](../src/gamespec/prowl.ts)
@@ -3015,7 +3183,7 @@ Source: [`src/gamespec/record.ts`](../src/gamespec/record.ts)
 openRecord(game: string)
 ```
 
-Opens the one record that a game keeps between visits, such as the places that were won. It holds anything that JSON can. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
+Opens the one record that a game keeps between visits, such as the places that were won, the coins that are left or the hats that were found. It holds anything that JSON can. Each [player](#readplayers) on the device has one of their own, and the game needn't know who plays. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
 
 - `read: () => unknown` What was written last, also by another tab, or undefined if there is nothing that can be read.
 - `write: (value: unknown) => void` Replaces the whole record.

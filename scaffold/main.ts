@@ -16,6 +16,8 @@ import {
     createSticks,
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
+import { createPlayerButton } from '../src/gamespec/playerPicker.js';
+import { readPlayers } from '../src/gamespec/players.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { openRecord } from '../src/gamespec/record.js';
 import { createScanner } from '../src/gamespec/scanner.js';
@@ -235,8 +237,40 @@ function paintGround() {
     chart = paint(box.width, box.height, box.round);
 }
 
+const purse = game.keeps && openRecord(`${game.title} keeps`);
+/** What those counters were when they were last read or kept. */
+let had: Record<string, number> = {};
+/** The rules, with the counters that this player has kept. */
+function withKept(spec: GameDefinition['spec']) {
+    if (!purse || !game.keeps || autoplay) return spec;
+    const kept = Object(purse.read());
+    const counters = { ...spec.counters };
+    for (const name of game.keeps)
+        if (Number.isFinite(kept[name])) counters[name] = kept[name];
+    had = counters;
+    return { ...spec, counters };
+}
+function keep() {
+    if (!purse || !game.keeps || !isKept()) return;
+    const { counters } = run.snapshot();
+    const kept = Object(purse.read());
+    // Only what changed, because another tab may have earned or spent some too.
+    const sum = (name: string) =>
+        Math.max(
+            0,
+            (Number.isFinite(kept[name]) ? kept[name] : had[name]) +
+                counters[name] -
+                had[name],
+        );
+    purse.write(
+        Object.fromEntries(game.keeps.map((name) => [name, sum(name)])),
+    );
+    had = counters;
+}
+
 /** Starts a level and says its number, if there is more than one. */
-function begin(made: LevelStart, spec: GameDefinition['spec']) {
+function begin(made: LevelStart, rules: GameDefinition['spec']) {
+    const spec = withKept(rules);
     clearTimeout(next);
     bursts?.clear();
     sparks?.clear();
@@ -391,7 +425,6 @@ function keepScore() {
         bestHere().offer(run.snapshot().counters[score]);
 }
 
-/** Kept for the whole visit, because a page that may not store anything has only these. */
 const bests = new Map<string, ReturnType<typeof createBest>>();
 /** The best score or time of the level that is being played. */
 function bestHere(timed = false) {
@@ -789,6 +822,7 @@ const run = play(game.spec, {
             thumbs?.release();
             flying?.draw();
         }
+        if (phase === 'paused' || phase === 'over') keep();
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
         else screen.changed(phase);
@@ -891,6 +925,10 @@ else {
         title: game.title,
         text: game.instructions,
         lines: record ? [['Best', String(record)]] : [],
+        content:
+            game.players || readPlayers().players.length > 1
+                ? createPlayerButton(() => location.reload())
+                : undefined,
         actions:
             askedLevel > 1
                 ? [{ label: 'Play', press: () => beginAgain() }]

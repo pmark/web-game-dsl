@@ -57,6 +57,9 @@ export async function buildPage(definition) {
                     [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
                 if (game.score !== undefined && !Object.hasOwn(game.spec.counters, game.score))
                     throw new TypeError(\`Invalid score: the game has no counter "\${game.score}"\`);
+                for (const kept of game.keeps ?? [])
+                    if (!Object.hasOwn(game.spec.counters, kept))
+                        throw new TypeError(\`Invalid keeps: the game has no counter "\${kept}"\`);
                 if (game.levels && (game.next || game.score !== undefined))
                     throw new TypeError(\`Invalid \${game.next ? 'next' : 'score'}: a game with levels has its own\`);
                 if (game.next)

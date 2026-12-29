@@ -83,7 +83,10 @@ async function takePicture(browser, origin, { id, picture = {} }) {
         const title = await page.title();
         if (!picture.open)
             await page
-                .locator(picture.press ?? 'button:visible:enabled')
+                .locator(
+                    picture.press ??
+                        'button:visible:enabled:not([data-player])',
+                )
                 .first()
                 .click();
         const canvas = page
@@ -172,9 +175,13 @@ const card = ({ id, title, about, inspiredBy }, up = '', heading = 'h2') => `
 }
 </a></li>`;
 
+/** What shows who plays, on the pages that list games. */
+let playerScript = '';
+
 /** Fills in a page from site/ and publishes it. */
 function writePage(template, path, parts) {
     const filled = {
+        PLAYER: playerScript,
         ...parts,
         STYLE: readFileSync(join(root, 'site/site.css'), 'utf8'),
     };
@@ -489,6 +496,9 @@ try {
     }
     const tributes = published.filter(({ inspiredBy }) => inspiredBy);
     const others = published.filter(({ inspiredBy }) => !inspiredBy);
+    playerScript = (
+        await bundle('site/player.ts', { format: 'iife', minify: true })
+    ).replace(/<\/script/gi, '<\\/script');
     writePlay(others);
     const rules = await import(
         `data:text/javascript;base64,${Buffer.from(

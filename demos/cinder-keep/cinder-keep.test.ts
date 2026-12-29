@@ -240,7 +240,7 @@ describe('the save', () => {
         expect(progress(newSave, 2)).toEqual({ unlocked: [], best: 2 });
         const save = progress(newSave, 3);
         expect(save).toEqual({ unlocked: ['iceball'], best: 3 });
-        const reloaded = readSave(JSON.stringify(save));
+        const reloaded = readSave(JSON.parse(JSON.stringify(save)));
         expect(reloaded).toEqual(save);
         expect(progress(reloaded, 1)).toEqual(save);
         const offered = seeds.flatMap((seed) => offers(newRun(seed), reloaded));
@@ -248,9 +248,9 @@ describe('the save', () => {
     });
 
     test('a missing or damaged save starts fresh', () => {
-        for (const text of [null, '', '{', 'null', '3', '{"unlocked":4}'])
-            expect(readSave(text)).toEqual(newSave);
-        expect(readSave('{"unlocked":["x"],"best":99}')).toEqual({
+        for (const kept of [undefined, null, '', 3, { unlocked: 4 }])
+            expect(readSave(kept)).toEqual(newSave);
+        expect(readSave({ unlocked: ['x'], best: 99 })).toEqual({
             unlocked: [],
             best: ROOMS,
         });

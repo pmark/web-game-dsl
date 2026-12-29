@@ -74,10 +74,10 @@ export function progress(save: Save, cleared: number): Save {
     };
 }
 
-/** Reads a stored save, or starts a new one if it is missing or damaged. */
-export function readSave(text: string | null): Save {
+/** Checks a stored save, or starts a new one if it is missing or damaged. */
+export function readSave(kept: unknown): Save {
     try {
-        const value = JSON.parse(text ?? '');
+        const value = kept as { unlocked: Upgrade[]; best: number };
         const { best } = value;
         if (!Array.isArray(value.unlocked) || !Number.isInteger(best))
             return newSave;

@@ -5,6 +5,8 @@
 import { createElement } from 'react';
 import { mountOverlay } from '../../src/gamespec/overlay.js';
 import { type Frame, type Phase, play } from '../../src/gamespec/play.js';
+import { adoptSave } from '../../src/gamespec/players.js';
+import { openRecord } from '../../src/gamespec/record.js';
 import { createScreen } from '../../src/gamespec/screen.js';
 import { allPowers } from '../tinderbox/game.js';
 import { createScene } from '../tinderbox/scene.js';
@@ -15,7 +17,8 @@ import { ACTIONS, type Action } from './pads.js';
 import { newRun, nextRoom, offers, progress, readSave } from './run.js';
 import { extras } from './sprites.js';
 
-const SAVE_KEY = 'cinder-keep';
+adoptSave('cinder-keep', 'record', 'cinder-keep');
+const record = openRecord('cinder-keep');
 
 function find<T extends HTMLElement>(id: string): T {
     const element = document.getElementById(id);
@@ -26,19 +29,10 @@ const canvas = find<HTMLCanvasElement>('arena');
 const settings = new URLSearchParams(location.search);
 const autoplay = settings.has('autoplay');
 
-/** Storage can be blocked, and the game should still play. */
-function stored(): string | null {
-    try {
-        return localStorage.getItem(SAVE_KEY);
-    } catch {
-        return null;
-    }
-}
-
 const freshSeed = () => Math.floor(Math.random() * 1_000_000);
 let run: Run = {
     plan: newRun(freshSeed()),
-    save: readSave(stored()),
+    save: readSave(record.read()),
     offers: [],
 };
 /** What this run can offer. A new unlock joins from the next run. */
@@ -70,11 +64,7 @@ function clearRoom() {
         offers: plan.room < ROOMS ? offers(plan, runSave) : [],
         unlocked: save.unlocked.find((id) => !run.save.unlocked.includes(id)),
     };
-    try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-    } catch {
-        // The unlock lasts until the page closes.
-    }
+    record.write(save);
 }
 
 /** Runs before the overlay hears of the change, so it shows the new run. */

@@ -117,7 +117,9 @@ async function measure(browser, url) {
             rate: CPU_SLOWDOWN,
         });
         const watching = url.endsWith(AUTOPLAY);
-        const start = page.locator('button:visible:enabled').first();
+        const start = page
+            .locator('button:visible:enabled:not([data-player])')
+            .first();
         if (!watching && (await start.count())) await start.click();
         const box = await page
             .locator('canvas:visible:not([aria-hidden])')

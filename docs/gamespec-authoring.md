@@ -172,7 +172,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page, with [openRecord](gamespec-reference.md#openrecord). |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. The page saves [for each player](#save-for-each-player). |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## After a win
@@ -371,6 +371,51 @@ export const game: GameDefinition = {
 A page of your own can use the pieces: [createWorldMap](gamespec-reference.md#createworldmap) says
 which places are open, [createAreaMap](gamespec-reference.md#createareamap) makes the picture for
 the `cover` of a menu, and [openRecord](gamespec-reference.md#openrecord) keeps the progress.
+
+## Save for each player
+
+Everything that is saved belongs to whoever plays. A game by itself has one player, whom nobody
+has to make. Where many games share an address, such as the page of all games, people choose
+who plays there by tapping an animal, and every game then goes on from that person's progress.
+A game does nothing for this and never learns who plays, as long as it saves with these:
+
+| To keep | Use |
+| --- | --- |
+| A best score or time | `score` or `levels` in the scaffold, or [createBest](gamespec-reference.md#createbest) |
+| Places that were won | [`places`](#places-to-choose-from) in the scaffold |
+| Coins, hats or anything else that is a counter | `keeps` in the scaffold |
+| The best run of a level, to race | [createGhosts](gamespec-reference.md#createghosts) |
+| Anything else that JSON can hold | [openRecord](gamespec-reference.md#openrecord), on a page of your own |
+
+With `keeps`, a counter goes on from one game to the next:
+
+```ts
+export const game: GameDefinition = {
+    spec, // With counters: { coins: 0, lives: 3 }
+    keeps: ['coins'],
+    // ...
+};
+```
+
+- **The rules start with what the player has.** A [command](gamespec-reference.md#command) can
+  take coins as its `cost`, and a transition can wait until there are enough. The `coins` in the
+  `spec` are only for someone new.
+- **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
+  pauses. Don't keep a counter that a run has to start afresh with, such as lives.
+  Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
+- **Bots start with the `spec`.** Also play it with many coins, because a game that is fair for
+  someone new can be too easy for someone rich.
+- **`players: true`** shows who plays on the title of a game that lives by itself, so that a
+  family can take turns. Without it, the title shows that once a device has a second player.
+
+Never use `localStorage` in a game, because everyone would share what it holds. A test fails for a
+game under `demos/` that does. For one that already did, [adoptSave](gamespec-reference.md#adoptsave)
+moves what it stored to the first player. Progress stays in one browser: it doesn't follow a
+player to another device or another address, and Safari deletes it after a week without a visit
+unless the page is on the Home Screen.
+
+A page that lists games gets the same button from
+[createPlayerButton](gamespec-reference.md#createplayerbutton), as [`site/player.ts`](../site/player.ts) does.
 
 ## A world larger than the screen
 
@@ -1111,7 +1156,7 @@ What is left to you:
 
 - **Start over means a new run**: the first level, a score of 0 and full lives. Where
   each table or battle stands alone, start only that one over.
-- **Keep what was earned.** Best scores and unlocks stay, and a record set in the run
+- **Keep what was earned.** Best scores, unlocks and what `keeps` names stay, and a record set in the run
   that was given up still counts.
 - **Stop timers**, such as one that would start the next level.
 
