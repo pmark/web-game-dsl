@@ -116,6 +116,9 @@ const TRIED = 15;
  * things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs
  * rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does.
  *
+ * The arena becomes at most 30 cells across, and only the middle of each is looked at. In a wide arena
+ * with small things in it, let a bot play the plan as well, as `proven`.
+ *
  * `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
  *
  * @ideas prove that a level can be won; crossing a road; plan a dash; a bot that finds the way past moving things
@@ -294,19 +297,19 @@ export function createCrossing({
         return undefined;
     }
 
-    /** When in the loop someone who leaves can get across, a yes or a no for each moment tried. */
-    function* moments(field: Field, goals: Crossing): Slowly<boolean[]> {
-        const works: boolean[] = [];
-        for (let leaves = 0; leaves < LOOP; leaves += EVERY) {
-            works.push(spread(field, goals, leaves) !== undefined);
-            yield;
-        }
-        return works;
-    }
-
-    /** How much room there is to get across, from 0 for never to 1 for the most whenever one leaves. */
-    function* ease(fields: readonly Field[], goals: Crossing): Slowly<number> {
-        let sum = 0;
+    /** What `measure` found, because a plan asks the same as the ease before it. */
+    const known = new WeakMap<Field, Map<string, readonly number[]>>();
+    /** How many of the fields let someone across, for each moment to leave that is tried. */
+    function* measure(
+        fields: readonly Field[],
+        goals: Crossing,
+    ): Slowly<readonly number[]> {
+        const kept = known.get(fields[0]) ?? new Map();
+        known.set(fields[0], kept);
+        const key = JSON.stringify(goals);
+        const before = kept.get(key);
+        if (before) return before;
+        const rooms: number[] = [];
         for (let leaves = 0; leaves < LOOP; leaves += EVERY) {
             // What works with much room also works with less, so halve what is left.
             let [works, fails] = [-1, fields.length];
@@ -316,8 +319,16 @@ export function createCrossing({
                 else fails = room;
                 yield;
             }
-            sum += (works + 1) / fields.length;
+            rooms.push(works + 1);
         }
+        kept.set(key, rooms);
+        return rooms;
+    }
+
+    /** How much room there is to get across, from 0 for never to 1 for the most whenever one leaves. */
+    function* ease(fields: readonly Field[], goals: Crossing): Slowly<number> {
+        const rooms = yield* measure(fields, goals);
+        const sum = rooms.reduce((all, room) => all + room / fields.length, 0);
         return sum / tried;
     }
 
@@ -411,28 +422,27 @@ export function createCrossing({
         fields: readonly Field[],
         goals: Crossing,
     ): Slowly<Dash | undefined> {
-        for (const field of [...fields].reverse()) {
-            const open = yield* moments(field, goals);
-            if (!open.includes(true)) continue;
-            // The middle of the longest time in which leaving works.
-            let best = { at: 0, long: -1 };
-            for (let i = 0; i < open.length; i++) {
-                let long = 0;
-                while (long < open.length && open[(i + long) % open.length])
-                    long++;
-                if (long > best.long) best = { at: i + (long - 1) / 2, long };
-            }
-            const leaves = (Math.floor(best.at) * EVERY) % LOOP;
-            const way = trace(field, goals, leaves);
-            if (!way) return undefined;
-            // The start is a better place to wait than the way.
-            const [{ x, y }] = way;
-            const moves = way.findIndex((at) => at.x !== x || at.y !== y);
-            const still = Math.max(0, moves - 1);
-            return { way: way.slice(still), leaves: leaves + still };
+        const rooms = yield* measure(fields, goals);
+        const most = Math.max(...rooms);
+        if (most === 0) return undefined;
+        const field = fields[most - 1];
+        const open = rooms.map((room) => room === most);
+        // The middle of the longest time in which leaving works.
+        let best = { at: 0, long: -1 };
+        for (let i = 0; i < open.length; i++) {
+            let long = 0;
+            while (long < open.length && open[(i + long) % open.length]) long++;
+            if (long > best.long) best = { at: i + (long - 1) / 2, long };
         }
-        return undefined;
+        const leaves = (Math.floor(best.at) * EVERY) % LOOP;
+        const way = trace(field, goals, leaves);
+        if (!way) return undefined;
+        // The start is a better place to wait than the way.
+        const [{ x, y }] = way;
+        const moves = way.findIndex((at) => at.x !== x || at.y !== y);
+        const still = Math.max(0, moves - 1);
+        return { way: way.slice(still), leaves: leaves + still };
     }
 
-    return { watch, moments, ease, luck, trace, plan };
+    return { watch, ease, luck, trace, plan };
 }

@@ -301,7 +301,7 @@ let a bot win each one by the real rules before anybody sees it.
 **5. Let players go on where they were.** Nobody plays a hundred levels in one go. With `levels`, `camps` lets a new game start
 at the farthest of every tenth level. With `next`, the page offers the farthest level by itself.
 
-Then look at them. `?level=37` in the page's address starts there. Print the ease of all of them too: a level that
+Then look at them. `?level=37` in the page's address starts there, and keeps no scores. Print the ease of all of them too: a level that
 stays much too easy needs one more part, and one with hardly any winnable drafts needs one less.
 
 ## Places to choose from
