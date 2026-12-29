@@ -1,5 +1,8 @@
 # Sheepdog
 
+**A case study in animals with minds of their own.** A sheep knows four things: what to run from, three
+times, and where to drift back to. [Sheepdog 3D](../sheepdog-3d/README.md) draws the same rules in 3D.
+
 You are the dog. Get behind twelve sheep, squeeze them through the gate at the top
 and keep the wolves off the stragglers. Lose four and it is over.
 

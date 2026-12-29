@@ -97,7 +97,7 @@ describe('llms.txt', () => {
         const offered = [...text.matchAll(/^ {3}- `([\w-]+)`:/gm)].map(
             ([, id]) => id,
         );
-        expect(offered.length).toBeGreaterThan(5);
+        expect(offered).toHaveLength(4);
         expect(offered.filter((id) => !examples.includes(id))).toEqual([]);
     });
 });
@@ -149,13 +149,13 @@ test('the types of a flat game need nothing from ThreeJS', () => {
 
 test('a 3D example brings ThreeJS, and the example that it builds on', () => {
     const at = join(scratch, 'three-dee');
-    cli(scratch, 'new', 'three-dee', '--from', 'beacon-3d');
+    cli(scratch, 'new', 'three-dee', '--from', 'sheepdog-3d');
     const { dependencies, devDependencies } = JSON.parse(
         readFileSync(join(at, 'package.json'), 'utf8'),
     );
     expect(dependencies.three).toBeDefined();
     expect(devDependencies['@types/three']).toBeDefined();
-    expect(existsSync(join(at, 'beacon-campaign/spec.ts'))).toBe(true);
+    expect(existsSync(join(at, 'sheepdog/spec.ts'))).toBe(true);
     cli(scratch, 'new', 'two-dee');
     expect(
         readFileSync(join(scratch, 'two-dee/package.json'), 'utf8'),

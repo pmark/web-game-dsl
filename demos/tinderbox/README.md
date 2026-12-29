@@ -1,5 +1,8 @@
 # Tinderbox
 
+**A case study in powers that combine.** No rule names two powers, or a power and an enemy. They only
+share tags such as `hot` and `flammable`, so what they do together was never written down.
+
 One room for trying the rules that combine: tags, statuses, triggers, chain
 limits, links and power-ups. Pick any of seven powers, then defeat 45 enemies in 90 seconds.
 

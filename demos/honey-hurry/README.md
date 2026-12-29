@@ -1,9 +1,11 @@
 # Honey Hurry
 
+**A case study in how little a whole game takes.** The rules are one file,
+[`spec.ts`](spec.ts), and everything below comes from them.
+
 Steer a swarm that grows. Every flower turns out another bee, and they all share one
 load. Only the queen can bring it home. A big load is worth far more than two small ones, but rain washes it off, so
-watch the sky: one more flower, or home now? Each of the hundred levels asks for more
-honey, and every ten bring something new.
+watch the sky: one more flower, or home now? Each of the five levels asks for more honey.
 
 - **The hive** is shut until the queen comes near. When workers reach it without her, her
   crown sparkles.
@@ -19,9 +21,8 @@ honey, and every ten bring something new.
 A new game folder starts from this one, and [`llms.txt`](../../llms.txt) has an agent
 make flowers bloom where its rain lands.
 
-[`spec.ts`](spec.ts) holds the rules of the first level, which are the whole game in
-small. [`game.ts`](game.ts) has the looks and sounds, and [`player.ts`](player.ts) and
-[`bot.ts`](bot.ts) the players that test it. Start with these. The rest is for [the hundred levels](#a-hundred-levels).
+[`game.ts`](game.ts) has the looks and sounds, and [`player.ts`](player.ts) and
+[`bot.ts`](bot.ts) the players that test it.
 The scaffold draws it:
 
 ```sh
@@ -49,66 +50,22 @@ Open `/tmp/honey-hurry/index.html`. Add `?autoplay` to watch the bot.
 | Dazed bees come back | `become` a kind whose `lifetime` ends in a `drop` of the old one |
 | Each level asks for more honey | `next` in `game.ts`, and a `goal` counter that the page shows |
 
-## A hundred levels
+## Does watching the sky matter?
 
-| From level | Comes | Made of |
-| --- | --- | --- |
-| 11 | **Toadstools** keep a load dry when the queen waits under one | A status while she touches it, and a timer that gives back what the rain took |
-| 21 | **Webs** hold bees back, and a rush tears them for a golden flower | Two contacts, one for each `speed` |
-| 31 | **Wind** carries bees and flowers, after a breeze that shows which way | An unseen box as wide as the meadow, whose `push` has a `way` |
-| 41 | **Hedgehogs** are brambles that walk | A kind with the bramble's tags and a `patrol` |
-| 51 | **Big buds** open into golden flowers, sooner for a big swarm | `health` that every worker nearby takes a little of |
-| 61 | **Bears** hug the hive and keep it shut until enough workers sting them | `seek`, and a hive that turns into a kind without the tag `home` |
-| 71 | **The hive** hangs from a balloon and drifts | A velocity, and an `edge` that bounces |
-| 81 | **Wasps** chase the queen and daze her, unless workers meet them first | `seek`, and the daze that brambles have |
+`npm run trials -- honey-hurry 20` plays each of the five levels four times with each bot:
 
-The last ten mix all of it. Each thing is a few rules in [`later.ts`](later.ts), added to
-the first level's, and drawn in [`laterArt.ts`](laterArt.ts).
-
-[`meadows.ts`](meadows.ts) has a line for each level with its name and what is in it, and
-lays it out by luck. In [`judge.ts`](judge.ts) the keeper plays a layout six times with a
-person's slow and shaky hands, and [`picks.ts`](picks.ts) keeps the layout that was as hard as
-its place asks for. After any change to the rules, the bot or the lines, choose again. It takes
-some 10 minutes on four processors:
-
-```sh
-npm run pick:levels -- demos/honey-hurry/meadows.ts
+```text
+idle         won 0, lost 20
+one          won 0, lost 20
+three        won 0, lost 20
+six          won 3, lost 17
+ten          won 11, lost 9
+greedy       won 5, lost 15
+keeper       won 20, lost 0
+slow         won 16, lost 4
 ```
 
-Add `?level=61` to the page's address to start at a level.
-
-`npm run trials -- honey-hurry 20` plays level 1 and then levels all over the hundred with each
-bot. The keeper gathers until the sky darkens or the load is enough, and keeps away from gold in
-a rush. In the first levels a habit such as ten flowers a trip wins too. From about level 20 on it
-hardly ever does.
-
-## A hundred levels
-
-| From level | Comes | Made of |
-| --- | --- | --- |
-| 11 | **Toadstools** keep a load dry when the queen waits under one | A status while she touches it, and a timer that gives back what the rain took |
-| 21 | **Webs** hold bees back, and a rush tears them for a golden flower | Two contacts, one for each `speed` |
-| 31 | **Wind** carries bees and flowers, after a breeze that shows which way | An unseen box as wide as the meadow, whose `push` has a `way` |
-| 41 | **Hedgehogs** are brambles that walk | A kind with the bramble's tags and a `patrol` |
-| 51 | **Big buds** open into golden flowers, sooner for a big swarm | `health` that every worker nearby takes a little of |
-| 61 | **Bears** hug the hive and keep it shut until enough workers sting them | `seek`, and a hive that turns into a kind without the tag `home` |
-| 71 | **The hive** hangs from a balloon and drifts | A velocity, and an `edge` that bounces |
-| 81 | **Wasps** chase the queen and daze her, unless workers meet them first | `seek`, and the daze that brambles have |
-
-The last ten mix all of it. Each thing is a few rules in [`later.ts`](later.ts), added to
-the first level's, and drawn in [`laterArt.ts`](laterArt.ts).
-
-[`meadows.ts`](meadows.ts) has a line for each level with its name and what is in it, and
-lays it out by luck. In [`judge.ts`](judge.ts) the keeper plays a layout six times with a
-person's slow and shaky hands, and [`picks.ts`](picks.ts) keeps the layout that was as hard as
-its place asks for. After any change to the rules, the bot or the lines, choose again. It takes
-some 10 minutes on four processors:
-
-```sh
-npm run pick:levels -- demos/honey-hurry/meadows.ts
-```
-
-Add `?level=61` to the page's address to start at a level.
-
-`npm run trials -- honey-hurry 20` plays the first level with each bot. The keeper
-gathers until the sky darkens or the load is enough, and keeps away from gold in a rush.
+`one` to `ten` go home after that many flowers, and `greedy` after 30. The keeper gathers until the
+sky darkens or the load is enough, and keeps away from gold in a rush. `slow` does the same with a person's
+hands, almost half a second late. The first level is meant to be kind, so going home every ten flowers
+wins it too. The later ones ask for more.

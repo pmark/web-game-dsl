@@ -7,7 +7,7 @@ computer.
 
 **[Homepage](https://pmark.github.io/web-game-dsl/)** ·
 **[Use your coding agent](https://pmark.github.io/web-game-dsl/agents/)** ·
-**[Play the games](https://pmark.github.io/web-game-dsl/play/)** ·
+**[Play the case studies](https://pmark.github.io/web-game-dsl/play/)** ·
 **[Guide](docs/gamespec-authoring.md)** ·
 **[Reference](docs/gamespec-reference.md)** ·
 **[Trigger recipes](docs/gamespec-triggers.md)**
@@ -243,19 +243,20 @@ contacts: [
 
 ## Learn from the games
 
-Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
-[`demos/`](demos). These are good ones to read first:
+Each game in [`demos/`](demos) is a [case study](https://pmark.github.io/web-game-dsl/play/): it is here
+to show one thing.
 
 | Game | What it shows |
 | --- | --- |
-| [Honey Hurry](demos/honey-hurry/README.md) | A growing swarm, a load worth risking, and ten levels |
-| [Chain Reaction](demos/chain-reaction/README.md) | A hundred levels where one tap sets off a chain of explosions, with pictures and sounds as data |
-| [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine through tags and statuses |
-| [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |
-| [Map Sketch](demos/map-sketch/README.md) | A map drawn in letters |
-| [Cinder Keep](demos/cinder-keep/README.md) | A roguelite with rooms, upgrades and a boss |
+| [Honey Hurry](demos/honey-hurry/README.md) | A whole game in one short file of rules |
+| [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine in ways nobody wrote down |
+| [Pond](demos/pond/README.md) | A world that runs itself |
+| [Sheepdog](demos/sheepdog/README.md) | Animals with minds of their own |
+| [Sheepdog 3D](demos/sheepdog-3d/README.md) | The same rules, drawn in 3D |
 
-Copy one into its own folder to start from it: `npm run new -- ../my-game --from hen-weather`.
+[Kitchen Sink](demos/kitchen-sink/README.md) uses every option once. It is a reference and a test, not a case study.
+
+Copy one into its own folder to start from it: `npm run new -- ../my-game --from sheepdog`.
 `node bin/web-game-dsl.mjs examples` lists those that can be copied.
 
 The guide has [a table of what each one is good for](docs/gamespec-authoring.md#examples-to-copy),

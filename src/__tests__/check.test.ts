@@ -1,5 +1,5 @@
-import * as henBots from '../../demos/hen-weather/bot';
-import { game as henWeather } from '../../demos/hen-weather/game';
+import * as sheepBots from '../../demos/sheepdog/bot';
+import { game as sheepdog } from '../../demos/sheepdog/game';
 import { type Bots, checkGame } from '../../scaffold/check';
 import type { GameDefinition } from '../../scaffold/definition';
 import type { GameSpec } from '../gamespec/spec';
@@ -157,7 +157,7 @@ test('a sound game passes', () => {
 });
 
 test('a demo that people like passes', () => {
-    const failed = checkGame(henWeather, henBots, { seeds: 4 }).filter(
+    const failed = checkGame(sheepdog, sheepBots, { seeds: 4 }).filter(
         ({ result }) => result === 'fail',
     );
     expect(failed).toEqual([]);

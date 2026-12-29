@@ -5,7 +5,7 @@ import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { FIRST, GOLD, WARNING, rules } from './spec';
+import { FIRST, GOLD, LEVELS, WARNING, meadowFor, rules } from './spec';
 
 const RAIN_EVERY = FIRST.rainEvery;
 
@@ -226,10 +226,14 @@ test('watching the sky wins more often than any habit', () => {
     expect(keeper).toBeGreaterThan(wins('circler'));
 }, 180_000);
 
-test('over the hundred levels, no habit wins as many as she who watches', () => {
-    const wins = (name: keyof typeof players) =>
-        runTrials({ spec: specFor, player: players[name], seeds: 8 }).won;
-    const keeper = wins('keeper');
-    for (const habit of ['six', 'ten', 'greedy'] as const)
-        expect(wins(habit)).toBeLessThan(keeper);
+test('every level asks for more honey, and a watchful player can win it', () => {
+    let goal = 0;
+    for (let level = 1; level <= LEVELS; level++) {
+        const spec = rules(meadowFor(level));
+        expect(spec.counters.goal).toBeGreaterThan(goal);
+        goal = spec.counters.goal;
+        const { result } = playOut(spec, players.keeper());
+        expect([level, result]).toEqual([level, 'won']);
+    }
+    expect(game.next?.(LEVELS + 1)).toBeUndefined();
 }, 180_000);

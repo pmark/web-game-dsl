@@ -1,8 +1,8 @@
 /**
  * Finds the levels of a game ahead of time, when judging them takes too long for a phone.
  *
- *   npm run pick:levels -- demos/huddle/ponds.ts
- *   npm run pick:levels -- demos/huddle/ponds.ts 40 86     only these again
+ *   npm run pick:levels -- demos/my-game/levels.ts
+ *   npm run pick:levels -- demos/my-game/levels.ts 40 86     only these again
  *
  * The file exports `maker`, from `createLevelMaker`, and `LEVELS`, how many there are.
  * This writes `picks.ts` beside it, which the maker should get as its `picks`. Start with

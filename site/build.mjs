@@ -1,7 +1,7 @@
 /**
  * Builds the public site: the library's homepage, a page about making a game with a
- * coding agent, every game under demos/, a page that lists them, one for the
- * tributes to retro games and one that announces them.
+ * coding agent, every game under demos/, a page that lists the case studies among
+ * them, and one at each address of a game that moved to the arcade.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -26,6 +26,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { games as listed } from './games.mjs';
+import { arcade, moved } from './moved.mjs';
 
 /** Where the site is served. Link previews need whole addresses. */
 const address = 'https://pmark.github.io/web-game-dsl/';
@@ -163,18 +164,6 @@ function addLinkPreview(game) {
     );
 }
 
-/** `up` leads from the page that shows the card to the top of the site. */
-const card = ({ id, title, about, inspiredBy }, up = '', heading = 'h2') => `
-<li><a href="${up}${id}/">
-<img src="${up}${id}/picture.jpg" alt="" loading="lazy">
-<${heading}>${escapeHtml(title)}</${heading}>
-<p>${escapeHtml(about)}</p>${
-    inspiredBy
-        ? `\n<p class="credit">Inspired by ${escapeHtml(inspiredBy)}</p>`
-        : ''
-}
-</a></li>`;
-
 /** What shows who plays, on the pages that list games. */
 let playerScript = '';
 
@@ -195,48 +184,54 @@ function writePage(template, path, parts) {
 }
 
 function writePlay(shown) {
-    const first = shown.filter(({ featured }) => featured);
-    const rest = shown.filter(({ featured }) => !featured);
     mkdirSync(join(destination, 'play'));
     writePage('play.html', 'play', {
         PREVIEW: linkPreview({
-            title: 'Play the games: Web Game DSL',
-            about: 'Small games for phones and the web. Each one is mostly a short list of rules.',
+            title: 'Case studies: Web Game DSL',
+            about: 'Small games, each here to show one thing that a short list of rules can do.',
             path: 'play/',
-            picture: `${first[0].id}/picture.jpg`,
+            picture: `${shown[0].id}/picture.jpg`,
         }),
-        FEATURED: first
+        GAMES: shown
             .map(
-                ({ id, title, about }) => `
-<a class="first" href="../${id}/">
-<img src="../${id}/picture.jpg" alt="">
+                ({ id, title, shows, about }) => `
+<div class="first">
+<a href="../${id}/"><img src="../${id}/picture.jpg" alt=""></a>
 <div>
-<h1>${escapeHtml(title)}</h1>
+<h2>${escapeHtml(title)}</h2>
+<h3>${escapeHtml(shows)}</h3>
 <p>${escapeHtml(about)}</p>
-<span class="play">Play</span>
+<a class="play" href="../${id}/">Play</a>
+<a href="${repository}/tree/main/demos/${id}">See how it works</a>
 </div>
-</a>`,
+</div>`,
             )
             .join(''),
-        CARDS: rest.map((game) => card(game, '../')).join(''),
     });
 }
 
-/** The screens at the top of the homepage. One that isn't published is left out. */
-const WALL = [
-    'polar-eddy',
-    'fathom',
-    'honey-hurry',
-    'moth-hour',
-    'crater-post',
-    'pocket-comet',
-    'lantern-dragon',
-    'yeti-airlift',
-    'ember-road',
-    'rose-window',
-    'undertow',
-    'lambs-away',
-];
+/** Answers at the old address of each game that moved to the arcade. */
+function writeMoved() {
+    for (const [id, to] of Object.entries(moved)) {
+        const open = arcade && to;
+        const address = escapeHtml(arcade + to);
+        mkdirSync(join(destination, id));
+        writePage('moved.html', id, {
+            FORWARD: open
+                ? `<meta http-equiv="refresh" content="0; url=${address}">\n<link rel="canonical" href="${address}">`
+                : '',
+            TITLE: to ? 'This moved to the arcade' : 'This game has retired',
+            SAYS: open
+                ? 'You should be there in a moment.'
+                : to
+                  ? 'The arcade opens soon. Until then, there are a few games to play here.'
+                  : 'There are a few other games to play here.',
+            LINK: open
+                ? `<a class="play" href="${address}">Go to the arcade</a>`
+                : '<a class="play" href="../play/">Play</a>',
+        });
+    }
+}
 
 /** Prints code for a page, with its text values colored. */
 const code = (text) =>
@@ -260,7 +255,7 @@ async function bundle(file, options) {
  * site/home-rules.ts. People share this page, so its picture is a file someone
  * has looked at: the page at 1200 by 630, saved as site/home.jpg.
  */
-async function writeHome(browser, origin, published, rules) {
+async function writeHome(browser, origin, studies, rules) {
     const script = await bundle('site/home.ts', {
         format: 'iife',
         minify: true,
@@ -270,7 +265,7 @@ async function writeHome(browser, origin, published, rules) {
         'Describe a game as a short list of rules. The engine plays it, on a phone or a computer.';
     const { rule, message } = rules.mistake();
     const titleOf = (id) => {
-        const game = published.find((one) => one.id === id);
+        const game = studies.find((one) => one.id === id);
         if (!game) throw new Error(`The homepage shows ${id}, which is gone`);
         return game.title;
     };
@@ -289,11 +284,11 @@ async function writeHome(browser, origin, published, rules) {
 <meta property="og:image:alt" content="Web Game DSL, in colored bricks under a row of game screens">`,
         REPOSITORY: repository,
         DOCS: `${repository}/blob/main/docs/`,
-        WALL: WALL.filter((id) => published.some((game) => game.id === id))
+        WALL: studies
             .map(
                 // Not a stop for the Tab key, as those that don't fit are out of
                 // sight. The list of games has them all.
-                (id) =>
+                ({ id }) =>
                     `\n<a href="${id}/" tabindex="-1"><img src="${id}/picture.jpg" alt=""></a>`,
             )
             .join(''),
@@ -312,7 +307,7 @@ async function writeHome(browser, origin, published, rules) {
             )
             .join(''),
         RULES: rules
-            .fromGames()
+            .caseStudies()
             .map(
                 (one) => `
 <li><a href="${one.id}/"><img src="${
@@ -328,10 +323,6 @@ async function writeHome(browser, origin, published, rules) {
         MESSAGE: escapeHtml(message),
         COMMANDS: escapeHtml(rules.COMMANDS),
         PROMPT: escapeHtml(rules.PROMPT),
-        COUNT: String(published.filter(({ inspiredBy }) => !inspiredBy).length),
-        TRIBUTES: String(
-            published.filter(({ inspiredBy }) => inspiredBy).length,
-        ),
         SCRIPT: script.replace(/<\/script/gi, '<\\/script'),
     });
     // Open every step, so one whose game doesn't run is never published.
@@ -373,101 +364,17 @@ function writeAgents({ PROMPT, RAIN }) {
     });
 }
 
-/** Writes the page of tributes, then takes its own picture for link previews. */
-async function writeRetro(browser, origin, tributes) {
-    const about =
-        'Tributes to simple arcade games, each rebuilt from a short list of rules.';
-    mkdirSync(join(destination, 'retro'));
-    writePage('retro.html', 'retro', {
-        ABOUT: about,
-        PREVIEW: linkPreview({
-            title: 'Retro games',
-            about,
-            path: 'retro/',
-            picture: 'retro/picture.jpg',
-        }),
-        GAMES: tributes.length
-            ? `<ul>${tributes.map((game) => card(game, '../')).join('')}\n</ul>`
-            : `<div class="empty">
-<p>The first tribute isn’t ready yet. There are other games to play until then.</p>
-<a class="play" href="../play/">See all games</a>
-</div>`,
-    });
-    const page = await browser.newPage({
-        viewport: { width: 800, height: 420 },
-        deviceScaleFactor: 2,
-    });
-    await page.goto(`${origin}retro/`);
-    await page.screenshot({
-        path: join(destination, 'retro/picture.jpg'),
-        type: 'jpeg',
-        quality: 82,
-    });
-    await page.close();
-}
-
-/**
- * Writes the page that announces the retro games, by the year of each original.
- * People share this one, so its picture is a file someone has looked at. To take
- * it again, such as when the number of games in it changes, open the page at 1200 by 630 and save a screenshot as site/arcade.jpg.
- */
-function writeArcade(tributes, others) {
-    const years = {};
-    for (const game of tributes) {
-        const [year] = game.inspiredBy.match(/\d{4}/) ?? [];
-        if (!year) throw new Error(`${game.id}: inspiredBy needs a year`);
-        years[year] = [...(years[year] ?? []), game];
-    }
-    const order = Object.keys(years);
-    const title = 'The arcade is open';
-    const about = `${tributes.length} new games in the spirit of the arcade classics. Free, right in your browser.`;
-    mkdirSync(join(destination, 'arcade'));
-    cpSync(
-        join(root, 'site/arcade.jpg'),
-        join(destination, 'arcade/picture.jpg'),
-    );
-    writePage('arcade.html', 'arcade', {
-        TITLE: title,
-        ABOUT: about,
-        PREVIEW: `${linkPreview({
-            title,
-            about,
-            path: 'arcade/',
-            picture: 'arcade/picture.jpg',
-        })}
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The arcade is open, in colored bricks under a row of game screens">`,
-        WALL: tributes
-            .map(({ id }) => `\n<img src="../${id}/picture.jpg" alt="">`)
-            .join(''),
-        COUNT: String(tributes.length),
-        FROM: order[0],
-        TO: order.at(-1),
-        YEARS: order
-            .map(
-                (year) => `<section class="year">
-<h2>${year}</h2>
-<ul>${years[year].map((game) => card(game, '../', 'h3')).join('')}
-</ul>
-</section>`,
-            )
-            .join('\n'),
-        OTHERS: String(others),
-    });
-}
-
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
-for (const page of ['play', 'retro', 'arcade', 'agents'])
+for (const page of ['play', 'agents', ...Object.keys(moved)])
     if (demos.includes(page))
         throw new Error(`demos/${page} would replace the page at ${page}/`);
 const games = [
     ...listed.filter(({ id }) => demos.includes(id)),
     ...demos
         .filter((id) => !listed.some((game) => game.id === id))
-        .map((id) => ({ id, about: '' })),
+        .map((id) => ({ id, about: '', unlisted: true })),
 ];
 
 const scratch = mkdtempSync(join(tmpdir(), 'site-'));
@@ -494,12 +401,12 @@ try {
         addLinkPreview(published.at(-1));
         console.log(`ok   ${game.id}: ${title}`);
     }
-    const tributes = published.filter(({ inspiredBy }) => inspiredBy);
-    const others = published.filter(({ inspiredBy }) => !inspiredBy);
+    const studies = published.filter(({ unlisted }) => !unlisted);
     playerScript = (
         await bundle('site/player.ts', { format: 'iife', minify: true })
     ).replace(/<\/script/gi, '<\\/script');
-    writePlay(others);
+    writePlay(studies);
+    writeMoved();
     const rules = await import(
         `data:text/javascript;base64,${Buffer.from(
             await bundle('site/home-rules.ts', {
@@ -508,10 +415,8 @@ try {
             }),
         ).toString('base64')}`
     );
-    await writeHome(browser, origin, published, rules);
+    await writeHome(browser, origin, studies, rules);
     writeAgents(rules);
-    await writeRetro(browser, origin, tributes);
-    if (tributes.length) writeArcade(tributes, others.length);
     cpSync(join(root, 'llms.txt'), join(destination, 'llms.txt'));
     // GitHub Pages would otherwise run the files through Jekyll.
     writeFileSync(join(destination, '.nojekyll'), '');

@@ -87,6 +87,20 @@ handles drawing, input and frame rate.
 
 ## Examples to copy
 
+The library comes with four case studies, each here to show one thing well:
+
+| Case study | What it shows |
+| --- | --- |
+| [Honey Hurry](../demos/honey-hurry/README.md) | A whole game in one short file of rules |
+| [Tinderbox](../demos/tinderbox/README.md) | Powers that combine in ways nobody wrote down |
+| [Pond](../demos/pond/README.md) | A world that runs itself |
+| [Sheepdog](../demos/sheepdog/README.md), and [in 3D](../demos/sheepdog-3d/README.md) | Animals with minds of their own, and that the rules don't care how a game is drawn |
+
+`npm run new -- ../my-game --from pond` copies one into a folder of its own, except Tinderbox, which has a page of its own to read. For anything
+narrower, look here. Games with a link to GitHub used to be in this repository and have moved to
+an arcade. Their code is as it was then, so read them for the idea and check each option in
+[the reference](gamespec-reference.md).
+
 | Family | Runnable example to inspect |
 | --- | --- |
 | Movement and steering | collectionExample |
@@ -95,57 +109,58 @@ handles drawing, input and frame rate.
 | Timers and cooldowns | defenseExample |
 | Spawning and expiry | defenseExample |
 | Drops: loot, splitting and chain reactions | chainReactionExample |
-| Pictures and sound | [Chain Reaction](../demos/chain-reaction/art.ts) |
-| Exhaust, dust and explosions that feel the rules' forces | [Featherdown](../demos/featherdown/art.ts) |
+| Pictures and sound | [Chain Reaction](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/chain-reaction/art.ts) |
+| Exhaust, dust and explosions that feel the rules' forces | [Featherdown](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/featherdown/art.ts) |
 | Counters, states and transitions | courierExample |
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
-| Shoves that knock on through a cluster, growing by eating, and rivals that think ahead | [Ring Out](../demos/ring-out/README.md) |
-| Solid things, crowds and knockback | [Ring Out](../demos/ring-out/README.md) |
+| Shoves that knock on through a cluster, growing by eating, and rivals that think ahead | [Ring Out](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ring-out/README.md) |
+| Solid things, crowds and knockback | [Ring Out](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ring-out/README.md) |
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
 | A leader that stands out from its swarm | [Honey Hurry](#a-leader-that-stands-out-from-its-swarm) |
-| Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
-| Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
-| Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
-| Merging two into one | [Huddle](../demos/huddle/README.md) |
-| Pushing things that glide, with a shovel that has a flat side and a round one | [Huddle](../demos/huddle/README.md) |
-| A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
-| Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
-| Endless generated levels, each proven winnable before anyone sees it, and a look before a dash | [Courier Run](../demos/courier/README.md) |
-| Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
+| Maps drawn as text | [Map Sketch](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/map-sketch/README.md) |
+| Repeatable luck: loot, critical hits, random places | [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) |
+| Followers that join and walk in a line | [Ducks in a Row](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ducks-in-a-row/README.md) |
+| Merging two into one | [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) |
+| Pushing things that glide, with a shovel that has a flat side and a round one | [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) |
+| A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
+| Levels dug from a seed, and an AI that finds fast routes | [Fathom](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/fathom/README.md) |
+| Endless generated levels, each proven winnable before anyone sees it, and a look before a dash | [Courier Run](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/courier/README.md) |
+| Racing ghosts: a bot's run at any pace, and your own best | [Fathom](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
-| Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
-| Gravity, thrust, wells, wind, and soft or hard landings | [Featherdown](../demos/featherdown/README.md) |
-| Flying over hills, a view that zooms, a thumb stick and a small map | [Far Orchard](../demos/far-orchard/README.md) |
-| Walking over hills, passengers with limited seats, and wind that turns shots around | [Yeti Airlift](../demos/yeti-airlift/README.md) |
-| A world that goes round, shooting the way you face, and catching what falls | [Lambs Away](../demos/lambs-away/README.md) |
-| A line that winds down and breaks in two, and cargo that spills | [Freight Line](../demos/freight-line/README.md) |
-| Ranks that march in step, and shooting only at what is above you | [Brass Parade](../demos/brass-parade/README.md) |
-| Bricks, a ball and a paddle that aims, and fire that spreads | [Rose Window](../demos/rose-window/README.md) |
-| A maze to run through, with four hunters that each think in their own way | [Moth Hour](../demos/moth-hour/README.md) |
-| A snake that grows, where every piece of its body does something | [Lantern Dragon](../demos/lantern-dragon/README.md) |
-| A world that goes on in every direction, whirlpools, and things that split | [Polar Eddy](../demos/polar-eddy/README.md) |
-| Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](../demos/crater-post/README.md) |
-| Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](../demos/wrong-foot/README.md) |
-| Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
-| Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
+| Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/pocket-comet/README.md) |
+| Gravity, thrust, wells, wind, and soft or hard landings | [Featherdown](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/featherdown/README.md) |
+| Flying over hills, a view that zooms, a thumb stick and a small map | [Far Orchard](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/far-orchard/README.md) |
+| Walking over hills, passengers with limited seats, and wind that turns shots around | [Yeti Airlift](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/yeti-airlift/README.md) |
+| A world that goes round, shooting the way you face, and catching what falls | [Lambs Away](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/lambs-away/README.md) |
+| A line that winds down and breaks in two, and cargo that spills | [Freight Line](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/freight-line/README.md) |
+| Ranks that march in step, and shooting only at what is above you | [Brass Parade](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/brass-parade/README.md) |
+| Bricks, a ball and a paddle that aims, and fire that spreads | [Rose Window](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/rose-window/README.md) |
+| A maze to run through, with four hunters that each think in their own way | [Moth Hour](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/moth-hour/README.md) |
+| A snake that grows, where every piece of its body does something | [Lantern Dragon](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/lantern-dragon/README.md) |
+| A world that goes on in every direction, whirlpools, and things that split | [Polar Eddy](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/polar-eddy/README.md) |
+| Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/crater-post/README.md) |
+| Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/wrong-foot/README.md) |
+| Flicks in a game that the scaffold draws | [Star Tug](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/star-tug/README.md) |
+| Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
-| A whole game in 3D, with a camera that follows from behind | [Beacon Defense 3D](../demos/beacon-3d/README.md) |
-| Flying through a 3D world, seen from behind, the side and above | [Stunt Jet](../demos/stunt-jet/README.md) |
-| Diving into a sea, hovering to pick people up, and flying on when nobody waits any more | [Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) |
-| Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
-| Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
-| Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
-| A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
-| Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
-| Chasers that find their way around walls, a crowd to lead, and a ring that shows what a blast will reach | [Paint Tag](../demos/paint-tag/README.md) |
+| A whole game in 3D, with a camera that follows from behind | [Sheepdog 3D](../demos/sheepdog-3d/README.md) |
+| Cliffs, water and a camera that turns to look down a canyon | [Beacon Defense 3D](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-3d/README.md) |
+| Flying through a 3D world, seen from behind, the side and above | [Stunt Jet](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/README.md) |
+| Diving into a sea, hovering to pick people up, and flying on when nobody waits any more | [Stunt Jet Rescue](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet-rescue/README.md) |
+| Rewards for a defeat, and waves that wait for the last | [Cinder Keep](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/README.md) |
+| Orders such as build, upgrade and sell | [Cinder Keep](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/README.md) |
+| Three upgrades each, and two towers that trade places | [Ember Road](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-road/README.md) |
+| A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/README.md) |
+| Paths, and choosing a target by progress or health | [Ember Road](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-road/README.md) |
+| Chasers that find their way around walls, a crowd to lead, and a ring that shows what a blast will reach | [Paint Tag](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/paint-tag/README.md) |
 | Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
-| Particles moved by gravity, whirls, magnets and wind | [Undertow](../demos/undertow/README.md) |
+| Particles moved by gravity, whirls, magnets and wind | [Undertow](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/undertow/README.md) |
 | Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
-| Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx) |
-| An agent that follows a plan, and replays that judge it | [Corner Coach](../demos/corner-coach/README.md) |
+| Hearts, gold, buttons and menus in React | [Cinder Keep's HUD](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/hud.tsx) |
+| An agent that follows a plan, and replays that judge it | [Corner Coach](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/corner-coach/README.md) |
 
 [Kitchen Sink](../demos/kitchen-sink/README.md) combines every family in one
 finished game. Its tests fail when GameSpec gains an option that the game
@@ -165,10 +180,10 @@ them and show how to write each one.
 | Saving a run halfway | Store the points you passed to `step` and the orders you gave, with their ticks, and replay them. The same spec and input always give the same run. |
 | A drop that sets a counter, or an amount that divides | Drops only add. To lose a combo when a coin is missed, let the coin drop an unseen kind with a `lifetime` of 2 on `expire`. Give the hero a `proximity` rule for that kind, with a `range` of the arena's width plus its height and [`set`](gamespec-reference.md#contacteffect-set) in its `enter`. |
 | A swirling field, or a pull that weakens with distance | Movement rules go at a steady speed, and [`gravity`](../src/gamespec/README.md#18-gravity-thrust-and-speed) pulls a kind the same everywhere. For a well, let a wide unseen circle `launch` what is in it with `adds` and a negative `speed`. That pull is even, so put a smaller circle inside for a stronger middle. |
-| Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
+| Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
-| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), or boxes that turn | Use several circles that a kind carries, each with a [`mount`](gamespec-reference.md#movement-mount), as the shovel in [Huddle](../demos/huddle/spec.ts) has. They turn with it. |
-| A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](../demos/far-orchard/spec.ts). |
+| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), or boxes that turn | Use several circles that a kind carries, each with a [`mount`](gamespec-reference.md#movement-mount), as the shovel in [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/spec.ts) has. They turn with it. |
+| A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/far-orchard/spec.ts). |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
 | Movement, emitters or proximity that depend on the state | Only contacts, spawns, timers and commands take a `state`. |
@@ -220,7 +235,7 @@ makes the same screen with `show` of [createScreen](gamespec-reference.md#create
 ## Several levels
 
 For an arcade game, whose score and lives go on from level to level until one is lost,
-give the scaffold `levels` as well as `spec`, and no `next`. [Hen Weather](../demos/hen-weather/README.md) is a small
+give the scaffold `levels` as well as `spec`, and no `next`. [Hen Weather](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/hen-weather/README.md) is a small
 one to copy.
 
 ```ts
@@ -244,7 +259,7 @@ export const game: GameDefinition = {
 - **Every level needs the same kinds, statuses, counters and arena size**, because
   the page sets up its pictures and sounds once. Staging checks the first 30 levels.
 - **Things can outlive a level** as counters. In
-  [Ember Rain](../demos/ember-rain/README.md) each house has one, which says
+  [Ember Rain](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-rain/README.md) each house has one, which says
   whether the next level starts with it.
 - **Tune with `playLevels`.** It plays whole games without a screen, and says
   which level each player got to. A good player should get much further than a
@@ -254,9 +269,9 @@ export const game: GameDefinition = {
 
 A small game can have a hundred levels that differ, get harder and can all be won, without
 anybody drawing them by hand. [`createLevelMaker`](gamespec-reference.md#createlevelmaker)
-does the choosing. Copy [Courier Run](../demos/courier/README.md) if a search can judge your levels,
-and [Huddle](../demos/huddle/README.md) or [Honey Hurry](../demos/honey-hurry/README.md) if bots
-have to play them. Honey Hurry keeps its first level's rules as they were and adds each new thing beside them.
+does the choosing. Copy [Courier Run](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/courier/README.md) if a search can judge your levels,
+and [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) or [the longer Honey Hurry](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/honey-hurry/README.md) if bots
+have to play them. That Honey Hurry keeps its first level's rules as they were and adds each new thing beside them.
 
 **1. Write one line for each level.** The words are yours. The list decides when a new thing
 arrives, what it is mixed with, and where the rests are.
@@ -372,8 +387,8 @@ export const game: GameDefinition = {
 - **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all,
   with no marks and with all of them.
 - **Check every place with the bots.** Let `specFor` in `bot.ts` go through them in turn, as
-  [Beacon Defense](../demos/beacon-campaign/bot.ts) does. Then test that a careless player
-  still loses with every mark, as [its tests](../demos/beacon-campaign/beacon-campaign.test.ts) do.
+  [Beacon Defense](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-campaign/bot.ts) does. Then test that a careless player
+  still loses with every mark, as [its tests](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-campaign/beacon-campaign.test.ts) do.
 
 A page of your own can use the pieces: [createWorldMap](gamespec-reference.md#createworldmap) says
 which places are open, [createAreaMap](gamespec-reference.md#createareamap) makes the picture for
@@ -428,7 +443,7 @@ A page that lists games gets the same button from
 
 The rules don't change: make the arena as wide as you like. Give the scaffold a
 `view`, and the page shows a part of it that follows one kind.
-[Far Orchard](../demos/far-orchard/game.ts) uses everything here.
+[Far Orchard](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/far-orchard/game.ts) uses everything here.
 
 ```ts
 const land = ({ seed }: { seed: number }) =>
@@ -457,19 +472,19 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   and slower uphill.
 - **Smooth hills** come from [smooth](gamespec-reference.md#smooth) around `hills`. What
   has `lies: true` in its look tilts with the land, such as a crater or a rock.
-  [Crater Post](../demos/crater-post/spec.ts) has all three.
+  [Crater Post](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/crater-post/spec.ts) has all three.
 - **A world that goes round** needs `loops` in the spec's
   [arena](gamespec-reference.md#gamespec), with the player's kind, and `loops: true` for
   `hills` and `createTerrain`. The view, the small map and the drawing follow by
-  themselves. [Lambs Away](../demos/lambs-away/spec.ts) shows it.
+  themselves. [Lambs Away](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/lambs-away/spec.ts) shows it.
   With `loopsY` too, it goes on in every direction, as the sea in
-  [Polar Eddy](../demos/polar-eddy/spec.ts) does.
+  [Polar Eddy](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/polar-eddy/spec.ts) does.
 - **A world seen from above** is a `ground`, painted once in arena units. The view and the
   `radar` each show their part of that picture, so it can have as much in it as you like.
 - **A winding canyon, river or road** comes from
   [createCanyon](gamespec-reference.md#createcanyon). Its `course` is a
   [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
-  solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
+  solid, and `paint` draws it. [Beacon Defense](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-campaign/spec.ts) shows all three.
 - **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
   bends shots too, if they have a contact with it. It doesn't move whoever is steered, because
   steering comes before a launch. A `push` with a `share` of 0, a small `distance` and a `way`
@@ -482,16 +497,16 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   the same way with [createPilot](gamespec-reference.md#createpilot).
 - **Something that never stops**, such as a snake, a dragon or a car, is a `pilot` with
   `turns`, the most it turns in a tick. Its command needs a `launch` without `adds`. It
-  works without a `view` too. [Lantern Dragon](../demos/lantern-dragon/spec.ts) shows it.
+  works without a `view` too. [Lantern Dragon](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/lantern-dragon/spec.ts) shows it.
 - **Running through a maze** is a `pilot` with `lanes`. A swipe waits for the next opening
   that way. Its `cell` is the one in your [map](#draw-a-map), and its kind needs a `friction`
-  of at least its speed, to stand still at a wall. [Moth Hour](../demos/moth-hour/spec.ts)
+  of at least its speed, to stand still at a wall. [Moth Hour](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/moth-hour/spec.ts)
   shows it, and its `scene` draws the walls from the level's `spawns`, which is much faster
   than a picture for each. Hunters that keep to the same lanes `prowl`.
 - **Walking with one thumb and aiming with the other** is a `pilot` and a `gun`, which
   don't need a `view`. The gun's command has a `spawn` with a `speed`, and a `cost` that a
   timer fills up for how fast it shoots. Thumbs can stay in the space under the game, so make
-  the arena nearly as wide as it is tall to leave some. [Wrong Foot](../demos/wrong-foot/spec.ts) shows it.
+  the arena nearly as wide as it is tall to leave some. [Wrong Foot](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/wrong-foot/spec.ts) shows it.
 - **An opponent that learns** is a `mind`. It gets every snapshot, points a kind that has
   `pointer` movement, and can give orders. [createForesight](gamespec-reference.md#createforesight)
   is a small neural network that learns one player's habits and says where they will be.
@@ -502,7 +517,7 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
 - **A gun that only shoots ahead** has a `within` in its emitter's `aim` or `near`, the
   degrees to either side of the way it moves. `scanner` pulses radar arcs there
   while something is in range but outside the cone, and they fade when the gun can shoot.
-  [Polar Eddy](../demos/polar-eddy/spec.ts) has both.
+  [Polar Eddy](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/polar-eddy/spec.ts) has both.
 - **`radar`** is a small map of the whole arena. **`fades`** darkens the sky as a
   counter runs out.
 
@@ -552,7 +567,7 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
 
 `seek` and `pointer` walk straight and get stuck behind walls, unless you give them
 [`route: true`](../src/gamespec/README.md#17-ways-around-walls-route).
-[Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
+[Map Sketch](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/map-sketch/README.md) is a game with a map you can edit
 while it runs.
 
 ## Rules that combine
@@ -653,16 +668,15 @@ see, or whether the game is fun. Someone has to play it for that.
 `npm test` fails if step 1, 2 or 5 is missing, if an example doesn't fit its
 type, or if a link in these guides is broken.
 
-## Publish a demo game
+## Publish a case study
+
+Keep these few. One belongs here only if it shows something about the library that no other
+one does, in as little code as possible. A game that is here to be played belongs in an arcade.
 
 Every directory under `demos/` is published at
-`https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. Add
-a line about the game to [the site's list](../site/games.mjs), which also sets
-the order and the moment its picture is taken. A tribute to a retro game also
-credits the original in `inspiredBy`, which puts it on the
-[retro games page](https://pmark.github.io/web-game-dsl/retro/) instead of the
-[page of all games](https://pmark.github.io/web-game-dsl/play/), and on [the page that announces them](https://pmark.github.io/web-game-dsl/arcade/)
-under the first year in that credit.
+`https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. [The site's list](../site/games.mjs)
+says what each one `shows`, their order and the moment a picture is taken. One that isn't in the list
+gets a page that nothing leads to. [`site/moved.mjs`](../site/moved.mjs) has the old addresses of games that moved to the arcade.
 
 The library's [homepage](https://pmark.github.io/web-game-dsl/) runs the rules in
 [`site/home-rules.ts`](../site/home-rules.ts), and the README shows the same ones.
@@ -758,7 +772,7 @@ For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-frictio
 add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
 with a `launch` effect and how far to pull back for full strength. The page then
 turns a press, a pull and a release into that command and draws the aim.
-[Star Tug](../demos/star-tug/README.md) does this.
+[Star Tug](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/star-tug/README.md) does this.
 
 For buttons, a live count and a bot, add any of these to the definition.
 [Pond](../demos/pond/game.ts) uses them all:
@@ -844,7 +858,7 @@ main { position: relative; }
 ## A whole game in 3D
 
 The rules don't know how a game is drawn, so a scaffold game that a joystick steers can be
-shown in 3D. Arenas that loop, taps and flicks don't work in 3D yet, and the build says so. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
+shown in 3D. Arenas that loop, taps and flicks don't work in 3D yet, and the build says so. [Sheepdog 3D](../demos/sheepdog-3d/README.md) is the flat game with one more
 field, and is the example to copy:
 
 ```ts
@@ -881,7 +895,7 @@ export const game: GameDefinition = {
   `radar` with a `width`.
 - **`bursts`, sounds, tally and menus** are the flat game's. `trails`, `exhaust`, `layers` and
   `scanner` aren't drawn in 3D. A model has its own `wake` and `shadow`.
-- **ThreeJS comes with it.** `new --from beacon-3d` adds it to a game in its own folder. In one that
+- **ThreeJS comes with it.** `new --from sheepdog-3d` adds it to a game in its own folder. In one that
   exists already, run `npm install three` and
   `npm install -D @types/three`.
 - **Keep the `sprites`.** A device without a graphics processor plays the flat game, and
@@ -895,7 +909,7 @@ export const game: GameDefinition = {
 Give `createScene3D` a [`flight`](gamespec-reference.md#flightoptions) as well, and the flat arena becomes a
 window that flies along a course through the world. The camera can change between `behind`, `side`
 and `above`. The rules stay flat and never know. It suits small children, because the flight goes on by
-itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
+itself. Copy [Stunt Jet](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/README.md).
 
 - **The arena is the window,** so give it the shape of the screen. The player has `pointer`
   movement. Up on the stick is up on the screen in every view.
@@ -921,9 +935,9 @@ itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
 - **Stop for as long as the player needs** with `hovers: { states: ['rescue'] }`. The flight slows down when the run enters that state, stands still,
   and flies on when it leaves, so the rules decide how long a stop is. Give the flight a state for each leg, because a timer or spawn with a `state`
   counts from when that state begins. Stay at least `eases` ticks. A view or `wheels` that comes after a stop can't have a fixed tick either:
-  write `from: { state: 'landing' }`. [`kit/rescues.ts`](../demos/stunt-jet/kit/rescues.ts) has the rules of such a stop.
+  write `from: { state: 'landing' }`. [`kit/rescues.ts`](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/kit/rescues.ts) has the rules of such a stop.
 - **Dive into the sea** by laying the course about 5 under the water, so that the window lies across the waves. Give the water `under`, and it can be
-  seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](../demos/stunt-jet/kit/sea.ts).
+  seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/kit/sea.ts).
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
 
@@ -991,7 +1005,7 @@ const flight: FlightOptions = {
 
 A game names its pictures and sounds in two tables, next to its spec. Give them
 to the scaffold as `sprites` and `sound` in place of `colors`.
-[Chain Reaction](../demos/chain-reaction/art.ts) is a complete example to copy.
+[Chain Reaction](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/chain-reaction/art.ts) is a complete example to copy.
 The spec stays free of both, so the rules run the same without them.
 
 ```ts
@@ -1137,7 +1151,7 @@ sparks.draw(g, from, scale);
 ```
 
 Pick three to six colors that belong together, from hot to cool. Leave out the
-floor in space. [Featherdown](../demos/featherdown/art.ts) uses all of it.
+floor in space. [Featherdown](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/featherdown/art.ts) uses all of it.
 
 ## Add a HUD or menus with React
 
@@ -1176,7 +1190,7 @@ mountOverlay(game, document.body, <Hud />);
 
 The page also needs [createScreen](#fill-the-screen), which lays it out and has the
 Pause button. If the Pause menu is in React too, pass it `paused: false`.
-[Cinder Keep](../demos/cinder-keep/main.ts) does: React's `createPortal`
+[Cinder Keep](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/main.ts) does: React's `createPortal`
 puts its hearts into the page's `#status` and its buttons into `#tools`, where they turn into
 arcade push buttons by themselves.
 
@@ -1285,7 +1299,7 @@ function changed(phase: Phase) {
 }
 ```
 
-[Ember Road](../demos/ember-road/main.ts) is one to copy. What is left to you:
+[Ember Road](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-road/main.ts) is one to copy. What is left to you:
 
 - **Name a button in one word or two.** The name is under the button, so `Resume` fits and
   `Turn soap into a tablet` doesn't. A price goes in a `<small>` after it. Explain a choice in the
@@ -1335,7 +1349,7 @@ The check plays each game in Chrome at phone size with the CPU slowed four
 times. It counts frames in which the drawn shapes changed, so a page that
 redraws the same picture between slow ticks still fails. In WebGL it
 counts only frames that send new shapes to the graphics processor, as
-[Undertow](../demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
+[Undertow](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
 doesn't replace trying a real phone.
 
 ### Buttons in line

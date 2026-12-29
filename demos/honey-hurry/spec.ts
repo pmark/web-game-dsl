@@ -71,6 +71,14 @@ export const FIRST: Meadow = {
     ],
 };
 
+export const LEVELS = 5;
+/** The same meadow, but each level grows its flowers elsewhere and asks for more honey. */
+export const meadowFor = (level: number, seed = level): Meadow => ({
+    ...FIRST,
+    seed,
+    goal: FIRST.goal + 100 * (level - 1),
+});
+
 /** Clouds, a few first drops, and then the downpour. They only show what is coming. */
 function weather({ rainEvery, lasts }: Meadow): Spawn[] {
     const shown: Spawn[] = [];

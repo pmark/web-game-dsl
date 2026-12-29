@@ -2,9 +2,10 @@
  * The examples on the homepage. The page runs exactly the rules that it shows,
  * and the README shows the same ones, so neither can say something untrue.
  */
-import { rules as henWeather } from '../demos/hen-weather/spec';
-import { rules as mothHour } from '../demos/moth-hour/spec';
-import { rules as yetiAirlift } from '../demos/yeti-airlift/spec';
+import { rules as honeyHurry, meadowFor } from '../demos/honey-hurry/spec';
+import { pond } from '../demos/pond/spec';
+import { sheepdog } from '../demos/sheepdog/spec';
+import { room } from '../demos/tinderbox/game';
 import {
     type Contact,
     type GameSpec,
@@ -232,30 +233,35 @@ function contactIn(spec: GameSpec, one: string, other: string): Contact {
     if (!found) throw new Error(`No contact of ${one} and ${other} any more`);
     return found;
 }
-const start = { level: 1, seed: 1, carried: {} };
 
-/** Rules of published games, read out of the games themselves. */
-export function fromGames() {
-    const thaw = henWeather(1).proximity?.find(({ first }) => first === 'heat');
-    if (!thaw) throw new Error('Hen Weather has no heat any more');
+/** What each case study shows, with a rule read out of the game itself. */
+export function caseStudies() {
+    const sheep = sheepdog.kinds.find(({ id }) => id === 'sheep');
+    if (!sheep?.movement) throw new Error('Sheepdog has no sheep any more');
     return [
         {
-            id: 'moth-hour',
-            title: 'Lamplight makes spiders helpless',
-            about: 'The glow of a lamp dazzles any spider inside it. Other rules say what dazzled means: it slows down, runs about at random and can be caught.',
-            rule: contactIn(mothHour(start), 'glow', 'spider'),
+            id: 'honey-hurry',
+            title: 'A whole game in one short file',
+            about: 'A swarm that grows, a load worth risking and a sky to watch. This rule makes the swarm part around a stone and close up behind it. No code flocks.',
+            rule: contactIn(honeyHurry(meadowFor(1)), 'solid', 'winged'),
         },
         {
-            id: 'yeti-airlift',
-            title: 'Your rotor blows snowballs back',
-            about: 'The wind under the helicopter is a stream of unseen puffs. A snowball that meets one turns to slush, and another rule buries the yeti that slush lands on.',
-            rule: contactIn(yetiAirlift(start), 'draft', 'snowball'),
+            id: 'tinderbox',
+            title: 'Powers that combine by themselves',
+            about: 'Fire has one rule. It names no power and no enemy, so embers, oil, slimes and your own fox all burn by it, and pass it on.',
+            rule: contactIn(room([]), 'hot', 'flammable'),
         },
         {
-            id: 'hen-weather',
-            title: 'Warmth turns icy eggs to gold',
-            about: 'Anything tagged as heat will do: a hot egg falling past, or your nest once it has caught one.',
-            rule: thaw,
+            id: 'pond',
+            title: 'A world that runs itself',
+            about: 'A pike that eats turns into a full one, which rests and may have young. Nothing says how many fish there should be, so they boom and crash.',
+            rule: contactIn(pond, 'pike', 'small'),
+        },
+        {
+            id: 'sheepdog',
+            title: 'Animals with minds of their own',
+            about: 'This is all a sheep knows. The jams at the gate, the splits and the stragglers come from it. The same rules also play in 3D.',
+            rule: { id: sheep.id, movement: sheep.movement },
         },
     ];
 }

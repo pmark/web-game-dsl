@@ -1,12 +1,11 @@
 /** Players that test the game: `npm run trials -- honey-hurry`. */
 import type { Player } from '../../src/gamespec/trials';
-import { grow } from './later';
-import { LEVELS, meadowFor } from './meadows';
 import { gather, human, keeper } from './player';
+import { LEVELS, meadowFor, rules } from './spec';
 
-/** Level 1 for the seed 1, and then levels all over the hundred. */
+/** Every level in turn, with its flowers elsewhere for each seed. */
 export const specFor = (seed: number) =>
-    grow(meadowFor(1 + (((seed - 1) * 13) % LEVELS)));
+    rules(meadowFor(1 + ((seed - 1) % LEVELS), seed));
 
 export const players = {
     idle: (): Player => () => undefined,

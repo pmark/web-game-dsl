@@ -1,6 +1,17 @@
 /** @jest-environment jsdom */
-import { tug } from '../../demos/star-tug/game';
 import { type Gauge, checkGauge, createGauge } from '../gamespec/gauge';
+import type { GameSpec } from '../gamespec/spec';
+
+/** Nine flicks' worth of fuel. */
+const tug: GameSpec = {
+    version: 1,
+    arena: { width: 20, height: 20 },
+    counters: { fuel: 9, score: 0 },
+    kinds: [{ id: 'tug', radius: 1 }],
+    spawns: [{ kind: 'tug', tick: 0, at: { x: 10, y: 10 } }],
+    contacts: [],
+    outcomes: [{ result: 'won', when: { type: 'tick', atLeast: 10 } }],
+};
 
 const fuel: Gauge = { counter: 'fuel', label: 'Fuel', icon: '⛽', low: 2 };
 const part = (name: string) =>

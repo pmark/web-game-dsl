@@ -10,7 +10,7 @@ import { bot } from '../../site/home-bot';
 import {
     COMMANDS,
     PROMPT,
-    fromGames,
+    caseStudies,
     gameAt,
     mistake,
     printInside,
@@ -56,7 +56,7 @@ test('the fox carries fire to a slime, though no rule names the two', () => {
 });
 
 test('the rules shown from games are still in those games', () => {
-    expect(fromGames()).toHaveLength(3);
+    expect(caseStudies()).toHaveLength(4);
 });
 
 test('the engine names what does exist', () => {

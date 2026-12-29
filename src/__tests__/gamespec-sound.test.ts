@@ -1,6 +1,5 @@
-import { sound as chainSound } from '../../demos/chain-reaction/art';
-import { seaAt } from '../../demos/chain-reaction/levels';
-import { rules as chainRules } from '../../demos/chain-reaction/spec';
+import { game as honeyHurry } from '../../demos/honey-hurry/game';
+import { game as sheepdog } from '../../demos/sheepdog/game';
 import { allPowers, room } from '../../demos/tinderbox/game';
 import { sound as tinderSound } from '../../demos/tinderbox/sounds';
 import { createSimulation } from '../gamespec/simulation';
@@ -15,6 +14,9 @@ import {
     soundsFor,
 } from '../gamespec/sound';
 import type { GameSpec } from '../gamespec/spec';
+
+const { sound: honeySound = { sounds: {}, cues: [] } } = honeyHurry;
+const { sound: sheepSound = { sounds: {}, cues: [] } } = sheepdog;
 
 /** A torch lights a tagged dummy, burning it to death. A spark runs out. */
 const spec: GameSpec = {
@@ -137,15 +139,18 @@ test('something born and removed in one tick is still heard', () => {
 });
 
 test('the games name only what they have, and are heard', () => {
-    checkSounds(chainRules(seaAt(2)), chainSound);
+    checkSounds(sheepdog.spec, sheepSound);
+    checkSounds(honeyHurry.spec, honeySound);
     checkSounds(room(allPowers), tinderSound);
-    const level = chainRules(seaAt(2));
-    const { at } = level.spawns[0];
-    const lit = {
-        ...level,
-        spawns: [...level.spawns, { kind: 'fire', tick: 1, at }],
+    const { spawns } = sheepdog.spec;
+    const sheep = spawns.find(({ kind }) => kind === 'sheep');
+    const pen = spawns.find(({ kind }) => kind === 'pen');
+    if (!sheep || !pen) throw new Error('Sheepdog has no sheep or no pen');
+    const home = {
+        ...sheepdog.spec,
+        spawns: [...spawns, { ...sheep, tick: 1, at: pen.at }],
     };
-    expect(replay(lit, chainSound.cues, 3)).toContain('1: boom');
+    expect(replay(home, sheepSound.cues, 3).join()).toContain(': baa');
 });
 
 test.each<[string, Partial<SoundTable>]>([
@@ -196,7 +201,7 @@ function tone() {
 }
 
 test('every sound in the games is audible, unclipped and ends in silence', () => {
-    for (const sounds of [chainSound.sounds, tinderSound.sounds])
+    for (const sounds of [sheepSound.sounds, tinderSound.sounds])
         for (const [name, sound] of Object.entries(sounds)) {
             if ('file' in sound) continue;
             const samples = renderTone(sound, 44100);

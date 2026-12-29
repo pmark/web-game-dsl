@@ -51,21 +51,15 @@ Save, and tell them to watch the sky. About ten seconds into a game the rain com
 If they already said what they want, start now, and let them play the bee game meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
 
 1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
-   - `honey-hurry`: a swarm that grows and flows around things, a load worth risking, and a hundred levels that a bot sorted by how hard they are
-   - `hen-weather`: a small arcade game with levels and a best score
-   - `chain-reaction`: a hundred levels where one tap sets off a chain of explosions, with pictures and sounds as data
-   - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
+   - `honey-hurry`: a swarm that grows and flows around things, a load worth risking, and danger you can see coming
    - `pond`: populations that rise and crash, with buttons and taps
-   - `star-tug`: flicks, like a slingshot
-   - `rose-window`: bricks, a ball and a paddle
-   - `moth-hour`: a maze with four hunters
-   - `wrong-foot`: two thumbs, one to move and one to aim
-   - `far-orchard`: flying over a world larger than the screen
-   - `huddle`: pushing things that glide, merging two into one, and a hundred levels that bots judged
-   - `lantern-dragon`: a line that grows, where each piece has a power
+   - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
+   - `sheepdog-3d`: the same game drawn in 3D
+
+   For flicks, mazes, bricks, a second thumb, worlds larger than the screen and much more, the authoring guide's table "Examples to copy" links to the code of other games.
 2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
-4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `lantern-dragon` or `hen-weather` shows how to draw a background.
+4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `honey-hurry` shows how to draw a background.
 5. Give it a `bot`, so that it plays itself like the bee game does.
 6. Run `npm run check` before you call it done. It checks the types and the rules, plays the game with your bots and refuses it if it is broken, and measures the frame rate in Chrome.
 
