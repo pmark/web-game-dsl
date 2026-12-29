@@ -77,7 +77,8 @@ export const games = [
     },
     {
         id: 'ducks-in-a-row',
-        about: 'Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.',
+        about: 'Lead lost ducklings to the pond in one long row. Foxes sneak in to steal them, so quack, and the whole row quacks with you.',
+        picture: { open: '?autoplay', seconds: 7 },
     },
     {
         id: 'huddle',
