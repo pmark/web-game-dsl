@@ -81,7 +81,7 @@ export const games = [
     },
     {
         id: 'huddle',
-        about: 'Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice.',
+        about: 'Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice. A hundred levels.',
     },
     {
         id: 'ring-out',

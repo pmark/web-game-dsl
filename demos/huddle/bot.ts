@@ -4,8 +4,11 @@ import { chaser, matchmaker, player } from './player';
 import { LEVELS, pondFor } from './ponds';
 import { rules } from './spec';
 
-/** A few levels that have everything between them, for checks that play only a few. */
-const TOUR = [1, 99, 96, 25, 54, 94, 70, 100, 46, 88];
+/**
+ * For checks that play only a few: levels that have everything between them, most of them
+ * from the last thirty, because careless shoving still gets by before that.
+ */
+const TOUR = [1, 78, 97, 71, 100, 91, 54, 75, 94, 25];
 /** Then all over the hundred. */
 export const specFor = (seed: number) =>
     rules(pondFor(TOUR[seed - 1] ?? 1 + ((seed * 37) % LEVELS)));

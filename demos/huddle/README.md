@@ -55,3 +55,15 @@ npm run pick:levels -- demos/huddle/ponds.ts
 ```
 
 It prints how easy each level is. `?level=37` in the page's address starts there.
+
+## Does matching pay?
+
+Bots with a person's slow hands, four runs of each level with luck that wasn't used to choose the levels:
+
+| Levels | Looks for a match | Shoves whatever is nearest |
+| --- | --- | --- |
+| 1 to 20 | 94% won | 94% won |
+| 21 to 60 | 77% | 65% |
+| 61 to 100 | 57% | 45% |
+
+So it helps, but not by much: a lively shovel gets far here. Someone who waits never wins.
