@@ -478,7 +478,8 @@ export function draft(level: number, random: Luck): Street {
     }
     return {
         ...made,
-        heart: level % 4 === 0 ? put(() => aside(3)) : undefined,
+        // Three parcels are enough to fetch in five seconds.
+        heart: level % 4 === 0 && count < 3 ? put(() => aside(3)) : undefined,
         door,
         start,
         district: districtOf(level),

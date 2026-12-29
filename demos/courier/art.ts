@@ -438,6 +438,9 @@ export function scene(g: CanvasRenderingContext2D, u: number, spec: GameSpec) {
         g.arc(x * u, y * u, 2.6 * u, 0, Math.PI * 2);
         g.stroke();
     }
+    // Where a wire will be live.
+    for (const { x, y } of all('coil'))
+        box('#4a426155', x - 2.4, y - 0.05, 4.8, 0.1);
     // A strip of grass to wait on.
     round(look.strip, -1, START_Y - 1.5, WIDTH + 2, 4, 0.6);
     // The houses, seen from the street.

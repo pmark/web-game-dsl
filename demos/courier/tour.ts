@@ -79,7 +79,7 @@ Terminal: train car train car train | rush
 Whirligig: car whirl vents car
 Rock Slide: boulder scooter boulder scooter boulder
 Quarry Cross: cross boulder vents car
-Dust Devils: whirl roll whirl
+Dust Devils: whirl roll whirl | two
 Rubble Garden: hedge boulder hedge boulder
 Geyser: geyser car geyser
 Stone Vault: roll vault roll
@@ -89,29 +89,29 @@ Bedrock: boulder cross boulder | three
 
 Blackout: blackout car
 Short Circuit: beam beam beam beam beam beam
-Steam Turbine: geyser whirl geyser beam
+Steam Turbine: geyser whirl geyser beam | two
 Live Rail: blackout train blackout train
-High Voltage: beam vents beam vents beam vents
+High Voltage: beam vents beam vents beam vents | two
 Express Line: express car
 Power Cut: blackout roll blackout roll blackout car
-Spark Alley: beam bowl beam scooter
+Spark Alley: beam bowl beam scooter | three
 Charged Maze: blackout maze blackout beam scooter
 Overload: blackout geyser beam geyser | three
 
-Snow Diamond: scooter diamond scooter vents | two
-Sledge Run: scooter scooter scooter scooter scooter scooter | rush two
+Snow Diamond: scooter diamond scooter vents | three
+Sledge Run: scooter scooter scooter scooter scooter scooter | rush three
 Snowplow: express hedge express
 Frozen Rings: ring vault
-Avalanche: boulder diamond scooter scooter | two
+Avalanche: boulder diamond scooter scooter | three
 Pinwheel: car pinwheel car vents
 Icy Hedges: hedge roll maze roll car
 Ski Lift: cross roll cross | three
 Cold Steam: geyser vents geyser vents geyser | two
-Summit: diamond pinwheel | corner two
+Summit: diamond pinwheel | corner three
 
 Minefield: car minefield car vents
 Container Ships: truck truck truck truck | wave
-Propellers: pinwheel whirl
+Propellers: pinwheel whirl | two
 Dock Express: express truck express truck | oneway
 Harbor Mines: roll minefield roll truck truck
 Portcullis: portcullis car
@@ -121,7 +121,7 @@ Customs: portcullis vault portcullis
 High Tide: minefield minefield | three
 
 Stampede: stampede scooter stampede
-Moon Wheel: wheel pinwheel | two
+Moon Wheel: wheel pinwheel | three
 Ghost Train: express blackout express blackout
 Night Shift: portcullis minefield car
 Twin Vaults: vault vault

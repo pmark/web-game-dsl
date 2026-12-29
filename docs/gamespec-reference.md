@@ -1991,7 +1991,6 @@ createCrossing({ arena, runner, loop: LOOP, ticks: TICKS, hot: hotTag, solid: so
 Finds out whether and how easily a runner can get from one place to another past things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does. `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
 
 - `watch: (spec: GameSpec) => Slowly<Field[] | undefined>` Watches the rules for a loop, and gives a field for each of `ROOMS`. Gives nothing if it doesn't come round the same.
-- `moments: (field: Field, goals: Crossing) => Slowly<boolean[]>` When in the loop someone who leaves can get across, a yes or a no for each moment tried.
 - `ease: (fields: readonly Field[], goals: Crossing) => Slowly<number>` How much room there is to get across, from 0 for never to 1 for the most whenever one leaves.
 - `luck: (field: Field, goals: Crossing) => number` Whether walking the shortest way without looking gets across, for each moment to leave.
 - `trace: (field: Field, goals: Crossing, leaves: number) => Point[] | undefined` The way across for someone who leaves then: where to be in each tick.

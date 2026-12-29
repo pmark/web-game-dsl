@@ -5,7 +5,7 @@ the parcels, dodge whatever is red and reach the letterbox. The clock gives you 
 seconds, and it starts when you leave the step. Three tries, and the streets never run out.
 
 [`spec.ts`](spec.ts) holds the rules, [`streets.ts`](streets.ts) thinks up the streets,
-[`route.ts`](route.ts) proves that each can be won, [`art.ts`](art.ts) and
+[`tour.ts`](tour.ts) lists the first hundred, [`route.ts`](route.ts) finds the way home, [`art.ts`](art.ts) and
 [`game.ts`](game.ts) have the looks and sounds, and [`bot.ts`](bot.ts) the players
 that test it. The scaffold draws it. Stage it into a new directory with
 
@@ -24,6 +24,8 @@ Open `/tmp/courier/index.html` and press Play, or add `?autoplay` to watch the p
 | Traffic with uneven gaps | Several gates in one lane, each with an `emitter` that fires once a loop, at its own moment |
 | A grate hisses before it blows | `hiss` does no harm, and drops `steam` when it expires |
 | A miss costs a try and no waiting | A state that puts the parcels and the courier back while the street goes on |
+| Wires spark before they are live | As the grates, with a wide `box` |
+| Balls and boulders roll for ever and never stray | `bounce` along `x` and along `y`, which turns them straight back |
 | A thumb that is still down after a miss doesn't run off again | `regrips: 'look'` in `game.ts`, which makes the joystick wait for a new press |
 | The letterbox opens | A timer turns `shut` into `open` when the state that needs every parcel begins |
 | Ticking when time runs low | A status carries an unseen clock with a `lifetime`, which drops a `tick` |
@@ -31,34 +33,45 @@ Open `/tmp/courier/index.html` and press Play, or add `?autoplay` to watch the p
 Whatever has the tag `hot` hurts, and whatever has the tag `solid` is in the way. A new
 danger needs only a tag and a way to come round every loop. The proof finds it by its tag too.
 
-## Streets for ever
+## A hundred streets, and then no end
 
-A level draws up to eight streets or so from its number. Each one is played before anybody sees it:
+[`tour.ts`](tour.ts) has a line for each of the first hundred levels, with a name and a mix that no
+other level has: "Night Shift: portcullis minefield car". The 24 things a street can be made of arrive one by one, up
+to level 91. Ten districts of ten levels each have their own colors, and start a little easier than the last one ended.
+Where everything lies is drawn anew in every game. After level 100 the mixes are drawn too, for ever.
 
-1. It runs for two loops with nobody moving, to note where the danger is in each tick.
-2. From the doorstep, a courier spreads out to every cell that could be reached, leaving at
-   15 moments of the loop. That says whether the letterbox can be reached with 0.6 seconds
-   to spare, and how wide a berth the danger can be given.
-3. Streets that can't be won are thrown out. The level keeps one that is about as easy as it
-   should be, from 0.88 in level 1 down to 0.08.
-4. The planner then plays it by the real rules, and has to win at the first try, and again with the heart if there is one.
+The library does the rest. Its guide is [A hundred levels](../../docs/gamespec-authoring.md#a-hundred-levels).
 
-Finding one takes about a tenth of a second on a computer. So the page thinks up the next
+1. [`createCrossing`](../../docs/gamespec-reference.md#createcrossing) runs a street for two loops with nobody
+   moving, and notes where the danger is in each tick. From the doorstep, a courier then spreads out to every cell that could be
+   reached, leaving at 15 moments of the loop. That says whether the letterbox can be reached with 0.6 seconds
+   to spare, and how wide a berth the danger can be given. The wider and the more often, the easier the street.
+2. [`createLevelMaker`](../../docs/gamespec-reference.md#createlevelmaker) throws out streets that can't be won,
+   and keeps one that is about as easy as its level should be.
+3. The planner then plays it by the real rules, and has to win at the first try, and again with the heart if there is one.
+
+That takes about a quarter of a second on a computer. So the page thinks up the next
 street while this one is played, about three milliseconds at a time.
 
-New things arrive in levels 1, 3, 5, 7, 8 and 11, and from level 10 every fifth street is all of a
-kind. A heart lies in every fourth street, off the way: bring it home and it gives a try back.
+A heart lies in every fourth street, unless it has three parcels, and off the way: bring it home and it gives a try back.
+Whoever loses can go on at the first level of the farthest district they reached.
+
+The mean ease of five streets for each level, from 1 for no trouble at all to 0 for impossible:
+
+| Levels | 1–10 | 11–20 | 21–30 | 31–40 | 41–50 | 51–60 | 61–70 | 71–80 | 81–90 | 91–100 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ease | 0.85 | 0.68 | 0.57 | 0.48 | 0.36 | 0.33 | 0.27 | 0.28 | 0.17 | 0.19 |
 
 ## Does looking matter?
 
-Whole runs, stopped at level 25, by a planner that is a little late and strays a little:
+Whole runs from level 1 to 100, without going on after a loss, by a planner that is a little late and strays a little:
 
-| Late or early by up to | Strays by up to | Levels reached in seven runs |
+| Late or early by up to | Strays by up to | Levels reached |
 | --- | --- | --- |
-| 0 | 0 | 25 in both of two runs |
-| 0.13 seconds | 0.4 | 8, 16, 20, 21, 23, 25, 25 |
-| 0.23 seconds | 0.6 | 7, 8, 9, 10, 13, 14, 16 |
-| 0.33 seconds | 0.8 | 1, 2, 2, 4, 7, 11, 13 |
+| 0 | 0 | past 100, in the one run tried |
+| 0.13 seconds | 0.4 | 40, 40, 50, 57, 58 |
+| 0.23 seconds | 0.6 | 7, 16, 17, 21, 33 |
+| 0.33 seconds | 0.8 | 4, 4, 6, 10, 16 |
 
 Someone who runs straight for the parcels without looking doesn't get to level 5. These are bots. Whether it is fun
 takes a person.
