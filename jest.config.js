@@ -59,6 +59,7 @@ export default {
     "<rootDir>/demos/beacon-campaign/*.test.ts",
     "<rootDir>/demos/beacon-3d/*.test.ts",
     "<rootDir>/demos/stunt-jet/*.test.ts",
+    "<rootDir>/demos/stunt-jet-rescue/*.test.ts",
     "<rootDir>/demos/wrong-foot/*.test.ts",
   ],
 };

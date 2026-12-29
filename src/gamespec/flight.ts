@@ -40,6 +40,20 @@ export type CoursePlan = Readonly<{
 }>;
 
 /**
+ * A moment of a flight, counted from when the run last entered a `state`. A plain number of ticks
+ * counts from the start of the flight, and can't be used after a stop that lasts as long as the player needs.
+ *
+ * @ideas camera that changes when the landing begins; wheels that come out after the last rescue
+ * @example { state: 'landing', after: 30 }
+ */
+export type FlightTime = Readonly<{
+    /** The name of the state. Until the run enters it, the moment hasn't come. */
+    state: string;
+    /** Ticks from there. Defaults to 0. */
+    after?: number;
+}>;
+
+/**
  * Flies a flat game through a 3D world. The rules stay flat: the arena is a window
  * that moves along the `course`, and `views` says how it lies there. So one game can be seen
  * from behind, from the side and from above, and the rules never know.
@@ -58,10 +72,10 @@ export type FlightOptions = Readonly<{
     speed: number;
     /** The way through the world. */
     course: CoursePlan;
-    /** Which view begins how many ticks into each lap. The first begins at 0. */
+    /** Which view begins when, in order. The first begins at 0. */
     views: readonly Readonly<{
-        /** Ticks after the lap began. */
-        from: number;
+        /** Ticks after the lap began, or a state. */
+        from: number | FlightTime;
         /** The view from then on. */
         view: FlightView;
         /** How much of the thumb's way the flyer goes, from 0, where it keeps to the course, to 1. Defaults to 1. */
@@ -112,6 +126,16 @@ export type FlightOptions = Readonly<{
             ticks: number;
         }>;
     }>;
+    /**
+     * Stands still in the air for as long as the run is in one of these states, as a helicopter does, such as to pick
+     * someone up from a boat. The player still moves in the window. How long that is, the rules decide.
+     */
+    hovers?: Readonly<{
+        /** The names of the states. */
+        states: readonly string[];
+        /** Ticks to slow down, and as many to speed up again. Stay in the state for at least as long. Half of them are lost each time. Defaults to 30. */
+        eases?: number;
+    }>;
     /** Comes to a halt when the run enters this state, such as after a crash, and stays there. What was still coming stands still too, and the sights go. */
     stops?: Readonly<{
         /** The name of the state. */
@@ -121,10 +145,10 @@ export type FlightOptions = Readonly<{
     }>;
     /** When parts of the flyer with `folds` fold in and come out again, such as wheels. It leaves no smoke while they are out. */
     wheels?: Readonly<{
-        /** The tick when they begin to fold in. */
-        up: number;
-        /** The tick when they begin to come out. */
-        down: number;
+        /** When they begin to fold in. */
+        up: number | FlightTime;
+        /** When they begin to come out. */
+        down: number | FlightTime;
         /** Ticks that it takes. Defaults to 40. */
         takes?: number;
     }>;
@@ -298,6 +322,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         strip,
         wheels,
         stops,
+        hovers,
     } = options;
     const course = createCourse(options.course);
     const flies = (kind: string) => [follows].flat().includes(kind);
@@ -309,7 +334,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
               strip.takeoff +
               ((rushes.times - 1) * rushes.ticks) / 2)
         : 0;
-    /** Ticks for all of it. */
+    /** Ticks for all of it, without a stop on the way. */
     const lasts =
         (course.length - gains) / speed + (strip ? strip.landing / 2 : 0);
     const invalid = (what: string): never => {
@@ -321,7 +346,12 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         if (!['behind', 'side', 'above'].includes(view))
             invalid(`a view of behind, side or above, not "${view}"`);
         // Only two views can be mixed at a time.
-        if (i > 0 && from < views[i - 1].from + (i > 1 ? swings : 0))
+        const last = views[i - 1]?.from;
+        if (
+            typeof from === 'number' &&
+            typeof last === 'number' &&
+            from < last + (i > 1 ? swings : 0)
+        )
             invalid(`views at least ${swings} ticks apart, as \`swings\` says`);
     });
     let born = new Map<number, number>();
@@ -330,12 +360,48 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     let began = starts === undefined ? 0 : Number.POSITIVE_INFINITY;
     /** The tick when it came to grief, or whatever else stops it. */
     let halted = Number.POSITIVE_INFINITY;
+    /** Every time that it hovered, in ticks since it began. */
+    let rests: { from: number; to: number }[] = [];
+    /** When it was last that the run entered each state, in ticks since it began. */
+    let entered = new Map<string, number>();
     let own: Lie = { ahead: 0, right: 0, up: 0 };
     let lean = { right: 0, up: 0 };
     let eased = { ...own };
     let fresh = true;
     let rolling = 0;
     let side = 1;
+
+    const eases = hovers?.eases ?? 30;
+    /** How many ticks it is behind one that never hovers. `known` leaves out every stop that began later. */
+    const behind = (ticks: number, known = Number.POSITIVE_INFINITY) =>
+        rests.reduce((sum, { from, to }) => {
+            const since = ticks - from;
+            if (since <= 0 || from > known) return sum;
+            const stays = Math.max(0, to - from - eases);
+            const slows = Math.min(since, eases);
+            const stands = Math.min(Math.max(0, since - eases), stays);
+            const goes = Math.min(Math.max(0, since - eases - stays), eases);
+            return (
+                sum +
+                slows ** 2 / (2 * eases) +
+                stands +
+                goes -
+                goes ** 2 / (2 * eases)
+            );
+        }, 0);
+    /** Ticks until something with this `ahead` is in its place, as if nothing stopped it on the way. */
+    const until = (id: number, ahead: number) => {
+        const birth = born.get(id) ?? 0;
+        if (rests.length === 0) return birth + ahead - passed();
+        const [now, then] = [passed() - began, birth - began + ahead];
+        return then - behind(then, birth - began) - (now - behind(now));
+    };
+    /** The tick that a time stands for, or never. */
+    const when = (time: number | FlightTime) =>
+        typeof time === 'number'
+            ? time
+            : (entered.get(time.state) ?? Number.POSITIVE_INFINITY) +
+              (time.after ?? 0);
 
     /** Ticks since it began. */
     const flown = () => Math.max(0, passed() - began);
@@ -356,7 +422,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     const passed = () =>
         halting() ? halted + (gone() - along(halted - began)) / speed : tick;
     /** The same if nothing stops it, at this tick. */
-    function along(now: number): number {
+    function along(ticks: number): number {
+        const now = ticks - behind(ticks);
         if (!strip) return now * speed;
         const { takeoff, landing } = strip;
         const left = Math.max(0, lasts - now);
@@ -389,7 +456,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         if (!wheels) return 0;
         const { up, down, takes = 40 } = wheels;
         return (
-            smooth((flown() - up) / takes) - smooth((flown() - down) / takes)
+            smooth((flown() - when(up)) / takes) -
+            smooth((flown() - when(down)) / takes)
         );
     }
 
@@ -397,8 +465,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     function weights() {
         const now = strip ? flown() : flown() % lasts;
         let i = views.length - 1;
-        while (views[i].from > now) i--;
-        const part = smooth((now - views[i].from) / swings);
+        while (i > 0 && when(views[i].from) > now) i--;
+        const part = smooth((now - when(views[i].from)) / swings);
         // The very first view has nothing to come from.
         if (part >= 1 || (i === 0 && flown() < swings))
             return [[views[i], 1] as const];
@@ -441,7 +509,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     }
 
     return {
-        /** Ticks for the whole flight, or once around a course without a `strip`. */
+        /** Ticks for the whole flight without its `hovers`, or once around a course without a `strip`. */
         lasts,
         /** Goes back to the start of the course. */
         reset() {
@@ -450,6 +518,8 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             began = starts === undefined ? 0 : Number.POSITIVE_INFINITY;
             fresh = true;
             halted = Number.POSITIVE_INFINITY;
+            rests = [];
+            entered = new Map();
             rolling = 0;
             side = 1;
             own = { ahead: 0, right: 0, up: 0 };
@@ -466,6 +536,17 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             if (starts && after.state === starts && began > after.tick)
                 // A run can also begin in that state.
                 began = before.state === starts ? before.tick : after.tick;
+            if (after.state !== undefined && after.state !== before.state) {
+                const now = after.tick - began;
+                entered.set(after.state, now);
+                const resting = rests.find(
+                    ({ to }) => to === Number.POSITIVE_INFINITY,
+                );
+                const stays = hovers?.states.includes(after.state);
+                if (resting && !stays) resting.to = now;
+                if (stays && !resting && now >= 0)
+                    rests.push({ from: now, to: Number.POSITIVE_INFINITY });
+            }
             if (stops && after.state === stops.state && halted > after.tick)
                 halted = before.tick;
             if (rolls && after.counters[rolls] > before.counters[rolls]) {
@@ -528,8 +609,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             const thing = things[kind];
             const place = thing ? lie(at, thing.view) : blended(at);
             if (thing?.ahead !== undefined)
-                place.ahead +=
-                    (thing.ahead - (passed() - (born.get(id) ?? 0))) * speed;
+                place.ahead += until(id, thing.ahead) * speed;
             return {
                 ...spot(place),
                 fold: 0,
@@ -562,9 +642,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                 if (thing?.ahead === undefined) return false;
                 const place = lie(at, thing.view);
                 const left =
-                    place.ahead -
-                    own.ahead +
-                    (thing.ahead - (passed() - (born.get(id) ?? 0))) * speed;
+                    place.ahead - own.ahead + until(id, thing.ahead) * speed;
                 if (left < 0 || left > far * 1.6) return false;
                 const { right, up } = points(left);
                 return (

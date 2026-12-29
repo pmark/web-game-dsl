@@ -40,6 +40,7 @@ test('every character is led with the joystick, and only the listed games follow
         'paint-tag',
         'sheepdog',
         'stunt-jet',
+        'stunt-jet-rescue',
     ]);
 });
 
