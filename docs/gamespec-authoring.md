@@ -136,7 +136,7 @@ handles drawing, input and frame rate.
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
-| Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |
+| Chasers that find their way around walls, a crowd to lead, and a ring that shows what a blast will reach | [Paint Tag](../demos/paint-tag/README.md) |
 | Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
 | Particles moved by gravity, whirls, magnets and wind | [Undertow](../demos/undertow/README.md) |
 | Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
@@ -705,7 +705,7 @@ turns a press, a pull and a release into that command and draws the aim.
 [Star Tug](../demos/star-tug/README.md) does this.
 
 For buttons, a live count and a bot, add any of these to the definition.
-[Pond](../demos/pond/game.ts) and [Paint Tag](../demos/paint-tag/game.ts) use them all:
+[Pond](../demos/pond/game.ts) uses them all:
 
 - `tools` puts arcade push buttons on the control panel, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
