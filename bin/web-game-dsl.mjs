@@ -70,7 +70,7 @@ function copyExample(from, target, within = []) {
                 /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
                 "'web-game-dsl'",
             )
-            .replace(/'\.\.\/([\w-]+)\/(\w+)'/g, (_, other, file) => {
+            .replace(/'\.\.\/([\w-]+)\/(\w+)(?:\.js)?'/g, (_, other, file) => {
                 others.add(other);
                 return `'./${other}/${file}'`;
             });

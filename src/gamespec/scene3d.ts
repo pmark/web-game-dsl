@@ -501,9 +501,15 @@ function build(spec: GameSpec, options: Scene3DOptions) {
     const ground = (at: Point) => Math.max(0, land?.height(at) ?? 0);
 
     const crowds = new Map(
-        Object.entries({ ...options.models, ...options.statuses }).map(
-            ([id, { parts }]) => [id, createCrowd(scene, parts)],
-        ),
+        // A status may have the name of a kind.
+        [
+            ...Object.entries(options.models).map(
+                ([id, model]) => [`kind ${id}`, model] as const,
+            ),
+            ...Object.entries(options.statuses ?? {}).map(
+                ([id, model]) => [`status ${id}`, model] as const,
+            ),
+        ].map(([look, { parts }]) => [look, createCrowd(scene, parts)]),
     );
     const shades = createCrowd(
         scene,
@@ -704,9 +710,13 @@ export function createScene3D(
             const floor = ground(at);
             const grown = calm ? 1 : Math.min(1, 0.35 + age * 4);
             for (const [look, one] of [
-                [kind, model],
+                [`kind ${kind}`, model],
                 ...statuses.map(
-                    (status) => [status, options.statuses?.[status]] as const,
+                    (status) =>
+                        [
+                            `status ${status}`,
+                            options.statuses?.[status],
+                        ] as const,
                 ),
             ] as const) {
                 if (!one) continue;

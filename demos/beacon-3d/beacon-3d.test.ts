@@ -24,6 +24,18 @@ describe('Beacon Defense 3D', () => {
             ]);
     });
 
+    it('shows the same canyon when a place gets other rules', () => {
+        const [, { spec }] = places.nodes;
+        const at = { x: 34, y: 27 };
+        const other = { ...spec, spawns: spec.spawns.slice(1) };
+        expect(settingOf(other).land?.height(at)).toBe(
+            settingOf(spec).land?.height(at),
+        );
+        expect(settingOf(spec).land?.height(at)).not.toBe(
+            settingOf(places.nodes[0].spec).land?.height(at),
+        );
+    });
+
     it.each(places.nodes.map((place, i) => [place.id, place.spec, i] as const))(
         'puts rock where the rules have it in %s, and never in front of the beacon',
         (_, spec, i) => {
