@@ -17,28 +17,27 @@ export function openRecord(
     /** A name that no other game uses. Changing it starts everyone afresh. */
     game: string,
 ) {
+    /** Only what couldn't be stored. */
     let kept: string | null = null;
-    try {
-        kept = localStorage.getItem(keyOf(game));
-    } catch {
-        // Some embedded pages may not store anything.
-    }
     return {
-        /** What was written last, or undefined if there is nothing that can be read. */
+        /** What was written last, also by another tab, or undefined if there is nothing that can be read. */
         read(): unknown {
             try {
-                return kept === null ? undefined : JSON.parse(kept);
+                const text = kept ?? localStorage.getItem(keyOf(game));
+                return text === null ? undefined : JSON.parse(text);
             } catch {
                 return undefined;
             }
         },
         /** Replaces the whole record. */
         write(value: unknown) {
-            kept = JSON.stringify(value);
+            const text = JSON.stringify(value);
             try {
-                localStorage.setItem(keyOf(game), kept);
+                localStorage.setItem(keyOf(game), text);
+                kept = null;
             } catch {
-                // The page still has it.
+                // Some embedded pages may not store anything.
+                kept = text;
             }
         },
     };

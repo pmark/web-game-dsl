@@ -184,7 +184,7 @@ export async function buildPage(definition) {
         console.error(String(error));
         process.exit(1);
     });
-    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {})])
+    for (const { file } of [...Object.values(game.sprites?.pictures ?? {}), ...Object.values(game.sound?.sounds ?? {}), ...Object.values(game.places?.map.legend ?? {}).flatMap((mark) => mark?.picture ?? [])])
         if (file && !/^(data|https?):/.test(file))
             throw new Error(`The page can't reach "${file}". Import the file and pass what the import gives you`);
     return { game, html };

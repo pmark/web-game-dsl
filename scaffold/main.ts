@@ -257,6 +257,8 @@ const journey = game.places && openRecord(game.title);
 let place: Place | undefined;
 /** Starts one of the open places, with what the whole journey has earned. */
 function enterPlace(id: string) {
+    // One that was paused for a look at the map is given up.
+    if (phase === 'paused') keepScore();
     if (!places?.enter(id)) return;
     place = game.places?.nodes.find((node) => node.id === id);
     if (!place) return;
@@ -291,7 +293,9 @@ function showMap() {
             [about, marks?.gives?.(now.total)].filter(Boolean).join('\n'),
         ),
         actions: [
-            { label: 'Play', press: () => enterPlace(now.suggested) },
+            phase === 'paused'
+                ? { label: 'Resume', press: run.togglePause }
+                : { label: 'Play', press: () => enterPlace(now.suggested) },
             { label: 'New journey', press: askAfresh, small: true },
         ],
     });
@@ -308,7 +312,8 @@ function askAfresh() {
                 label: 'New journey',
                 press() {
                     places?.load();
-                    journey?.write(places?.record());
+                    // A bot's journey is nobody's.
+                    if (!autoplay) journey?.write(places?.record());
                     beginAgain();
                 },
                 small: true,
@@ -326,8 +331,10 @@ function showPlaces() {
     const { reached } = places.snapshot();
     const got = marks ? end.counters[marks.counter] : 0;
     places.finish(won ? 'won' : 'lost', got);
-    // A bot's journey is nobody's.
-    if (won && !autoplay) journey?.write(places.record());
+    if (won && !autoplay) {
+        places.join(journey?.read());
+        journey?.write(places.record());
+    }
     const now = places.snapshot();
     const { id, name } = place;
     const again: MenuAction = {
@@ -352,6 +359,12 @@ function showPlaces() {
         actions: watching ? [] : actions,
         ends: true,
     });
+}
+
+/** A record counts, even when its game is given up. */
+function keepScore() {
+    if (score !== undefined && !autoplay)
+        bestHere().offer(run.snapshot().counters[score]);
 }
 
 /** Kept for the whole visit, because a page that may not store anything has only these. */
@@ -776,7 +789,11 @@ function beginAgain() {
         // The first place teaches the game, so nobody has to find it on a map.
         if (autoplay || !places?.snapshot().won.length)
             enterPlace(game.places.start);
-        else showMap();
+        else {
+            // What a bot was still playing would go on under the map.
+            if (phase !== 'ready') run.load(game.spec);
+            showMap();
+        }
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
@@ -789,9 +806,7 @@ const screen = createScreen({
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
     togglePause: run.togglePause,
     startOver() {
-        // A record counts, even when its game is given up.
-        if (score !== undefined && !autoplay)
-            bestHere().offer(run.snapshot().counters[score]);
+        keepScore();
         // What was won before stays.
         if (place) enterPlace(place.id);
         else beginAgain();

@@ -28,7 +28,7 @@ const STYLE = `
 [data-menu] [data-actions] { align-self: center; }
 }
 /* With a mouse, nothing is out of reach. */
-@media (hover: hover) and (min-height: 501px) { [data-menu] { grid-template-rows: fit-content(75%) auto; align-content: center; padding-bottom: 16px; } }
+@media (hover: hover) and (min-height: 501px) { [data-menu] { grid-template-rows: fit-content(75%) auto; align-content: center; padding-bottom: 16px; } [data-menu]:has([data-covered]) { grid-template-rows: minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { [data-menu] { animation: none; } }`;
 
 /** The last moment of the game stays in sight this long. */

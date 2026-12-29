@@ -90,6 +90,14 @@ test.each([
     expect([won, open, total]).toEqual([[], ['harbor'], 0]);
 });
 
+test('joins what another tab won, and loses nothing', () => {
+    const map = createWorldMap(spec, { v: 1, won: { harbor: 3 } });
+    win(map, 'shoals', 1);
+    map.join({ v: 1, won: { harbor: 2, breakwater: 2, shoals: 2 } });
+    map.join(undefined);
+    expect(map.record().won).toEqual({ harbor: 3, breakwater: 2, shoals: 2 });
+});
+
 test('snapshots and authored connections are detached', () => {
     const input = structuredClone(spec);
     const map = createWorldMap(input);

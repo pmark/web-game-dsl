@@ -290,7 +290,7 @@ export const game: GameDefinition = {
   the `about` of the glowing place goes under it. A place needs a `size` of a quarter to a third of
   the width, for thumbs on small phones.
 - **What was won is kept** on the device under the game's `title`, so the journey goes on after
-  the page closes. **New journey** on the map starts it afresh, after asking. A bot's wins with
+  the page closes. Pause has the map too, with a way back. **New journey** on the map starts it afresh, after asking. A bot's wins with
   `?autoplay` aren't kept.
 - **Every open place can be played again.** Both sides of a fork stay open.
 - **`marks`** say how well a place was won, by a counter such as the hearts that were left. The best

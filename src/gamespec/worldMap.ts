@@ -154,6 +154,11 @@ export function createWorldMap(
         },
         /** What to keep between visits. */
         record: (): JourneyRecord => ({ v: 1, won: Object.fromEntries(won) }),
+        /** Adds what another record has, such as one from another tab. Nothing that was won is lost. */
+        join(other: unknown) {
+            for (const [id, marks] of readWon(other))
+                won.set(id, Math.max(marks, won.get(id) ?? 0));
+        },
         /** Goes on from another record, such as another player's, or starts afresh without one. */
         load(other?: unknown) {
             won = readWon(other);

@@ -2726,7 +2726,7 @@ openRecord(game: string)
 
 Opens the one record that a game keeps between visits, such as the places that were won. It holds anything that JSON can. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
 
-- `read: () => unknown` What was written last, or undefined if there is nothing that can be read.
+- `read: () => unknown` What was written last, also by another tab, or undefined if there is nothing that can be read.
 - `write: (value: unknown) => void` Replaces the whole record.
 
 ## route.ts
@@ -3763,4 +3763,5 @@ Follows a journey through a world map. It doesn't run or store anything itself: 
 - `enter: (id: string) => boolean` Starts an open place, and gives up one that is being played. Returns false, and does nothing, if it isn't open.
 - `finish: (result: 'won' | 'lost', marks?: number) => boolean` Ends the place being played. A win opens the places after it and keeps its `marks`, such as how much health was left, if they are the most so far. A loss changes nothing. Returns false if nothing was being played.
 - `record: () => JourneyRecord` What to keep between visits.
+- `join: (other: unknown) => void` Adds what another record has, such as one from another tab. Nothing that was won is lost.
 - `load: (other?: unknown) => void` Goes on from another record, such as another player's, or starts afresh without one.
