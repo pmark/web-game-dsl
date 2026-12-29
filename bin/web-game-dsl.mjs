@@ -56,29 +56,43 @@ function copyExample(from, target, within = []) {
         throw new Error(
             `The examples ${from} and ${within.at(-1)} need each other`,
         );
-    mkdirSync(target, { recursive: true });
+    const own = join(root, 'demos', from);
     const others = new Set();
-    for (const name of readdirSync(join(root, 'demos', from))) {
-        if (/\.test\.ts$|\.md$/.test(name)) continue;
-        const text = readFileSync(join(root, 'demos', from, name), 'utf8')
-            .replace(`npm run trials -- ${from}`, 'npm run trials -- bot.ts')
-            .replace(
-                /'\.\.\/\.\.\/src\/gamespec\/(\w+)(\.js)?'/g,
-                "'web-game-dsl/$1'",
-            )
-            .replace(
-                /'\.\.\/\.\.\/scaffold\/definition(\.js)?'/g,
-                "'web-game-dsl'",
-            )
-            .replace(
-                /'\.\.\/([\w-]+)\/([\w-]+)(?:\.js)?'/g,
-                (_, other, file) => {
-                    others.add(other);
-                    return `'./${other}/${file}'`;
-                },
-            );
-        writeFileSync(join(target, name), text);
-    }
+    /** What an import in one of its folders is called in the copy. */
+    const renamed = (whole, path, folder) => {
+        const [place, name, ...rest] = relative(root, resolve(folder, path))
+            .replace(/\.js$/, '')
+            .split(sep);
+        if (place === 'src' && name === 'gamespec')
+            return `'web-game-dsl/${rest.join('/')}'`;
+        if (place === 'scaffold' && name === 'definition')
+            return "'web-game-dsl'";
+        if (place !== 'demos' || name === from || !rest.length) return whole;
+        others.add(name);
+        const up = relative(folder, own).split(sep).join('/') || '.';
+        return `'${up}/${name}/${rest.join('/')}'`;
+    };
+    const copy = (folder, to) => {
+        mkdirSync(to, { recursive: true });
+        for (const entry of readdirSync(folder, { withFileTypes: true })) {
+            const { name } = entry;
+            if (/\.test\.ts$|\.md$/.test(name)) continue;
+            if (entry.isDirectory()) {
+                copy(join(folder, name), join(to, name));
+                continue;
+            }
+            const text = readFileSync(join(folder, name), 'utf8')
+                .replace(
+                    `npm run trials -- ${from}`,
+                    'npm run trials -- bot.ts',
+                )
+                .replace(/'(\.\.\/[^'\s]+)'/g, (whole, path) =>
+                    renamed(whole, path, folder),
+                );
+            writeFileSync(join(to, name), text);
+        }
+    };
+    copy(own, target);
     for (const other of others)
         copyExample(other, join(target, other), [...within, from]);
 }

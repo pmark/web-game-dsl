@@ -37,9 +37,11 @@ describe('Stunt Jet', () => {
         ]);
         expect(first.from).toBe(0);
         expect(flies.from).toBeGreaterThan(LEAVES);
-        expect(PLAY.from).toBeGreaterThan(flies.from + SWINGS);
-        expect(PLAY.to).toBeLessThanOrEqual(last.from);
-        expect(LANDING.over).toBeGreaterThan(last.from + SWINGS);
+        expect(PLAY.from).toBeGreaterThan(Number(flies.from) + SWINGS);
+        // The landing begins with its state.
+        expect(last.from).toEqual({ state: 'landing' });
+        expect(PLAY.to).toBeLessThanOrEqual(LANDING.from);
+        expect(LANDING.over).toBeGreaterThan(LANDING.from + SWINGS);
     });
 
     it.each(levels)('has to be landed gently in level %i', (level) => {
@@ -238,13 +240,19 @@ describe('Stunt Jet', () => {
         if (!options.flight || !land) throw new Error('It has both');
         const flight = createFlight(options.flight, spec.arena);
         const now = { entities: [], counters: {}, tick: 0 };
-        flight.ticked(
-            { ...now, state: 'ready' } as never,
-            { ...now, state: 'flying' } as never,
-        );
         // As low as the thumb can take it, and in the middle and at both sides, all the way around.
-        for (const x of [1.2, HOME.x, WIDTH - 1.2])
+        for (const x of [1.2, HOME.x, WIDTH - 1.2]) {
+            flight.reset();
+            flight.ticked(
+                { ...now, state: 'ready' } as never,
+                { ...now, state: 'flying' } as never,
+            );
             for (let tick = 0; tick <= LASTS; tick += 2) {
+                if (tick - LANDING.from === 0 || tick - LANDING.from === 1)
+                    flight.ticked(
+                        { ...now, tick: tick - 1, state: 'flying' } as never,
+                        { ...now, tick, state: 'landing' } as never,
+                    );
                 const lands = tick > LANDING.over;
                 const low = tick < LANDING.from ? HOME.y + RANGE : GROUND - 7;
                 const y = lands ? GROUND : low;
@@ -262,5 +270,6 @@ describe('Stunt Jet', () => {
                     expect(at.y).toBeLessThan(STRIP.to);
                 } else expect(over).toBeGreaterThan(1.2);
             }
+        }
     });
 });

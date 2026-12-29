@@ -8,7 +8,7 @@ const NAVY = '#33305e';
 const SUN = '#ffbf3f';
 
 /** A part and its twin on the other side. */
-const both = (part: Part): Part[] => {
+export const both = (part: Part): Part[] => {
     const [x, y, z] = part.at ?? [0, 0, 0];
     const [a, b, c] = part.turn ?? [0, 0, 0];
     const other: Part = { ...part, at: [x, -y, z], turn: [-a, b, -c] };
@@ -18,7 +18,7 @@ const both = (part: Part): Part[] => {
     return [part, { ...other, folds: [-d, e, -f], hinge: [u, -v, w] }];
 };
 /** The same parts, all this many times larger. */
-const larger = (parts: readonly Part[], times: number): Part[] => {
+export const larger = (parts: readonly Part[], times: number): Part[] => {
     const by = ([x, y, z]: Triple): Triple => [x * times, y * times, z * times];
     return parts.map((part) => ({
         ...part,

@@ -23,10 +23,26 @@ know the world. [`createRail`](../../src/gamespec/rail.ts) makes the things that
 | File | What it holds |
 | --- | --- |
 | [`spec.ts`](spec.ts) | The rules, and where hoops, stars and balloons come |
-| [`course.ts`](course.ts) | The way from the airstrip around the island and back, and when the wheels and the view change |
-| [`game.ts`](game.ts) | The island, the light of each level, sounds, and flat pictures for devices without 3D |
+| [`course.ts`](course.ts) | The way from the airstrip around the island and back |
+| [`game.ts`](game.ts) | Its name, its words and its island |
 | [`models.ts`](models.ts) | The jet with its wheels, hoops, the airstrip, trees and houses as lists of plain shapes |
 | [`bot.ts`](bot.ts) | The players that test it |
+
+## Make another flight from it
+
+The folder [`kit/`](kit) holds what every flight shares: takeoff, landing, camera, island and sounds.
+[Stunt Jet Rescue](../stunt-jet-rescue/README.md) is a second flight made from it. A new one needs a way to fly, what to do there, and how that looks.
+
+| File | What it holds |
+| --- | --- |
+| [`kit/plan.ts`](kit/plan.ts) | Makes the timetable from a list of corners: legs, stops, views, wheels and landing |
+| [`kit/rules.ts`](kit/rules.ts) | The rules of every flight, to which each `Extra` adds its own |
+| [`kit/trail.ts`](kit/trail.ts) | Hoops, stars and balloons along the way |
+| [`kit/rescues.ts`](kit/rescues.ts) | Stops where the jet hovers until everyone is aboard |
+| [`kit/sea.ts`](kit/sea.ts) | A sea to dive into and leap out of |
+| [`kit/island.ts`](kit/island.ts) | The island, with room for things of your own |
+| [`kit/looks.ts`](kit/looks.ts) | The light of each level, sounds, and flat pictures for devices without 3D |
+| [`kit/players.ts`](kit/players.ts) | The players that test a flight |
 
 ```sh
 npm run scaffold:stage -- /tmp/stunt-jet demos/stunt-jet/game.ts

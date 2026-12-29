@@ -121,6 +121,12 @@ export const games = [
         picture: { open: '?autoplay&3d', seconds: 26 },
     },
     {
+        id: 'stunt-jet-rescue',
+        about: 'Dive into the sea, leap out again, then hover to lift people out of the water and bring them home to a cheering village.',
+        // The build has no graphics processor, so it has to ask for the 3D picture.
+        picture: { open: '?autoplay&3d', seconds: 42 },
+    },
+    {
         id: 'three-loop-roguelite',
         about: 'Steer a salvage ship to both gold cores before the window closes.',
     },
