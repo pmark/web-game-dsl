@@ -219,6 +219,34 @@ describe('Stunt Jet Rescue', () => {
             },
         );
 
+        it('frees the whale for whoever cuts the last knot at the last moment', () => {
+            let missed = 0;
+            let saved = 0;
+            // The knots give up after 630 ticks.
+            for (let waits = 605; waits < 635; waits++) {
+                const run = createSimulation(specOf(REEF));
+                let now = run.snapshot();
+                let ticks = 0;
+                while (now.state !== 'landing') {
+                    if (now.state === 'rescue1') ticks++;
+                    const { cuts } = now.counters;
+                    now = run.step(
+                        now.state !== 'rescue1' ||
+                            (cuts === KNOTS.length - 1 && ticks < waits)
+                            ? { x: 15, y: 25 }
+                            : KNOTS[cuts] ?? { x: 15, y: 25 },
+                    );
+                }
+                const all = now.counters.cuts === KNOTS.length;
+                expect(now.counters.saved).toBe(all ? 1 : 0);
+                if (all) saved++;
+                else missed++;
+            }
+            // Both happened, so the last moment was among them.
+            expect(saved).toBeGreaterThan(0);
+            expect(missed).toBeGreaterThan(0);
+        });
+
         it('never leaps out of the air', () => {
             const play = players.slow();
             for (let rests = 20; rests < 66; rests += 5) {
@@ -237,7 +265,8 @@ describe('Stunt Jet Rescue', () => {
                         kind.startsWith('jet'),
                     );
                     if (now.counters.bigLeaps > was.counters.bigLeaps)
-                        expect(jet?.kind).toBe('jetWet');
+                        // In the waves, and not up in the air.
+                        expect(jet?.at.y).toBeGreaterThan(13);
                 }
             }
         });
