@@ -338,6 +338,7 @@ export const game: GameDefinition = {
   `spec` are only for someone new.
 - **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
   pauses. Don't keep a counter that a run has to start afresh with, such as lives.
+  Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
 - **Bots start with the `spec`.** Also play it with many coins, because a game that is fair for
   someone new can be too easy for someone rich.
 - **`players: true`** shows who plays on the title of a game that lives by itself, so that a

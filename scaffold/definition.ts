@@ -108,8 +108,8 @@ export type GameDefinition = Readonly<{
      */
     score?: string;
     /**
-     * Counters that stay with whoever plays from one game to the next, such as coins, a
-     * number of hats or the last level that was reached. The page puts what the player has into the rules
+     * Counters that stay with whoever plays from one game to the next, such as coins or
+     * hats found. They must be amounts, because what two open tabs earn is added up. The page puts what the player has into the rules
      * before every run, and keeps it when a run is paused, given up or over. A bot's aren't kept.
      */
     keeps?: readonly string[];
