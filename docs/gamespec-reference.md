@@ -72,6 +72,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons beside the game | [isControl](#iscontrol) |
 | buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
+| buzz when a bee turns | [Cue: turn](#cue-turn) |
 | campaign | [WorldMap](#worldmap) |
 | canyon | [CanyonOptions](#canyonoptions) |
 | cap on enemies | [Limits](#limits) |
@@ -163,6 +164,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy waves | [Spawn](#spawn) |
 | energy bar | [Gauge](#gauge) |
 | engine exhaust | [SparkStyle](#sparkstyle) |
+| engine that answers the steering | [Cue: turn](#cue-turn) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
 | escort through a pass | [CanyonOptions](#canyonoptions) |
@@ -515,6 +517,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | time trial | [ghostAt](#ghostat) |
+| tires that squeal | [Cue: turn](#cue-turn) |
 | title screen | [createMenu](#createmenu) |
 | title screen | [mountOverlay](#mountoverlay) |
 | title screen | [createScreen](#createscreen) |
@@ -579,6 +582,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | whirlpool | [Launch](#launch) |
 | whirlpool | [Field](#field) |
 | whirlpool | [RingPicture](#ringpicture) |
+| whoosh on a swerve | [Cue: turn](#cue-turn) |
 | win | [Outcome](#outcome) |
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
@@ -3253,6 +3257,8 @@ A sound made in code, so it needs no file and no license. Several notes play one
 | `seconds` | `number` | yes | How long it takes in all, from 0.01 to 5. |
 | `slide` | `number` | no | What each note's pitch is multiplied by as it plays, from 0.01 to 100. 0.5 falls an octave and 2 rises one. Defaults to 1. |
 | `volume` | `number` | no | From 0 to 1. Defaults to 0.5. |
+| `flutter` | `number` | no | Beats this many times a second, up to 100, in loudness and a little in pitch, as wings and engines do. About 25 buzzes and 8 throbs. |
+| `swell` | `number` | no | How much of each note it takes to grow loud, from 0 to 0.9. Then it dies away. Without it a note starts at its loudest, as if struck. |
 
 ### Tones
 
@@ -3348,6 +3354,23 @@ Plays `sound` when the run ends. `on` is `won` or `lost`.
 
 Options: `on: 'won' | 'lost'`, `sound: string`
 
+#### Cue: turn
+
+With `on` as `turn`, plays `sound` when something that matches `who`, a kind or tag, changes direction. A sharper turn sounds higher and louder. Gentle curves are silent, and one turn soon after another is quieter.
+
+```ts
+{ on: 'turn', who: 'bee', sound: 'buzz' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `'turn'` | yes | Described above. |
+| `who` | `Selector` | yes | Described above. |
+| `sound` | `string` | yes | Described above. |
+| `rest` | `number` | no | The fewest ticks between two of these. Defaults to 12. |
+| `crowd` | `Selector` | no | A kind or tag to count. The more there are, the deeper and fuller it sounds, and the shorter it rests, down to half. |
+| `full` | `number` | no | How many of the `crowd` make it as deep as it gets. Defaults to 40. |
+
 ### SoundTable
 
 Every sound a game has and when each one plays.
@@ -3373,6 +3396,15 @@ soundsFor(spec: GameSpec, cues: readonly Cue[], before: GameSnapshot, after: Gam
 ```
 
 Names the sounds that one tick sets off, each at most once, in cue order. It needs no browser, so a test can check what a game would play.
+
+### createTurns
+
+```ts
+createTurns(spec: GameSpec, cues: readonly Cue[]): (before: GameSnapshot, after: GameSnapshot) => { sound: string; pitch: number; loud: number; voices: number; }[]
+```
+
+Listens for turns. Give what it returns each tick in order. It answers with the sounds of the `turn` cues that go off, with how high and how loud each one is next to how it was written. It needs no browser.
+
 
 ### renderTone
 
@@ -3569,7 +3601,7 @@ How a kind or status looks. A picture's name alone does for most.
 | `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
 | `glow` | `string` | no | A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. |
 | `recedes` | `number` | no | Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. |
-| `sways` | `number` | no | Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. |
+| `sways` | `number` | no | Wanders smoothly round its place by up to this many arena units, each one in its own way and at its own pace, so that a crowd looks alive. Only the picture moves. |
 
 ### SpriteTable
 
