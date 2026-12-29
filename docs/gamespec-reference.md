@@ -3649,6 +3649,7 @@ Water at the height of 0, with waves and foam along the shore. It needs `land`, 
 | `shallow` | `string` | yes | Its color at the shore. |
 | `deep` | `string` | yes | Its color where the land is 2 or more under it. |
 | `foam` | `string` | yes | The color of foam and glints. |
+| `under` | `string` | no | The color of the haze for a camera that goes under it. With it, the water can be seen through, from both sides. |
 
 ### Prop
 
