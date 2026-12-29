@@ -93,8 +93,10 @@ function weather(): Spawn[] {
 /** One flower more in the load: 1 is worth 1, 2 are worth 4, 3 are worth 9. */
 const pick: ContactEffect[] = [
     { type: 'add', counter: 'pollen', amount: 1 },
-    { type: 'add', counter: 'nectar', amount: 2, times: 'pollen' },
-    { type: 'add', counter: 'nectar', amount: -1 },
+    ...['nectar', 'total'].flatMap((counter): ContactEffect[] => [
+        { type: 'add', counter, amount: 2, times: 'pollen' },
+        { type: 'add', counter, amount: -1 },
+    ]),
 ];
 
 export const specFor = (seed: number, level = 1): GameSpec => ({
@@ -102,11 +104,15 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
     seed,
     arena: { width: 24, height: 24 },
     // `sky` is the light that is left before the rain. `lost` counts what it washed away.
+    // `total` is the honey there would be if the load were home, and `calls` counts how
+    // often the hive has called for a load that is enough.
     counters: {
         honey: 0,
         goal: goalOf(level),
         pollen: 0,
         nectar: 0,
+        total: 0,
+        calls: 0,
         gold: 0,
         jelly: 0,
         lost: 0,
@@ -115,6 +121,31 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
         sky: RAIN_EVERY,
     },
     limits: { entities: 140 },
+    // `enough` as long as bringing the load home would end the level.
+    states: ['gather', 'enough'],
+    transitions: [
+        {
+            from: 'gather',
+            to: 'enough',
+            when: {
+                type: 'counter',
+                counter: 'total',
+                comparison: 'at-least',
+                value: goalOf(level),
+            },
+        },
+        // The rain took it.
+        {
+            from: 'enough',
+            to: 'gather',
+            when: {
+                type: 'counter',
+                counter: 'total',
+                comparison: 'at-most',
+                value: goalOf(level) - 1,
+            },
+        },
+    ],
     statuses: [
         { id: 'fast', duration: 3, speed: 1.8 },
         { id: 'asking', duration: 30 },
@@ -304,6 +335,12 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
     ],
     timers: [
         {
+            state: 'enough',
+            at: 1,
+            every: 24,
+            effects: [{ type: 'add', counter: 'calls', amount: 1 }],
+        },
+        {
             at: 1,
             every: 1,
             effects: [{ type: 'add', counter: 'sky', amount: -1 }],
@@ -329,6 +366,7 @@ export const specFor = (seed: number, level = 1): GameSpec => ({
             every: RAIN_EVERY,
             effects: [
                 { type: 'add', counter: 'lost', amount: 1, times: 'nectar' },
+                { type: 'add', counter: 'total', amount: -1, times: 'nectar' },
                 { type: 'set', counter: 'pollen', to: 0 },
                 { type: 'set', counter: 'nectar', to: 0 },
                 { type: 'set', counter: 'shower', to: 12 },

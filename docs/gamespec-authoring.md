@@ -759,6 +759,13 @@ const sound: SoundTable = {
 - **A cue's `on`** is `spawn`, `hurt`, `heal`, `defeat`, `expire`, `remove`,
   `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
   `defeat` and not also `hurt`.
+- **A sound that answers the steering** has `on: 'turn'`. A sharper turn sounds higher and
+  louder, a gentle curve makes no sound, and `rest` keeps it rare. With a `crowd` it gets
+  deeper, fuller and more frequent as there are more of them. `createTurns` lists what it
+  plays, for a test.
+- **Buzzes, engines and hums** are two `sawtooth` tones a few hertz apart, each with a
+  `flutter` of about 25 and a `swell`, over a low `triangle`. Honey Hurry's `buzz` is one.
+  Phones can't play the lowest tones, and the sawtooth's overtones carry them there.
 - **Make assets in code first.** Pixel pictures and tones need no download and
   no license. Shots repeat most, so keep them short, low and near 0.15 in volume, and
   give a gun that fires by itself a `near`, so it is quiet when nothing is
@@ -821,10 +828,11 @@ In a crowd of helpers, people lose the one they steer. Four pieces keep it in si
 and any game can use each of them. [Honey Hurry](../demos/honey-hurry/game.ts) has all
 four.
 
-- **The crowd steps back.** Give its [look](gamespec-reference.md#look) `recedes: 0.45`,
-  which makes it paler and a little blurred, and draw it in quiet colors without dark
-  outlines. `sways: 0.15` lets each one drift a little in its own way, so that the crowd
-  feels alive.
+- **The crowd steps back.** Leave dark outlines and white to the leader. The crowd's own
+  colors can still be bright. Its [look](gamespec-reference.md#look) can have `recedes`,
+  which makes it paler and a little blurred, and much of it looks dull on a dark ground.
+  `sways: 0.6` lets each one hover about its place in its own way, so that the crowd feels
+  alive.
 - **The leader comes forward.** Give it a `glow`, a light outline and a larger `size`, and
   list it last in `kinds`, so that nothing covers it.
 - **It has room.** Let it [carry](gamespec-reference.md#carry) an unseen circle, and let a
@@ -835,7 +843,7 @@ four.
 
 ```ts
 kinds: {
-    worker: { pictures: ['worker'], size: 1.7, recedes: 0.45, sways: 0.15 },
+    worker: { pictures: ['worker'], size: 1.7, recedes: 0.15, sways: 0.6 },
     queen: { pictures: ['queen'], size: 2.7, glow: '#fff3b8' },
 }
 ```
