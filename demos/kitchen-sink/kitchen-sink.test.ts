@@ -273,6 +273,7 @@ describe('the game uses every GameSpec option', () => {
                 spawn: true,
                 become: true,
                 join: true,
+                swap: true,
                 push: true,
             },
         );
@@ -311,6 +312,7 @@ describe('the game uses every GameSpec option', () => {
         expectAll<keyof Command>(fields(list(spec.commands)), {
             id: true,
             target: true,
+            with: true,
             state: true,
             cost: true,
             effects: true,

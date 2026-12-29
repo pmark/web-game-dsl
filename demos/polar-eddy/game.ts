@@ -56,9 +56,7 @@ export const game: GameDefinition = {
     scene(g) {
         paintSky(g, ['#1d5a72', '#1a4a6b', '#253f6d', '#3d3b6e']);
     },
-    layers: [
-        ripples({ depth: 1, color: '#c9f0ec4a', width: 0.13, every: 4.5 }),
-    ],
+    layers: [ripples({ depth: 1, color: '#c9f0ec66', width: 0.13, every: 4 })],
     pilot,
     exhaust: {
         styles: {

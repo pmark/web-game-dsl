@@ -5,6 +5,7 @@ const STYLE = `
 [data-menu][hidden] { display: none; }
 [data-menu] > * { width: min(100%, 22rem); }
 [data-menu] [data-said] { min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+:where([data-menu] [data-said][data-covered]) { position: relative; overflow: hidden; }
 [data-menu] [data-said]::before, [data-menu] [data-said]::after { content: ""; margin: auto; }
 [data-menu] h2 { margin: 0; font-size: clamp(1.7em, 9vw, 2.4em); line-height: 1.15; text-wrap: balance; }
 [data-menu] p { margin: .6em 0 0; font-size: 1.05em; line-height: 1.4; white-space: pre-line; text-wrap: pretty; }
@@ -27,7 +28,7 @@ const STYLE = `
 [data-menu] [data-actions] { align-self: center; }
 }
 /* With a mouse, nothing is out of reach. */
-@media (hover: hover) and (min-height: 501px) { [data-menu] { grid-template-rows: fit-content(75%) auto; align-content: center; padding-bottom: 16px; } }
+@media (hover: hover) and (min-height: 501px) { [data-menu] { grid-template-rows: fit-content(75%) auto; align-content: center; padding-bottom: 16px; } [data-menu]:has([data-covered]) { grid-template-rows: minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { [data-menu] { animation: none; } }`;
 
 /** The last moment of the game stays in sight this long. */
@@ -69,6 +70,8 @@ export type Menu = Readonly<{
     note?: string;
     /** Something of the page's own, such as a choice of powers. */
     content?: Element;
+    /** Fills the whole screen of the game in place of the words, such as a map to tap. `title` is then only read aloud. */
+    cover?: Element;
     /** The buttons, the most likely one first. Leave them out when nobody is playing. */
     actions?: readonly MenuAction[];
     /**
@@ -164,11 +167,14 @@ export function createMenu(
 
     /** Shows it in place of the one before. */
     function show(menu: Menu) {
-        const { title, text, lines = [], note, content, ends } = menu;
+        const { title, text, lines = [], note, content, cover: picture } = menu;
+        const { ends } = menu;
         hide();
         said.replaceChildren();
         row.replaceChildren();
-        add('h2', title);
+        said.toggleAttribute('data-covered', picture !== undefined);
+        if (picture) said.append(picture);
+        else add('h2', title);
         screen.setAttribute('aria-label', title);
         if (text) add('p', text);
         if (note) add('p', note).dataset.note = '';

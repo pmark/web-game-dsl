@@ -1,8 +1,9 @@
+import { type BurstTable, burstsFor } from '../../src/gamespec/bursts';
 import {
     type GameSnapshot,
     createSimulation,
 } from '../../src/gamespec/simulation';
-import { GOAL, tug } from './game';
+import { GOAL, game, tug } from './game';
 
 type Aim = readonly [x: number, y: number];
 const count = ({ entities }: GameSnapshot, wanted: string) =>
@@ -105,4 +106,14 @@ test('a line that is still docking after the last flick counts', () => {
     );
     expect(end.counters).toEqual({ score: 150, fuel: 0, tow: 5 });
     expect(end.status).toBe('won');
+});
+
+test('every flick says at the tug what it took, also the last one', () => {
+    const states = play(Array<Aim>(9).fill([0.1, 0]));
+    const said = states.flatMap((now, i) =>
+        i === 0
+            ? []
+            : burstsFor(tug, game.bursts as BurstTable, states[i - 1], now),
+    );
+    expect(said.map(({ says }) => says)).toEqual(Array(9).fill('-1 ⛽'));
 });

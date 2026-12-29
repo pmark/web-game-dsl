@@ -1,9 +1,10 @@
 /** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
 import { randomFrom } from '../../src/gamespec/random';
-import { glowPicture } from '../../src/gamespec/scenery';
+import { glowPicture, ripples } from '../../src/gamespec/scenery';
 import { svgPicture } from '../../src/gamespec/sprites';
 import { escort, specFor } from './bot';
+import { map } from './map';
 import {
     CHARGE,
     HALO,
@@ -13,8 +14,11 @@ import {
     WIDTH,
     WINDS,
     canyonOf,
+    gifts,
+    idOf,
     pilot,
     places,
+    specWith,
 } from './spec';
 
 /** The cliffs from their dark tops down to the lit edge, then the shore and deeper and deeper water. */
@@ -32,13 +36,15 @@ const CUTS = [
     [-5.2, '#18475f'],
 ] as const;
 
+const VIEW = { width: 28, height: 42, follows: 'beacon', ahead: 0.6 };
+const waterOf = (spec: GameDefinition['spec']) => canyonOf(idOf(spec));
+
 function ground(g: CanvasRenderingContext2D, spec: GameDefinition['spec']) {
-    const node = places.nodes.find((place) => place.spec === spec);
-    const canyon = canyonOf(node?.id ?? places.start);
+    const canyon = waterOf(spec);
     g.fillStyle = '#231f3d';
     g.fillRect(0, 0, WIDTH, HEIGHT);
     for (const [wider, color] of CUTS) canyon.paint(g, color, wider);
-    const random = randomFrom(7, 'rocks', node?.name.length ?? 0);
+    const random = randomFrom(7, 'rocks', idOf(spec).length);
     // Loose rocks on the cliffs, lit from the lamp's side.
     for (let i = 0; i < 260; i++) {
         const x = random.next() * WIDTH;
@@ -66,20 +72,6 @@ function ground(g: CanvasRenderingContext2D, spec: GameDefinition['spec']) {
             Math.PI * 2,
         );
         g.fill();
-    }
-    // Waves, where there is water. They are part of the picture, so they cost no frame anything.
-    g.strokeStyle = '#d5f5ec2e';
-    g.lineWidth = 0.13;
-    g.lineCap = 'round';
-    for (let i = 0; i < 520; i++) {
-        const x = random.next() * WIDTH;
-        const y = random.next() * HEIGHT;
-        const long = 0.5 + random.next() * 0.9;
-        if (canyon.room({ x, y }) < long + 0.4) continue;
-        g.beginPath();
-        g.moveTo(x - long, y);
-        g.quadraticCurveTo(x, y - long * 0.5, x + long, y);
-        g.stroke();
     }
     // The barge's route.
     g.strokeStyle = '#ffe0a359';
@@ -156,8 +148,25 @@ export const game: GameDefinition = {
         'The lamp barge never stops. Slide your thumb to sail the beacon, which shoots at whatever is near. Break the wrecks ahead of the barge, and be back before the drifters get to it. Embers double your fire.',
     floor: '#231f3d',
     ticksPerSecond: TICKS_PER_SECOND,
-    view: { width: 28, height: 42, follows: 'beacon', ahead: 0.6 },
+    view: VIEW,
     ground,
+    layers: (spec) => {
+        const canyon = waterOf(spec);
+        return [
+            ripples({
+                depth: 1,
+                color: '#d5f5ec48',
+                width: 0.13,
+                every: 3.4,
+                // Only where a whole wave fits between the banks. A layer's
+                // `y` counts from where the view is at its lowest.
+                strength: ({ x, y }) =>
+                    canyon.room({ x, y: y + HEIGHT - VIEW.height }) > 1.9
+                        ? 1
+                        : 0,
+            }),
+        ];
+    },
     pilot,
     exhaust: {
         styles: {
@@ -393,8 +402,24 @@ export const game: GameDefinition = {
     bot: () => escort(1),
     places: {
         ...places,
+        map,
+        // Lamps saved anywhere help everywhere, so it pays to go back.
+        marks: {
+            counter: 'charge',
+            most: CHARGE,
+            color: '#ffd36e',
+            gives: (lamps) => {
+                const embers = gifts(lamps);
+                return embers
+                    ? `${lamps} lamps: ${embers} extra ${
+                          embers === 1 ? 'ember' : 'embers'
+                      }`
+                    : undefined;
+            },
+        },
         nodes: places.nodes.map((place, i) => ({
             ...place,
+            spec: (lamps: number) => specWith(place.id, lamps),
             bot: () => escort(i + 1),
         })),
     },

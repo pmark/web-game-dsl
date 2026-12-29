@@ -183,6 +183,26 @@ export const game: GameDefinition = {
     },
     instructions: `Pull back anywhere and let go to flick the tug. Crates it touches line up behind it. Tow them to the green dock: the longer the line, the more each one is worth. Saws cut the line but not the tug. Get ${GOAL} points with ${FUEL} flicks.`,
     flick: { command: 'flick', reach: REACH },
+    gauge: {
+        counter: 'fuel',
+        label: 'Fuel',
+        icon: '⛽',
+        color: '#ffa62b',
+        low: 2,
+    },
+    // Says what a flick took right where everyone looks, at the tug.
+    bursts: {
+        bursts: {
+            burn: {
+                colors: ['#ffa62b', '#ffe08a'],
+                count: 10,
+                speed: 6,
+                says: '{fuel} ⛽',
+                seconds: 1.1,
+            },
+        },
+        cues: [{ on: 'state', state: 'roll', at: 'tug', burst: 'burn' }],
+    },
     sprites: {
         pictures: {
             dock: { circle: '#2f8f6b' },

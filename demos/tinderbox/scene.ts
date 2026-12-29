@@ -31,6 +31,8 @@ const ABOVE = [
 export type Extras = Readonly<{
     ground: Readonly<Record<string, Paint>>;
     above: Readonly<Record<string, Paint>>;
+    /** Kinds that lie flat as oil does, with flames in the middle and no health bar. */
+    puddles?: readonly string[];
 }>;
 
 const healthsOf = ({ kinds }: GameSpec) =>
@@ -48,6 +50,7 @@ export function createScene(
     if (!context) throw new Error('No 2D canvas context');
     const g: CanvasRenderingContext2D = context;
     const radii = new Map(spec.kinds.map(({ id, radius }) => [id, radius]));
+    const puddles = new Set(['oil', ...(extras.puddles ?? [])]);
     let healths = healthsOf(spec);
     const GROUND_LAYERS = [...Object.keys(extras.ground), ...GROUND];
     const ABOVE_LAYERS = [...Object.keys(extras.above), ...ABOVE];
@@ -159,7 +162,7 @@ export function createScene(
             const flicker = 1 + 0.12 * Math.sin(tick * 1.7 + id * 2);
             const size = kind === 'brazier' ? 1 : radius * 0.7;
             // Above a burning creature's face, so you can still tell what it is.
-            const lift = kind === 'brazier' || kind === 'oil' ? 0.3 : 0.95;
+            const lift = kind === 'brazier' || puddles.has(kind) ? 0.3 : 0.95;
             stamp(
                 'flame',
                 { x: at.x, y: at.y - radius * lift },
@@ -168,7 +171,7 @@ export function createScene(
             );
         }
         const full = healths.get(kind);
-        if (kind === 'hero' || kind === 'oil' || !health || !full) return;
+        if (kind === 'hero' || puddles.has(kind) || !health || !full) return;
         if (health === full) return;
         const x = (at.x - radius) * unit;
         const y = (at.y - radius - 0.55) * unit;

@@ -1,4 +1,5 @@
 /** Ready-made scenery for a page: skies, mountains, weather and glows. The rules never see it. */
+import type { Point } from './spec.js';
 import { type ImagePicture, svgPicture } from './sprites.js';
 import type { Layer } from './view.js';
 
@@ -129,53 +130,166 @@ export function weather({
 }
 
 /**
- * Small waves on open water seen from above, for a layer. They repeat, and
- * cost one line of drawing however many there are.
+ * Small waves on open water seen from above, for a layer. Each one fades in,
+ * drifts a little and fades out, and the next comes up somewhere else.
  *
- * @ideas sea; lake; ripples; sand dunes from above; snow drifts
- * @example { depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+ * @ideas sea; lake; ripples; moonlight on water; sand dunes from above; snow drifts
+ * @example { depth: 1, color: '#bfe8e855', width: 0.12, every: 5 }
  */
 export type RippleOptions = Readonly<{
     /** How much they move with the game, from 0 to 1. */
     depth: number;
-    /** Their color, mostly see-through. */
+    /** Their color when they are strongest, mostly see-through. */
     color: string;
     /** How thick the lines are, in arena units. */
     width: number;
     /** About how far apart they are, in arena units. */
     every: number;
+    /** About how many seconds each one takes to come and go. Defaults to 7, which is calm. */
+    seconds?: number;
+    /**
+     * How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or
+     * more near a light. It runs once for each new wave, so it may take its time.
+     * Its place is the layer's. With a `depth` of 1 that is the arena's, but
+     * where the arena is taller than the `view` and has no `loopsY`, add the
+     * arena's height less the view's to its `y`.
+     */
+    strength?: (at: Point) => number;
 }>;
 
-/** Makes a layer of small waves. */
-export function ripples({ depth, color, width, every }: RippleOptions): Layer {
-    return {
-        depth,
-        draw(g, left, right, bottom, top = 0) {
-            const sway = performance.now() / 1400;
+/** Makes a layer of small waves. They hold still for reduced motion. */
+export function ripples({
+    depth,
+    color,
+    width,
+    every,
+    seconds = 7,
+    strength = () => 1,
+}: RippleOptions): Layer {
+    /** The wave that one square of the water shows, and how long each lasts there. */
+    type Square = {
+        pace: number;
+        start: number;
+        turn: number;
+        at: Point;
+        long: number;
+        strong: number;
+    };
+    const squares = new Map<string, Square>();
+    const mix = (i: number, j: number, k: number) =>
+        Math.abs(Math.sin(i * 12.99 + j * 78.23 + k * 37.72) * 43758.5) % 1;
+    const calm =
+        typeof matchMedia === 'function'
+            ? matchMedia('(prefers-reduced-motion: reduce)')
+            : { matches: false };
+    let clock = 0;
+    let last = performance.now();
+    /** One wave. Copying it is less work than drawing each curve. */
+    let picture: HTMLCanvasElement | undefined;
+    /** Canvas pixels in an arena unit when the picture was made. */
+    let sharp = 0;
+
+    function paint(scale: number) {
+        sharp = scale;
+        const half = every * 0.24;
+        const high = half * 0.175;
+        const made = document.createElement('canvas');
+        made.width = Math.ceil((half + width) * 2 * scale);
+        made.height = Math.ceil((high + width * 2) * scale);
+        const g = made.getContext('2d');
+        if (g) {
+            g.scale(scale, scale);
             g.strokeStyle = color;
             g.lineWidth = width;
             g.lineCap = 'round';
-            for (let j = Math.floor(top / every) - 1; j * every < bottom; j++) {
-                // A line for each row. One path over the whole canvas is slow.
-                g.beginPath();
+            g.beginPath();
+            g.moveTo(width, high + width);
+            g.quadraticCurveTo(
+                width + half,
+                width - high,
+                width + half * 2,
+                high + width,
+            );
+            g.stroke();
+        }
+        picture = made;
+        return made;
+    }
+
+    function squareAt(i: number, j: number): Square {
+        const key = `${i},${j}`;
+        let square = squares.get(key);
+        if (!square) {
+            square = {
+                pace: seconds * (0.75 + 0.5 * mix(i, j, 0.5)),
+                start: mix(i, j, 0.7),
+                turn: -1,
+                at: { x: 0, y: 0 },
+                long: 0,
+                strong: 0,
+            };
+            squares.set(key, square);
+        }
+        const turn = Math.floor(clock / square.pace + square.start);
+        if (turn !== square.turn) {
+            const size = mix(i, j, turn + 0.3);
+            square.turn = turn;
+            square.at = {
+                x: (i + mix(i, j, turn + 0.1)) * every,
+                y: (j + mix(i, j, turn + 0.2)) * every,
+            };
+            square.long = every * (0.32 + 0.32 * size);
+            // Some squares stay empty for a while.
+            square.strong = size < 0.15 ? 0 : strength(square.at);
+        }
+        return square;
+    }
+    return {
+        depth,
+        draw(g, left, right, bottom, top = 0) {
+            const now = performance.now();
+            // After a pause they go on from where they were.
+            if (!calm.matches) clock += Math.min(100, now - last) / 1000;
+            last = now;
+            // Made again for another screen size, not in every frame of a zoom.
+            const scale = g.getTransform().a;
+            const wave =
+                picture && Math.abs(scale / sharp - 1) < 0.25
+                    ? picture
+                    : paint(scale);
+            const slim = wave.height / wave.width;
+            // A world without an end would fill the memory.
+            if (squares.size > 2000) squares.clear();
+            // A wave reaches out of its square, so one just past the view may show.
+            const more = every / 2;
+            for (
+                let j = Math.floor(top / every) - 1;
+                j * every < bottom + more;
+                j++
+            )
                 for (
                     let i = Math.floor(left / every) - 1;
-                    i * every < right;
+                    i * every < right + more;
                     i++
                 ) {
-                    // The same place always has the same wave.
-                    const mix =
-                        Math.abs(Math.sin(i * 12.99 + j * 78.23) * 43758.5) % 1;
-                    if (mix < 0.3) continue;
-                    const long = every * (0.12 + 0.2 * mix);
-                    const x =
-                        (i + mix) * every + Math.sin(sway + mix * 9) * 0.25;
-                    const y = (j + ((mix * 7) % 1)) * every;
-                    g.moveTo(x - long, y);
-                    g.quadraticCurveTo(x, y - long * 0.5, x + long, y);
+                    const square = squareAt(i, j);
+                    if (!square.strong) continue;
+                    const part =
+                        clock / square.pace + square.start - square.turn;
+                    const seen = square.strong * Math.sin(part * Math.PI) ** 2;
+                    if (seen < 0.02) continue;
+                    const long = square.long * (0.7 + 0.3 * seen);
+                    const x = square.at.x + (part - 0.5) * every * 0.25;
+                    g.globalAlpha = seen;
+                    g.drawImage(
+                        wave,
+                        x - long / 2,
+                        square.at.y,
+                        long,
+                        long * slim,
+                    );
                 }
-                g.stroke();
-            }
+            g.globalAlpha = 1;
         },
     };
 }
