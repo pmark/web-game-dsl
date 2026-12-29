@@ -179,16 +179,16 @@ export function flightRules({
             // Last, so that nothing in a flat picture covers it.
             {
                 id: 'jet',
-                tags: ['flyer'],
+                tags: ['flyer', 'held'],
                 radius: 1.2,
                 movement: [{ type: 'pointer', speed: 0.6 }],
             },
             // Its pieces, which lie where they fall.
-            { id: 'wreck', tags: ['flyer'], radius: 1.2 },
+            { id: 'wreck', tags: ['flyer', 'held'], radius: 1.2 },
             // To land, it only goes up and down, so that a thumb that slips sideways changes nothing.
             {
                 id: 'jetDown',
-                tags: ['flyer'],
+                tags: ['flyer', 'held'],
                 radius: 1.2,
                 movement: [{ type: 'pointer', speed: 0.42, axis: 'y' }],
             },
@@ -265,7 +265,8 @@ export function flightRules({
                 'settler',
             ].map((first) => ({
                 first,
-                second: 'flyer',
+                // A Big Leap goes over the edge.
+                second: first === 'edge' ? 'held' : 'flyer',
                 effects: [{ type: 'push', side: 'second' } as const],
             })),
             {

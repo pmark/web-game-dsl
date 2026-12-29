@@ -3,17 +3,18 @@
  * Whoever it hovers over for a moment is aboard, and it flies on as soon as nobody waits any more.
  */
 import type { Part, Triple } from '../../../src/gamespec/models';
-import type { Point, Spawn } from '../../../src/gamespec/spec';
+import type { Point } from '../../../src/gamespec/spec';
 import type { Picture } from '../../../src/gamespec/sprites';
 import { both, jet, larger } from '../models';
 import type { Looks } from './looks';
-import { AHEAD, type FlightPlan, SWINGS } from './plan';
-import { type Extra, becomes, counts } from './rules';
+import { AHEAD, type FlightPlan } from './plan';
+import type { Extra } from './rules';
+import { COMES, comes, stopsOf } from './stops';
 
 /** Ticks over someone until they are aboard. */
 const LIFTED = 20;
 /** Ticks that a stop waits at most, for each of its people. Nobody else has to hurry. */
-const WAITS = 120;
+const EACH = 120;
 
 /** The rules of the stops of a plan. `people` says where someone waits in the window, at each of them. */
 export function rescues(
@@ -22,21 +23,21 @@ export function rescues(
 ): Extra {
     if (people.length !== plan.rescues.length)
         throw new RangeError('Every stop of the plan needs its people');
-    /** They are seen from far away, and in their place when the jet stands still, halfway through its slowing down. */
-    const comes = (kind: string, stop: number, at: Point): Spawn => ({
-        kind,
-        state: plan.legs[stop].state,
-        tick: plan.legs[stop].lasts + SWINGS / 2 - AHEAD,
-        at,
+    const stops = stopsOf(plan, {
+        as: 'jetHover',
+        waits: (stop) => EACH * people[stop].length,
+        gives: { person: 'personPast' },
+        gone: ['troubleFar'],
     });
     return {
-        counters: { saved: 0, stops: 0, hovers: 0 },
+        ...stops,
+        counters: { ...stops.counters, saved: 0 },
         kinds: [
             {
                 id: 'personFar',
                 tags: ['waiting'],
                 radius: 2,
-                lifetime: AHEAD + SWINGS / 2,
+                lifetime: COMES,
                 drops: [{ on: 'expire', kind: 'person' }],
             },
             {
@@ -52,14 +53,14 @@ export function rescues(
             { id: 'troubleFar', radius: 2 },
             {
                 id: 'jetHover',
-                tags: ['flyer'],
+                tags: ['flyer', 'held'],
                 radius: 1.2,
                 movement: [{ type: 'pointer', speed: 0.4 }],
             },
         ],
         spawns: people.flatMap((places, stop) => [
-            ...places.map((at) => comes('personFar', stop, at)),
-            comes('troubleFar', stop, { x: 15, y: 20 }),
+            ...places.map((at) => comes(plan, stop, 'personFar', at)),
+            comes(plan, stop, 'troubleFar', { x: 15, y: 20 }),
         ]),
         contacts: [
             {
@@ -68,56 +69,6 @@ export function rescues(
                 effects: [{ type: 'damage', side: 'second', amount: 1 }],
             },
         ],
-        timers: plan.rescues.flatMap((state, i) => {
-            const [before, after] = [plan.legs[i], plan.legs[i + 1]];
-            const on = (
-                state: string,
-                at: number,
-                target: string,
-                effect:
-                    | ReturnType<typeof becomes>
-                    | { type: 'remove'; side: 'first' },
-            ) => ({ state, at, target, effects: [effect] });
-            return [
-                counts(before.state, before.lasts, 'stops'),
-                on(state, 1, 'flyer', becomes('jetHover')),
-                counts(state, 1, 'hovers'),
-                on(
-                    state,
-                    SWINGS + WAITS * people[i].length,
-                    'person',
-                    becomes('personPast'),
-                ),
-                on(after.state, 1, 'jetHover', becomes('jet')),
-                // Long out of sight.
-                on(after.state, 200, 'troubleFar', {
-                    type: 'remove',
-                    side: 'first',
-                }),
-            ];
-        }),
-        transitions: plan.rescues.flatMap((state, i) => [
-            {
-                from: plan.legs[i].state,
-                to: state,
-                when: {
-                    type: 'counter',
-                    counter: 'stops',
-                    comparison: 'at-least',
-                    value: i + 1,
-                } as const,
-            },
-            {
-                from: state,
-                to: plan.legs[i + 1].state,
-                when: {
-                    type: 'count',
-                    of: 'waiting',
-                    comparison: 'at-most',
-                    value: 0,
-                } as const,
-            },
-        ]),
         things: {
             personFar: { view: 'above', ahead: AHEAD },
             person: { view: 'above', ahead: 0 },
@@ -202,79 +153,77 @@ export function rescueLooks({
         },
         pictures: { person: picture },
         unseen: ['personFar', 'troubleFar'],
-        bursts: {
-            bursts: {
-                saved: {
-                    colors: ['#ffd23e', '#ffffff', '#ff8fb0'],
-                    says: '♥',
-                    count: 26,
-                    speed: 9,
-                    falls: 9,
-                    size: 0.5,
-                    seconds: 0.9,
-                },
-                party: {
-                    colors: [
-                        '#ffd23e',
-                        '#ff5647',
-                        '#6fd8c4',
-                        '#c65fb0',
-                        '#ffffff',
-                    ],
-                    count: 90,
-                    speed: 14,
-                    falls: 8,
-                    size: 0.5,
-                    seconds: 2,
-                },
-            },
-            cues: [
-                {
-                    on: 'counter',
-                    counter: 'saved',
-                    at: 'flyer',
-                    burst: 'saved',
-                },
-                { on: 'state', state: 'landed', at: 'flyer', burst: 'party' },
-            ],
-        },
-        sound: {
-            sounds: {
-                rotors: {
-                    wave: 'noise',
-                    notes: Array.from({ length: 48 }, (_, i) =>
-                        i % 2 ? 160 : 620,
-                    ),
-                    seconds: 4,
-                    volume: 0.12,
-                },
-                saved: {
-                    wave: 'triangle',
-                    notes: [392, 523, 659, 784],
-                    seconds: 0.45,
-                    volume: 0.3,
-                },
-                // A crowd, as well as noise can do it.
-                cheer: [
-                    {
-                        wave: 'noise',
-                        notes: [900, 1500, 1200, 1700, 1300, 900],
-                        seconds: 2.6,
-                        volume: 0.16,
-                    },
-                    {
-                        wave: 'triangle',
-                        notes: [523, 659, 784, 659, 784, 1047],
-                        seconds: 1.4,
-                        volume: 0.16,
-                    },
-                ],
-            },
-            cues: [
-                { on: 'state', state: 'rolling', sound: 'cheer' },
-                { on: 'counter', counter: 'hovers', sound: 'rotors' },
-                { on: 'counter', counter: 'saved', sound: 'saved' },
-            ],
-        },
     };
 }
+
+/** Hearts, a party and cheers, wherever someone is saved. */
+export const rescueFeel: Looks = {
+    bursts: {
+        bursts: {
+            saved: {
+                colors: ['#ffd23e', '#ffffff', '#ff8fb0'],
+                says: '♥',
+                count: 26,
+                speed: 9,
+                falls: 9,
+                size: 0.5,
+                seconds: 0.9,
+            },
+            party: {
+                colors: ['#ffd23e', '#ff5647', '#6fd8c4', '#c65fb0', '#ffffff'],
+                count: 90,
+                speed: 14,
+                falls: 8,
+                size: 0.5,
+                seconds: 2,
+            },
+        },
+        cues: [
+            {
+                on: 'counter',
+                counter: 'saved',
+                at: 'flyer',
+                burst: 'saved',
+            },
+            { on: 'state', state: 'landed', at: 'flyer', burst: 'party' },
+        ],
+    },
+    sound: {
+        sounds: {
+            rotors: {
+                wave: 'noise',
+                notes: Array.from({ length: 48 }, (_, i) =>
+                    i % 2 ? 160 : 620,
+                ),
+                seconds: 4,
+                volume: 0.12,
+            },
+            saved: {
+                wave: 'triangle',
+                notes: [392, 523, 659, 784],
+                seconds: 0.45,
+                volume: 0.3,
+            },
+            // A crowd, as well as noise can do it.
+            cheer: [
+                {
+                    wave: 'noise',
+                    notes: [900, 1500, 1200, 1700, 1300, 900],
+                    seconds: 2.6,
+                    volume: 0.16,
+                },
+                {
+                    wave: 'triangle',
+                    notes: [523, 659, 784, 659, 784, 1047],
+                    seconds: 1.4,
+                    volume: 0.16,
+                },
+            ],
+        },
+        cues: [
+            { on: 'state', state: 'rolling', sound: 'cheer' },
+            { on: 'counter', counter: 'hovers', sound: 'rotors' },
+            { on: 'counter', counter: 'saved', sound: 'saved' },
+        ],
+    },
+};

@@ -343,38 +343,39 @@ export type Looks = Readonly<{
     unseen?: readonly string[];
 }>;
 
-/** Makes the 3D picture and the game from a plan, its rules and its looks. */
-export function defineFlight({
-    plan,
-    specFor,
-    levels,
-    extras = [],
-    setting,
-    looks = [],
-    goal,
-    ...own
-}: Readonly<{
+/** One flight of a game. */
+export type Flight = Readonly<{
     plan: FlightPlan;
+    /** Its rules, for a light and a goal that change with the level. */
     specFor: (level: number) => GameSpec;
-    levels: number;
     extras?: readonly Extra[];
     setting: Scene3DOptions['setting'];
     looks?: readonly Looks[];
-    /** What the counter that wins is called. */
-    goal: Readonly<{ label: string; counter: string }>;
-}> &
-    Pick<GameDefinition, 'title' | 'instructions' | 'bot'>) {
-    const first = specFor(1);
-    const flyers = first.kinds.filter(({ tags }) => tags?.includes('flyer'));
-    const merged = <T>(
-        pick: (one: Looks) => Readonly<Record<string, T>> | undefined,
-    ): Record<string, T> => Object.assign({}, ...looks.map(pick));
-    const options: Scene3DOptions = {
+}>;
+
+const isFlyer = ({ tags }: GameSpec['kinds'][number]) =>
+    tags?.includes('flyer') === true;
+const merged = <T>(
+    looks: readonly Looks[],
+    pick: (one: Looks) => Readonly<Record<string, T>> | undefined,
+): Record<string, T> => Object.assign({}, ...looks.map(pick));
+
+/** How a flight looks in 3D. */
+export function optionsOf({
+    plan,
+    specFor,
+    extras,
+    setting,
+    looks = [],
+}: Flight): Scene3DOptions {
+    return {
         camera: { follows: 'jet', distance: 62, wide: 25 },
-        models: { ...shared, ...merged(({ models }) => models) },
+        models: { ...shared, ...merged(looks, ({ models }) => models) },
         flight: {
             ...plan.flight,
-            follows: flyers.map(({ id }) => id),
+            follows: specFor(1)
+                .kinds.filter(isFlyer)
+                .map(({ id }) => id),
             // It hits hard, and skids no farther than this.
             stops: { state: 'crashed', ticks: 24 },
             sights: {},
@@ -401,7 +402,7 @@ export function defineFlight({
         bursts: {
             bursts: {
                 ...BURSTS.bursts,
-                ...merged(({ bursts }) => bursts?.bursts),
+                ...merged(looks, ({ bursts }) => bursts?.bursts),
             },
             cues: [
                 ...BURSTS.cues,
@@ -410,6 +411,61 @@ export function defineFlight({
         },
         setting,
     };
+}
+
+/** Tells the page which flight the rules of a level are for. */
+const WHICH = 'flight';
+
+/**
+ * Makes one game of several flights, one for each level. A page needs the same kinds and counters in
+ * every level, so each flight also gets those of the others, which it never uses.
+ */
+export function defineFlights({
+    levels,
+    goal,
+    ...own
+}: Readonly<{
+    /** The flight of each level, and which of its own levels that is. */
+    levels: readonly (readonly [Flight, number])[];
+    /** What the counter that wins is called. */
+    goal: Readonly<{ label: string; counter: string }>;
+}> &
+    Pick<GameDefinition, 'title' | 'instructions' | 'bot' | 'keeps'>) {
+    const flights = [...new Set(levels.map(([flight]) => flight))];
+    const looks = [...new Set(flights.flatMap(({ looks = [] }) => looks))];
+    const specs = flights.map(({ specFor }) => specFor(1));
+    const kinds = new Map(
+        specs.flatMap(({ kinds }) => kinds.map((kind) => [kind.id, kind])),
+    );
+    /** The jet comes last, so that nothing in a flat picture covers it. */
+    const ids = [...kinds.values()]
+        .sort((a, b) => Number(isFlyer(a)) - Number(isFlyer(b)))
+        .map(({ id }) => id);
+    const counters: GameSpec['counters'] = Object.assign(
+        {},
+        ...specs.map(({ counters }) =>
+            Object.fromEntries(Object.keys(counters).map((name) => [name, 0])),
+        ),
+    );
+    /** The rules of a level, from 1. */
+    const specOf = (level: number): GameSpec => {
+        const [flight, at] = levels[level - 1];
+        const spec = flight.specFor(at);
+        if (flights.length === 1) return spec;
+        const mine = new Map(spec.kinds.map((kind) => [kind.id, kind]));
+        return {
+            ...spec,
+            counters: {
+                ...counters,
+                ...spec.counters,
+                [WHICH]: flights.indexOf(flight),
+            },
+            kinds: ids.flatMap((id) => mine.get(id) ?? kinds.get(id) ?? []),
+        };
+    };
+    const all = flights.map(optionsOf);
+    const optionsFor = (spec: GameSpec) => all[spec.counters[WHICH] ?? 0];
+    const first = specOf(1);
     const game: GameDefinition = {
         ...own,
         ticksPerSecond: TICKS,
@@ -432,14 +488,17 @@ export function defineFlight({
             }
         },
         sprites: {
-            pictures: { ...PICTURES, ...merged(({ pictures }) => pictures) },
+            pictures: {
+                ...PICTURES,
+                ...merged(looks, ({ pictures }) => pictures),
+            },
             kinds: {
                 ...flatLooks(
                     first,
                     looks.flatMap(({ unseen = [] }) => unseen),
                 ),
                 ...Object.fromEntries(
-                    flyers.map(({ id }) => [
+                    first.kinds.filter(isFlyer).map(({ id }) => [
                         id,
                         {
                             pictures: [id === 'wreck' ? 'wreck' : 'jet'],
@@ -449,7 +508,7 @@ export function defineFlight({
                 ),
             },
         },
-        scene3d: (canvas, force) => createScene3D(canvas, options, force),
+        scene3d: (canvas, force) => createScene3D(canvas, optionsFor, force),
         tally: [
             { ...goal, goal: 'goal', color: '#ff5647' },
             { label: 'Stars', counter: 'stars', color: '#ffd23e' },
@@ -458,7 +517,7 @@ export function defineFlight({
         sound: {
             sounds: {
                 ...SOUND.sounds,
-                ...merged(({ sound }) => sound?.sounds),
+                ...merged(looks, ({ sound }) => sound?.sounds),
             },
             cues: [
                 ...SOUND.cues,
@@ -466,7 +525,30 @@ export function defineFlight({
             ],
         },
         spec: first,
-        next: (level) => (level <= levels ? specFor(level) : undefined),
+        next: (level) => (level <= levels.length ? specOf(level) : undefined),
     };
-    return { options, game };
+    return { optionsFor, specOf, game };
+}
+
+/** Makes a game of one flight, whose levels differ in their light and in where things are. */
+export function defineFlight({
+    plan,
+    specFor,
+    levels,
+    extras,
+    setting,
+    looks,
+    ...own
+}: Flight &
+    Readonly<{ levels: number }> &
+    Omit<Parameters<typeof defineFlights>[0], 'levels'>) {
+    const flight = { plan, specFor, extras, setting, looks };
+    const { game, optionsFor } = defineFlights({
+        ...own,
+        levels: Array.from(
+            { length: levels },
+            (_, i) => [flight, i + 1] as const,
+        ),
+    });
+    return { game, options: optionsFor(game.spec) };
 }

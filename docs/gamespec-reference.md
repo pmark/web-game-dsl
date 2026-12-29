@@ -23,6 +23,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | a rival to chase | [recordGhost](#recordghost) |
 | a world that differs from level to level | [Setting](#setting) |
 | a wreck that flies apart | [Part](#part) |
+| ability that has to be found first | [Contact](#contact) |
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -322,6 +323,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | line that splits when it is hit | [Movement: march](#movement-march) |
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
+| lock that needs three keys | [Contact](#contact) |
 | long shelf | [Box](#box) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
@@ -1274,6 +1276,7 @@ Acts on every pair of overlapping circles, on every tick they overlap. They over
 | `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, whether steered or launched. A `push` doesn't count, because it moves things after the contacts. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
 | `speed.above` | `number` | no | Only faster than this, 0 or more. |
 | `speed.atMost` | `number` | no | Only this fast or slower, 0 or more. |
+| `when` | `Condition` | no | Limits the rule to while this holds, such as a counter that says what the player has found. It is asked before any contact of the tick acts, so the order of rules doesn't change it. |
 | `effects` | `readonly ContactEffect[]` | yes | What happens, in order. |
 
 ### Proximity
@@ -1329,7 +1332,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 
 ### Condition
 
-What a transition or an outcome waits for. Each takes exactly one.
+What a transition, an outcome or a contact waits for. Each takes exactly one.
 
 #### Condition: tick
 
@@ -2342,7 +2345,7 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `views[].close` | `number` | no | How far away the camera is, as a part of its usual distance. Defaults to 1. |
 | `views[].round` | `number` | no | Only for `side`: how far the camera is around from straight behind, in degrees. Defaults to 78. From 40 to 60 is a three-quarter view, which shows more of the world. |
 | `views[].looks` | `number` | no | Only for `side`: how far ahead of the window's middle the camera looks. For a flyer that keeps to the back of the window. Defaults to 0. |
-| `views[].high` | `number` | no | Only for `side`: how far above the flyer the camera is, in degrees. Defaults to 5. |
+| `views[].high` | `number` | no | Not for `above`: how far above the flyer the camera is, in degrees. Defaults to 5 for `side` and 6 for `behind`. At 0 it stays under water with a flyer that does. |
 | `views[].rises` | `number` | no | Only for `side`: how much of the flyer's way up and down the camera goes along, from 0 to 1. Defaults to 0. |
 | `views[].lift` | `number` | no | How much higher everything is than the course, in arena units. For a landing, where the course is on the ground and the flyer comes down to it. Defaults to 0. |
 | `sights` | `object` | no | Two frames ahead of the flyer that show where its nose points, one behind the other, as the crosshairs of a space shooter do. `{}` is enough. They show in a view where the thumb moves the flyer, and not in one with a `lift`. |
@@ -3727,10 +3730,10 @@ What a game gives `createScene3D`.
 ### createScene3D
 
 ```ts
-createScene3D(canvas: HTMLCanvasElement, options: Scene3DOptions, force = false): Scene3D | undefined
+createScene3D(canvas: HTMLCanvasElement, given: Scene3DOptions | ((spec: GameSpec) => Scene3DOptions), force = false): Scene3D | undefined
 ```
 
-Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp.
+Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp. Give it a function of the level's rules for levels that differ in more than their `setting`, such as flights with a course of their own. It is asked once for each level.
 
 ## scenery.ts
 

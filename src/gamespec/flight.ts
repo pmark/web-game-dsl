@@ -90,7 +90,7 @@ export type FlightOptions = Readonly<{
         round?: number;
         /** Only for `side`: how far ahead of the window's middle the camera looks. For a flyer that keeps to the back of the window. Defaults to 0. */
         looks?: number;
-        /** Only for `side`: how far above the flyer the camera is, in degrees. Defaults to 5. */
+        /** Not for `above`: how far above the flyer the camera is, in degrees. Defaults to 5 for `side` and 6 for `behind`. At 0 it stays under water with a flyer that does. */
         high?: number;
         /** Only for `side`: how much of the flyer's way up and down the camera goes along, from 0 to 1. Defaults to 0. */
         rises?: number;
@@ -373,6 +373,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     let side = 1;
 
     const eases = hovers?.eases ?? 30;
+    if (!(eases > 0)) invalid(`\`hovers.eases\` above 0, not ${eases}`);
     /** How many ticks it is behind one that never hovers. `known` leaves out every stop that began later. */
     const behind = (ticks: number, known = Number.POSITIVE_INFINITY) =>
         rests.reduce((sum, { from, to }) => {
@@ -694,13 +695,13 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                 far: number,
                 {
                     round = 78,
-                    high = 5,
+                    high,
                     rises = 0,
                     looks = 0,
                     rides = 0.66,
                 }: FlightOptions['views'][number],
             ): Record<FlightView, readonly [Lie, Lie]> => {
-                const [around, over] = [round, high].map(
+                const [around, over] = [round, high ?? 5].map(
                     (one) => (one * Math.PI) / 180,
                 );
                 return {
@@ -709,7 +710,12 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                         {
                             ahead: -0.7 * far,
                             right: right * rides,
-                            up: up * rides + 0.14 * far,
+                            up:
+                                up * rides +
+                                (high === undefined
+                                    ? 0.14
+                                    : 1.3 * Math.tan(over)) *
+                                    far,
                         },
                         {
                             ahead: 0.6 * far,

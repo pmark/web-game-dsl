@@ -58,6 +58,40 @@ run every one of them exactly as written.
 }
 ```
 
+### Find an ability, or a key
+
+A contact with a `when` acts only while that holds. The gate stays shut until the hero has the
+key. For an ability that stays with the player from game to game, name its counter in `keeps`, as
+[Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) does with a leap.
+
+```json
+{
+    "counters": { "keys": 0 },
+    "kinds": [{ "id": "key", "radius": 1 }, { "id": "gate", "radius": 2 }],
+    "spawns": [
+        { "tick": 0, "kind": "key", "at": { "x": 5, "y": 30 } },
+        { "tick": 0, "kind": "gate", "at": { "x": 20, "y": 20 } }
+    ],
+    "contacts": [
+        {
+            "first": "hero",
+            "second": "key",
+            "effects": [
+                { "type": "add", "counter": "keys", "amount": 1 },
+                { "type": "remove", "side": "second" }
+            ]
+        },
+        {
+            "first": "hero",
+            "second": "gate",
+            "when": { "type": "counter", "counter": "keys", "comparison": "at-least", "value": 1 },
+            "effects": [{ "type": "remove", "side": "second" }]
+        },
+        { "first": "gate", "second": "hero", "effects": [{ "type": "push", "side": "second" }] }
+    ]
+}
+```
+
 ### Say when there is enough to finish
 
 Berries only count at the nest, and a storm takes what is carried. `total` holds what is

@@ -3,10 +3,13 @@ import { type Spot, createFlight } from '../../src/gamespec/flight';
 import { createSimulation } from '../../src/gamespec/simulation';
 import { type Player, playOut } from '../../src/gamespec/trials';
 import { players } from './bot';
-import { plan } from './course';
-import { options } from './game';
-import { LEVELS, PEOPLE, specFor } from './spec';
+import { PRIZES as HIGH, KNOTS, plan as reef } from './coral-reef';
+import { LEVELS, game, optionsFor, specOf } from './game';
+import { PEOPLE, plan } from './sea-rescue';
 
+const REEF = 2;
+const options = optionsFor(specOf(1));
+const specFor = specOf;
 const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);
 const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
@@ -106,9 +109,118 @@ describe('Stunt Jet Rescue', () => {
 
     it('has a model for everything that can be seen', () => {
         const unseen =
-            /^(edge|floor|floorUp|ground|lid|lidDown|settler|clock|sea|sky|open)$/;
-        for (const { id } of specFor(1).kinds)
-            if (!unseen.test(id))
-                expect(Object.keys(options.models)).toContain(id);
+            /^(edge|floor|floorUp|ground|lid|lidDown|settler|clock|sea|sky|skyCalm|open|palFar)$/;
+        const models = [1, REEF].flatMap((level) =>
+            Object.keys(optionsFor(specOf(level)).models),
+        );
+        for (const { id } of specOf(1).kinds)
+            if (!unseen.test(id)) expect(models).toContain(id);
+    });
+
+    describe('the gift of the whale', () => {
+        /** Plays a level, for someone with or without the gift. */
+        const fly = (level: number, whales: number, play: Player) => {
+            const spec = specOf(level);
+            const run = createSimulation({
+                ...spec,
+                counters: { ...spec.counters, whales },
+            });
+            let now = run.snapshot();
+            let highest = 99;
+            /** Balloons that nobody gets to without the gift. */
+            let high = 0;
+            while (now.status === 'running') {
+                const next = run.step(play(now, run.order, run.can));
+                const jet = next.entities.find(({ kind }) =>
+                    kind.startsWith('jet'),
+                );
+                highest = Math.min(highest, jet?.at.y ?? 99);
+                if (
+                    next.counters.balloons > now.counters.balloons &&
+                    jet &&
+                    jet.at.y < 9
+                )
+                    high += next.counters.balloons - now.counters.balloons;
+                now = next;
+            }
+            return { ...now, highest, high };
+        };
+
+        it('is won by cutting all the knots, stays with the player, and helps at once', () => {
+            expect(game.keeps).toEqual(['whales']);
+            const end = fly(REEF, 0, players.slow());
+            expect(end.status).toBe('won');
+            expect(end.counters.cuts).toBe(KNOTS.length);
+            expect(end.counters.whales).toBe(1);
+            expect(end.counters.bigLeaps).toBeGreaterThan(0);
+            expect(fly(REEF, 0, players.ace()).high).toBeGreaterThanOrEqual(
+                HIGH.length,
+            );
+        });
+
+        it.each([1, 3, 4])(
+            'opens the sky in level %i, which can be won without it',
+            (level) => {
+                const without = fly(level, 0, players.ace());
+                expect(without.status).toBe('won');
+                expect(without.high).toBe(0);
+                expect(without.highest).toBeGreaterThan(8.9);
+                const gifted = fly(level, 1, players.ace());
+                expect(gifted.status).toBe('won');
+                expect(gifted.high).toBeGreaterThan(2);
+                expect(gifted.highest).toBeLessThan(5);
+                expect(fly(level, 1, players.slow()).status).toBe('won');
+            },
+        );
+
+        it.each(levels)(
+            'never leaves the jet in the sky when something else begins in level %i',
+            (level) => {
+                const spec = specOf(level);
+                // Up and down without a rest, which leaps whenever it can, from many beginnings.
+                for (let beat = 30; beat < 60; beat += 3) {
+                    const run = createSimulation({
+                        ...spec,
+                        counters: { ...spec.counters, whales: 1 },
+                    });
+                    let now = run.snapshot();
+                    while (now.status === 'running') {
+                        const state = now.state;
+                        now = run.step({
+                            x: 15,
+                            y:
+                                state === 'landing'
+                                    ? 25
+                                    : now.tick % (2 * beat) < beat
+                                      ? 40
+                                      : 2,
+                        });
+                        const flyers = now.entities.filter(({ kind }) =>
+                            /^(jet|wreck)/.test(kind),
+                        );
+                        expect(flyers).toHaveLength(1);
+                        if (/^(rescue|landing)/.test(now.state ?? ''))
+                            expect(flyers[0].kind).not.toBe('jetLeap');
+                        if (now.state !== state)
+                            expect(flyers[0].at.y).toBeGreaterThan(8.9);
+                    }
+                }
+            },
+        );
+    });
+
+    it('waits long at the net, and flies on without the whale', () => {
+        const run = createSimulation(specOf(REEF));
+        const play = players.hoops();
+        let now = run.snapshot();
+        let waits = 0;
+        while (now.status === 'running') {
+            now = run.step(play(now, run.order, run.can));
+            if (now.state === 'rescue1') waits++;
+        }
+        expect(waits).toBeGreaterThan(500);
+        expect(now.counters.whales).toBe(0);
+        expect(now.status).toBe('lost');
+        expect(reef.rescues).toEqual(['rescue1']);
     });
 });

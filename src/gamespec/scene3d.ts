@@ -859,10 +859,13 @@ type World = ReturnType<typeof build>;
  * Returns undefined on a device without a graphics processor, so that the page can
  * draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If
  * the game can't keep up, it gets less sharp.
+ *
+ * Give it a function of the level's rules for levels that differ in more than their `setting`, such as
+ * flights with a course of their own. It is asked once for each level.
  */
 export function createScene3D(
     canvas: HTMLCanvasElement,
-    options: Scene3DOptions,
+    given: Scene3DOptions | ((spec: GameSpec) => Scene3DOptions),
     force = false,
 ): Scene3D | undefined {
     const context = canvas.getContext('webgl2', {
@@ -877,6 +880,8 @@ export function createScene3D(
     camera.up.copy(UP);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    /** Those of the level that is loaded. Nothing asks for them before the first one is. */
+    let options = given as Scene3DOptions;
     let world: World | undefined;
     /** The last level, kept until the next one has used its shaders. */
     let old: World | undefined;
@@ -1326,6 +1331,7 @@ export function createScene3D(
         /** Goes to the start of a run. Only other rules need another world. */
         load(spec: GameSpec) {
             if (world?.spec !== spec) {
+                if (typeof given === 'function') options = given(spec);
                 if (options.bursts) checkBursts(spec, options.bursts);
                 old?.dispose();
                 old = world;

@@ -111,3 +111,50 @@ export const whale: Part[] = [
     { shape: 'ball', color: '#33305e', at: [3.6, 1.7, -0.3], size: 0.45 },
     { shape: 'ball', color: '#33305e', at: [3.6, -1.7, -0.3], size: 0.45 },
 ];
+/** A gate of coral, high enough to swim through. */
+export const arch = (color: string): Part[] => [
+    ...[-1, 1].flatMap((side): Part[] => [
+        {
+            shape: 'cone',
+            color,
+            at: [0, side * 4.6, 3],
+            size: [2.6, 2.6, 7],
+        },
+        {
+            shape: 'ball',
+            color,
+            at: [0, side * 3.6, 6.6],
+            size: [2, 2.6, 2.4],
+        },
+    ]),
+    { shape: 'ball', color, at: [0, 0, 8.1], size: [2, 7, 1.9] },
+    { shape: 'ball', color: '#fff3dc', at: [0, 1.4, 9.1], size: 0.8 },
+];
+/** A lamp of the deep. */
+export const jelly: Part[] = [
+    {
+        shape: 'ball',
+        color: '#ffd9ec',
+        at: [0, 0, 0],
+        size: [1.9, 1.9, 1.3],
+        glows: true,
+    },
+    ...[0, 120, 240].map((way): Part => {
+        const [x, y] = [
+            0.5 * Math.cos((way * Math.PI) / 180),
+            0.5 * Math.sin((way * Math.PI) / 180),
+        ];
+        return {
+            shape: 'box',
+            color: '#ff8fb0',
+            at: [x, y, -1.3],
+            size: [0.14, 0.14, 2],
+            hinge: [x, y, -0.4],
+            swings: {
+                far: 16,
+                every: 1.6,
+                ...(way > 0 && { rolls: true as const }),
+            },
+        };
+    }),
+];
