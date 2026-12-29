@@ -42,8 +42,8 @@ is known. `draft` lays the things out by luck, with a pace that fits the level.
 
 `judge` then has a player that sees everything 0.45 seconds late, and whose thumb strays,
 try the pond six times. A pond is worth 1 if it never got into trouble, about 0.5 if it only just
-won and less if it lost. Later on, a pond also counts as faulty if somebody can win it by shoving
-whatever is nearest, without looking for a match. [`createLevelMaker`](../../docs/gamespec-reference.md#createlevelmaker)
+won and less if it lost. Later on, a pond also counts as faulty when shoving
+whatever is nearest wins it as often as looking for a match does. [`createLevelMaker`](../../docs/gamespec-reference.md#createlevelmaker)
 draws up to 10 ponds that can be won and keeps the one nearest to what the level should be.
 That goes from about 0.95 at the start down to 0.33, with a breather after every tenth level.
 

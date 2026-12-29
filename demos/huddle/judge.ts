@@ -1,7 +1,7 @@
 /** Says how hard a pond is, by having a player with slow hands try it a few times. */
 import type { Judged } from '../../src/gamespec/levelMaker';
 import { createSimulation } from '../../src/gamespec/simulation';
-import { chaser, player } from './player';
+import { chaser, matchmaker, player } from './player';
 import { MOST_ICE, type Pond, rules } from './spec';
 
 /** Tries that a level gets from slow hands. */
@@ -41,12 +41,16 @@ export function judge(pond: Pond, level: number): Judged | undefined {
     );
     if (tries.some(({ won, ticks }) => won && ticks < LEAST_TICKS))
         return undefined;
-    // Later on, whoever shoves the nearest one without looking for a match should lose.
-    const careless = [1, 2, 3].filter(
-        (seed) => attempt(pond, { skill: 'sharp', seed, mind: chaser }).won,
-    ).length;
+    // Later on, looking for a match should pay, and shoving whatever is nearest should not.
+    const wins = (mind: typeof chaser) =>
+        [1, 2, 3].filter(
+            (seed) => attempt(pond, { skill: 'sharp', seed, mind }).won,
+        ).length;
     return {
-        faults: 0.08 * careless * Math.min(1, level / 30),
+        faults:
+            0.05 *
+            (3 + wins(chaser) - wins(matchmaker)) *
+            Math.min(1, level / 30),
         ease: tries.reduce((sum, { ease }) => sum + ease, 0) / TRIES,
     };
 }
