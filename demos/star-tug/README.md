@@ -21,6 +21,7 @@ Open `/tmp/star-tug/index.html` and press Start.
 | --- | --- |
 | Pull back and let go | `flick` in the definition gives a command that has a `launch` |
 | The next flick waits until the tug rests | The command needs the state `aim`, which comes back when nothing is `launched` |
+| The glass tube drains, and the next flick's part of it blinks | `gauge` in the definition shows `fuel`, which the command's `cost` takes from |
 | Crates line up behind the tug | `join`, then `become` a kind with a `follow` that has `trail` |
 | A long line is worth much more | The dock adds 1 to `tow`, then 10 `times` it |
 | After the last flick, a line still docks | A timer in the state `dry` waits a moment before it takes the tug away, which loses |

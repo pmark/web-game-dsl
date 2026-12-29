@@ -20,6 +20,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
 | air hockey | [Bounce](#bounce) |
 | alarm for a new phase | [Cue: state](#cue-state) |
+| ammo left | [Gauge](#gauge) |
 | arcade cabinet | [Cabinet](#cabinet) |
 | arcade cabinet | [createCabinet](#createcabinet) |
 | arcade cabinet | [createScreen](#createscreen) |
@@ -78,7 +79,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | chance to score | [ContactEffect: add](#contacteffect-add) |
 | check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
-| choose the next room | [WorldMap](#worldmap) |
+| choose the next level | [WorldMap](#worldmap) |
+| choose where to go | [createAreaMap](#createareamap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
 | clearing | [Cove](#cove) |
 | clock | [Timer](#timer) |
@@ -96,6 +98,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
+| continue where you left off | [openRecord](#openrecord) |
 | conveyor | [Path](#path) |
 | conveyor belt | [Launch](#launch) |
 | conveyor in rows | [Movement: march](#movement-march) |
@@ -145,6 +148,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy that splits | [EntityDrop](#entitydrop) |
 | enemy that walks around walls | [Movement: flee and seek](#movement-flee-and-seek) |
 | enemy waves | [Spawn](#spawn) |
+| energy bar | [Gauge](#gauge) |
 | engine exhaust | [SparkStyle](#sparkstyle) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
@@ -182,6 +186,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | freeze on hit | [ContactEffect: apply](#contacteffect-apply) |
 | freezing sound | [Cue: status](#cue-status) |
 | frightened enemies that run about | [Movement: prowl](#movement-prowl) |
+| fuel gauge | [Gauge](#gauge) |
+| fuel tank | [Gauge](#gauge) |
 | full screen game | [createScreen](#createscreen) |
 | game over | [Outcome](#outcome) |
 | game over screen | [createMenu](#createmenu) |
@@ -191,6 +197,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ghost racing | [ghostAt](#ghostat) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
+| glass tube | [Gauge](#gauge) |
 | glowing hero | [Look](#look) |
 | glowing shot | [glowPicture](#glowpicture) |
 | glowing shots | [Glow](#glow) |
@@ -213,6 +220,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | harbor | [Cove](#cove) |
 | hazard | [EntityKind](#entitykind) |
 | hazard | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
+| heal a chosen friend | [Command](#command) |
 | health potion | [ContactEffect: damage and heal](#contacteffect-damage-and-heal) |
 | hearts | [mountOverlay](#mountoverlay) |
 | helicopter | [PilotOptions](#pilotoptions) |
@@ -245,6 +253,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | leader that stands out from its swarm | [Look](#look) |
 | level clear | [createMenu](#createmenu) |
 | level completion screen | [createMenu](#createmenu) |
+| level select | [AreaMap](#areamap) |
+| level select | [createAreaMap](#createareamap) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | line that splits when it is hit | [Movement: march](#movement-march) |
@@ -261,16 +271,21 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | magic items | [Glow](#glow) |
 | magnet | [Field](#field) |
 | magnets | [Push](#push) |
+| mana | [Gauge](#gauge) |
 | marching army | [Movement: march](#movement-march) |
 | marquee | [Cabinet](#cabinet) |
+| match-three swap | [ContactEffect: swap](#contacteffect-swap) |
 | maze ghosts | [Movement: prowl](#movement-prowl) |
 | maze runner | [PilotOptions](#pilotoptions) |
 | mazes | [MapSpec](#mapspec) |
+| merge two pieces | [Command](#command) |
 | minimap | [RadarOptions](#radaroptions) |
 | missile trail | [Trail](#trail) |
 | mobile web game | [touchLikeApp](#touchlikeapp) |
+| moonlight on water | [RippleOptions](#rippleoptions) |
 | mountains | [HillOptions](#hilloptions) |
 | muzzle flash | [Spray](#spray) |
+| new random level | [createDice](#createdice) |
 | next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
 | no scrolling | [createScreen](#createscreen) |
@@ -283,6 +298,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | orbit | [Field](#field) |
 | orbiting equipment | [Carry](#carry) |
 | orbiting fireball | [Movement: orbit](#movement-orbit) |
+| overworld | [AreaMap](#areamap) |
+| oxygen | [Gauge](#gauge) |
 | paddle | [Box](#box) |
 | paddle or basket that only slides sideways | [Movement: pointer](#movement-pointer) |
 | parallax | [CameraOptions](#cameraoptions) |
@@ -318,6 +335,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platform | [Box](#box) |
 | platforms over a drop | [Ground](#ground) |
+| play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
 | points float up from the hero | [BurstCue](#burstcue) |
@@ -344,6 +362,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | radar | [RadarOptions](#radaroptions) |
 | rain | [WeatherOptions](#weatheroptions) |
 | random hills for each level | [HillOptions](#hilloptions) |
+| random seed | [createDice](#createdice) |
 | random spawns | [Emitter](#emitter) |
 | range of a tower | [RingPicture](#ringpicture) |
 | ranks of invaders | [Movement: march](#movement-march) |
@@ -370,6 +389,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | roads | [MapPath](#mappath) |
 | rocket engine | [Launch](#launch) |
 | rocket flame | [Spray](#spray) |
+| roll the dice | [createDice](#createdice) |
 | rolling dunes | [smooth](#smooth) |
 | rolling fields | [HillOptions](#hilloptions) |
 | rolling hills | [RidgeOptions](#ridgeoptions) |
@@ -382,6 +402,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | safe area and notch | [createScreen](#createscreen) |
 | sand dunes from above | [RippleOptions](#rippleoptions) |
 | sand or ice underfoot | [Status](#status) |
+| save progress | [openRecord](#openrecord) |
 | score | [ContactEffect: add](#contacteffect-add) |
 | score for a defeat | [CounterDrop](#counterdrop) |
 | score multiplier | [ContactEffect: add](#contacteffect-add) |
@@ -396,6 +417,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
 | shockwave | [Field](#field) |
@@ -407,10 +429,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| show what a shot costs | [Gauge](#gauge) |
+| shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
 | ski slope | [smooth](#smooth) |
 | sky | [Look](#look) |
+| sliding puzzle | [ContactEffect: swap](#contacteffect-swap) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
 | smash through at speed | [Contact](#contact) |
@@ -443,6 +468,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
+| stars on each level | [AreaMap](#areamap) |
 | stars that pass by | [WeatherOptions](#weatheroptions) |
 | start over | [createScreen](#createscreen) |
 | starting layout | [Spawn](#spawn) |
@@ -453,9 +479,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | stop zooming | [touchLikeApp](#touchlikeapp) |
 | survive for a while | [Condition: tick](#condition-tick) |
 | swap a weapon | [Command](#command) |
+| swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
+| switch party members | [ContactEffect: swap](#contacteffect-swap) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
 | tap a friend to help it | [Tap](#tap) |
+| tap one thing and then another | [Command](#command) |
 | tap to catch | [Tap](#tap) |
 | tap to drop food | [Tap](#tap) |
 | tap to walk there around walls | [Movement: pointer](#movement-pointer) |
@@ -483,6 +512,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | town on a hill | [Flat](#flat) |
 | tracer | [Trail](#trail) |
 | tractor beam | [Launch](#launch) |
+| trade places with an enemy | [ContactEffect: swap](#contacteffect-swap) |
+| trail of levels | [AreaMap](#areamap) |
 | trailing helper | [Movement: follow](#movement-follow) |
 | train car | [Box](#box) |
 | train of wagons | [Movement: follow](#movement-follow) |
@@ -499,6 +530,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
+| type a seed | [createDice](#createdice) |
+| unlock levels | [WorldMap](#worldmap) |
+| unlocks that stay | [openRecord](#openrecord) |
 | unpredictable waves | [Chance](#chance) |
 | upgrade choices | [mountOverlay](#mountoverlay) |
 | upgrade choices | [Menu](#menu) |
@@ -530,6 +564,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
+| world map | [AreaMap](#areamap) |
+| world map | [createAreaMap](#createareamap) |
+| world map | [WorldMap](#worldmap) |
 | zoom in near the ground | [ViewOptions](#viewoptions) |
 | zoom out up high | [ViewOptions](#viewoptions) |
 
@@ -879,7 +916,7 @@ type Side = 'first' | 'second'
 
 ### ContactEffect
 
-What a contact or proximity rule does to its pair, or a timer or command to its `target`. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
+What a contact or proximity rule does to its pair, a timer to its `target`, or a command to its `target` and what it names `with` it. Effects apply in listed order and each rolls its own `chance`. `side` picks which entity, and a side that was already removed is passed over.
 
 #### ContactEffect: add
 
@@ -1000,7 +1037,7 @@ Turns that `side` into another `kind` at the end of the tick. It keeps its place
 
 #### ContactEffect: join
 
-Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers or commands.
+Makes that `side` belong to the other at the end of the tick, and leave with it. If the other belongs to something itself, it joins that leader. Its launch ends, and `follow`, `orbit` and `around` rules start to work. Something that already has an owner stays with it, also when that owner turns into another kind. Not for timers, or commands without a `with`.
 
 ```ts
 { type: 'join', side: 'second' }
@@ -1010,6 +1047,18 @@ Makes that `side` belong to the other at the end of the tick, and leave with it.
 | --- | --- | --- | --- |
 | `side` | `Side` | yes | Described above. |
 | `chance` | `Chance` | no | Probability of joining. Defaults to 1. |
+
+#### ContactEffect: swap
+
+The two trade places at the end of the tick. Everything else about them stays, such as their emitters' cooldowns. Does nothing if either is removed in that tick or in an orbit. A contact that lasts trades them again on every tick, so use it in a command or a proximity rule's `enter`. Not for timers, or commands without a `with`.
+
+```ts
+{ type: 'swap' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `chance` | `Chance` | no | Probability of trading places. Defaults to 1. |
 
 - [Push](#push): Moves that `side` away from the other, for walls, crowds and knockback.
 
@@ -1097,7 +1146,7 @@ Acts once when a pair comes into range and once when it parts again. If one of t
 
 ### Command
 
-Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved.
+Something the player can order one entity to do. Give it with the simulation's [`order`](#createsimulation), and ask `can` whether it would work now. The pointer isn't involved. With a `with` it takes two things, such as two towers that trade places.
 
 ```ts
 { id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
@@ -1107,11 +1156,12 @@ Something the player can order one entity to do. Give it with the simulation's [
 | --- | --- | --- | --- |
 | `id` | `string` | yes | A unique name, which the order uses. |
 | `target` | `Selector` | yes | What the order can be given to. |
+| `with` | `Selector` | no | A second thing that the order must name, as its own `with`. It is side `second`, and can't be the target itself. |
 | `state` | `string` | no | Only works in this state. |
 | `cost` | `object` | no | Taken from a counter. The order does nothing if there isn't enough. |
 | `cost.counter` | `string` | yes | The counter that pays. |
 | `cost.amount` | `number` | yes | How much it takes, above 0. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens to the target, in order. It is side `first`. Without a `with` there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. |
 
 ### Timer
 
@@ -1127,7 +1177,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 | `every` | `number` | no | Ticks between repeats, at least 1. Omit it to fire once. |
 | `state` | `string` | no | Only runs in this state. It starts over each time the state begins. |
 | `target` | `Selector` | no | Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. |
-| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
+| `effects` | `readonly ContactEffect[]` | yes | What happens, in order. The target is side `first`, there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. Without a `target`, only `add` and `set`, which run once. |
 
 ### Condition
 
@@ -1277,6 +1327,7 @@ Gives one of the spec's commands to one entity.
 | --- | --- | --- | --- |
 | `command` | `string` | yes | The command's `id`. |
 | `target` | `number` | yes | The entity's `id`, from a snapshot. |
+| `with` | `number` | no | The `id` of the second entity, for a command that has a `with`. |
 | `aim` | `Point` | no | Which way a `launch` sends it, and how hard: a length of 1 is full strength, and longer counts as 1. It must be finite. |
 
 ### GameSnapshot
@@ -1382,6 +1433,71 @@ Keeps the best score on this device, under a name that no other game uses. Where
 
 - `read: () => number` The best so far, or 0.
 - `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
+
+## areaMap.ts
+
+Source: [`src/gamespec/areaMap.ts`](../src/gamespec/areaMap.ts)
+
+### MapMark
+
+What a letter on an area map shows.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `place` | `string` | no | The `id` of the place that a tap here plays. Without it, this is only scenery. |
+| `picture` | `ImagePicture` | yes | What it looks like. `svgPicture` makes one. |
+| `size` | `number` | no | How many cells wide it is. Defaults to 1. A place should be a thumb wide, a quarter of the map or so. |
+
+### AreaMap
+
+A map of an area as a drawing: one string per row, one letter per cell. Each place is a letter, and the roads between them draw themselves from the places' `next`.
+
+```ts
+{ rows: ['...B', '.~..', 'A...'], legend: { '.': null, A: { place: 'gate', picture: { file: 'gate.png' } }, B: { place: 'keep', picture: { file: 'keep.png' } }, '~': { picture: { file: 'wave.png' } } }, floor: '#246b7b', road: '#ffe0a3' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `rows` | `readonly string[]` | yes | Top row first. Every row has the same length. About the shape of the screen looks best. |
+| `legend` | `Readonly<Record<string, MapMark \| null>>` | yes | What each letter shows, or null for nothing. Every place needs one letter, used once. |
+| `floor` | `string` | yes | The color under everything. |
+| `road` | `string` | yes | The color of the roads. |
+
+### MapMarks
+
+How well a place was won, as a few dots under it.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `most` | `number` | yes | The most there can be. |
+| `color` | `string` | yes | The color of one that was won. |
+
+### checkAreaMap
+
+```ts
+checkAreaMap(map: AreaMap, { nodes }: WorldMap)
+```
+
+Throws an error that lists everything wrong with a drawing.
+
+
+### markDots
+
+```ts
+markDots(marks: number, { most, color }: MapMarks): Element
+```
+
+A row of dots, as many of them lit as there are marks.
+
+### createAreaMap
+
+```ts
+createAreaMap(map: AreaMap, world: Readonly<{ start: string; nodes: readonly (WorldMap['nodes'][number] & Readonly<{ name: string }>)[]; }>, pick: (place: string) => void, marks?: MapMarks)
+```
+
+Makes the picture of an area map, for the `cover` of a menu. Places that are open can be tapped, the suggested one glows, and closed ones are dark. The scaffold shows it for a game with `places`.
+
+- `show: (now: ReturnType<ReturnType<typeof createWorldMap>['snapshot']>, says?: string) => Element` The map as the journey stands now, with a few words under it if there are any.
 
 ## backdrop.ts
 
@@ -1763,6 +1879,39 @@ What `createCanyon` returns.
 type Canyon = ReturnType<typeof createCanyon>
 ```
 
+## dice.ts
+
+Source: [`src/gamespec/dice.ts`](../src/gamespec/dice.ts)
+
+### DiceOptions
+
+What to say beside the die, and what to do with the number.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | yes | What the number is, in the game's own words, such as `Keep number`. Players don't know the word "seed". |
+| `about` | `string` | yes | What it does, in a sentence or two, such as `Every number builds a different keep.` |
+| `seed` | `number` | yes | The number to show first. |
+| `start` | `(seed: number) => void` | yes | Starts the game made from the number, when Enter or the `go` button is pressed. |
+| `go` | `string` | no | The name of a button that calls `start`. Leave it out if the menu has a button that starts the number in `seed()`. |
+
+### Dice
+
+What `createDice` makes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `element` | `HTMLFormElement` | yes | Goes in a menu, as its `content` or in React. |
+| `seed` | `() => number` | yes | The number that is showing now. |
+
+### createDice
+
+```ts
+createDice(options: DiceOptions): Dice
+```
+
+Lets a player choose the number that a random level or run is made from: type one that a friend gave them, or roll the die for a surprise. Any game that shows its seed should use this, so that nobody has to think of a number. Rolling only changes the number, so it never ends the game being played.
+
 ## examples.ts
 
 Source: [`src/gamespec/examples.ts`](../src/gamespec/examples.ts)
@@ -1859,6 +2008,48 @@ A small neural network that starts out knowing nothing, and learns from one play
 - `lessons: () => number` How many moments it has learned from.
 - `restart: () => void` Watches a new run with everything it knows.
 - `forget: () => void` Forgets everything, as for a new player.
+
+## gauge.ts
+
+Source: [`src/gamespec/gauge.ts`](../src/gamespec/gauge.ts)
+
+### Gauge
+
+A see-through tube at the side of the game that is as full as a counter. With few enough shots it has a mark for each. While a flick is pulled back, the part that it would cost blinks, so that nobody is surprised by what a shot takes.
+
+```ts
+{ counter: 'fuel', label: 'Fuel', icon: '⛽', color: '#ffa62b', low: 2 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `counter` | `string` | yes | The counter that it shows. |
+| `label` | `string` | yes | What it is called, for someone who hears the page. |
+| `icon` | `string` | no | An emoji under the tube, for children who can't read. |
+| `full` | `number` | no | How much fills it. Defaults to what the counter starts with. It stays the same in every level, so give the most that any level starts with. |
+| `color` | `string` | no | The color of what is in it. |
+| `low` | `number` | no | Turns red and beats when this much or less is left. |
+| `side` | `'left' \| 'right'` | no | Which side of the game it is on: `left` or `right`, the default. |
+
+### checkGauge
+
+```ts
+checkGauge(spec: GameSpec, gauge: Gauge)
+```
+
+Throws if a gauge shows something the game doesn't have, or can never be full.
+
+
+### createGauge
+
+```ts
+createGauge(host: HTMLElement, spec: GameSpec, gauge: Gauge)
+```
+
+Puts a gauge over the game, in the element that holds its canvas. Call `show` after each tick and `costs` with what the next shot takes, or 0 for none. Both touch the page only when something changed, so `costs` may run in every frame. The scaffold does this for a `gauge` in the definition.
+
+- `show: ({ counters }: Pick<GameSnapshot, 'counters'>) => void` Shows how much is left at this tick. What was just spent flashes.
+- `costs: (amount: number) => void` Blinks the part that the next shot would take. 0 stops it.
 
 ## ghosts.ts
 
@@ -2109,6 +2300,7 @@ What a menu says, and what can be done next.
 | `lines` | `readonly (readonly [label: string, value: string])[]` | no | How it went, such as `['Time', '41.5 s']` and `['Best', '38.2 s']`. |
 | `note` | `string` | no | One more thing to be glad about, such as a new best. |
 | `content` | `Element` | no | Something of the page's own, such as a choice of powers. |
+| `cover` | `Element` | no | Fills the whole screen of the game in place of the words, such as a map to tap. `title` is then only read aloud. |
 | `actions` | `readonly MenuAction[]` | no | The buttons, the most likely one first. Leave them out when nobody is playing. |
 | `ends` | `boolean` | no | For the end of a level or a game. It waits a moment, so that the last thing that happened can be seen, and ignores a tap that was still meant for the game. |
 
@@ -2522,6 +2714,21 @@ Repeatable randomness. The same seed and names always give the same luck. Each u
 - `pick: <T>(from: readonly T[]) => T` Picks one item from a nonempty list.
 - `some: <T>(from: readonly T[], count: number) => T[]` `count` different items, or all of them if there are fewer.
 
+## record.ts
+
+Source: [`src/gamespec/record.ts`](../src/gamespec/record.ts)
+
+### openRecord
+
+```ts
+openRecord(game: string)
+```
+
+Opens the one record that a game keeps between visits, such as the places that were won. It holds anything that JSON can. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
+
+- `read: () => unknown` What was written last, also by another tab, or undefined if there is nothing that can be read.
+- `write: (value: unknown) => void` Replaces the whole record.
+
 ## route.ts
 
 Source: [`src/gamespec/route.ts`](../src/gamespec/route.ts)
@@ -2609,26 +2816,28 @@ Makes a `layer` of weather. Two with different depths look deep.
 
 ### RippleOptions
 
-Small waves on open water seen from above, for a layer. They repeat, and cost one line of drawing however many there are.
+Small waves on open water seen from above, for a layer. Each one fades in, drifts a little and fades out, and the next comes up somewhere else.
 
 ```ts
-{ depth: 1, color: '#bfe8e833', width: 0.12, every: 5 }
+{ depth: 1, color: '#bfe8e855', width: 0.12, every: 5 }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `depth` | `number` | yes | How much they move with the game, from 0 to 1. |
-| `color` | `string` | yes | Their color, mostly see-through. |
+| `color` | `string` | yes | Their color when they are strongest, mostly see-through. |
 | `width` | `number` | yes | How thick the lines are, in arena units. |
 | `every` | `number` | yes | About how far apart they are, in arena units. |
+| `seconds` | `number` | no | About how many seconds each one takes to come and go. Defaults to 7, which is calm. |
+| `strength` | `(at: Point) => number` | no | How strong a wave is at a place, from 0 for none to 1. Give 0 for land, or more near a light. It runs once for each new wave, so it may take its time. Its place is the layer's. With a `depth` of 1 that is the arena's, but where the arena is taller than the `view` and has no `loopsY`, add the arena's height less the view's to its `y`. |
 
 ### ripples
 
 ```ts
-ripples({ depth, color, width, every }: RippleOptions): Layer
+ripples({ depth, color, width, every, seconds = 7, strength = () => 1, }: RippleOptions): Layer
 ```
 
-Makes a layer of small waves.
+Makes a layer of small waves. They hold still for reduced motion.
 
 ### paintSky
 
@@ -3522,7 +3731,7 @@ One place on a world map, such as a level or a room.
 
 ### WorldMap
 
-A campaign's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place. Only the exits of the last place won are open, so a won place can't be replayed and a branch that wasn't chosen closes.
+A journey's places and the routes between them. Every place must be reachable from the start, and a route can't lead back to an earlier place. A win opens the places after it, for good, and a place that was won can be played again.
 
 ```ts
 { start: 'gate', nodes: [{ id: 'gate', next: ['keep'] }, { id: 'keep', next: [] }] }
@@ -3533,15 +3742,26 @@ A campaign's places and the routes between them. Every place must be reachable f
 | `start` | `string` | yes | The place that is open first. |
 | `nodes` | `readonly MapNode[]` | yes | Every place on the map. |
 
+### JourneyRecord
+
+What a journey keeps between visits. It only grows, and says nothing that the map can tell, such as which places are open.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `v` | `1` | yes | The version of this record. |
+| `won` | `Readonly<Record<string, number>>` | yes | The places that were won, by their `id`, with the most marks that each was won with. |
+
 ### createWorldMap
 
 ```ts
-createWorldMap(spec: WorldMap)
+createWorldMap(spec: WorldMap, record?: unknown)
 ```
 
-Tracks one route through a world map. It doesn't run anything itself: play each place as its own simulation, then report how it ended. Throws an `Error` if the map isn't valid.
+Follows a journey through a world map. It doesn't run or store anything itself: play each place as its own simulation, report how it ended, and keep its `record` with [openRecord](#openrecord). Throws an `Error` if the map isn't valid.
 
-- `snapshot: () => { cleared: string[]; current: string | null; available: string[]; complete: boolean; }` What is `cleared`, the place being played now, what is open, and whether the campaign is over.
-- `enter: (id: string) => boolean` Starts an open place. Returns false, and does nothing, if it isn't open.
-- `finish: (result: 'won' | 'lost') => boolean` Ends the place being played. A win opens its exits. A loss leaves the route as it was. Returns false if nothing was being played.
-- `reset: () => void` Clears the route and goes back to the start.
+- `snapshot: () => { won: string[]; open: string[]; current: string | null; suggested: string; marks: { [k: string]: number; }; total: number; reached: boolean; }` The places that are `won` and `open`, which has the won ones too, the one being played now, a `suggested` one to play next, the `marks` of each won place and their `total`, and whether the journey's end was `reached`.
+- `enter: (id: string) => boolean` Starts an open place, and gives up one that is being played. Returns false, and does nothing, if it isn't open.
+- `finish: (result: 'won' | 'lost', marks?: number) => boolean` Ends the place being played. A win opens the places after it and keeps its `marks`, such as how much health was left, if they are the most so far. A loss changes nothing. Returns false if nothing was being played.
+- `record: () => JourneyRecord` What to keep between visits.
+- `join: (other: unknown) => void` Adds what another record has, such as one from another tab. Nothing that was won is lost.
+- `load: (other?: unknown) => void` Goes on from another record, such as another player's, or starts afresh without one.

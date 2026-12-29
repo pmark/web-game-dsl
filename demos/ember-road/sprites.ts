@@ -1,8 +1,8 @@
 /** Pictures for what Ember Road adds to Tinderbox's room. */
 import { extras as keep } from '../cinder-keep/sprites.js';
 import type { Extras } from '../tinderbox/scene.js';
-import type { Paint } from '../tinderbox/sprites.js';
-import { type TowerId, towerIds } from './game.js';
+import { type Paint, paints } from '../tinderbox/sprites.js';
+import { type TowerId, UPGRADES, kindOf, towerIds } from './game.js';
 
 const INK = '#1d1522';
 
@@ -116,14 +116,36 @@ const tops: Record<TowerId, Paint> = {
     },
 };
 
-/** An upgraded tower has a gold rim. */
+/** An upgraded tower has a gold rim, and a bright stud for each upgrade. */
 const tower =
-    (id: TowerId, upgraded: boolean): Paint =>
+    (id: TowerId, level: number): Paint =>
     (g) => {
-        round(g, 1, upgraded ? '#ffc23d' : '#6f667c', 0, 0, 0.12);
+        round(g, 1, level ? '#ffc23d' : '#6f667c', 0, 0, 0.12);
         round(g, 0.76, '#b9b0c4', 0, 0, 0.08);
         tops[id](g);
+        for (let stud = 0; stud < level; stud++) {
+            const x = (stud - (level - 1) / 2) * 0.56;
+            round(g, 0.24, '#fffbe6', x, 0.86 - x * x * 0.4, 0.1);
+        }
     };
+
+/** A shot that bursts is bigger and has a dark rim. */
+const bursting =
+    (glow: string, core: string): Paint =>
+    (g) => {
+        round(g, 1, glow, 0, 0, 0.16);
+        round(g, 0.62, core);
+    };
+const cloud =
+    (outer: string, inner: string): Paint =>
+    (g) => {
+        round(g, 1, outer);
+        round(g, 0.62, inner);
+    };
+const glob: Paint = (g) => {
+    round(g, 1, '#130c1e');
+    round(g, 0.3, '#8c68c4', -0.25, -0.25);
+};
 
 const gate: Paint = (g) => {
     shape(
@@ -157,21 +179,57 @@ const gate: Paint = (g) => {
 };
 
 export const extras: Extras = {
-    ground: { pad: keep.ground.pad },
+    puddles: ['bigoil', 'tar'],
+    ground: {
+        pad: keep.ground.pad,
+        bigoil: paints.oil,
+        tar(g) {
+            paints.oil(g);
+            // Thicker, so its rim shows.
+            g.beginPath();
+            g.arc(0, 0, 0.8, 0, Math.PI * 2);
+            g.lineWidth = 0.09;
+            g.strokeStyle = 'rgba(140, 104, 196, 0.6)';
+            g.stroke();
+        },
+        embers(g) {
+            round(g, 1, 'rgba(255, 110, 40, 0.3)');
+            for (const [x, y, r] of [
+                [-0.45, 0.1, 0.24],
+                [0.35, 0.35, 0.2],
+                [0.1, -0.4, 0.22],
+                [0.55, -0.2, 0.15],
+                [-0.1, 0.55, 0.15],
+            ] as const) {
+                round(g, r, '#e8541f', x, y);
+                round(g, r * 0.5, '#ffe58a', x, y);
+            }
+        },
+        flare: cloud('rgba(255, 120, 40, 0.5)', 'rgba(255, 206, 92, 0.6)'),
+        chill: cloud('rgba(120, 210, 255, 0.4)', 'rgba(232, 249, 255, 0.5)'),
+        crack: cloud('rgba(150, 190, 255, 0.5)', 'rgba(255, 255, 255, 0.6)'),
+    },
     above: {
         gate,
         ...Object.fromEntries(
-            towerIds.flatMap((id) => [
-                [id, tower(id, false)],
-                [`${id}2`, tower(id, true)],
-            ]),
+            towerIds.flatMap((id) =>
+                Array.from({ length: UPGRADES + 1 }, (_, level) => [
+                    kindOf(id, level),
+                    tower(id, level),
+                ]),
+            ),
         ),
         king: keep.above.king,
         coal: keep.above.coal,
-        glob: (g) => {
-            round(g, 1, '#130c1e');
-            round(g, 0.3, '#8c68c4', -0.25, -0.25);
-        },
+        glob,
+        bigglob: glob,
+        targlob: glob,
+        dart: paints.bolt,
+        firedart: paints.hotBolt,
+        fireburst: bursting('#f0531d', '#ffe58a'),
+        emberburst: bursting('#c23a14', '#ffd45e'),
+        coldburst: bursting('#6cc4f2', '#eefaff'),
+        crackburst: bursting('#5b8fe0', '#ffffff'),
         spark: (g) => {
             round(g, 1, 'rgba(255, 110, 40, 0.55)');
             round(g, 0.6, '#ffd45e');

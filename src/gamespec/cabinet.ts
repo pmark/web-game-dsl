@@ -122,6 +122,7 @@ const STYLE = `
 [data-cabinet] [data-tally] { justify-content: space-between; }
 [data-cabinet] [data-tally] dt { color: #ff6a5e; font-weight: 700; opacity: 1; }
 [data-cabinet] [data-tally] dd { font-family: ui-monospace, Menlo, monospace; }
+[data-cabinet] [data-menu] > [data-said][data-covered][data-covered] { padding: 0 !important; }
 /* The menu's buttons need the place of the second stick. */
 [data-cabinet] > [data-which="1"][inert] { visibility: hidden; }
 /* A menu with much to say covers the score too. */

@@ -517,8 +517,8 @@ export type Spawn = Readonly<{
 export type Side = 'first' | 'second';
 
 /**
- * What a contact or proximity rule does to its pair, or a timer or command to
- * its `target`. Effects apply in listed order and each rolls its own `chance`.
+ * What a contact or proximity rule does to its pair, a timer to its `target`,
+ * or a command to its `target` and what it names `with` it. Effects apply in listed order and each rolls its own `chance`.
  * `side` picks which entity, and a
  * side that was already removed is passed over.
  */
@@ -656,7 +656,7 @@ export type ContactEffect =
      * with it. If the other belongs to something itself, it joins that leader.
      * Its launch ends, and `follow`, `orbit` and `around` rules start to work.
      * Something that already has an owner stays with it, also when that owner
-     * turns into another kind. Not for timers or commands.
+     * turns into another kind. Not for timers, or commands without a `with`.
      *
      * @ideas recruit a follower; pick up a companion; snake that grows; collect a line of ducklings; crowd that gathers people; equipment you find
      * @example { type: 'join', side: 'second' }
@@ -665,6 +665,21 @@ export type ContactEffect =
           type: 'join';
           side: Side;
           /** Probability of joining. Defaults to 1. */
+          chance?: Chance;
+      }>
+    /**
+     * The two trade places at the end of the tick. Everything else about them
+     * stays, such as their emitters' cooldowns. Does nothing if either is
+     * removed in that tick or in an orbit. A contact that lasts trades them
+     * again on every tick, so use it in a command or a proximity rule's
+     * `enter`. Not for timers, or commands without a `with`.
+     *
+     * @ideas swap two towers; match-three swap; trade places with an enemy; switch party members; sliding puzzle; shuffle cups
+     * @example { type: 'swap' }
+     */
+    | Readonly<{
+          type: 'swap';
+          /** Probability of trading places. Defaults to 1. */
           chance?: Chance;
       }>
     /** Moves that `side` away from the other, for walls, crowds and knockback. */
@@ -822,7 +837,9 @@ export type Proximity = Readonly<{
  * simulation's [`order`](#createsimulation), and ask `can` whether it would
  * work now. The pointer isn't involved.
  *
- * @ideas shop; build, upgrade or sell; tower defense; button that uses an ability; swap a weapon
+ * With a `with` it takes two things, such as two towers that trade places.
+ *
+ * @ideas shop; build, upgrade or sell; tower defense; button that uses an ability; swap a weapon; tap one thing and then another; heal a chosen friend; merge two pieces
  * @example { id: 'build', target: 'pad', cost: { counter: 'gold', amount: 8 }, effects: [{ type: 'become', side: 'first', kind: 'tower' }] }
  */
 export type Command = Readonly<{
@@ -830,6 +847,8 @@ export type Command = Readonly<{
     id: string;
     /** What the order can be given to. */
     target: Selector;
+    /** A second thing that the order must name, as its own `with`. It is side `second`, and can't be the target itself. */
+    with?: Selector;
     /** Only works in this state. */
     state?: string;
     /** Taken from a counter. The order does nothing if there isn't enough. */
@@ -839,7 +858,7 @@ export type Command = Readonly<{
         /** How much it takes, above 0. */
         amount: number;
     }>;
-    /** What happens to the target, in order. It is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. */
+    /** What happens to the target, in order. It is side `first`. Without a `with` there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. */
     effects: readonly ContactEffect[];
 }>;
 
@@ -860,7 +879,7 @@ export type Timer = Readonly<{
     state?: string;
     /** Runs `effects` once for each entity that matches when the timer fires, so an `add` counts once per entity. */
     target?: Selector;
-    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce` and `push` aren't allowed. Without a `target`, only `add` and `set`, which run once. */
+    /** What happens, in order. The target is side `first`, there is no `second`, and `bounce`, `join`, `push` and `swap` aren't allowed. Without a `target`, only `add` and `set`, which run once. */
     effects: readonly ContactEffect[];
 }>;
 
@@ -2239,7 +2258,7 @@ export function parseGameSpec(value: unknown): GameSpec {
     const becomes = new Set<string>();
     /** Kinds that can join something, which then owns them. */
     const joins = new Set<string>();
-    /** Leave out `second` for a timer or command, whose effects act on one entity or none. A command is `aimed`, so it can launch. */
+    /** Leave out `second` for a timer, or a command without a `with`, whose effects act on one entity or none. A command is `aimed`, so it can launch. */
     function effectsFor(first?: string, second?: string, aimed = false) {
         const read = readEffectFor(first, second, aimed);
         return (value: unknown, path: string): ContactEffect => {
@@ -2268,7 +2287,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 'clear',
                 'spawn',
                 'become',
-                ...(second === undefined ? [] : ['join', 'push']),
+                ...(second === undefined ? [] : ['join', 'swap', 'push']),
             ];
             if (first === undefined)
                 return invalid(
@@ -2279,11 +2298,16 @@ export function parseGameSpec(value: unknown): GameSpec {
                     type,
                 );
             choice(type, `${path}.type`, types);
+            if (type === 'swap') {
+                record(value, path, ['type', 'chance']);
+                return { type };
+            }
             const keys = ['type', 'side'];
             if (type === 'damage' || type === 'heal') keys.push('amount');
             if (type === 'bounce') keys.push('axis', 'share', 'keep');
             if (type === 'launch') keys.push('speed', 'adds', 'around');
-            if (type === 'launch' && second !== undefined) keys.push('way');
+            // An order aims a launch, so it has no way of its own.
+            if (type === 'launch' && !aimed) keys.push('way');
             if (type === 'apply' || type === 'clear') keys.push('status');
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'spawn' && (second !== undefined || aimed))
@@ -2350,7 +2374,7 @@ export function parseGameSpec(value: unknown): GameSpec {
                 default:
                     return invalid(
                         `${path}.type`,
-                        'add, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join or push',
+                        'add, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join, swap or push',
                     );
             }
         };
@@ -2420,6 +2444,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             const fields = record(value, path, [
                 'id',
                 'target',
+                'with',
                 'state',
                 'cost',
                 'effects',
@@ -2429,6 +2454,10 @@ export function parseGameSpec(value: unknown): GameSpec {
                 invalid(`${path}.id`, 'a unique command name');
             commandNames.add(id);
             const target = knownSelector(fields.target, `${path}.target`);
+            const other =
+                fields.with === undefined
+                    ? undefined
+                    : knownSelector(fields.with, `${path}.with`);
             const cost =
                 fields.cost === undefined
                     ? undefined
@@ -2439,11 +2468,12 @@ export function parseGameSpec(value: unknown): GameSpec {
             const effects = list(
                 fields.effects,
                 `${path}.effects`,
-                effectsFor(target, undefined, true),
+                effectsFor(target, other, true),
             );
             return {
                 id,
                 target,
+                ...(other !== undefined && { with: other }),
                 ...(fields.state === undefined
                     ? {}
                     : { state: knownState(fields.state, `${path}.state`) }),

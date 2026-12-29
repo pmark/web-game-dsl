@@ -397,3 +397,211 @@ test.each([
         }),
     ).toThrow(/Invalid GameSpec/);
 });
+
+describe('orders that name two things', () => {
+    const pads: GameSpec = {
+        ...towers,
+        arena: { width: 30, height: 20 },
+        kinds: [
+            ...towers.kinds,
+            {
+                id: 'ring',
+                radius: 1,
+                tags: ['built'],
+                carries: [{ kind: 'bead' }],
+            },
+            {
+                id: 'bead',
+                radius: 0.2,
+                tags: ['built'],
+                movement: [{ type: 'orbit', distance: 2, period: 40 }],
+            },
+            { id: 'whale', radius: 5, tags: ['built'] },
+        ],
+        spawns: [
+            { kind: 'tower', tick: 0, at: { x: 5, y: 10 } },
+            { kind: 'ring', tick: 0, at: { x: 28, y: 10 } },
+            { kind: 'pad', tick: 0, at: { x: 5, y: 3 } },
+            { kind: 'whale', tick: 0, at: { x: 15, y: 5 } },
+        ],
+        commands: [
+            {
+                id: 'swap',
+                target: 'built',
+                with: 'built',
+                cost: { counter: 'gold', amount: 5 },
+                effects: [{ type: 'swap' }],
+            },
+            {
+                id: 'merge',
+                target: 'built',
+                with: 'built',
+                effects: [
+                    { type: 'remove', side: 'second' },
+                    become('fort'),
+                    { type: 'swap' },
+                ],
+            },
+        ],
+    };
+    const start = () => {
+        const sim = createSimulation(pads);
+        const id = (kind: string) =>
+            sim.snapshot().entities.find((e) => e.kind === kind)?.id ?? 0;
+        const place = (kind: string) =>
+            sim.snapshot().entities.find((e) => e.kind === kind)?.at;
+        return { sim, id, place };
+    };
+
+    test('two things trade places for one price, and orbits go along', () => {
+        const { sim, id, place } = start();
+        const swap = { command: 'swap', target: id('tower'), with: id('ring') };
+        expect(sim.can(swap)).toBe(true);
+        sim.order(swap);
+        // Each has had its order for this tick, whichever side it is on.
+        sim.order({ ...swap, target: swap.with, with: swap.target });
+        sim.step();
+        expect(place('tower')).toEqual({ x: 28, y: 10 });
+        expect(place('ring')).toEqual({ x: 5, y: 10 });
+        const bead = place('bead') ?? { x: 0, y: 0 };
+        expect(Math.hypot(bead.x - 5, bead.y - 10)).toBeCloseTo(2);
+        expect(sim.snapshot().counters.gold).toBe(7);
+    });
+
+    test('a swap leaves the wait for the next shot alone', () => {
+        const shots = (swaps: boolean) => {
+            const { sim, id } = start();
+            const swap = {
+                command: 'swap',
+                target: id('tower'),
+                with: id('ring'),
+            };
+            return Array.from({ length: 7 }, (_, tick) => {
+                if (swaps && tick === 1) sim.order(swap);
+                return sim.step().entities.some(({ kind }) => kind === 'shot');
+            });
+        };
+        expect(shots(true)).toEqual(shots(false));
+        expect(shots(true)).toContain(true);
+    });
+
+    test('it needs two different things that fit', () => {
+        const { sim, id } = start();
+        const target = id('tower');
+        const can = (other?: number) =>
+            sim.can({
+                command: 'swap',
+                target,
+                ...(other !== undefined && { with: other }),
+            });
+        expect(can()).toBe(false);
+        expect(can(target)).toBe(false);
+        expect(can(id('pad'))).toBe(false);
+        expect(can(99)).toBe(false);
+        // An orbit decides where it is.
+        expect(can(id('bead'))).toBe(false);
+        expect(can(id('ring'))).toBe(true);
+    });
+
+    test('something big stays inside the arena', () => {
+        const { sim, id, place } = start();
+        sim.order({ command: 'swap', target: id('tower'), with: id('whale') });
+        sim.step();
+        expect(place('tower')).toEqual({ x: 15, y: 5 });
+        expect(place('whale')).toEqual({ x: 5, y: 10 });
+        sim.order({ command: 'swap', target: id('ring'), with: id('whale') });
+        sim.step();
+        expect(place('whale')).toEqual({ x: 25, y: 10 });
+    });
+
+    test('one that was removed trades nothing, and effects reach both', () => {
+        const { sim, id, place } = start();
+        sim.order({ command: 'merge', target: id('tower'), with: id('ring') });
+        sim.step();
+        expect(place('fort')).toEqual({ x: 5, y: 10 });
+        expect(place('ring')).toBeUndefined();
+        expect(place('bead')).toBeUndefined();
+    });
+
+    test('nothing trades with one whose owner was removed', () => {
+        const { id, place } = start();
+        const pet = createSimulation({
+            ...pads,
+            kinds: [
+                ...pads.kinds,
+                { id: 'hero', radius: 1, carries: [{ kind: 'dog' }] },
+                { id: 'dog', radius: 1, tags: ['built'] },
+            ],
+            spawns: [
+                ...pads.spawns,
+                { kind: 'hero', tick: 0, at: { x: 10, y: 15 } },
+            ],
+            timers: [
+                {
+                    at: 1,
+                    target: 'hero',
+                    effects: [{ type: 'remove', side: 'first' }],
+                },
+            ],
+        });
+        const dog = pet.snapshot().entities.find((e) => e.kind === 'dog');
+        const swap = {
+            command: 'swap',
+            target: id('tower'),
+            with: dog?.id ?? 0,
+        };
+        expect(pet.can(swap)).toBe(true);
+        pet.order(swap);
+        const { entities } = pet.step();
+        expect(entities.some(({ kind }) => kind === 'dog')).toBe(false);
+        expect(entities.find(({ kind }) => kind === 'tower')?.at).toEqual(
+            place('tower'),
+        );
+    });
+
+    test('a launch looks at the side it sends off', () => {
+        const kick = (side: 'first' | 'second'): GameSpec => ({
+            ...pads,
+            commands: [
+                {
+                    id: 'kick',
+                    target: 'built',
+                    with: 'built',
+                    effects: [{ type: 'launch', side, speed: 1 }],
+                },
+            ],
+        });
+        const can = (side: 'first' | 'second', orbiting: 'target' | 'with') => {
+            const sim = createSimulation(kick(side));
+            const { id } = start();
+            const [bead, tower] = [id('bead'), id('tower')];
+            return sim.can({
+                command: 'kick',
+                target: orbiting === 'target' ? bead : tower,
+                with: orbiting === 'with' ? bead : tower,
+                aim: { x: 1, y: 0 },
+            });
+        };
+        expect(can('second', 'with')).toBe(false);
+        expect(can('second', 'target')).toBe(true);
+        expect(can('first', 'with')).toBe(true);
+        expect(can('first', 'target')).toBe(false);
+    });
+
+    test('a swap needs a second side', () => {
+        const effects = [{ type: 'swap' }];
+        const command = { id: 'a', target: 'pad', effects };
+        expect(() => parseGameSpec({ ...pads, commands: [command] })).toThrow(
+            'commands[0].effects[0].type',
+        );
+        expect(() =>
+            parseGameSpec({ ...pads, commands: [{ ...command, with: 'x' }] }),
+        ).toThrow('commands[0].with');
+        expect(() =>
+            parseGameSpec({
+                ...pads,
+                timers: [{ at: 1, target: 'pad', effects }],
+            }),
+        ).toThrow('timers[0].effects[0].type');
+    });
+});
