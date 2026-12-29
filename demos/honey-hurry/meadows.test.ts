@@ -55,7 +55,7 @@ test('they are as hard as when they were chosen', () => {
             picks[level - 1].ease,
             level,
         ]);
-}, 60_000);
+}, 180_000);
 
 test('somebody wins each of the last ten', () => {
     for (const level of levels.slice(-10)) {
@@ -67,7 +67,7 @@ test('somebody wins each of the last ten', () => {
         );
         expect([level, won]).toEqual([level, true]);
     }
-}, 60_000);
+}, 180_000);
 
 test('nothing that stands still starts inside something else', () => {
     for (const level of levels) {

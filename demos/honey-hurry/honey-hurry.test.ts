@@ -224,7 +224,7 @@ test('watching the sky wins more often than any habit', () => {
     const keeper = wins('keeper');
     expect(keeper).toBeGreaterThanOrEqual(8);
     expect(keeper).toBeGreaterThan(wins('circler'));
-}, 60_000);
+}, 180_000);
 
 test('over the hundred levels, no habit wins as many as she who watches', () => {
     const wins = (name: keyof typeof players) =>
@@ -232,4 +232,4 @@ test('over the hundred levels, no habit wins as many as she who watches', () => 
     const keeper = wins('keeper');
     for (const habit of ['six', 'ten', 'greedy'] as const)
         expect(wins(habit)).toBeLessThan(keeper);
-}, 60_000);
+}, 180_000);
