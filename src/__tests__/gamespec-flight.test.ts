@@ -261,6 +261,8 @@ describe('flight', () => {
                 { ...one('far', 6, 20, 5), born: leaves },
                 // In the middle of the stop, when nobody knows how long it lasts.
                 { ...one('far', 6, 20, 6), born: 250 },
+                // Just when it stops.
+                { ...one('far', 6, 20, 7), born: 200 },
             ];
             const stateAt = (tick: number) =>
                 tick < 1

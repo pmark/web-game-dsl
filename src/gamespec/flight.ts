@@ -397,7 +397,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
         const [now, since] = [passed() - began, birth - began];
         const left = now - behind(now);
         // Nobody knows yet how long a stop lasts, so what begins during one is this far from where the flight stands then.
-        if (rests.some(({ from, to }) => from < since && since < to))
+        if (rests.some(({ from, to }) => from <= since && since < to))
             return since - behind(since) + ahead - left;
         const then = since + ahead;
         return then - behind(then, since) - left;
