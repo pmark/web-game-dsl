@@ -54,7 +54,7 @@ test('a button that is used with a tap leaves a character its joystick', () => {
 describe('the joystick', () => {
     /** Ends the page of the test before, which still hears the keyboard. */
     let close = () => {};
-    function open(steady = false) {
+    function open(steady = false, keys?: () => number) {
         close();
         const area = document.createElement('main');
         document.body.replaceChildren(area);
@@ -62,6 +62,7 @@ describe('the joystick', () => {
         const joystick = createJoystick({
             area,
             steady,
+            keys,
             playing: () => playing,
         });
         const button = document.createElement('button');
@@ -135,6 +136,22 @@ describe('the joystick', () => {
         press('keydown');
         expect(joystick.read()).toEqual({ x: 0, y: -1 });
         press('keyup');
+    });
+
+    test('softens keys where the game says so, and never a thumb', () => {
+        let hard = 1;
+        const { joystick, send } = open(false, () => hard);
+        const press = (type: string) =>
+            window.dispatchEvent(new KeyboardEvent(type, { key: 'ArrowDown' }));
+        press('keydown');
+        expect(joystick.read()).toEqual({ x: 0, y: 1 });
+        hard = 0.6;
+        expect(joystick.read()).toEqual({ x: 0, y: 0.6 });
+        press('keyup');
+        send('pointerdown', 100);
+        send('pointermove', 164);
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+        send('pointerup', 164);
     });
 
     test('leans the stick on a cabinet, and then shows none under the thumb', () => {

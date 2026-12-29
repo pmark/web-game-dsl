@@ -24,6 +24,8 @@ const WAITS = 240;
 export const GROUND = HEIGHT / 2 + LANDING.high;
 /** Coming down faster than this is a crash. It takes nearly all of the stick, which gives 0.42. */
 export const GENTLE = 0.36;
+/** How hard an arrow key pushes the stick to land, which is safely less than `GENTLE` takes. */
+export const SOFT_KEYS = 0.6;
 /** Ticks at the end of the airstrip in which a jet that is still up is set down. */
 const SETS = 90;
 /** Ticks for the floor to lift a low jet to where the landing starts. */

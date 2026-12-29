@@ -9,7 +9,6 @@ import {
     DynamicDrawUsage,
     Euler,
     Fog,
-    FrontSide,
     HemisphereLight,
     InstancedMesh,
     type Material,
@@ -113,8 +112,6 @@ export type Water = Readonly<{
     deep: string;
     /** The color of foam and glints. */
     foam: string;
-    /** The color of the haze for a camera that goes under it. With it, the water can be seen through, from both sides. */
-    under?: string;
 }>;
 
 /**
@@ -467,12 +464,9 @@ function addLand(
 }
 
 /** Water in flat bands, so that it fits the facets around it. */
-function createWater({ shallow, deep, foam, under }: Water) {
+function createWater({ shallow, deep, foam }: Water) {
     return new ShaderMaterial({
         fog: true,
-        transparent: under !== undefined,
-        depthWrite: under === undefined,
-        side: under === undefined ? FrontSide : DoubleSide,
         uniforms: UniformsUtils.merge([
             UniformsLib.fog,
             {
@@ -518,13 +512,10 @@ function createWater({ shallow, deep, foam, under }: Water) {
                 color = mix(color, foam, (1.0 - smoothstep(0.03, 0.07, line)) * 0.3);
                 float near = max(0.0, 1.0 - length(p - lamp.xy) / max(lamp.z, 0.01));
                 color += lampColor * near * near * (0.16 + 0.34 * smoothstep(0.45, 0.85, ripple));
-                gl_FragColor = vec4(color, CLEAR);
+                gl_FragColor = vec4(color, 1.0);
                 #include <colorspace_fragment>
                 #include <fog_fragment>
-            }`.replace(
-            'CLEAR',
-            under === undefined ? '1.0' : 'gl_FrontFacing ? 0.42 : 0.5',
-        ),
+            }`,
     });
 }
 
@@ -776,10 +767,6 @@ function build(spec: GameSpec, options: Scene3DOptions) {
             ),
         scene,
         water,
-        haze: new Color(setting.haze),
-        under: setting.water?.under
-            ? new Color(setting.water.under)
-            : undefined,
         ground,
         crowds,
         shades,
@@ -1188,7 +1175,6 @@ export function createScene3D(
             camera.lookAt(vector(to));
             if (!calm) camera.rotateZ(-world.flight.tilt());
             camera.updateMatrixWorld();
-            soak(camera.position.z < 0, distance);
             const { at, much, locked } = world.flight.sights(frame.entities);
             world.sights?.(
                 at.map(vector),
@@ -1217,18 +1203,6 @@ export function createScene3D(
         );
         camera.lookAt(across(world.spec, to.x), along(world.spec, to.y), 0.5);
         camera.updateMatrixWorld();
-    }
-
-    /** The haze is thicker under water, and has its color. */
-    function soak(wet: boolean, distance: number) {
-        if (!world?.under) return;
-        const { scene, under, haze } = world;
-        const color = wet ? under : haze;
-        (scene.background as Color).copy(color);
-        const fog = scene.fog as Fog;
-        fog.color.copy(color);
-        fog.near = distance * (wet ? 0.45 : 1.25);
-        fog.far = distance * (wet ? 1.9 : 3);
     }
 
     /** Points at what comes from outside the picture. */

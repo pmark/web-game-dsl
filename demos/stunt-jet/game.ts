@@ -28,7 +28,7 @@ import {
     windmill,
     windsock,
 } from './models';
-import { LEVELS, TICKS, specFor, things } from './spec';
+import { LEVELS, SOFT_KEYS, TICKS, specFor, things } from './spec';
 
 /** Noon, sunset and night, one for each level. Painted like a picture book: plain skies, and shade that is a color of its own. */
 const SKIES = [
@@ -421,6 +421,8 @@ export const game: GameDefinition = {
     instructions:
         'Slide your thumb up to take off. Fly through the hoops, and land gently!',
     ticksPerSecond: TICKS,
+    // A key held down lands gently. Only a thumb can slam the jet down.
+    softKeys: { landing: SOFT_KEYS },
     cabinet: {
         panel: '#2f8d92',
         trim: '#33305e',

@@ -13,7 +13,7 @@ import {
     SWINGS,
     flight as plan,
 } from './course';
-import { options } from './game';
+import { game, options } from './game';
 import { GROUND, HEIGHT, HOME, LEVELS, RANGE, WIDTH, specFor } from './spec';
 
 const levels = Array.from({ length: LEVELS }, (_, i) => i + 1);
@@ -144,6 +144,23 @@ describe('Stunt Jet', () => {
         for (const much of [0.2, 0.5, 0.8])
             expect(end(much)).toEqual(['rolling', 'jetDown']);
         expect(end(1)).toEqual(['crashed', 'wreck']);
+    });
+
+    it('lands gently with an arrow key held down all the way', () => {
+        const hard = game.softKeys?.landing ?? 1;
+        const run = createSimulation(specFor(1));
+        for (let tick = 0; tick < 2000; tick++) {
+            const { state, entities } = run.snapshot();
+            expect(state).not.toBe('crashed');
+            if (state === 'rolling') return;
+            const at = entities.find(({ kind }) => /^jet/.test(kind))?.at;
+            // As far as the stick leads it in one tick, which is its full speed or a part of it.
+            const much = state === 'landing' ? 0.42 * hard : 1;
+            // Up to take off, and then down until it stands.
+            const way = state === 'ready' ? -1 : 1;
+            run.step(at && { x: at.x, y: at.y + way * much });
+        }
+        throw new Error('It never landed');
     });
 
     it('is off the ground two seconds after takeoff begins', () => {

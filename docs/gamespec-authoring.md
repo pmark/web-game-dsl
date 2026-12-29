@@ -971,8 +971,8 @@ const flight: FlightOptions = {
 };
 ```
 
-- **For keys, full speed is the only speed.** An arrow key pushes the stick all the way, so a landing that must be gentle needs another way out,
-  such as Stunt Jet's, which sets down whoever lets go.
+- **For keys, full speed is the only speed.** An arrow key pushes the stick all the way, so where the player must be gentle, make keys softer in that state with
+  `softKeys: { landing: 0.6 }`, as Stunt Jet does. Setting down whoever lets go helps too.
 - **Rules name only the short kind,** such as `ring`. Give `ringFar` and `ringPast` the same model as `ring`.
 - **Leave the ship time for the way.** At 30 ticks a second, a `speed` of 0.6 is 18 units a second at most. Hoops 60 ticks and 8 to 12 units
   apart suit small children.

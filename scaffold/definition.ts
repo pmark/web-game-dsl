@@ -203,6 +203,12 @@ export type GameDefinition = Readonly<{
      * the player looks before they move, as in Courier Run.
      */
     regrips?: string;
+    /**
+     * How hard an arrow key pushes the joystick in each of these states, from 0 to 1, such as
+     * `{ landing: 0.6 }`. For a moment where the player must be gentle, which a key can't be by
+     * itself. In every other state a key pushes all the way.
+     */
+    softKeys?: Readonly<Record<string, number>>;
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
     /**

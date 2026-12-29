@@ -2597,12 +2597,12 @@ Shows what the sticks do, and keeps the browser from using those touches itself.
 ### createJoystick
 
 ```ts
-createJoystick({ area = document.body, steady = false, playing, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; }>)
+createJoystick({ area = document.body, steady = false, playing, keys = () => 1, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; /** How hard a key pushes now, as a part of a full slide. A key can't be pushed gently by hand. Defaults to all of it. */ keys?: () => number; }>)
 ```
 
 The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, or one appears under the thumb on a page without a cabinet. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
 
-- `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
+- `read: () => Point | undefined` The same way, but only as hard as keys push if no finger does it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
 - `release: () => void` Lets go, such as when the game pauses.
 - `regrip: () => void` Lets go, and waits until whoever still holds it presses again.
@@ -3203,6 +3203,7 @@ What a page tells `play` about its game.
 | `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
 | `turn` | `(way: Point) => Point` | no | Turns the way that the `joystick` points, for a camera that turns. |
 | `regrips` | `string` | no | When this state begins, also with the run, the joystick lets go. A thumb or a key that is still down then does nothing until it presses again, so nobody walks off by accident after a miss. |
+| `softKeys` | `Readonly<Record<string, number>>` | no | How hard a key pushes the joystick in each of these states, from 0 to 1, where a thumb could be gentle and a key can't. In a state that isn't listed, a key pushes all the way. |
 | `player` | `string` | no | The kind that arrow keys steer, in a game that follows the finger. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
@@ -3649,7 +3650,6 @@ Water at the height of 0, with waves and foam along the shore. It needs `land`, 
 | `shallow` | `string` | yes | Its color at the shore. |
 | `deep` | `string` | yes | Its color where the land is 2 or more under it. |
 | `foam` | `string` | yes | The color of foam and glints. |
-| `under` | `string` | no | The color of the haze for a camera that goes under it. With it, the water can be seen through, from both sides. |
 
 ### Prop
 

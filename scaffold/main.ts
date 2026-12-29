@@ -744,6 +744,7 @@ const run = play(game.spec, {
     joystick: steer === 'finger' ? undefined : steer,
     turn: solid && ((way) => solid.steer(way)),
     regrips: game.regrips,
+    softKeys: game.softKeys,
     player: steer === 'finger' ? ledKind(game.spec)?.id : undefined,
     flick: game.flick,
     tap: () =>
