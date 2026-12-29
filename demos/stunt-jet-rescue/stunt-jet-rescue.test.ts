@@ -200,6 +200,48 @@ describe('Stunt Jet Rescue', () => {
             expect(tails()).toBe(true);
         });
 
+        it.each([20, 31])(
+            'is given wherever the jet goes after the last knot, at %i, and only once',
+            (last) => {
+                const order = [...KNOTS].sort(
+                    (a, b) => Math.abs(b.y - last) - Math.abs(a.y - last),
+                );
+                for (const y of [2, 10, 12, 30])
+                    for (const whales of [0, 1]) {
+                        const end = fly(REEF, whales, (now) => {
+                            if (now.state !== 'rescue1')
+                                return { x: 15, y: 25 };
+                            return order[now.counters.cuts] ?? { x: 15, y };
+                        });
+                        expect(end.counters.cuts).toBe(KNOTS.length);
+                        expect(end.counters.whaleTail).toBe(1);
+                    }
+            },
+        );
+
+        it('never leaps out of the air', () => {
+            const play = players.slow();
+            for (let rests = 20; rests < 66; rests += 5) {
+                let since = 0;
+                const run = createSimulation(specOf(REEF));
+                let now = run.snapshot();
+                while (now.state !== 'landing') {
+                    const was = now;
+                    if (now.counters.whaleTail) since++;
+                    now = run.step(
+                        since
+                            ? { x: 15, y: since < rests ? 38 : 2 }
+                            : play(now, run.order, run.can),
+                    );
+                    const jet = was.entities.find(({ kind }) =>
+                        kind.startsWith('jet'),
+                    );
+                    if (now.counters.bigLeaps > was.counters.bigLeaps)
+                        expect(jet?.kind).toBe('jetWet');
+                }
+            }
+        });
+
         it('only leaps for whoever dives deep first', () => {
             // Under water, but never deep, and then up at full speed.
             const shallow: Player = ({ tick }) => ({

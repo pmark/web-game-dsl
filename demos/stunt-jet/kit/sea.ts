@@ -152,7 +152,15 @@ export function sea(plan: FlightPlan, surface: number): Extra {
                     { type: 'add', counter: 'dives', amount: 1 },
                 ],
             },
-            { first: 'jetWet', second: 'calm', effects: up },
+            {
+                first: 'jetWet',
+                second: 'calm',
+                // Or it would leap out of the air, once the calm is over.
+                effects: [
+                    ...up,
+                    { type: 'clear', side: 'first', status: 'charged' },
+                ],
+            },
             {
                 first: 'flyer',
                 second: 'mirror',

@@ -202,7 +202,7 @@ export function jellies(
     return spawns;
 }
 
-/** A ship across the whole way, and turtles that dive under it. */
+/** A ship across the whole way. */
 export const ship = (state: string, tick: number): Spawn[] => [
     rail.put('ship', tick, { x: WIDTH / 2, y: SHIP.y }, state),
 ];

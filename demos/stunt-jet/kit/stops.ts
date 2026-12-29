@@ -31,7 +31,7 @@ export function stopsOf(
         as: string;
         /** Ticks that a stop lasts at most. */
         waits: (stop: number) => number;
-        /** What becomes of those who still wait then, by their kind. */
+        /** What becomes of those who still wait then, by their kind. Two ticks apart, so that what the last of one kind sets off still happens. */
         gives: Readonly<Record<string, string>>;
         /** Kinds that are removed once they are out of sight. */
         gone: readonly string[];
@@ -53,8 +53,8 @@ export function stopsOf(
                 counts(before.state, before.lasts, 'stops'),
                 on(state, 1, 'flyer', becomes(as)),
                 counts(state, 1, 'hovers'),
-                ...Object.entries(gives).map(([kind, past]) =>
-                    on(state, SWINGS + waits(i), kind, becomes(past)),
+                ...Object.entries(gives).map(([kind, past], n) =>
+                    on(state, SWINGS + waits(i) + 2 * n, kind, becomes(past)),
                 ),
                 on(after.state, 1, as, becomes('jet')),
                 ...gone.map((kind) =>

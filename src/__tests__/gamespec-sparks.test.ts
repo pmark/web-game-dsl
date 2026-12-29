@@ -219,6 +219,27 @@ describe('forces read from the rules', () => {
         }
     });
 
+    it('leaves out what only pushes when a counter says so', () => {
+        const maybe: GameSpec = {
+            ...spec,
+            counters: { ...spec.counters, on: 0 },
+            contacts: spec.contacts?.map((contact) => ({
+                ...contact,
+                when: {
+                    type: 'counter',
+                    counter: 'on',
+                    comparison: 'at-least',
+                    value: 1,
+                },
+            })),
+        };
+        const now = { state: 'calm', entities: [entity('well')] };
+        expect(pushAt(now, 22)).not.toEqual({ x: 0, y: 0 });
+        const push = { x: 0, y: 0 };
+        forcesOn(maybe, 'ship', 10)(now).add?.(22, 20, push);
+        expect(push).toEqual({ x: 0, y: 0 });
+    });
+
     it('knows launched things, chances, and a status named like a kind', () => {
         const windy: GameSpec = {
             ...spec,

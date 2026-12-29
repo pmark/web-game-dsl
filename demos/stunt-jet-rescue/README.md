@@ -14,7 +14,7 @@ There are no hoops here, because flying through one ring after another got borin
 - **Lost baby turtles** follow whoever touches them, in a line that grows.
 - **Jellyfish** scatter the whole line at a bump. The turtles float about for a while and can be fetched again. Nobody loses for it.
 - **Ships** are as wide as the way. Dive under them, or leap over them.
-- **Chicks on balloons** hang over the ships, with a whale's tail on each balloon. That is who can help them.
+- **Chicks on balloons** hang high in the sky, mostly over ships, with a whale's tail on each balloon. That is who can help them.
 
 ## The gift of the whale
 

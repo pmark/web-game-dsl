@@ -70,7 +70,7 @@ const stops = stopsOf(plan, {
 });
 const net: Extra = {
     ...stops,
-    counters: { ...stops.counters, saved: 0, cuts: 0, given: 0 },
+    counters: { ...stops.counters, saved: 0, cuts: 0 },
     kinds: [
         {
             id: 'whaleFar',
@@ -141,12 +141,10 @@ const net: Extra = {
         },
         {
             first: 'whaleGives',
-            second: 'sea',
-            when: { ...reaches('given', 0), comparison: 'at-most' },
-            effects: [
-                { type: 'add', counter: 'given', amount: 1 },
-                { type: 'add', counter: GIFT, amount: 1 },
-            ],
+            // Which is everywhere, so it works in the air too. Whoever has the gift doesn't get it again.
+            second: 'mirror',
+            when: { ...reaches(GIFT, 0), comparison: 'at-most' },
+            effects: [{ type: 'add', counter: GIFT, amount: 1 }],
         },
     ],
     things: {
@@ -308,7 +306,7 @@ const looks: Looks = {
         },
         cues: [
             { on: 'counter', counter: 'cuts', at: 'flyer', burst: 'cut' },
-            { on: 'counter', counter: 'given', at: 'flyer', burst: 'gift' },
+            { on: 'counter', counter: GIFT, at: 'flyer', burst: 'gift' },
         ],
     },
     sound: {
@@ -337,7 +335,7 @@ const looks: Looks = {
         },
         cues: [
             { on: 'counter', counter: 'cuts', sound: 'cut' },
-            { on: 'counter', counter: 'given', sound: 'gift' },
+            { on: 'counter', counter: GIFT, sound: 'gift' },
         ],
     },
 };
