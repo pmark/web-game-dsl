@@ -1,4 +1,5 @@
 /** Draws snapshots and passes player input to the run controller. Holds no rules. */
+import { createJoystick } from '../../src/gamespec/joystick';
 import { createScreen } from '../../src/gamespec/screen';
 import type { GameSnapshot } from '../../src/gamespec/simulation';
 import { touchLikeApp } from '../../src/gamespec/touch';
@@ -38,22 +39,9 @@ const scene = createScene(g, ground);
 let prev: GameSnapshot | undefined;
 let tickAt = performance.now();
 
-function place(event: PointerEvent) {
-    const rect = canvas.getBoundingClientRect();
-    ctrl.steer({
-        x: ((event.clientX - rect.left) / rect.width) * ARENA.width,
-        y: ((event.clientY - rect.top) / rect.height) * ARENA.height,
-    });
-}
-// A thumb may rest under the yard and not cover it.
-document.body.addEventListener('pointerdown', (e) => {
-    if ((e.target as Element).closest('button, [data-menu]')) return;
-    canvas.setPointerCapture(e.pointerId);
-    place(e);
-});
-canvas.addEventListener('pointermove', (e) => {
-    if (e.buttons) place(e);
-});
+const joystick = createJoystick({ playing: () => walking() && !paused });
+/** Whether the child can walk, and nothing else has the screen. */
+const walking = () => ctrl.phase === 'yard-one' || ctrl.phase === 'yard-two';
 
 function chooseUpgrade(choice: Choice) {
     ctrl.choose(choice);
@@ -69,9 +57,9 @@ function begin() {
 let paused = false;
 function togglePause() {
     // The last catch can be paused too.
-    if (ctrl.phase !== 'yard-one' && ctrl.phase !== 'yard-two' && !finale)
-        return;
+    if (!walking() && !finale) return;
     paused = !paused;
+    if (paused) joystick.release();
     // Nothing moves until the next tick.
     prev = undefined;
     screen.changed(paused ? 'paused' : 'playing');
@@ -83,6 +71,7 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
     if (paused) return;
     const before = ctrl.snapshot;
+    ctrl.steer({ way: joystick.read() ?? { x: 0, y: 0 } });
     ctrl.tick();
     if (ctrl.snapshot && ctrl.snapshot !== before) scene.ticked(ctrl);
     // A new yard clears this, so nothing slides from one yard into the next.
@@ -92,7 +81,7 @@ setInterval(() => {
 }, TICK_MS);
 
 const HOW =
-    "Drag or tap to walk. Ghosts love your lantern and follow it. Lead them over a trap, and don't let one touch you.";
+    "Slide your thumb to walk. Ghosts love your lantern and follow it. Lead them over a trap, and don't let one touch you.";
 
 function describe(): string {
     const snap = ctrl.snapshot;
@@ -159,7 +148,7 @@ function render() {
     );
     if (shown === ctrl.epoch) return;
     shown = ctrl.epoch;
-    const playing = ctrl.phase === 'yard-one' || ctrl.phase === 'yard-two';
+    const playing = walking();
     if (playing) {
         scene.begin();
         screen.changed('playing');
@@ -172,6 +161,7 @@ function frame(now: number) {
     // Everything stands still behind the Pause menu.
     if (!paused) scene.draw(ctrl, prev, alpha, now);
     else scene.wait(now);
+    joystick.draw();
     if (finale && !paused && scene.settled()) {
         finale = false;
         screen.changed('over');
@@ -181,7 +171,6 @@ function frame(now: number) {
 }
 const screen = createScreen({
     title: 'Ghost Lure',
-    sticks: 0,
     cabinet: {
         panel: '#6f5fc0',
         trim: '#0f0d1e',

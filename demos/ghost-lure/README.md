@@ -27,17 +27,17 @@ from 60 to 17 frames per second on a slowed phone-sized page. For the same reaso
 
 ## Browser QA
 
-Coordinates are percentages of the square arena from its top-left corner. A tap or drag sets a destination;
-the child keeps walking to the last one. The game runs at 12 ticks per second. Wait for the words above the arena, not the clock.
+Slide a thumb anywhere to walk, or hold the arrow keys or WASD. Let go to stop. The game runs at 12 ticks per second.
+Wait for the words above the arena, not the clock.
 
 1. Press Start run. Do nothing. Within about three seconds a menu says "A ghost touched you" and "caught 0/2".
-2. Press Try again. Tap (10%, 25%). Wait for "caught 1/2" (about two seconds). Tap (87.5%, 80%).
-   The second ghost is pulled in, and then a menu says "Yard one cleared" with the two upgrade buttons, each at least 44 px tall.
-3. Tap Take Quick Feet. The words read "Yard two" and "caught 0/2". Tap (92.5%, 40%), wait for "caught 1/2", then tap (90%, 80%). The menu says "You won!".
-4. It also says that one more trap is unlocked. Press Play again and repeat step 2, then Take Quick Feet:
-   a third trap now sits at the centre of the arena, at (55%, 50%). Tap (90%, 80%) once: you win in about a second.
-5. On a fresh page load (no unlock), the same single tap at (90%, 80%) in yard two loses, because the extra trap is missing.
-6. Take Decoy Lantern instead in a fresh page: a yellow lantern appears near (65%, 20%). Tap (90%, 80%) once and you win.
+2. Press Try again. Hold Up until the child is beside the upper trap, and let go. Within about two seconds the ghost from the right
+   is pulled in, and the words read "caught 1/2". Walk past the lower trap to the right edge.
+   The second ghost is pulled in, and then a menu says "Yard one cleared" with two upgrade buttons, each at least 44 px tall.
+3. Take Quick Feet or Decoy Lantern, and lead two more ghosts over the traps. The menu says "You won!" and that one more trap is unlocked.
+4. Press Play again and win yard one: a third trap now sits at the centre of yard two.
+5. Press Pause during a catch. Everything stands still until Resume.
+6. The joystick on the panel leans with the thumb, and stands up straight when nobody holds it.
 7. Phone check, upright and on its side: nothing scrolls, and buttons are at least 44 px.
 
-An automated version of these steps, before the menus were added, ran in headless Chrome with touch input; its result is in RECORD.md.
+`ghost-lure.test.ts` also wins both yards with only the eight ways of the arrow keys.

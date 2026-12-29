@@ -361,3 +361,57 @@ describe('a catch that can be seen', () => {
         expect(poseAt(places, PARTS.wink)).toBeUndefined();
     });
 });
+
+describe('the joystick', () => {
+    /** Walks a route the way a thumb does: toward each waypoint in one of eight ways, and stops there. */
+    function walk(ctrl: RunController, route: Route) {
+        const phase = ctrl.phase;
+        for (let tick = 1; ctrl.phase === phase; tick++) {
+            const goal = [...route].reverse().find((w) => w.tick <= tick)?.to;
+            const kid = ctrl.snapshot?.entities.find((e) => e.kind === 'kid');
+            if (goal && kid) {
+                const x = goal.x - kid.at.x;
+                const y = goal.y - kid.at.y;
+                const turn = Math.PI / 4;
+                const angle = Math.round(Math.atan2(y, x) / turn) * turn;
+                const near = Math.hypot(x, y) < 0.8;
+                ctrl.steer({
+                    way: near
+                        ? { x: 0, y: 0 }
+                        : { x: Math.cos(angle), y: Math.sin(angle) },
+                });
+            }
+            ctrl.tick();
+        }
+    }
+
+    test('wins both yards with either upgrade', () => {
+        for (const [choice, route] of [
+            ['quick', QUICK_FEET_ROUTE],
+            ['decoy', DECOY_LANTERN_ROUTE],
+        ] as const) {
+            const ctrl = new RunController();
+            ctrl.start();
+            walk(ctrl, YARD_ONE_ROUTE);
+            expect(ctrl.phase).toBe('choice');
+            ctrl.choose(choice);
+            walk(ctrl, route);
+            expect(ctrl.phase).toBe('won');
+        }
+    });
+
+    test('lets go, and the kid stands still', () => {
+        const ctrl = new RunController();
+        ctrl.start();
+        const at = () =>
+            ctrl.snapshot?.entities.find((e) => e.kind === 'kid')?.at;
+        ctrl.steer({ way: { x: 0, y: -1 } });
+        ctrl.tick();
+        const stopped = at();
+        expect(stopped?.y).toBeLessThan(10);
+        ctrl.steer({ way: { x: 0, y: 0 } });
+        ctrl.tick();
+        ctrl.tick();
+        expect(at()).toEqual(stopped);
+    });
+});
