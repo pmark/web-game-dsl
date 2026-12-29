@@ -941,7 +941,10 @@ export function checkGame(
     // 7. Every loss could be seen coming.
     {
         const cues: Moment[] = [
-            ...(game.sound?.cues ?? []),
+            // The sound of a turn answers the player, and warns of nothing.
+            ...(game.sound?.cues ?? []).flatMap((cue) =>
+                cue.on === 'turn' ? [] : [cue],
+            ),
             ...(game.bursts?.cues ?? []),
         ].map(({ on, who, status, counter, state }: Moment) => ({
             on,
