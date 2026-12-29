@@ -24,7 +24,7 @@ npm run scaffold:stage -- /tmp/huddle demos/huddle/game.ts
 | Shoved puffs glide on, and knock others along | A `bounce` beside each `push`, and a low `friction` |
 | Two of one color become the next size | A contact between a tag and itself spawns the next and removes both |
 | They shiver before they freeze | A `lifetime` that drops the same puff, but `cold`, and then `ice` |
-| A huddle draws others in, warms and thaws | It spawns a wide circle that lasts one tick, with a `launch` that `adds` a negative speed |
+| A huddle draws others in, warms and thaws | It spawns a wide circle that lasts a moment, with a `launch` that `adds` a negative speed |
 | A hole chills, a campfire warms and melts, an imp runs after warm puffs | `proximity` rules that make one kind `become` another |
 | Boulders and penguins shove everyone | One tag, `firm`, that pushes. The penguin has a `patrol` |
 | Gusts of wind | An unseen box as large as the pond with a `launch` that has a `way` |
@@ -62,8 +62,8 @@ Bots with a person's slow hands, four runs of each level with luck that wasn't u
 
 | Levels | Looks for a match | Shoves whatever is nearest |
 | --- | --- | --- |
-| 1 to 20 | 94% won | 94% won |
-| 21 to 60 | 77% | 65% |
-| 61 to 100 | 57% | 45% |
+| 1 to 20 | 97% won | 95% won |
+| 21 to 60 | 79% | 72% |
+| 61 to 100 | 66% | 55% |
 
 So it helps, but not by much: a lively shovel gets far here. Someone who waits never wins.

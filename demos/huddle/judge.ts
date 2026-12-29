@@ -8,7 +8,7 @@ import { MOST_ICE, type Pond, rules } from './spec';
 const TRIES = 6;
 /** Five minutes. A longer level is no fun. */
 const MOST_TICKS = 6000;
-/** Twenty seconds. A lucky chain that ends a level sooner is no level. */
+/** Twenty seconds. A draft where a lucky chain wins sooner in any of these tries is thrown out. */
 const LEAST_TICKS = 400;
 
 /** How one try goes: 1 for no trouble at all, and less than 0.5 for a loss. */

@@ -189,7 +189,19 @@ export function draft(level: number, random: Luck): Pond {
         Array.from({ length: many(part) }, () => spot(radius, room, edge));
     const fires = spots('fire', 1, 3, 3.5);
     const rocks = spots('rock', 1.25, 2.6, 3.4);
-    const holes = spots('hole', 1.6, 1.4, 3);
+    // A puff that a hole chills and a fire warms at once would never settle.
+    const holes = spots('hole', 1.6, 1.4, 3).map((at) => {
+        let hole = at;
+        for (let tries = 0; tries < 200; tries++) {
+            if (fires.every((fire) => gap(hole, fire) > 5.2)) break;
+            taken.splice(
+                taken.findIndex((one) => one.at === hole),
+                1,
+            );
+            hole = spot(1.6, 1.4, 3);
+        }
+        return hole;
+    });
     const penguins = Array.from({ length: many('penguin') }, () => {
         const axis = random.pick(['x', 'y'] as const);
         // Not into anything that stands still.

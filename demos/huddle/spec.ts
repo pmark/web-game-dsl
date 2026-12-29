@@ -172,15 +172,8 @@ const whole = { radius: 1, box: { width: WIDTH - 0.1, height: HEIGHT - 0.1 } };
 export function rules(pond: Pond): GameSpec {
     const { goal, needs, warm, friction, wind, wild } = pond;
     const glides = { edge: 'bounce', friction } as const;
-    const melts: ContactEffect[] = [
-        { type: 'become', side: 'second', kind: 'puff1' },
-        ...(goal === 'melt'
-            ? ([
-                  { type: 'add', counter: 'done', amount: 1 },
-                  { type: 'spawn', side: 'second', kind: 'plus' },
-              ] as const)
-            : []),
-    ];
+    // Removed rather than changed, so two warm places that melt one block count once.
+    const melts: ContactEffect[] = [{ type: 'remove', side: 'second' }];
     const penguins = [0, 1].map((i): EntityKind => {
         const { axis = 'x', speed = 0.1 } = pond.penguins[i] ?? {};
         return {
@@ -200,10 +193,7 @@ export function rules(pond: Pond): GameSpec {
         arena: { width: WIDTH, height: HEIGHT },
         counters: { done: 0, goal: needs, chain: 0 },
         limits: { entities: 160 },
-        statuses: [
-            { id: 'giggles', duration: 70, speed: 0 },
-            { id: 'dizzy', duration: 110, speed: 0 },
-        ],
+        statuses: [{ id: 'dizzy', duration: 110, speed: 0 }],
         kinds: [
             { id: 'hole', radius: HOLE },
             ...pond.every.map((cooldown, i) => ({
@@ -240,7 +230,7 @@ export function rules(pond: Pond): GameSpec {
                 lifetime: 16,
                 drops: [{ on: 'expire', kind: 'wild' }],
             },
-            // One tick each, so whoever is near gets one tug.
+            // Gone in a moment, so whoever is near only gets a tug.
             { id: 'nudge', radius: 2.2, tags: ['warm'], lifetime: 2 },
             { id: 'hug', radius: 3.4, tags: ['warm'], lifetime: 2 },
             { id: 'bigHug', radius: 5, tags: ['warm', 'thaws'], lifetime: 2 },
@@ -256,7 +246,22 @@ export function rules(pond: Pond): GameSpec {
                 lifetime: 30,
                 drops: [{ on: 'expire', counter: 'chain', amount: -1 }],
             },
-            { id: 'ice', radius: 0.85, tags: ['solid'], ...glides },
+            {
+                id: 'ice',
+                radius: 0.85,
+                tags: ['solid'],
+                ...glides,
+                // Whoever was in it is free.
+                drops: [
+                    { on: 'remove', kind: 'puff1' },
+                    ...(goal === 'melt'
+                        ? ([
+                              { on: 'remove', kind: 'plus' },
+                              { on: 'remove', counter: 'done', amount: 1 },
+                          ] as const)
+                        : []),
+                ],
+            },
             ...puffs(warm, glides),
             { id: 'wild', radius: 1, tags: ['solid'], ...glides },
             { id: 'rock', radius: 1.25, tags: ['firm'] },
@@ -265,9 +270,18 @@ export function rules(pond: Pond): GameSpec {
             {
                 id: 'imp',
                 radius: 0.8,
+                tags: ['frosty'],
                 movement: [
                     { type: 'seek', target: 'cosy', range: 40, speed: 0.11 },
                 ],
+            },
+            // It enjoys what it did for a while, and does no harm.
+            {
+                id: 'gladImp',
+                radius: 0.8,
+                tags: ['frosty'],
+                lifetime: 70,
+                drops: [{ on: 'expire', kind: 'imp' }],
             },
             {
                 id: 'shovel',
@@ -368,7 +382,7 @@ export function rules(pond: Pond): GameSpec {
             },
             {
                 first: 'scoop',
-                second: 'imp',
+                second: 'frosty',
                 effects: [
                     { type: 'push', side: 'second', distance: 1.2 },
                     { type: 'apply', side: 'second', status: 'dizzy' },
@@ -430,8 +444,7 @@ export function rules(pond: Pond): GameSpec {
                     range: SIZES[i] + 0.9,
                     enter: [
                         { type: 'become', side: 'second', kind: shivers },
-                        // It enjoys that for a while.
-                        { type: 'apply', side: 'first', status: 'giggles' },
+                        { type: 'become', side: 'first', kind: 'gladImp' },
                     ],
                 },
             ]),

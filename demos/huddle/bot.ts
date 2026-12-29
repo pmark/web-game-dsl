@@ -5,7 +5,7 @@ import { LEVELS, pondFor } from './ponds';
 import { rules } from './spec';
 
 /**
- * For checks that play only a few: levels that have everything between them, most of them
+ * For checks that play only a few: levels that have every thing between them, most of them
  * from the last thirty, because careless shoving still gets by before that.
  */
 const TOUR = [1, 78, 97, 71, 100, 91, 54, 75, 94, 25];

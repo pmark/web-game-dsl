@@ -296,10 +296,12 @@ let a bot win each one by the real rules before anybody sees it.
   when a level starts, and the next one is ready when it is needed. Make `judge` a generator that
   yields every few milliseconds. Every game then has new levels, and they never end.
 - **Ahead of time**, if it is slower. `npm run pick:levels -- demos/my-game/levels.ts` finds the draft of every level and
-  writes them to `picks.ts` beside that file, which has to export `maker` and `LEVELS`. Give them as `picks`, and expect `maker.stale()` to be empty in a test. The levels are then the same for everyone.
+  writes them to `picks.ts` beside that file, which has to export `maker` and `LEVELS`.
+  Start with a `picks.ts` that says `export const picks = [];`. Give them as `picks`, and expect `maker.stale()` to be empty in a test. The levels are then the same for everyone.
 
 **5. Let players go on where they were.** Nobody plays a hundred levels in one go. With `levels`, `camps` lets a new game start
-at the farthest of every tenth level. With `next`, the page offers the farthest level by itself.
+at the farthest of every tenth level. With `next`, the page offers the farthest level by itself,
+and `called` gives each level its name.
 
 Then look at them. `?level=37` in the page's address starts there, and keeps no scores. Print the ease of all of them too: a level that
 stays much too easy needs one more part, and one with hardly any winnable drafts needs one less.

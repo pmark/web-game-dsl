@@ -369,6 +369,7 @@ export const game: GameDefinition = {
                 ]),
             ),
             imp: { pictures: ['imp1', 'imp2'], every: 4, size: 1.35 },
+            gladImp: { pictures: ['impGlad'], size: 1.35 },
             ...Object.fromEntries(
                 WAYS.flatMap((way) => [
                     [`whistle_${way}`, `whistle_${way}`],
@@ -393,7 +394,6 @@ export const game: GameDefinition = {
             shovel: { pictures: ['shovel'], size: 2.3, heads: true },
         },
         statuses: {
-            giggles: { pictures: ['impGlad'], size: 1.35 },
             dizzy: { pictures: ['stars'], size: 1.3 },
         },
     },
@@ -456,7 +456,7 @@ export const game: GameDefinition = {
             { on: 'spawn', who: 'bigHug', burst: 'bigGlow' },
             { on: 'spawn', who: 'aurora', burst: 'aurora' },
             { on: 'spawn', who: 'ice', burst: 'freeze' },
-            { on: 'status', who: 'imp', status: 'dizzy', burst: 'thaw' },
+            { on: 'status', who: 'frosty', status: 'dizzy', burst: 'thaw' },
             { on: 'expire', who: 'falling1', burst: 'land' },
             { on: 'expire', who: 'falling2', burst: 'land' },
             { on: 'expire', who: 'falling3', burst: 'land' },
@@ -531,7 +531,7 @@ export const game: GameDefinition = {
             { on: 'spawn', who: 'cold', sound: 'brr' },
             { on: 'spawn', who: 'ice', sound: 'freeze' },
             { on: 'spawn', who: 'whistle', sound: 'whistle' },
-            { on: 'status', who: 'imp', status: 'dizzy', sound: 'bonk' },
+            { on: 'status', who: 'frosty', status: 'dizzy', sound: 'bonk' },
             { on: 'won', sound: 'won' },
             { on: 'lost', sound: 'lost' },
         ],

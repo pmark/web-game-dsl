@@ -5,7 +5,8 @@
  *   npm run pick:levels -- demos/huddle/ponds.ts 40 86     only these again
  *
  * The file exports `maker`, from `createLevelMaker`, and `LEVELS`, how many there are.
- * This writes `picks.ts` beside it, which the maker should get as its `picks`. It uses
+ * This writes `picks.ts` beside it, which the maker should get as its `picks`. Start with
+ * a `picks.ts` that exports an empty list. It uses
  * every processor but one, and prints how easy each level is.
  */
 import { fork } from 'node:child_process';
@@ -35,6 +36,10 @@ if (process.send) {
         ? await load(`export { picks } from ${JSON.stringify(output)};`)
         : { picks: [] };
     const picks = [...kept];
+    const wrong = only.find(
+        (level) => !/^[1-9]\d*$/.test(level) || Number(level) > LEVELS,
+    );
+    if (wrong) throw new Error(`"${wrong}" is no level from 1 to ${LEVELS}`);
     const wanted = only.length
         ? only.map(Number)
         : Array.from({ length: LEVELS }, (_, i) => i + 1);
@@ -52,13 +57,17 @@ if (process.send) {
                     });
                     helper.on('error', fail);
                     helper.on('exit', (code) =>
-                        code
-                            ? fail(new Error('A level could not be made'))
-                            : done(),
+                        code === 0
+                            ? done()
+                            : fail(new Error('A level could not be made')),
                     );
                 }),
         ),
     );
+    // One that is missing would move every later level up.
+    picks.length = LEVELS;
+    const missing = Array.from(picks).findIndex((pick) => !pick) + 1;
+    if (missing) throw new Error(`Level ${missing} has no pick yet`);
     const from = relative(dirname(file), join(root, 'src/gamespec/levelMaker'));
     writeFileSync(
         output,

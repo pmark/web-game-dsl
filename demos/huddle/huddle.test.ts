@@ -207,13 +207,52 @@ test('a chain pays more, and ends by itself', () => {
     expect(longest).toBeGreaterThan(2);
 });
 
-test('nothing starts on top of anything else', () => {
+test('nothing starts on top of anything else, and no hole lies in the warmth of a fire', () => {
+    const touching: string[] = [];
     for (const level of NUMBERS)
         for (let n = 0; n < 4; n++) {
             const pond = draft(level, randomFrom(n, 'test', level));
-            const still = [...pond.rocks, ...pond.fires, ...pond.holes];
-            for (const [i, a] of still.entries())
-                for (const b of still.slice(i + 1))
-                    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(2);
+            const { entities } = createSimulation(rules(pond)).snapshot();
+            const things = entities.filter(({ kind }) =>
+                /^(puff.|ice|rock|fire|hole|penguin.|imp|shovel)$/.test(kind),
+            );
+            for (const [i, a] of things.entries())
+                for (const b of things.slice(i + 1)) {
+                    const far = Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y);
+                    const pair = [a.kind, b.kind].sort().join();
+                    const least =
+                        pair === 'fire,hole' ? 5 : a.radius + b.radius;
+                    if (far < least) touching.push(`${level}: ${pair}`);
+                }
         }
+    expect(touching).toEqual([]);
+});
+
+test('a block that two fires melt at once counts once', () => {
+    const states = run(
+        quiet({
+            goal: 'melt',
+            needs: 2,
+            fires: [at(7, 9), at(11, 9)],
+            ice: [at(9, 9)],
+        }),
+        10,
+    );
+    expect(states[9].counters.done).toBe(1);
+    expect(count(states[9], 'puff1')).toBe(1);
+});
+
+test('a puff between an imp and a fire does not flicker', () => {
+    const states = run(
+        quiet({
+            fires: [at(9, 9)],
+            imps: [at(12.6, 9)],
+            puffs: [{ size: 1, at: at(11.2, 9) }],
+        }),
+        60,
+    );
+    const changes = states.filter(
+        (now, i) => i && count(now, 'cold1') !== count(states[i - 1], 'cold1'),
+    );
+    expect(changes.length).toBeLessThan(4);
 });
