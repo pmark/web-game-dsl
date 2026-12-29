@@ -17,7 +17,7 @@ const rail = createRail({
     },
     ahead: 60,
 });
-/** The whole game in the guide's "Fly the Star Fox way". */
+/** A small game, like the one in the guide's "Fly the Star Fox way". */
 const spec = (at: Point): GameSpec => ({
     version: 1,
     arena,

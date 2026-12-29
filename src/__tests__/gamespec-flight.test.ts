@@ -413,6 +413,52 @@ describe('flight', () => {
         expect(long(less(at(60), at(50)))).toBeGreaterThan(3);
     });
 
+    it('takes the view, the sights and all that comes along into its halt', () => {
+        const flight = flightIn('behind', {
+            stops: { state: 'crashed', ticks: 20 },
+            sights: {},
+            views: [
+                { from: 0, view: 'behind' },
+                { from: 80, view: 'side' },
+            ],
+        });
+        const [jet, far] = [one('jet', 10, 14), one('far', 10, 14, 2)];
+        flight.ticked(shot(0, [jet]) as Now, shot(1, [jet, far]) as Now);
+        flight.move(shot(50, [jet, far]));
+        const coming = flight.pose(far).at;
+        expect(flight.sights([jet, far]).much).toBe(1);
+        flight.ticked(
+            shot(50, [jet, far]) as Now,
+            { ...shot(51, [jet, far]), state: 'crashed' } as Now,
+        );
+        flight.move(shot(75, [jet, far]));
+        const wreck = flight.pose(jet).at;
+        for (const tick of [75, 100, 130, 400]) {
+            flight.move(shot(tick, [jet, far]));
+            expect(long(less(flight.pose(jet).at, wreck))).toBeCloseTo(0);
+            // It still stands where it stood in the world.
+            expect(long(less(flight.pose(far).at, coming))).toBeLessThan(0.05);
+            expect(flight.sights([jet, far]).much).toBe(0);
+        }
+    });
+
+    it('stays at the start when it is stopped before it has begun', () => {
+        const flight = flightIn('behind', {
+            starts: 'flying',
+            stops: { state: 'crashed', ticks: 20 },
+        });
+        const jet = one('jet', 10, 14);
+        flight.move(shot(0, [jet]));
+        const start = flight.pose(jet).at;
+        flight.ticked(
+            { ...shot(5, [jet]), state: 'ready' } as Now,
+            { ...shot(6, [jet]), state: 'crashed' } as Now,
+        );
+        flight.move(shot(30, [jet]));
+        expect(long(less(flight.pose(jet).at, start))).toBeCloseTo(0);
+        expect(Number.isFinite(flight.camera(TALL, TALL).eye.x)).toBe(true);
+    });
+
     it('rolls once around when its counter goes up', () => {
         const flight = flightIn('side', { rolls: 'hoops' });
         const jet = one('jet', 10, 14);

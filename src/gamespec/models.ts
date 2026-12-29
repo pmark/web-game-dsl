@@ -120,6 +120,8 @@ export type Cluster = Readonly<{
         fold?: number,
         age?: number,
     ) => Matrix4;
+    /** Seconds until it lies still, if it is `flung`. */
+    settles: number;
 }>;
 
 /** A boat seen from above, from its stern to its bow and back, one long and one wide. */
@@ -247,6 +249,7 @@ function flight(
     return {
         at: [x * gone, y * gone, high + floor - from] as const,
         part: first + second > 0 ? now / (first + second) : 1,
+        lasts: first + second,
     };
 }
 
@@ -354,12 +357,14 @@ export function moldParts(parts: readonly Part[]): Cluster[] {
         groups.set(key, [...(groups.get(key) ?? []), part]);
     }
     return [...groups.values()].map((group) => {
-        const [{ clear = 1, glows = false }] = group;
+        const [{ clear = 1, glows = false, flung, hinge, at = [0, 0, 0] }] =
+            group;
         return {
             geometry: join(group),
             glows: glows || clear < 1,
             clear,
             motion: motionOf(group[0]),
+            settles: flung ? flight(flung, (hinge ?? at)[2], 0).lasts : 0,
         };
     });
 }

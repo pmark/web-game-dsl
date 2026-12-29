@@ -406,8 +406,9 @@ const flatLooks = Object.fromEntries(
     specFor(1)
         .kinds.filter(({ id }) => !/^(jet|wreck)/.test(id))
         .map(({ id }) => {
-            if (UNSEEN.test(id)) return [id, null];
-            const picture = id.replace(/Far|Past/, '');
+            // What has gone past can't be touched, so it isn't there.
+            if (UNSEEN.test(id) || id.endsWith('Past')) return [id, null];
+            const picture = id.replace('Far', '');
             // What is still far away is small.
             const size =
                 (picture === 'star' ? 1.2 : 1.3) * (/Far/.test(id) ? 0.5 : 1);

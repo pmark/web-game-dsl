@@ -2154,7 +2154,7 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `views[].lift` | `number` | no | How much higher everything is than the course, in arena units. For a landing, where the course is on the ground and the flyer comes down to it. Defaults to 0. |
 | `sights` | `object` | no | Two frames ahead of the flyer that show where its nose points, one behind the other, as the crosshairs of a space shooter do. `{}` is enough. They show in a view where the thumb moves the flyer, and not in one with a `lift`. |
 | `sights.color` | `string` | no | A CSS color. Defaults to a light green. |
-| `sights.locked` | `string` | no | Their color while the flyer is on its way to something with an `ahead` in `things`. Defaults to yellow. |
+| `sights.locked` | `string` | no | Their color while the nose points at something with an `ahead` in `things`. Defaults to yellow. |
 | `sights.near` | `number` | no | How far ahead the near one is. Defaults to 0.43 times the arena's width. |
 | `sights.far` | `number` | no | How far ahead the far one is. Defaults to the arena's width. |
 | `sights.size` | `number` | no | How wide the near one is. The far one is three quarters as wide. Defaults to 0.18 times the arena's width. |
@@ -2165,7 +2165,7 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `strip.rush` | `object` | no | Goes this many times faster at the end of the takeoff, and is back at full speed so many ticks later. The camera falls behind meanwhile, and sees wider. |
 | `strip.rush.times` | `number` | yes | How many times faster, such as 3. |
 | `strip.rush.ticks` | `number` | yes | Ticks from there until it is at full speed again. |
-| `stops` | `object` | no | Comes to a halt when the run enters this state, such as after a crash, and stays there. |
+| `stops` | `object` | no | Comes to a halt when the run enters this state, such as after a crash, and stays there. What was still coming stands still too, and the sights go. |
 | `stops.state` | `string` | yes | The name of the state. |
 | `stops.ticks` | `number` | yes | Ticks until it stands still. Few of them look like a hard crash. |
 | `wheels` | `object` | no | When parts of the flyer with `folds` fold in and come out again, such as wheels. It leaves no smoke while they are out. |
@@ -2646,6 +2646,7 @@ Parts that look and move alike, joined into one shape.
 | `glows` | `boolean` | yes | Whether it shines by itself. |
 | `clear` | `number` | yes | How see-through it is, where 1 is solid. |
 | `motion` | `( into: Matrix4, seconds: number, fold?: number, age?: number, ) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, and `age` how many seconds there has been one of its kind. |
+| `settles` | `number` | yes | Seconds until it lies still, if it is `flung`. |
 
 ### moldParts
 

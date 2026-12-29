@@ -350,6 +350,8 @@ function createCrowd(
         },
         /** Whether any of its parts move by themselves. */
         lively: layers.some(({ cluster }) => cluster.motion),
+        /** Seconds until all that it flings off lies still. */
+        settles: Math.max(0, ...layers.map(({ cluster }) => cluster.settles)),
     };
 }
 
@@ -1353,8 +1355,15 @@ export function createScene3D(
             write(g, frame.unit, passed);
             old?.dispose();
             old = undefined;
+            // Pieces that still fly, also when the game is over.
+            const flies = [...turned.values()].some(
+                ({ kind, since }) =>
+                    seconds - since <
+                    (world?.crowds.get(`kind ${kind}`)?.settles ?? 0),
+            );
             return (
                 busy ||
+                flies ||
                 words.length > 0 ||
                 shaking.left > 0 ||
                 view?.moving === true

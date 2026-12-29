@@ -87,7 +87,7 @@ export type FlightOptions = Readonly<{
     sights?: Readonly<{
         /** A CSS color. Defaults to a light green. */
         color?: string;
-        /** Their color while the flyer is on its way to something with an `ahead` in `things`. Defaults to yellow. */
+        /** Their color while the nose points at something with an `ahead` in `things`. Defaults to yellow. */
         locked?: string;
         /** How far ahead the near one is. Defaults to 0.43 times the arena's width. */
         near?: number;
@@ -112,7 +112,7 @@ export type FlightOptions = Readonly<{
             ticks: number;
         }>;
     }>;
-    /** Comes to a halt when the run enters this state, such as after a crash, and stays there. */
+    /** Comes to a halt when the run enters this state, such as after a crash, and stays there. What was still coming stands still too, and the sights go. */
     stops?: Readonly<{
         /** The name of the state. */
         state: string;
@@ -338,17 +338,23 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
     let side = 1;
 
     /** Ticks since it began. */
-    const flown = () => Math.max(0, tick - began);
+    const flown = () => Math.max(0, passed() - began);
     /** How far along the course the window is. */
     function gone(): number {
-        const now = flown();
-        const since = tick - halted;
-        if (!stops || since <= 0) return along(now);
+        const since = halting();
+        if (!stops || !since) return along(Math.max(0, tick - began));
         const from = halted - began;
-        const part = Math.min(1, since / stops.ticks);
-        const speed = along(from) - along(from - 1);
-        return along(from) + speed * stops.ticks * (part - part ** 2 / 2);
+        const speed = along(Math.max(1, from)) - along(Math.max(1, from) - 1);
+        return along(from) + speed * stops.ticks * (since - since ** 2 / 2);
     }
+    /** How much of its halt it has behind it, from 0 to 1. It can't be stopped before it has begun. */
+    const halting = () =>
+        stops && halted >= began
+            ? Math.min(1, Math.max(0, (tick - halted) / stops.ticks))
+            : 0;
+    /** The tick, which slows down and stands still with the flight, for all that depends on how far it is. */
+    const passed = () =>
+        halting() ? halted + (gone() - along(halted - began)) / speed : tick;
     /** The same if nothing stops it, at this tick. */
     function along(now: number): number {
         if (!strip) return now * speed;
@@ -523,7 +529,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             const place = thing ? lie(at, thing.view) : blended(at);
             if (thing?.ahead !== undefined)
                 place.ahead +=
-                    (thing.ahead - (tick - (born.get(id) ?? 0))) * speed;
+                    (thing.ahead - (passed() - (born.get(id) ?? 0))) * speed;
             return {
                 ...spot(place),
                 fold: 0,
@@ -558,7 +564,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
                 const left =
                     place.ahead -
                     own.ahead +
-                    (thing.ahead - (tick - (born.get(id) ?? 0))) * speed;
+                    (thing.ahead - (passed() - (born.get(id) ?? 0))) * speed;
                 if (left < 0 || left > far * 1.6) return false;
                 const { right, up } = points(left);
                 return (
@@ -568,7 +574,7 @@ export function createFlight(options: FlightOptions, arena: GameSpec['arena']) {
             });
             return {
                 at: [near, far].map((ahead) => spot(points(ahead)).at),
-                much: smooth(2 * much - 1),
+                much: smooth(2 * much - 1) * (1 - halting()),
                 locked,
             };
         },

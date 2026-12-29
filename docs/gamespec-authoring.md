@@ -810,8 +810,8 @@ do it, and any `flight` can switch them on:
 
 - **The camera** of the view `behind` goes along with 0.66 of the ship's way (`rides`), so the ship moves over the screen, and
   leans a little when the ship turns. The ship banks and points its nose by itself.
-- **The crosshairs** are `sights: {}`: two bracket frames where the nose points, one near and one far. They change their color and close in when the ship is on its
-  way to something with an `ahead` in `things`, so a player sees that it is lined up. Colors, distances and size are options.
+- **The crosshairs** are `sights: {}`: two bracket frames where the nose points, one near and one far. They change their color and close in while the nose points
+  at something with an `ahead` in `things`, so a player sees that it is lined up. Colors, distances and size are options.
 - **What comes** is made by [`createRail`](gamespec-reference.md#railplan). A thing waits far away, can be touched for six ticks, and goes past the camera.
 
 ```ts
@@ -854,8 +854,10 @@ const flight: FlightOptions = {
 };
 ```
 
+- **For keys, full speed is the only speed.** An arrow key pushes the stick all the way, so a landing that must be gentle needs another way out,
+  such as Stunt Jet's, which sets down whoever lets go.
 - **Rules name only the short kind,** such as `ring`. Give `ringFar` and `ringPast` the same model as `ring`.
-- **Leave the ship time for the way.** At a `speed` of 0.6 it crosses about 14 units in a second, so hoops 60 ticks and 8 to 12 units
+- **Leave the ship time for the way.** At 30 ticks a second, a `speed` of 0.6 is 18 units a second at most. Hoops 60 ticks and 8 to 12 units
   apart suit small children.
 - **Let small things lead to large ones.** Three stars on the line between two hoops show the way to the next.
 - **A thing that turns into another when touched,** such as a hoop that lights up, needs `litHoop: rail.here` in the flight's `things`.

@@ -112,7 +112,9 @@ describe('models', () => {
 
     it('flings a part off once, and leaves it lying where it lands', () => {
         const flung = { by: [2, 1, 6], floor: 0.5, turns: [0, 0, 90] } as const;
-        const [{ motion }] = moldParts([{ ...box, at: [0, 0, 3], flung }]);
+        const [{ motion, settles }] = moldParts([
+            { ...box, at: [0, 0, 3], flung },
+        ]);
         const at = (age?: number) => {
             const matrix = new Matrix4();
             motion?.(matrix, 0, 0, age);
@@ -130,6 +132,8 @@ describe('models', () => {
         expect(at(4).z).toBeCloseTo(0.5);
         expect(at(4).x).toBeGreaterThan(1);
         expect(at(4).distanceTo(at(9))).toBeCloseTo(0);
+        expect(at(settles).distanceTo(at(9))).toBeCloseTo(0);
+        expect(at(settles - 0.1).distanceTo(at(9))).toBeGreaterThan(0.05);
         // Without an age, as in scenery, it lies there already.
         expect(at().distanceTo(at(9))).toBeCloseTo(0);
     });

@@ -167,7 +167,7 @@ export const specFor = (level: number): GameSpec => ({
         // Brings a jet that flew high down to the middle, or it would run out of airstrip.
         { id: 'lidDown', ...ACROSS, lifetime: LIFTS },
         { id: 'ground', ...ACROSS },
-        // Keeps it down once it is there, and brings it down when it crashes.
+        // Keeps it down once it is there.
         { id: 'lid', ...ACROSS },
         // Sets down gently whoever is still up at the end of the airstrip.
         {
