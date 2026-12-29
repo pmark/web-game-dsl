@@ -66,8 +66,10 @@ export type Part = Readonly<{
     glows?: true;
     /** See-through, from 0 for not there to 1 for solid. It always `glows`. */
     clear?: number;
-    /** Where it hangs, for `spins` and `swings`: forward, left and up. Defaults to its own middle. */
+    /** Where it hangs, for `spins`, `swings` and `folds`: forward, left and up. Defaults to its own middle. */
     hinge?: Triple;
+    /** Turns by this many degrees around the forward, left and up lines of its `hinge` when it folds in, as a flight's `wheels` say. */
+    folds?: Triple;
     /** Turns round and round, at this many full turns a second. Negative goes the other way. */
     spins?: number;
     /** Swings around its hinge `far` degrees to both sides, once `every` so many seconds: like a wing if it `rolls`, or else like a tail. */
@@ -102,8 +104,8 @@ export type Cluster = Readonly<{
     glows: boolean;
     /** How see-through it is, where 1 is solid. */
     clear: number;
-    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `late` sets two copies apart. */
-    motion?: (into: Matrix4, seconds: number) => Matrix4;
+    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1. */
+    motion?: (into: Matrix4, seconds: number, fold?: number) => Matrix4;
 }>;
 
 /** A boat seen from above, from its stern to its bow and back, one long and one wide. */
@@ -205,14 +207,15 @@ const three = (value: Part['size']): Triple =>
 const degrees = Math.PI / 180;
 
 function motionOf(part: Part): Cluster['motion'] {
-    const { spins, swings, slides } = part;
-    if (!spins && !swings && !slides) return undefined;
+    const { spins, swings, slides, folds } = part;
+    if (!spins && !swings && !slides && !folds) return undefined;
     const hinge = new Vector3(...(part.hinge ?? part.at ?? [0, 0, 0]));
     const back = new Matrix4().makeTranslation(hinge.clone().negate());
     const turn = new Quaternion();
     const place = new Vector3();
     const size = new Vector3(1, 1, 1);
-    return (into, seconds) => {
+    const folded = new Quaternion();
+    return (into, seconds, fold = 0) => {
         place.copy(hinge);
         if (swings)
             turn.setFromAxisAngle(
@@ -222,6 +225,10 @@ function motionOf(part: Part): Cluster['motion'] {
                     degrees,
             );
         else turn.setFromAxisAngle(UP, (spins ?? 0) * seconds * Math.PI * 2);
+        if (folds) {
+            const [x, y, z] = folds.map((far) => far * fold * degrees);
+            turn.multiply(folded.setFromEuler(new Euler(x, y, z)));
+        }
         if (slides) {
             const part = (seconds / slides.every + (slides.starts ?? 0)) % 1;
             place.x += slides.far[0] * (part - 0.5);
@@ -275,12 +282,12 @@ function join(parts: readonly Part[]) {
 export function moldParts(parts: readonly Part[]): Cluster[] {
     const groups = new Map<string, Part[]>();
     for (const part of parts) {
-        const { spins, swings, slides, clear = 1 } = part;
-        const moves = spins || swings || slides;
+        const { spins, swings, slides, folds, clear = 1 } = part;
+        const moves = spins || swings || slides || folds;
         const key = JSON.stringify([
             clear < 1 ? clear : part.glows ?? false,
             moves
-                ? [spins, swings, slides, part.hinge ?? part.at ?? 0]
+                ? [spins, swings, slides, folds, part.hinge ?? part.at ?? 0]
                 : 'still',
         ]);
         groups.set(key, [...(groups.get(key) ?? []), part]);

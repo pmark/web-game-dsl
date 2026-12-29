@@ -11,47 +11,55 @@ import {
 import type { GameSpec, Point } from '../../src/gamespec/spec';
 import { svgPicture } from '../../src/gamespec/sprites';
 import { ace } from './bot';
-import { SPEED, SWINGS, WORLD, course, views } from './course';
+import { STRIP, WORLD, course, flight } from './course';
 import {
     airship,
+    airstrip,
     boat,
+    boulder,
     cloud,
+    hangar,
     house,
     lighthouse,
+    maple,
     models,
-    palm,
     pine,
+    tower,
     windmill,
+    windsock,
 } from './models';
-import { LEVELS, TICKS, flightOf, specFor } from './spec';
+import { LEVELS, TICKS, specFor, things } from './spec';
 
-/** Morning, late afternoon and night, one for each level. */
+/** Noon, sunset and night, one for each level. Painted like a picture book: plain skies, and shade that is a color of its own. */
 const SKIES = [
     {
-        haze: '#bfe9f7',
-        light: '#fff1d0',
-        shade: '#e9f2ff',
-        shallow: '#7fe3d3',
-        deep: '#2a94c4',
-        cloud: '#ffffff',
+        haze: '#6d9fd6',
+        light: '#ffe9c4',
+        shade: '#b9a5e6',
+        shallow: '#69c2ae',
+        deep: '#2f8d92',
+        cloud: '#fbeede',
     },
     {
-        haze: '#ffc9a3',
-        light: '#ffd29a',
-        shade: '#f0c4d6',
-        shallow: '#ffbf9e',
-        deep: '#a8628f',
-        cloud: '#fff0e0',
+        haze: '#f3a765',
+        light: '#ffc98a',
+        shade: '#b77fd0',
+        shallow: '#e58f86',
+        deep: '#74508f',
+        cloud: '#ffe3c2',
     },
     {
-        haze: '#2b3672',
-        light: '#a9b8ff',
-        shade: '#aeb8ff',
-        shallow: '#4aa3b8',
-        deep: '#1c2f66',
-        cloud: '#8f9be0',
+        haze: '#3a3a78',
+        light: '#b9b4ff',
+        shade: '#7f78d6',
+        shallow: '#3f8f99',
+        deep: '#23365f',
+        cloud: '#8d86cf',
     },
 ] as const;
+
+/** Autumn trees. */
+const LEAVES_OF = ['#f26a3d', '#ffb545', '#b8323a'];
 
 const MIDDLE = WORLD / 2;
 const flown = createCourse(course);
@@ -69,8 +77,19 @@ const bumps = ({ x, y }: Point) =>
     Math.sin(x * 0.13 + Math.sin(y * 0.09) * 1.7) *
     Math.sin(y * 0.15 + Math.sin(x * 0.08) * 1.3);
 
+/** How far a place is from the airstrip. */
+const offStrip = ({ x, y }: Point) =>
+    Math.hypot(
+        Math.max(0, Math.abs(x - STRIP.x) - 7),
+        Math.max(0, STRIP.from - y, y - STRIP.to),
+    );
+
 /** An island with a round mountain, low and flat wherever the jet comes by. */
 function height(at: Point): number {
+    const flat = 1 - smooth(5, 14, offStrip(at));
+    return flat * STRIP.high + (1 - flat) * wild(at);
+}
+function wild(at: Point): number {
     const [x, y] = [at.x - MIDDLE, at.y - MIDDLE];
     const out = Math.hypot(x, y);
     const way = Math.atan2(y, x);
@@ -84,14 +103,33 @@ function height(at: Point): number {
     return 0.12 * Math.min(8, inland) + rolling + hill - bowl;
 }
 
+/** Each side of the island is one plain color, as if cut from paper: moss, rust, wine, amber and forest. */
+const SIDES = [
+    '#b9c069',
+    '#c4692c',
+    '#96403a',
+    '#dd8d3e',
+    '#5b7a45',
+    '#b9c069',
+    '#a9503c',
+];
+
 function colorOf(high: number, at: Point): string {
-    const out = Math.hypot(at.x - MIDDLE + 6, at.y - MIDDLE - 4);
-    if (high < -0.6) return '#8fd8c8';
-    if (high < 1.05) return '#ffe3ab';
-    if (out < 7) return '#ff9a5c';
-    if (high > 22) return '#fff4e2';
-    if (high > 15) return '#c9a58c';
-    return bumps({ x: at.x * 2, y: at.y * 2 }) > 0.15 ? '#8fd06c' : '#a8dc78';
+    const [x, y] = [at.x - MIDDLE + 6, at.y - MIDDLE - 4];
+    const out = Math.hypot(x, y);
+    const wavy = bumps({ x: at.x * 1.4, y: at.y * 1.4 });
+    if (high < -0.6) return '#4fa39b';
+    if (offStrip(at) < 9) return '#b9c069';
+    // Tall, dry grass along the shore.
+    if (high < 1.05) return '#f2ac4e';
+    if (out < 7) return '#f0793a';
+    // The mountain is purple, and its top is pink.
+    if (high > 21 + wavy * 2) return '#e3a3c4';
+    if (out < 43 + wavy * 7)
+        return high > 13 + wavy * 5 ? '#b56aa8' : '#84508f';
+    const way =
+        Math.atan2(y, x) / (2 * Math.PI) + 0.5 + wavy * 0.025 + out * 0.0008;
+    return SIDES[Math.floor(way * SIDES.length) % SIDES.length];
 }
 
 function settingOf(spec: GameSpec): Setting {
@@ -107,7 +145,7 @@ function settingOf(spec: GameSpec): Setting {
             [];
         for (let i = 0; i < 6000 && found.length < count; i++) {
             const at = { x: random.next() * WORLD, y: random.next() * WORLD };
-            if (!suits(height(at), at)) continue;
+            if (!suits(height(at), at) || offStrip(at) < 12) continue;
             if (
                 found.some(
                     (one) => Math.hypot(one.x - at.x, one.y - at.y) < apart,
@@ -150,6 +188,9 @@ function settingOf(spec: GameSpec): Setting {
         afloat(14, 16),
         aloft(6, 26, 34),
     ];
+    const maples = scatter(84, (high) => high > 0.8 && high < 7);
+    const third = <T>(all: readonly T[], which: number) =>
+        all.filter((_, i) => i % 3 === which);
     const half = <T>(all: readonly T[], which: number) =>
         all.filter((_, i) => i % 2 === which);
     const mills = scatter(
@@ -157,14 +198,33 @@ function settingOf(spec: GameSpec): Setting {
         (high, at) => high > 1.5 && high < 7 && near(at) > 11 && near(at) < 24,
         40,
     );
+    const beside = (off: number, y: number, turn = 0) => ({
+        x: STRIP.x + off,
+        y,
+        turn,
+    });
     const props: Prop[] = [
-        { parts: palm, at: scatter(90, (high) => high > 0.35 && high < 1.3) },
-        { parts: pine, at: scatter(90, (high) => high > 2.5 && high < 14) },
-        { parts: house('#ff7a5c'), at: half(village, 0) },
-        { parts: house('#4b9be0'), at: half(village, 1) },
+        {
+            parts: airstrip(STRIP.to - STRIP.from),
+            at: [beside(0, (STRIP.from + STRIP.to) / 2, 90)],
+        },
+        { parts: tower, at: [beside(-13, 106)] },
+        { parts: hangar, at: [beside(-15, 124), beside(-15, 135)] },
+        { parts: windsock, at: [beside(-9.5, 112, 60), beside(-9.5, 160, 60)] },
+        {
+            parts: boulder,
+            at: scatter(40, (high) => high > -0.4 && high < 0.7),
+        },
+        ...LEAVES_OF.map((color, i) => ({
+            parts: maple(color),
+            at: third(maples, i),
+        })),
+        { parts: pine, at: scatter(80, (high) => high > 2.5 && high < 14) },
+        { parts: house('#96403a'), at: half(village, 0) },
+        { parts: house('#3d6f9e'), at: half(village, 1) },
         { parts: windmill, at: mills.map((at) => ({ ...at, size: 1 })) },
-        { parts: boat('#ff7a5c'), at: half(fleet, 0) },
-        { parts: boat('#ffc93a'), at: half(fleet, 1) },
+        { parts: boat('#f26a3d'), at: half(fleet, 0) },
+        { parts: boat('#fbeede'), at: half(fleet, 1) },
         {
             parts: lighthouse,
             at: afloat(3, 60).map((at) => ({
@@ -174,16 +234,17 @@ function settingOf(spec: GameSpec): Setting {
             })),
         },
         { parts: cloud(sky.cloud), at: aloft(26, 18, 46) },
-        { parts: airship('#ff7a5c', '#fff6e6'), at: half(balloons, 0) },
-        { parts: airship('#8b7bea', '#ffd23e'), at: half(balloons, 1) },
+        { parts: airship('#b8323a', '#ffb545'), at: half(balloons, 0) },
+        { parts: airship('#84508f', '#e3a3c4'), at: half(balloons, 1) },
     ];
     return {
+        paint: true,
         haze: sky.haze,
         light: sky.light,
         shade: sky.shade,
         size: { width: WORLD, height: WORLD },
         land: { height, color: colorOf, step: 3.4, margin: 90 },
-        water: { shallow: sky.shallow, deep: sky.deep, foam: '#ffffff' },
+        water: { shallow: sky.shallow, deep: sky.deep, foam: '#d9f0e2' },
         props,
     };
 }
@@ -192,12 +253,10 @@ export const options: Scene3DOptions = {
     camera: { follows: 'jet', distance: 62, wide: 25 },
     models,
     flight: {
+        ...flight,
         follows: 'jet',
-        speed: SPEED,
-        course,
-        views,
-        swings: SWINGS,
-        things: flightOf,
+        aims: { color: '#fff6e6', count: 7, gap: 2.4, size: 0.55 },
+        things,
         rolls: 'hoops',
         smoke: {
             from: [
@@ -236,7 +295,7 @@ export const options: Scene3DOptions = {
                 seconds: 0.5,
             },
             pop: {
-                colors: ['#8b7bea', '#ff8fb0', '#22b8a6', '#ffffff'],
+                colors: ['#c65fb0', '#ff8fb0', '#22b8a6', '#ffffff'],
                 says: '+3',
                 count: 26,
                 speed: 12,
@@ -244,8 +303,57 @@ export const options: Scene3DOptions = {
                 size: 0.5,
                 seconds: 0.8,
             },
+            // The afterburners shake the camera and leave clouds that it flies through.
+            rush: {
+                colors: ['#fff3dc', '#ffbf3f', '#f26a3d', '#e3a3c4'],
+                count: 26,
+                speed: 9,
+                falls: -1,
+                size: 1.5,
+                seconds: 1.1,
+                puffs: true,
+                shake: 0.5,
+            },
+            burner: {
+                colors: ['#fff3dc', '#f0dcd8', '#e3a3c4', '#ffbf3f', '#f26a3d'],
+                count: 9,
+                speed: 3.5,
+                falls: -0.5,
+                size: 1.15,
+                seconds: 0.85,
+                puffs: true,
+            },
+            crash: {
+                colors: ['#ef4d3a', '#ffbf3f', '#fff3dc', '#84508f'],
+                count: 70,
+                speed: 16,
+                falls: 2,
+                size: 2.6,
+                seconds: 1.5,
+                puffs: true,
+                shake: 1.2,
+            },
+            fire: {
+                colors: ['#33305e', '#5d5380', '#f26a3d'],
+                count: 9,
+                speed: 4,
+                falls: -4,
+                size: 2,
+                seconds: 1.5,
+                puffs: true,
+            },
+            // Where the wheels meet the ground.
+            dust: {
+                colors: ['#fff3dc', '#e8d5dc'],
+                count: 26,
+                speed: 7,
+                falls: -1,
+                size: 1.3,
+                puffs: true,
+                seconds: 0.9,
+            },
             won: {
-                colors: ['#ffd23e', '#ff5647', '#6fd8c4', '#8b7bea', '#ffffff'],
+                colors: ['#ffd23e', '#ff5647', '#6fd8c4', '#c65fb0', '#ffffff'],
                 count: 160,
                 speed: 22,
                 falls: 8,
@@ -254,6 +362,11 @@ export const options: Scene3DOptions = {
             },
         },
         cues: [
+            { on: 'counter', counter: 'go', at: 'jet', burst: 'rush' },
+            { on: 'counter', counter: 'burn', at: 'jet', burst: 'burner' },
+            { on: 'counter', counter: 'touch', at: 'jet', burst: 'dust' },
+            { on: 'state', state: 'crashed', at: 'jet', burst: 'crash' },
+            { on: 'counter', counter: 'fire', at: 'jet', burst: 'fire' },
             { on: 'counter', counter: 'hoops', at: 'jet', burst: 'hoop' },
             { on: 'counter', counter: 'balloons', at: 'jet', burst: 'pop' },
             { on: 'remove', who: 'star', burst: 'star' },
@@ -281,24 +394,17 @@ const starPicture = svgPicture(
 const balloonPicture = svgPicture(
     40,
     60,
-    '<path d="M20 38v20" stroke="#fff6e6" stroke-width="2"/><ellipse cx="20" cy="20" rx="17" ry="19" fill="#8b7bea"/><path d="m15 42 5-5 5 5Z" fill="#8b7bea"/><ellipse cx="14" cy="13" rx="4" ry="6" fill="#fff" opacity=".6"/>',
+    '<path d="M20 38v20" stroke="#fff6e6" stroke-width="2"/><ellipse cx="20" cy="20" rx="17" ry="19" fill="#c65fb0"/><path d="m15 42 5-5 5 5Z" fill="#c65fb0"/><ellipse cx="14" cy="13" rx="4" ry="6" fill="#fff" opacity=".6"/>',
 );
+/** What only the rules know. */
+const UNSEEN = /^(wall|floor|floorUp|ground|lid|press|clock)$/;
 /** The same in every view, for a device that can't draw in 3D. */
 const flatLooks = Object.fromEntries(
     specFor(1)
         .kinds.filter(({ id }) => id !== 'jet')
         .map(({ id }) => {
-            const picture = id.startsWith('hoop')
-                ? id.endsWith('Won')
-                    ? 'won'
-                    : id.includes('Side')
-                      ? 'side'
-                      : id.includes('Above')
-                          ? 'over'
-                          : 'ring'
-                : id.startsWith('star')
-                  ? 'star'
-                  : 'balloon';
+            if (UNSEEN.test(id)) return [id, null];
+            const picture = id.replace('Far', '');
             // What is still far away is small.
             const size =
                 (picture === 'star' ? 1.2 : 1.3) * (/Far/.test(id) ? 0.5 : 1);
@@ -309,15 +415,15 @@ const flatLooks = Object.fromEntries(
 export const game: GameDefinition = {
     title: 'Stunt Jet',
     instructions:
-        'Slide your thumb to fly. Go through the hoops, and pick up the stars!',
+        'Slide your thumb up to take off. Fly through the hoops, and land gently!',
     ticksPerSecond: TICKS,
     cabinet: {
-        panel: '#3aa7d8',
-        trim: '#143a5c',
-        marquee: '#ffd23e',
-        buttons: ['#ff5647', '#ffc93a'],
+        panel: '#2f8d92',
+        trim: '#33305e',
+        marquee: '#ffbf3f',
+        buttons: ['#ef4d3a', '#ffbf3f'],
     },
-    floor: '#8ed3ee',
+    floor: '#6d9fd6',
     scene(g, u) {
         g.fillStyle = '#ffffff70';
         for (let i = 0; i < 9; i++) {
@@ -334,14 +440,18 @@ export const game: GameDefinition = {
                 60,
                 '<path d="m30 34-16 20h12l22-18Z" fill="#fff6e6" stroke="#27406e" stroke-width="2"/><path d="M8 12h10l12 14H12Z" fill="#27406e"/><path d="M8 24h44c14 0 22 6 24 9-3 5-12 8-24 8H14Z" fill="#ff5647" stroke="#27406e" stroke-width="2"/><path d="M42 24c4-8 16-7 20 1Z" fill="#7fd8ff" stroke="#27406e" stroke-width="2"/>',
             ),
-            ring: ringPicture('#ff5647', 50),
-            side: ringPicture('#2f8fe0', 16),
-            over: svgPicture(
+            hoop: ringPicture('#ff5647', 16),
+            hoopWon: ringPicture('#ffd23e', 16),
+            sink: svgPicture(
                 60,
                 60,
-                '<ellipse cx="30" cy="30" rx="25" ry="8" fill="none" stroke="#fff6e6" stroke-width="8"/><ellipse cx="30" cy="30" rx="25" ry="8" fill="none" stroke="#ff8a2b" stroke-width="8" stroke-dasharray="14 13"/>',
+                '<path d="M30 54 52 28H39V6H21v22H8Z" fill="#ffc93a" stroke="#143a5c" stroke-width="3" stroke-linejoin="round"/>',
             ),
-            won: ringPicture('#ffd23e', 50),
+            lever: svgPicture(
+                60,
+                60,
+                '<g transform="translate(21 30) scale(.3)"><path d="M30 6 52 32H39v22H21V32H8Z" fill="#ffc93a" stroke="#143a5c" stroke-width="3" stroke-linejoin="round"/></g>',
+            ),
             star: starPicture,
             balloon: balloonPicture,
         },
@@ -392,6 +502,76 @@ export const game: GameDefinition = {
                     volume: 0.2,
                 },
             ],
+            // The engine, louder and higher as it rolls.
+            go: [
+                {
+                    wave: 'sawtooth',
+                    notes: [60],
+                    slide: 5,
+                    seconds: 1.5,
+                    volume: 0.14,
+                },
+                {
+                    wave: 'noise',
+                    notes: [500],
+                    slide: 4,
+                    seconds: 1.8,
+                    volume: 0.4,
+                },
+                {
+                    wave: 'noise',
+                    notes: [140],
+                    slide: 0.6,
+                    seconds: 1.1,
+                    volume: 0.45,
+                },
+            ],
+            hurry: {
+                wave: 'square',
+                notes: [660, 520, 660],
+                seconds: 0.12,
+                volume: 0.07,
+            },
+            crash: [
+                {
+                    wave: 'noise',
+                    notes: [900],
+                    slide: 0.12,
+                    seconds: 1,
+                    volume: 0.45,
+                },
+                {
+                    wave: 'triangle',
+                    notes: [130],
+                    slide: 0.3,
+                    seconds: 0.7,
+                    volume: 0.3,
+                },
+            ],
+            gear: [
+                {
+                    wave: 'square',
+                    notes: [150],
+                    slide: 1.5,
+                    seconds: 1.2,
+                    volume: 0.05,
+                },
+                { wave: 'noise', notes: [700], seconds: 0.09, volume: 0.2 },
+            ],
+            stops: {
+                wave: 'sawtooth',
+                notes: [190],
+                slide: 0.3,
+                seconds: 1.4,
+                volume: 0.07,
+            },
+            touch: {
+                wave: 'noise',
+                notes: [1700],
+                slide: 0.6,
+                seconds: 0.32,
+                volume: 0.22,
+            },
             lost: {
                 wave: 'triangle',
                 notes: [523, 440, 392],
@@ -406,6 +586,12 @@ export const game: GameDefinition = {
             },
         },
         cues: [
+            { on: 'counter', counter: 'go', sound: 'go' },
+            { on: 'counter', counter: 'gear', sound: 'gear' },
+            { on: 'counter', counter: 'touch', sound: 'touch' },
+            { on: 'counter', counter: 'hurry', sound: 'hurry' },
+            { on: 'state', state: 'crashed', sound: 'crash' },
+            { on: 'counter', counter: 'home', sound: 'stops' },
             { on: 'counter', counter: 'hoops', sound: 'hoop' },
             { on: 'counter', counter: 'balloons', sound: 'pop' },
             { on: 'counter', counter: 'stars', sound: 'star' },

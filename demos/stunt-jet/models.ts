@@ -2,16 +2,20 @@
 import type { Part, Triple } from '../../src/gamespec/models';
 import type { Model } from '../../src/gamespec/scene3d';
 
-const RED = '#ff5647';
-const WHITE = '#fff6e6';
-const NAVY = '#27406e';
-const SUN = '#ffc93a';
+const RED = '#ef4d3a';
+const WHITE = '#fff3dc';
+const NAVY = '#33305e';
+const SUN = '#ffbf3f';
 
 /** A part and its twin on the other side. */
 const both = (part: Part): Part[] => {
     const [x, y, z] = part.at ?? [0, 0, 0];
     const [a, b, c] = part.turn ?? [0, 0, 0];
-    return [part, { ...part, at: [x, -y, z], turn: [-a, b, -c] }];
+    const other: Part = { ...part, at: [x, -y, z], turn: [-a, b, -c] };
+    if (!part.folds || !part.hinge) return [part, other];
+    const [d, e, f] = part.folds;
+    const [u, v, w] = part.hinge;
+    return [part, { ...other, folds: [-d, e, -f], hinge: [u, -v, w] }];
 };
 /** The same parts, all this many times larger. */
 const larger = (parts: readonly Part[], times: number): Part[] => {
@@ -20,6 +24,7 @@ const larger = (parts: readonly Part[], times: number): Part[] => {
         ...part,
         at: by(part.at ?? [0, 0, 0]),
         size: typeof part.size === 'number' ? part.size * times : by(part.size),
+        ...(part.hinge && { hinge: by(part.hinge) }),
         ...(part.slides && {
             slides: { ...part.slides, far: by(part.slides.far) },
         }),
@@ -32,7 +37,7 @@ const ALONG = [0, 90, 0] as const;
 export const jet: Part[] = [
     {
         shape: 'pillar',
-        color: RED,
+        color: WHITE,
         at: [-0.1, 0, 0],
         size: [1.15, 1.25, 2.5],
         turn: ALONG,
@@ -40,14 +45,14 @@ export const jet: Part[] = [
     },
     {
         shape: 'cone',
-        color: WHITE,
+        color: RED,
         at: [1.75, 0, 0],
         size: [1.06, 1.15, 1.3],
         turn: ALONG,
     },
     {
         shape: 'pillar',
-        color: WHITE,
+        color: RED,
         at: [0.95, 0, 0],
         size: [1.2, 1.3, 0.28],
         turn: ALONG,
@@ -62,7 +67,7 @@ export const jet: Part[] = [
     },
     {
         shape: 'ball',
-        color: '#7fd8ff',
+        color: '#6fc3d6',
         at: [0.45, 0, 0.52],
         size: [1.35, 0.78, 0.78],
     },
@@ -73,7 +78,12 @@ export const jet: Part[] = [
         size: [0.3, 0.18, 0.2],
         glows: true,
     },
-    { shape: 'hull', color: WHITE, at: [-0.45, 0, -0.12], size: [2, 4.6, 0.2] },
+    {
+        shape: 'hull',
+        color: '#ffb545',
+        at: [-0.45, 0, -0.12],
+        size: [2, 4.6, 0.2],
+    },
     ...both({
         shape: 'box',
         color: RED,
@@ -123,6 +133,50 @@ export const jet: Part[] = [
         glows: true,
         slides: { far: [-0.35, 0, 0], every: 0.22 },
     },
+    // The wheels under the wings fold in to the middle, and the one in front to the back.
+    ...both({
+        shape: 'pillar',
+        color: '#dfe6ee',
+        at: [-0.5, 0.95, -0.72],
+        size: [0.17, 0.17, 0.95],
+        hinge: [-0.5, 0.95, -0.25],
+        folds: [-96, 0, 0],
+    }),
+    ...both({
+        shape: 'pillar',
+        color: '#2b2f3a',
+        at: [-0.5, 0.95, -1.27],
+        size: [0.62, 0.62, 0.32],
+        turn: [90, 0, 0],
+        hinge: [-0.5, 0.95, -0.25],
+        folds: [-96, 0, 0],
+    }),
+    ...both({
+        shape: 'pillar',
+        color: SUN,
+        at: [-0.5, 1.13, -1.27],
+        size: [0.3, 0.3, 0.06],
+        turn: [90, 0, 0],
+        hinge: [-0.5, 0.95, -0.25],
+        folds: [-96, 0, 0],
+    }),
+    {
+        shape: 'pillar',
+        color: '#dfe6ee',
+        at: [1.3, 0, -0.75],
+        size: [0.15, 0.15, 0.95],
+        hinge: [1.3, 0, -0.25],
+        folds: [0, 98, 0],
+    },
+    {
+        shape: 'pillar',
+        color: '#2b2f3a',
+        at: [1.3, 0, -1.3],
+        size: [0.54, 0.54, 0.26],
+        turn: [90, 0, 0],
+        hinge: [1.3, 0, -0.25],
+        folds: [0, 98, 0],
+    },
 ];
 
 /** A blown-up ring of eight pieces, standing up across the way. */
@@ -145,7 +199,8 @@ const star: Part[] = [
         color: '#ffd23e',
         size: [2.1, 2.1, 0.8],
         turn: [90, 0, 90],
-        spins: 0.45,
+        // It turns to and fro, so that it is never seen from its edge.
+        swings: { far: 28, every: 1.6 },
         glows: true,
         hinge: [0, 0, 0],
     },
@@ -169,62 +224,87 @@ const balloon = (color: string): Part[] => [
     },
 ];
 
-/** The kinds have a name for each view, and look the same in all. */
+const ring = hoop(WHITE, RED);
 export const models: Readonly<Record<string, Model>> = {
     jet: { parts: larger(jet, 1.25), shadow: 4 },
-    ...Object.fromEntries(
-        (
-            [
-                ['Behind', RED, '#ff8fb0'],
-                ['Side', '#2f8fe0', '#8b7bea'],
-                ['Above', '#ff8a2b', '#22b8a6'],
-            ] as const
-        ).flatMap(([view, one, two]) => [
-            ...['', 'Far', 'Gone'].flatMap((part) => [
-                [`hoop${view}${part}`, { parts: hoop(WHITE, one) }],
-                [`star${view}${part}`, { parts: star }],
-                [`balloon${view}${part}`, { parts: balloon(two) }],
-            ]),
-            [`hoop${view}Won`, { parts: hoop('#ffd23e', '#fff3b0') }],
-        ]),
-    ),
+    hoop: { parts: ring },
+    hoopFar: { parts: ring },
+    hoopWon: { parts: hoop('#ffd23e', '#fff3b0') },
+    star: { parts: star },
+    starFar: { parts: star },
+    balloon: { parts: balloon('#c65fb0') },
+    balloonFar: { parts: balloon('#c65fb0') },
+    /** Points down to the airstrip. */
+    sink: {
+        parts: [
+            {
+                shape: 'cone',
+                color: SUN,
+                at: [0, 0, -1],
+                size: [0.5, 1.8, 1.1],
+                turn: [180, 0, 0],
+                glows: true,
+                slides: { far: [0, 0, -1.2], every: 0.8 },
+            },
+            {
+                shape: 'box',
+                color: SUN,
+                at: [0, 0, 0],
+                size: [0.4, 0.7, 1],
+                glows: true,
+                slides: { far: [0, 0, -1.2], every: 0.8 },
+            },
+        ],
+    },
+    /** Points up, for whoever hasn't found the stick yet. */
+    lever: {
+        parts: [
+            {
+                shape: 'cone',
+                color: SUN,
+                at: [0, 0, -4.5],
+                size: [0.5, 2, 1.2],
+                glows: true,
+                slides: { far: [0, 0, 1.6], every: 1.1 },
+            },
+            {
+                shape: 'box',
+                color: SUN,
+                at: [0, 0, -5.6],
+                size: [0.4, 0.8, 1.1],
+                glows: true,
+                hinge: [0, 0, -4.5],
+                slides: { far: [0, 0, 1.6], every: 1.1 },
+            },
+        ],
+    },
 };
 
 /** What stands on the island. */
-export const palm: Part[] = [
+/** A tree with a few large leaves of one color. */
+export const maple = (color: string): Part[] => [
     {
         shape: 'pillar',
-        color: '#b98a5a',
-        at: [0.1, 0, 1.6],
-        size: [0.6, 0.6, 3.4],
-        turn: [0, 8, 0],
+        color: '#4a2f35',
+        at: [0, 0, 1],
+        size: [0.45, 0.45, 2.2],
         top: 0.6,
     },
-    ...Array.from({ length: 6 }, (_, i): Part => {
-        const way = i * 60;
-        const [x, y] = [
-            Math.cos((way * Math.PI) / 180),
-            Math.sin((way * Math.PI) / 180),
-        ];
-        return {
-            shape: 'box',
-            color: i % 2 ? '#3fa66a' : '#59bf74',
-            at: [0.35 + x * 1.15, y * 1.15, 3.2],
-            size: [2.4, 0.7, 0.14],
-            turn: [0, 22, way],
-        };
-    }),
-    { shape: 'ball', color: '#8a5a3a', at: [0.6, 0.2, 2.95], size: 0.5 },
+    { shape: 'rock', color, at: [0, 0, 2.9], size: [2.6, 2.6, 2.2] },
+    {
+        shape: 'rock',
+        color,
+        at: [0.7, 0.5, 2.2],
+        size: [1.6, 1.6, 1.3],
+        turn: [0, 0, 40],
+    },
+];
+export const boulder: Part[] = [
+    { shape: 'rock', color: '#c08fae', at: [0, 0, 0.3], size: [2.4, 2, 1.7] },
 ];
 export const pine: Part[] = [
-    {
-        shape: 'pillar',
-        color: '#8a6244',
-        at: [0, 0, 0.6],
-        size: [0.6, 0.6, 1.4],
-    },
-    { shape: 'cone', color: '#3d9468', at: [0, 0, 2.2], size: [3, 3, 2.8] },
-    { shape: 'cone', color: '#4fab74', at: [0, 0, 3.7], size: [2.2, 2.2, 2.4] },
+    { shape: 'cone', color: '#2f4a3a', at: [0, 0, 1.7], size: [2.8, 2.8, 3.4] },
+    { shape: 'cone', color: '#39593f', at: [0, 0, 3.5], size: [2, 2, 3] },
 ];
 export const house = (roof: string): Part[] => [
     { shape: 'box', color: WHITE, at: [0, 0, 1], size: [3.4, 2.8, 2.6] },
@@ -246,7 +326,7 @@ export const house = (roof: string): Part[] => [
     { shape: 'box', color: NAVY, at: [1.72, 0, 0.7], size: [0.1, 0.8, 1.5] },
     ...both({
         shape: 'box',
-        color: '#7fd8ff',
+        color: '#6fc3d6',
         at: [0.5, 1.42, 1.3],
         size: [0.9, 0.1, 0.8],
     }),
@@ -275,6 +355,106 @@ export const windmill: Part[] = [
         };
     }),
 ];
+/** The airstrip, this long, with its stripes and lamps. It lies forward. */
+export const airstrip = (long: number): Part[] => [
+    { shape: 'box', color: '#4f4768', at: [0, 0, -0.42], size: [long, 12, 1] },
+    ...both({
+        shape: 'box',
+        color: WHITE,
+        at: [0, 5.5, -0.39],
+        size: [long - 2, 0.3, 1],
+    }),
+    ...Array.from(
+        { length: Math.floor(long / 8) },
+        (_, i): Part => ({
+            shape: 'box',
+            color: WHITE,
+            at: [(i + 0.5) * 8 - long / 2, 0, -0.39],
+            size: [4, 0.5, 1],
+        }),
+    ),
+    ...[-1, 1].flatMap((end) =>
+        [1.2, 2.6, 4].flatMap((y) =>
+            both({
+                shape: 'box',
+                color: WHITE,
+                at: [end * (long / 2 - 4), y, -0.38],
+                size: [5, 0.8, 1],
+            }),
+        ),
+    ),
+    ...Array.from({ length: Math.floor(long / 10) }, (_, i) =>
+        both({
+            shape: 'ball',
+            color: i % 2 ? SUN : '#7fe8ff',
+            at: [(i + 0.5) * 10 - long / 2, 6.7, 0.2],
+            size: 0.55,
+            glows: true,
+        }),
+    ).flat(),
+];
+export const tower: Part[] = [
+    {
+        shape: 'pillar',
+        color: WHITE,
+        at: [0, 0, 4],
+        size: [3, 3, 8],
+        top: 0.75,
+    },
+    {
+        shape: 'pillar',
+        color: '#6fc3d6',
+        at: [0, 0, 8.8],
+        size: [3.6, 3.6, 1.8],
+        top: 1.2,
+    },
+    { shape: 'pillar', color: RED, at: [0, 0, 10], size: [4.8, 4.8, 0.6] },
+    { shape: 'pillar', color: NAVY, at: [0, 0, 11], size: [0.15, 0.15, 1.8] },
+    { shape: 'ball', color: RED, at: [0, 0, 12], size: 0.5, glows: true },
+];
+export const hangar: Part[] = [
+    {
+        shape: 'pillar',
+        color: '#84508f',
+        at: [0, 0, 0.6],
+        size: [9, 9, 9],
+        turn: ALONG,
+    },
+    {
+        shape: 'pillar',
+        color: WHITE,
+        at: [0.1, 0, 0.6],
+        size: [7, 7, 9],
+        turn: ALONG,
+    },
+    {
+        shape: 'pillar',
+        color: NAVY,
+        at: [0.2, 0, 0.5],
+        size: [6, 6, 9],
+        turn: ALONG,
+    },
+];
+/** A striped sock that swings in the wind. */
+export const windsock: Part[] = [
+    {
+        shape: 'pillar',
+        color: '#dfe6ee',
+        at: [0, 0, 2.2],
+        size: [0.2, 0.2, 4.6],
+    },
+    ...[0, 1, 2, 3].map(
+        (i): Part => ({
+            shape: 'pillar',
+            color: i % 2 ? WHITE : '#ff8a2b',
+            at: [0.6 + i * 0.75, 0, 4.2 - i * 0.12],
+            size: [1.1 - i * 0.18, 1.1 - i * 0.18, 0.76],
+            turn: ALONG,
+            hinge: [0, 0, 4.2],
+            swings: { far: 16, every: 2.3 },
+        }),
+    ),
+];
 export const lighthouse: Part[] = [
     { shape: 'rock', color: '#b9a38f', at: [0, 0, 0], size: [7, 7, 3] },
     ...[0, 1, 2, 3].map(
@@ -296,7 +476,7 @@ export const lighthouse: Part[] = [
     { shape: 'cone', color: NAVY, at: [0, 0, 12.3], size: [2.5, 2.5, 1.4] },
 ];
 export const boat = (sail: string): Part[] => [
-    { shape: 'hull', color: WHITE, at: [0, 0, 0.45], size: [5, 2, 1.2] },
+    { shape: 'hull', color: '#ffb545', at: [0, 0, 0.45], size: [5, 2, 1.2] },
     { shape: 'hull', color: sail, at: [0, 0, 0.95], size: [5.1, 2.1, 0.25] },
     {
         shape: 'pillar',

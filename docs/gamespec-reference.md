@@ -21,7 +21,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
+| aiming dots | [FlightOptions](#flightoptions) |
 | air hockey | [Bounce](#bounce) |
+| airstrip to start and land on | [CoursePlan](#courseplan) |
 | alarm for a new phase | [Cue: state](#cue-state) |
 | ammo left | [Gauge](#gauge) |
 | arcade cabinet | [Cabinet](#cabinet) |
@@ -268,6 +270,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lake | [RippleOptions](#rippleoptions) |
 | lamp | [glowPicture](#glowpicture) |
 | landing | [createTerrain](#createterrain) |
+| landing gear | [FlightOptions](#flightoptions) |
+| landing on a runway | [FlightOptions](#flightoptions) |
 | landing pad | [Flat](#flat) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
@@ -287,7 +291,6 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
 | long shelf | [Box](#box) |
-| loop-the-loop | [CoursePlan](#courseplan) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
 | lose | [Outcome](#outcome) |
@@ -501,6 +504,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | spark on a hit | [ContactEffect: spawn](#contacteffect-spawn) |
 | sparks when hit | [BurstCue](#burstcue) |
 | speed boost | [Status](#status) |
+| speed boost with afterburners | [FlightOptions](#flightoptions) |
 | speedrun | [ghostAt](#ghostat) |
 | speedrun time | [clock](#clock) |
 | splash | [Burst](#burst) |
@@ -527,6 +531,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | swipe to turn | [PilotOptions](#pilotoptions) |
 | switch party members | [ContactEffect: swap](#contacteffect-swap) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
+| take off from an airstrip and land | [FlightOptions](#flightoptions) |
 | tap a friend to help it | [Tap](#tap) |
 | tap one thing and then another | [Command](#command) |
 | tap to catch | [Tap](#tap) |
@@ -535,6 +540,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | test every seed of a generated level | [runTrials](#runtrials) |
 | test that every level can be won | [playLevels](#playlevels) |
 | third-person camera | [ChaseOptions](#chaseoptions) |
+| three-quarter camera | [FlightOptions](#flightoptions) |
 | throw where you point | [ContactEffect: spawn](#contacteffect-spawn) |
 | thrust | [Launch](#launch) |
 | thumb stick | [createJoystick](#createjoystick) |
@@ -1697,6 +1703,7 @@ A short effect that is only drawn, so it can't change the rules or a replay. It 
 | `speed` | `number` | no | How fast the fastest fly at first. Defaults to 8. |
 | `seconds` | `number` | no | How long it lasts, up to 5. Defaults to 0.6. |
 | `size` | `number` | no | How wide a piece is at first. It shrinks to nothing. Defaults to 0.3. |
+| `puffs` | `boolean` | no | Round puffs of smoke that grow as they thin out, instead of sparks. Only a 3D scene draws them so. |
 | `falls` | `number` | no | How much faster pieces fall each second. Negative makes them rise, as smoke does. |
 | `ring` | `number` | no | How wide a ring grows, as its radius. |
 | `says` | `string` | no | A word that floats up. `{score}` becomes how much the counter `score` changed in that tick, so a cue without `at` says it once a tick, where the first one is. |
@@ -2101,15 +2108,12 @@ A place in the world, or a way in it, in arena units.
 A course around the world that never ends. It goes smoothly through its corners and back to the first.
 
 ```ts
-{ corners: [{ x: 0, y: 50, z: 12 }, { x: 50, y: 0, z: 16 }, { x: 100, y: 50, z: 12 }, { x: 50, y: 100, z: 14 }], loops: [{ at: 0.4, radius: 10 }] }
+{ corners: [{ x: 0, y: 50, z: 12 }, { x: 50, y: 0, z: 16 }, { x: 100, y: 50, z: 12 }, { x: 50, y: 100, z: 14 }] }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `corners` | `readonly Spot[]` | yes | Where it goes through, at least 3. |
-| `loops` | `list` | no | Where it goes over its own head and on: `at` is the part of the way around, from 0 to 1. |
-| `loops[].at` | `number` | yes | The part of the way around, from 0 to 1. |
-| `loops[].radius` | `number` | yes | How large the circle is, in arena units. |
 
 ### FlightOptions
 
@@ -2127,6 +2131,29 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `views` | `list` | yes | Which view begins how many ticks into each lap. The first begins at 0. |
 | `views[].from` | `number` | yes | Ticks after the lap began. |
 | `views[].view` | `FlightView` | yes | The view from then on. |
+| `views[].thumb` | `number` | no | How much of the thumb's way the flyer goes, from 0, where it keeps to the course, to 1. Defaults to 1. |
+| `views[].close` | `number` | no | How far away the camera is, as a part of its usual distance. Defaults to 1. |
+| `views[].round` | `number` | no | Only for `side`: how far the camera is around from straight behind, in degrees. Defaults to 78. From 40 to 60 is a three-quarter view, which shows more of the world. |
+| `views[].looks` | `number` | no | Only for `side`: how far ahead of the window's middle the camera looks. For a flyer that keeps to the back of the window. Defaults to 0. |
+| `views[].high` | `number` | no | Only for `side`: how far above the flyer the camera is, in degrees. Defaults to 5. |
+| `views[].rises` | `number` | no | Only for `side`: how much of the flyer's way up and down the camera goes along, from 0 to 1. Defaults to 0. |
+| `views[].lift` | `number` | no | How much higher everything is than the course, in arena units. For a landing, where the course is on the ground and the flyer comes down to it. Defaults to 0. |
+| `aims` | `object` | no | Dots ahead of the flyer that show where it is going, while the view is `side`. What they go through, it will reach. |
+| `aims.color` | `string` | yes | A CSS color. |
+| `aims.count` | `number` | yes | How many dots. |
+| `aims.gap` | `number` | yes | From one dot to the next. The first is this far ahead, too. |
+| `aims.size` | `number` | yes | How wide a dot is. |
+| `starts` | `string` | no | The flight begins when the run enters this state. Before that it waits at the start. Ticks in `views` and `wheels` count from there. Without it, it begins at once. |
+| `strip` | `object` | no | Flies once around only, and starts and ends standing still. Things only stand still in the world while it goes at full speed. |
+| `strip.takeoff` | `number` | yes | Ticks until it is at full speed. |
+| `strip.landing` | `number` | yes | Ticks from full speed until it stands still. |
+| `strip.rush` | `object` | no | Goes this many times faster at the end of the takeoff, and is back at full speed so many ticks later. The camera falls behind meanwhile, and sees wider. |
+| `strip.rush.times` | `number` | yes | How many times faster, such as 3. |
+| `strip.rush.ticks` | `number` | yes | Ticks from there until it is at full speed again. |
+| `wheels` | `object` | no | When parts of the flyer with `folds` fold in and come out again, such as wheels. It leaves no smoke while they are out. |
+| `wheels.up` | `number` | yes | The tick when they begin to fold in. |
+| `wheels.down` | `number` | yes | The tick when they begin to come out. |
+| `wheels.takes` | `number` | no | Ticks that it takes. Defaults to 40. |
 | `swings` | `number` | no | Ticks that the camera takes from one view to the next. Defaults to 45. Leave the window empty for as long. |
 | `things` | `list` | yes | How each other kind lies in the world. One that isn't listed goes with the camera's view. |
 | `things.*.view` | `FlightView` | yes | The view that it is made for. |
@@ -2148,6 +2175,7 @@ How something lies in the world.
 | `at` | `Spot` | yes | Its middle. |
 | `forward` | `Spot` | yes | Which way it faces, one long. |
 | `up` | `Spot` | yes | Which way its top is, one long. |
+| `fold` | `number` | yes | How far its wheels and other parts with `folds` are folded in, from 0 to 1. |
 | `turn` | `object` | yes | How it lies in the air, in radians. |
 | `turn.right` | `number` | yes | How far its nose points to the right. |
 | `turn.up` | `number` | yes | How far its nose points up. |
@@ -2156,15 +2184,13 @@ How something lies in the world.
 ### createCourse
 
 ```ts
-createCourse({ corners, loops = [] }: CoursePlan)
+createCourse({ corners }: CoursePlan)
 ```
 
 Measures a course, and says where it is after any distance.
 
-- `length: number` Arena units once around, with its circles.
-- `after: (at: number) => number` Arena units from the start to where a view of the part `at` begins, with the circles before it.
-- `at: (distance: number) => { at: Readonly<{ x: number; y: number; z: number; }>; forward: Readonly<{ x: number; y: number; z: number; }>; up: Readonly<{ x: number; y: number; z: number; }>; right: Readonly<{ x: number; y: number; z: number; }>; }` Where it is after this distance, and which way it goes there.
-- `calm: (distance: number) => { at: Readonly<{ x: number; y: number; z: number; }>; forward: Readonly<{ x: number; y: number; z: number; }>; up: { x: number; y: number; z: number; }; right: Readonly<{ x: number; y: number; z: number; }>; }` The same for a camera, which doesn't go over its own head, and doesn't jerk.
+- `length: number` Arena units once around.
+- `at: (distance: number) => { at: Readonly<{ x: number; y: number; z: number; }>; forward: Readonly<{ x: number; y: number; z: number; }>; up: { x: number; y: number; z: number; }; right: Readonly<{ x: number; y: number; z: number; }>; }` Where it is after this distance, and which way it goes there.
 
 ### createFlight
 
@@ -2174,12 +2200,14 @@ createFlight(options: FlightOptions, arena: GameSpec['arena'])
 
 Keeps track of one flight: where everything in a flat game is in the world, and where the camera is. `createScene3D` makes one when its options have a `flight`.
 
-- `lap: number` Ticks once around the course.
+- `lasts: number` Ticks for all of it.
 - `reset: () => void` Goes back to the start of the course.
 - `ticked: (before: GameSnapshot, after: GameSnapshot) => void` Call after each tick, to know when everything was born.
 - `move: (frame: Pick<Frame, 'entities' | 'tick' | 'seconds'>) => void` Moves on to this frame. Call it before `pose` and `camera`.
 - `pose: ({ id, kind, at }: GameSnapshot['entities'][number]) => Pose` Where an entity is in the world now.
 - `spot: (at: Point) => Spot` Where in the world a place in the window is now, such as for a burst.
+- `aims: () => {    at: Spot;    much: number;}[]` Where the dots are that show the way, and how large they are now, from 0 to 1.
+- `rush: () => number` How much of the rush there is now, from 0 to 1.
 - `camera: (tall: number, wide: number) => Readonly<{    eye: Spot;    to: Spot;}>` Where the camera is and what it looks at. `tall` and `wide` are how far the picture reaches from its middle, one unit away. The whole window always fits.
 
 ## foresight.ts
@@ -2573,7 +2601,8 @@ One piece of a model. Lengths are in arena units and go forward, to the left and
 | `arc` | `number` | no | How much of a `ring` or a `disc` there is, from 0 to 1. Defaults to all of it. |
 | `glows` | `true` | no | Shines by itself instead of being lit. |
 | `clear` | `number` | no | See-through, from 0 for not there to 1 for solid. It always `glows`. |
-| `hinge` | `Triple` | no | Where it hangs, for `spins` and `swings`: forward, left and up. Defaults to its own middle. |
+| `hinge` | `Triple` | no | Where it hangs, for `spins`, `swings` and `folds`: forward, left and up. Defaults to its own middle. |
+| `folds` | `Triple` | no | Turns by this many degrees around the forward, left and up lines of its `hinge` when it folds in, as a flight's `wheels` say. |
 | `spins` | `number` | no | Turns round and round, at this many full turns a second. Negative goes the other way. |
 | `swings` | `object` | no | Swings around its hinge `far` degrees to both sides, once `every` so many seconds: like a wing if it `rolls`, or else like a tail. |
 | `swings.far` | `number` | yes | Degrees to each side. |
@@ -2593,7 +2622,7 @@ Parts that look and move alike, joined into one shape.
 | `geometry` | `BufferGeometry` | yes | All of its parts in one, with their colors. |
 | `glows` | `boolean` | yes | Whether it shines by itself. |
 | `clear` | `number` | yes | How see-through it is, where 1 is solid. |
-| `motion` | `(into: Matrix4, seconds: number) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `late` sets two copies apart. |
+| `motion` | `(into: Matrix4, seconds: number, fold?: number) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1. |
 
 ### moldParts
 
@@ -3133,6 +3162,7 @@ The world of one level, in 3D.
 | `size.height` | `number` | yes | Down. |
 | `land` | `Land` | no | The ground. |
 | `water` | `Water` | no | The water in it. |
+| `paint` | `boolean` | no | Everything has only a light and a dark side, with a hard edge between, and the land has brush strokes, as in a picture book. |
 | `props` | `readonly Prop[]` | no | What stands on it. |
 | `way` | `(at: Point) => number` | no | Which way the world goes at a place, as an angle in the arena. The camera looks that way. Without it, up the arena is always up the screen. |
 

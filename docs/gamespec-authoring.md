@@ -788,9 +788,20 @@ itself and a thumb only has two ways to move. Copy [Stunt Jet](../demos/stunt-je
   `things`, and it is drawn that far along the course.
 - **From behind, a thing is only there for a moment.** Give the kind that can be touched a `lifetime` of 4 and an `ahead` of 0,
   and let it leave one with an `ahead` of -4, which goes past the camera.
-- **Leave `swings` ticks empty** when the view changes, and put a `loops` where the view is `side`.
+- **Put what has to be hit in the `side` view.** From behind, a child can't tell how far away a star is. From the side, only
+  the height counts, also with a `round` of 40 to 60, which is a three-quarter view and shows more of the world. Add `aims`, dots that go
+  through whatever the flyer will reach. Keep `behind` for moments without a target, with a `thumb` of 0 and a `close` of about 0.5.
+- **Keep the flyer at the back of the window** with unseen walls that `push` it, so that there is more time to see what comes. Use the
+  view's `looks` to keep it in the picture.
+- **Take off and land** with a `strip`. The course goes once around, from standing still to standing still. `starts` names the state in which
+  it sets off, `rush` makes the takeoff fast, and `wheels` says when parts with [`folds`](gamespec-reference.md#part) fold in and come out.
+- **Let the player land it** in a view with a `lift`: the course is on the ground, and the flyer comes down to it in the window. A
+  contact with a `speed` tells a soft landing from a crash.
+- **Leave `swings` ticks empty** when the view changes.
+- **Paint it** with `paint: true` in the `setting`: two tones with a hard edge, and brush strokes on the land. Give each part of the land one plain
+  color, and `shade` a color of its own. Bursts with `puffs` are round clouds instead of sparks.
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
-  higher over the land than half the arena's height.
+  higher over the land than half the arena's height, except where `thumb` is 0.
 
 ## Pictures and sound
 

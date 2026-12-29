@@ -114,7 +114,7 @@ export const games = [
     },
     {
         id: 'stunt-jet',
-        about: 'A toy jet for small hands. Slide a thumb to fly it through hoops around an island, seen from behind, from the side through a loop, and from above.',
+        about: 'A toy jet for small hands. Take off from an airstrip, fly through hoops around an island, and land again.',
         // The build has no graphics processor, so it has to ask for the 3D picture.
         picture: { open: '?autoplay&3d', seconds: 26 },
     },

@@ -3,12 +3,15 @@ import {
     BufferAttribute,
     BufferGeometry,
     Color,
+    DataTexture,
     DirectionalLight,
     DynamicDrawUsage,
     Euler,
     Fog,
     HemisphereLight,
     InstancedMesh,
+    MeshToonMaterial,
+    RedFormat,
     type Material,
     Matrix4,
     Mesh,
@@ -19,6 +22,7 @@ import {
     Quaternion,
     Scene,
     ShaderMaterial,
+    SphereGeometry,
     UniformsLib,
     UniformsUtils,
     Vector2,
@@ -158,6 +162,8 @@ export type Setting = Readonly<{
     land?: Land;
     /** The water in it. */
     water?: Water;
+    /** Everything has only a light and a dark side, with a hard edge between, and the land has brush strokes, as in a picture book. */
+    paint?: boolean;
     /** What stands on it. */
     props?: readonly Prop[];
     /** Which way the world goes at a place, as an angle in the arena. The camera looks that way. Without it, up the arena is always up the screen. */
@@ -201,6 +207,8 @@ const MOST_SMOKE = 420;
 /** From one puff of smoke to the next, as a part of how wide they are. */
 const PUFF = 0.65;
 /** Pieces fall this much faster each second, unless their burst says how much. */
+/** Puffs of smoke from bursts. */
+const MOST_PUFFS = 220;
 const FALLS = 14;
 const DRAG = 0.3;
 const UP = new Vector3(0, 0, 1);
@@ -211,7 +219,63 @@ type Plot = Readonly<{ arena: Readonly<{ width: number; height: number }> }>;
 const across = (spec: Plot, x: number) => x - spec.arena.width / 2;
 const along = (spec: Plot, y: number) => spec.arena.height / 2 - y;
 
-function materialFor({ glows, clear }: Pick<Cluster, 'glows' | 'clear'>) {
+/** Light on one side of a hard edge, and shade on the other. */
+function painted(): Material {
+    const steps = new Uint8Array([70, 70, 70, 70, 70, 255, 255, 255]);
+    const gradientMap = new DataTexture(steps, steps.length, 1, RedFormat);
+    gradientMap.needsUpdate = true;
+    const material = new MeshToonMaterial({ vertexColors: true, gradientMap });
+    // Three has it for every material that knows light, but only lists it for some.
+    return Object.assign(material, { flatShading: true });
+}
+
+/** The same, with strokes of a wide, dry brush. */
+function brushed(): Material {
+    const material = painted();
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace(
+                '#include <common>',
+                '#include <common>\nvarying vec3 vBrush;',
+            )
+            .replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nvBrush = position;',
+            );
+        shader.fragmentShader = shader.fragmentShader
+            .replace(
+                '#include <common>',
+                `#include <common>
+                varying vec3 vBrush;
+                float brushDot(vec2 p) {
+                    return fract(sin(dot(p, vec2(12.7, 78.2))) * 4375.5);
+                }
+                float brush(vec2 p) {
+                    vec2 i = floor(p), f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
+                    return mix(
+                        mix(brushDot(i), brushDot(i + vec2(1, 0)), f.x),
+                        mix(brushDot(i + vec2(0, 1)), brushDot(i + vec2(1, 1)), f.x),
+                        f.y);
+                }`,
+            )
+            .replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+                vec2 stroke = vec2(vBrush.x + vBrush.y, vBrush.y - vBrush.x + vBrush.z * 2.0);
+                diffuseColor.rgb *= 0.9 + 0.2 * brush(stroke * vec2(0.35, 2.2));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.72, 0.5),
+                    0.3 * smoothstep(0.86, 0.92, brush(stroke * vec2(0.9, 3.4) + 40.0)));`,
+            );
+    };
+    return material;
+}
+
+function materialFor(
+    { glows, clear }: Pick<Cluster, 'glows' | 'clear'>,
+    paint: boolean,
+): Material {
+    if (!glows && paint) return painted();
     if (!glows)
         return new MeshLambertMaterial({
             flatShading: true,
@@ -226,11 +290,16 @@ function materialFor({ glows, clear }: Pick<Cluster, 'glows' | 'clear'>) {
 }
 
 /** Many copies of one model, drawn together. */
-function createCrowd(scene: Scene, parts: readonly Part[], room = 8) {
+function createCrowd(
+    scene: Scene,
+    parts: readonly Part[],
+    room = 8,
+    paint = false,
+) {
     const matrix = new Matrix4();
     const inner = new Matrix4();
     const layers = moldParts(parts).map((cluster) => {
-        const material = materialFor(cluster);
+        const material = materialFor(cluster, paint);
         const make = (count: number) => {
             const mesh = new InstancedMesh(cluster.geometry, material, count);
             mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -246,7 +315,11 @@ function createCrowd(scene: Scene, parts: readonly Part[], room = 8) {
     return {
         /** Draws a copy at each of these. `seconds` moves its parts. */
         show(
-            copies: readonly Readonly<{ matrix: Matrix4; id: number }>[],
+            copies: readonly Readonly<{
+                matrix: Matrix4;
+                id: number;
+                fold?: number;
+            }>[],
             seconds: number,
         ) {
             for (const layer of layers) {
@@ -260,7 +333,11 @@ function createCrowd(scene: Scene, parts: readonly Part[], room = 8) {
                 mesh.visible = copies.length > 0;
                 copies.forEach((copy, i) => {
                     if (cluster.motion) {
-                        cluster.motion(inner, seconds + copy.id * 0.37);
+                        cluster.motion(
+                            inner,
+                            seconds + copy.id * 0.37,
+                            copy.fold,
+                        );
                         matrix.multiplyMatrices(copy.matrix, inner);
                         mesh.setMatrixAt(i, matrix);
                     } else mesh.setMatrixAt(i, copy.matrix);
@@ -279,9 +356,12 @@ function addLand(
     spec: Plot,
     { height, color, step = 1, margin = 24 }: Land,
     water: Material | undefined,
+    paint: boolean,
 ) {
     const { arena } = spec;
-    const solid = new MeshLambertMaterial({ vertexColors: true });
+    const solid = paint
+        ? brushed()
+        : new MeshLambertMaterial({ vertexColors: true });
     const columns = Math.ceil((arena.width + 2 * margin) / step);
     const rows = Math.ceil((arena.height + 2 * margin) / step);
     // Not too few squares in each, or there are too many to draw one by one.
@@ -509,6 +589,30 @@ function createSpecks(
     };
 }
 
+/** The dots that show where a flyer is going. */
+function createDots(
+    scene: Scene,
+    { color, count, size }: NonNullable<FlightOptions['aims']>,
+) {
+    const mesh = new InstancedMesh(
+        new SphereGeometry(size / 2, 8, 6),
+        new MeshBasicMaterial({ color, fog: false }),
+        count,
+    );
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return (dots: readonly { at: Vector3; much: number }[]) => {
+        mesh.count = dots.length;
+        dots.forEach(({ at, much }, i) =>
+            mesh.setMatrixAt(
+                i,
+                new Matrix4().makeScale(much, much, much).setPosition(at),
+            ),
+        );
+        mesh.instanceMatrix.needsUpdate = true;
+    };
+}
+
 /** One level, ready to draw. */
 function build(spec: GameSpec, options: Scene3DOptions) {
     const setting = options.setting(spec);
@@ -524,7 +628,8 @@ function build(spec: GameSpec, options: Scene3DOptions) {
     sun.position.set(-0.7, 0.45, 0.75);
     scene.add(sun);
     const water = setting.water && createWater(setting.water);
-    if (land) addLand(scene, plot, land, water);
+    const paint = setting.paint === true;
+    if (land) addLand(scene, plot, land, water, paint);
     /** How high something stands: on the land, or on the water. */
     const ground = (at: Point) => Math.max(0, land?.height(at) ?? 0);
 
@@ -537,7 +642,10 @@ function build(spec: GameSpec, options: Scene3DOptions) {
             ...Object.entries(options.statuses ?? {}).map(
                 ([id, model]) => [`status ${id}`, model] as const,
             ),
-        ].map(([look, { parts }]) => [look, createCrowd(scene, parts)]),
+        ].map(([look, { parts }]) => [
+            look,
+            createCrowd(scene, parts, 8, paint),
+        ]),
     );
     const shades = createCrowd(
         scene,
@@ -553,7 +661,7 @@ function build(spec: GameSpec, options: Scene3DOptions) {
         },
     );
     const stands = props.map(({ parts, at }) => {
-        const crowd = createCrowd(scene, parts, at.length);
+        const crowd = createCrowd(scene, parts, at.length, paint);
         const copies = at.map(({ x, y, size = 1, turn = 0, up = 0 }, id) => ({
             id,
             matrix: new Matrix4().compose(
@@ -591,12 +699,20 @@ function build(spec: GameSpec, options: Scene3DOptions) {
         shades,
         lights,
         stands,
+        dots: planned?.aims && createDots(scene, planned.aims),
         chase: createChase(options.camera, way, ground),
         pieces: createSpecks(
             scene,
             { shape: 'crystal', color: '#fff', size: 1 },
             MOST_PIECES,
             (part) => 1 - part,
+            false,
+        ),
+        clouds: createSpecks(
+            scene,
+            { shape: 'ball', color: '#fff', size: 1 },
+            MOST_PUFFS,
+            (part) => Math.min(1, 0.35 + part * 3) * (1 - part ** 3),
             false,
         ),
         foam: createSpecks(
@@ -617,6 +733,10 @@ function build(spec: GameSpec, options: Scene3DOptions) {
             scene.traverse((thing) => {
                 const { geometry, material } = thing as Partial<Mesh>;
                 geometry?.dispose();
+                // Before its material, which wouldn't take it along.
+                for (const surface of [material ?? []].flat())
+                    if (surface instanceof MeshToonMaterial)
+                        surface.gradientMap?.dispose();
                 for (const surface of [material ?? []].flat())
                     surface.dispose();
                 if (thing instanceof InstancedMesh) thing.dispose();
@@ -689,7 +809,10 @@ export function createScene3D(
     function fly(frame: Frame) {
         if (!world?.flight) return;
         const { flight, ground, crowds, shades, plot } = world;
-        const copies = new Map<string, { matrix: Matrix4; id: number }[]>();
+        const copies = new Map<
+            string,
+            { matrix: Matrix4; id: number; fold: number }[]
+        >();
         const under: { matrix: Matrix4; id: number }[] = [];
         for (const entity of frame.entities) {
             const { kind, statuses = [] } = entity;
@@ -701,7 +824,7 @@ export function createScene3D(
                 ),
             ].filter(([, model]) => model);
             if (!looks.length) continue;
-            const { at, forward, up, turn } = flight.pose(entity);
+            const { at, forward, up, turn, fold } = flight.pose(entity);
             const place = vector(at);
             const ahead = new Vector3(forward.x, -forward.y, forward.z);
             const high = new Vector3(up.x, -up.y, up.z);
@@ -717,7 +840,7 @@ export function createScene3D(
             for (const [look, model] of looks) {
                 const list = copies.get(look) ?? [];
                 // All of a kind move in step, or one would jump as it turns into the next kind.
-                list.push({ id: 0, matrix });
+                list.push({ id: 0, matrix, fold });
                 copies.set(look, list);
                 if (!model?.shadow) continue;
                 const floor = ground(at) + 0.12;
@@ -728,11 +851,16 @@ export function createScene3D(
                         .setPosition(place.x, place.y, floor),
                 });
             }
-            if (kind === options.flight?.follows) puff(matrix);
+            if (kind !== options.flight?.follows) continue;
+            if (!options.flight.wheels || fold > 0.5) puff(matrix);
+            else puffs.at = [];
         }
         for (const [look, crowd] of crowds)
             crowd.show(copies.get(look) ?? [], calm ? 0 : seconds);
         shades.show(under, 0);
+        world.dots?.(
+            flight.aims().map(({ at, much }) => ({ at: vector(at), much })),
+        );
         if (world.water)
             world.water.uniforms.seconds.value = calm ? 0 : seconds;
     }
@@ -765,7 +893,7 @@ export function createScene3D(
     function burst(name: string, at: Point, says?: string) {
         const table = options.bursts;
         if (!world || !table) return;
-        const { spec, ground, pieces, rings, flight } = world;
+        const { spec, ground, pieces, clouds, rings, flight } = world;
         const look = table.bursts[name];
         const { colors, speed = 8, seconds: life = 0.6, falls = FALLS } = look;
         const other = look.ring || look.says !== undefined || look.shake;
@@ -780,7 +908,7 @@ export function createScene3D(
         for (let i = 0; i < count; i++) {
             const way = Math.random() * Math.PI * 2;
             const fast = speed * (0.25 + 0.75 * Math.random());
-            pieces.add({
+            (look.puffs ? clouds : pieces).add({
                 at: from.clone(),
                 speed: new Vector3(
                     Math.cos(way) * fast,
@@ -926,18 +1054,30 @@ export function createScene3D(
         if (water) water.uniforms.seconds.value = calm ? 0 : seconds;
     }
 
+    /** How far off its place a shake has the camera in this frame, along each way. */
+    function shakes(passed: number) {
+        shaking.left = Math.max(0, shaking.left - passed);
+        const shake = shaking.far * (shaking.left / shaking.life) ** 2;
+        return () => (Math.random() * 2 - 1) * shake;
+    }
+
     function aim(frame: Frame, passed: number) {
         if (!world) return;
         if (world.flight) {
             const { wide = 25, distance } = options.camera;
-            camera.fov = wide * 2;
+            // Seeing wider than the camera is placed for feels fast.
+            camera.fov =
+                wide * 2 * (1 + (calm ? 0 : world.flight.rush() * 0.3));
             camera.aspect = width / Math.max(1, height);
             camera.near = 1;
             camera.far = distance * 4;
             camera.updateProjectionMatrix();
             const tall = Math.tan((wide * Math.PI) / 180);
             const { eye, to } = world.flight.camera(tall, tall * camera.aspect);
-            camera.position.copy(vector(eye));
+            const some = shakes(passed);
+            camera.position
+                .copy(vector(eye))
+                .add(new Vector3(some(), some(), some()));
             camera.lookAt(vector(to));
             camera.updateMatrixWorld();
             return;
@@ -952,9 +1092,7 @@ export function createScene3D(
         camera.near = 1;
         camera.far = options.camera.distance * 4;
         camera.updateProjectionMatrix();
-        shaking.left = Math.max(0, shaking.left - passed);
-        const shake = shaking.far * (shaking.left / shaking.life) ** 2;
-        const some = () => (Math.random() * 2 - 1) * shake;
+        const some = shakes(passed);
         camera.position.set(
             across(world.spec, eye.x) + some(),
             along(world.spec, eye.y) + some(),
@@ -1055,6 +1193,7 @@ export function createScene3D(
             puffs = { at: [], color: 0 };
             for (const some of [
                 world.pieces,
+                world.clouds,
                 world.foam,
                 world.rings,
                 world.smoke,
@@ -1101,7 +1240,7 @@ export function createScene3D(
             } else arrange(frame, passed);
             for (const { crowd, copies } of world.stands)
                 if (crowd.lively && !calm) crowd.show(copies, seconds);
-            const busy = [world.pieces, world.foam, world.rings]
+            const busy = [world.pieces, world.clouds, world.foam, world.rings]
                 .map((some) => some.move(passed))
                 .concat(world.smoke?.move(passed, camera.position) ?? false)
                 .some(Boolean);

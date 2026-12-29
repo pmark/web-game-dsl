@@ -1,59 +1,121 @@
-/** The way around the island, and when the camera changes. The rules and the pictures both read it. */
+/** The way from the airstrip around the island and back, and when everything on it happens. */
 import {
     type CoursePlan,
-    type FlightView,
+    type FlightOptions,
+    type Spot,
     createCourse,
 } from '../../src/gamespec/flight';
 
 /** The world is this wide and long, with the island in the middle. */
 export const WORLD = 260;
-/** How far the jet flies on in each tick. It never stops. */
+/** How far the jet flies on in each tick, once it is up. */
 export const SPEED = 0.34;
 /** Ticks for the camera to swing around. Nothing is in the way meanwhile. */
-export const SWINGS = 50;
+export const SWINGS = 70;
 
-/** How far out the course is and how high, at each of its corners. */
-const CORNERS = [
-    [88, 19],
-    [80, 21],
-    [86, 18],
-    [92, 18],
-    [92, 18],
-    [92, 18],
-    [92, 18],
-    [92, 18],
-    [84, 20],
-    [80, 22],
-    [84, 22],
-    [90, 20],
-] as const;
+/** The airstrip lies along `y`. It starts and ends at the same place on it. */
+export const STRIP = { x: 212, from: 70, to: 192, high: 1.5 };
+const START = 118;
+/** The jet's middle, when it stands on its wheels. */
+const STANDS = STRIP.high + 0.1 + 1.97;
 
-/** Counterclockwise on the map, so that the side camera looks from the sea at the island. */
+const at = (x: number, y: number, z: number): Spot => ({ x, y, z });
+/** Around the west of the island, with the sea on the right, where the side camera is. */
+const around = Array.from({ length: 8 }, (_, i) => {
+    const way = ((-92 - i * 25) * Math.PI) / 180;
+    return at(
+        WORLD / 2 + Math.cos(way) * 92,
+        WORLD / 2 + Math.sin(way) * 92,
+        19 + (i % 2),
+    );
+});
 export const course: CoursePlan = {
-    corners: CORNERS.map(([out, z], i) => {
-        const way = (-i / CORNERS.length) * Math.PI * 2;
-        return {
-            x: WORLD / 2 + Math.cos(way) * out,
-            y: WORLD / 2 + Math.sin(way) * out,
-            z,
-        };
-    }),
-    loops: [{ at: 0.48, radius: 10 }],
+    corners: [
+        at(STRIP.x, START, STANDS),
+        at(STRIP.x, 104, STANDS),
+        at(STRIP.x, 88, STANDS + 0.3),
+        at(STRIP.x, 74, STANDS + 4),
+        at(207, 58, 11.5),
+        at(194, 45, 17),
+        at(168, 38, 19),
+        ...around,
+        at(160, 226, 19.5),
+        at(187, 223, 17.5),
+        at(204, 213, 12),
+        at(211, 201, 6.8),
+        at(STRIP.x, 188, STANDS + 0.6),
+        at(STRIP.x, 172, STANDS),
+        at(STRIP.x, 152, STANDS),
+        at(STRIP.x, 134, STANDS),
+    ],
 };
 
-const measured = createCourse(course);
-const LOOP_AT = Math.round(measured.after(0.48) / SPEED);
-/** When the jet goes over its own head, in ticks of a lap. */
-export const LOOP = {
-    from: LOOP_AT,
-    to: LOOP_AT + Math.round((Math.PI * 2 * 10) / SPEED),
+const { length } = createCourse(course);
+/** Off it goes, three times as fast as it flies later. */
+const strip = {
+    takeoff: 24,
+    rush: { times: 3, ticks: 90 },
+    landing: 70,
 };
-/** Ticks for one lap. */
-export const LAP = measured.length / SPEED;
+/** How far ahead of a jet at full speed the rush gets it, in ticks. */
+const gains =
+    (strip.rush.times * strip.takeoff) / 2 -
+    strip.takeoff +
+    ((strip.rush.times - 1) * strip.rush.ticks) / 2;
+/** Ticks from the start until it stands still again. */
+export const LASTS = Math.ceil(length / SPEED - gains + strip.landing / 2);
+/** The tick when it is this far from the start, at full speed. */
+const passes = (far: number) => Math.round(far / SPEED - gains);
+/** The wheels leave the ground. */
+export const LEAVES = 40;
 
-/** Which camera begins when, in ticks of a lap. */
-export const views: readonly { from: number; view: FlightView }[] = [
-    { from: 0, view: 'behind' },
-    { from: LOOP.from - 245, view: 'side' },
-    { from: LOOP.to + 185, view: 'above' },
-];
+/** When the player brings it down, and how high over the ground it is before that. */
+export const LANDING = {
+    /** The camera comes closer, and the jet goes down until it is over the airstrip. */
+    from: passes(length - (183 - START)) - 150,
+    /** From now on it can touch down. */
+    over: passes(length - (183 - START)),
+    /** This is the end of the airstrip, for whoever is still up. */
+    ends: passes(length - 13),
+    high: 9,
+};
+
+/** When the wheels fold in and out. The camera swings around meanwhile, so that they are seen from more than one side. */
+export const wheels = { up: LEAVES + 8, down: LANDING.from + 30, takes: 60 };
+/** From here to there, things to fly through and to pick up come by. */
+export const PLAY = { from: 260, to: LANDING.from - 30 };
+
+/** What a flight in 3D has to know. */
+export const flight: Pick<
+    FlightOptions,
+    'speed' | 'course' | 'strip' | 'views' | 'wheels' | 'swings' | 'starts'
+> = {
+    speed: SPEED,
+    course,
+    starts: 'flying',
+    strip,
+    swings: SWINGS,
+    wheels,
+    views: [
+        { from: 0, view: 'behind', thumb: 0, close: 0.48 },
+        {
+            from: LEAVES + 14,
+            view: 'side',
+            round: 50,
+            looks: 1.5,
+            high: 12,
+            rises: 0.4,
+            close: 0.9,
+        },
+        {
+            from: LANDING.from,
+            view: 'side',
+            round: 28,
+            looks: -1.5,
+            high: 14,
+            rises: 0.6,
+            close: 0.62,
+            lift: LANDING.high,
+        },
+    ],
+};
