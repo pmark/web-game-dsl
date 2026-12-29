@@ -2,6 +2,7 @@ import type { LevelStart, Levels } from '../src/gamespec/arcade.js';
 import type { AreaMap, MapMarks } from '../src/gamespec/areaMap.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
+import type { Scene3D } from '../src/gamespec/chase.js';
 import type { Gauge } from '../src/gamespec/gauge.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
@@ -135,6 +136,17 @@ export type GameDefinition = Readonly<{
      * it can draw the walls of a maze from its `spawns`.
      */
     scene?: (g: CanvasRenderingContext2D, unit: number, spec: GameSpec) => void;
+    /**
+     * Draws the game in 3D, usually with `(canvas, force) => createScene3D(canvas, options, force)`.
+     * The rules, the sounds, the map and the controls stay the same. It needs a
+     * joystick: a `pilot`, or a kind with `pointer` movement. Not in an arena that `loops`, or with a `tap`, `flick` or `tools` that tap. Keep the `sprites`: a device that can't draw in 3D
+     * shows them instead, and so does the page with `?flat`. With `?3d` it is
+     * forced, for pictures of it on a computer without a graphics processor.
+     */
+    scene3d?: (
+        canvas: HTMLCanvasElement,
+        force: boolean,
+    ) => Scene3D | undefined;
     /** Sounds, and when each one plays. */
     sound?: SoundTable;
     /** Lines that kinds leave behind them. */
@@ -173,7 +185,7 @@ export type GameDefinition = Readonly<{
      * How a thumb steers the kind with `pointer` movement. Leave it out, because
      * the page can tell from the rules: a kind that slides along an `axis`, or
      * that crosses the arena in one tick to be where a tap lands, follows the finger,
-     * and any other one gets the joystick. The joystick appears where the thumb lands, anywhere on
+     * and any other one, or any in 3D, gets the joystick. The joystick appears where the thumb lands, anywhere on
      * the page. Holding still moves nothing, and sliding moves the kind that way.
      * The arrow keys and WASD work too.
      *

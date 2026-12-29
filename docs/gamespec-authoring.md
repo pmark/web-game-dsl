@@ -132,6 +132,8 @@ handles drawing, input and frame rate.
 | Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](../demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
+| A whole game in 3D, with a camera that follows from behind | [Beacon Defense 3D](../demos/beacon-3d/README.md) |
+| Flying through a 3D world, seen from behind, the side and above | [Stunt Jet](../demos/stunt-jet/README.md) |
 | Rewards for a defeat, and waves that wait for the last | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Orders such as build, upgrade and sell | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
@@ -172,7 +174,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. The page saves [for each player](#save-for-each-player). |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [A whole game in 3D](#a-whole-game-in-3d), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. The page saves [for each player](#save-for-each-player). |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## After a win
@@ -700,9 +702,9 @@ the player does, and take the first row that fits:
 | The player | Control | How to get it | Examples |
 | --- | --- | --- | --- |
 | Moves and aims in different directions at once | Two joysticks | A [`pilot`](gamespec-reference.md#pilotoptions) and a `gun` | Wrong Foot |
-| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox |
+| Leads one character, which stops when they let go | Joystick | `pointer` movement, and nothing else | Honey Hurry, Sheepdog, Tinderbox, Stunt Jet |
 | Flies, sails or leads something that drifts, falls, can't stop or keeps to lanes | Joystick, with a pilot | A `pilot` | Beacon Defense, Polar Eddy, Yeti Airlift, Lantern Dragon, Moth Hour |
-| Slides something along one line | It follows the finger | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
+| Slides something along one line | It follows the finger, or in 3D the joystick | `pointer` movement with an `axis` | Rose Window, Hen Weather, Brass Parade |
 | Throws or launches, then watches | Pull back and let go | `flick` | Star Tug, Pocket Comet |
 | Picks places or things, and leads nobody | Tap them | `tap`, or `tools` with a `tap` | Pond, Ember Rain, Ember Road |
 | Only decides when | Tap anywhere | `tap` with `holds` | Crater Post |
@@ -837,6 +839,146 @@ main { position: relative; }
   goes on without it. Browsers without a graphics processor never show it, so
   `npm run check:fps` measures the game without its backdrop on such a machine.
   Try a real phone before you hand over a game that has one.
+
+## A whole game in 3D
+
+The rules don't know how a game is drawn, so a scaffold game that a joystick steers can be
+shown in 3D. Arenas that loop, taps and flicks don't work in 3D yet, and the build says so. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
+field, and is the example to copy:
+
+```ts
+import { createScene3D } from '../../src/gamespec/scene3d';
+
+export const game: GameDefinition = {
+    ...flat,
+    scene3d: (canvas, force) => createScene3D(canvas, {
+        camera: { follows: 'boat', distance: 24, pitch: 42, ahead: 4 },
+        models: {
+            boat: { heads: true, bobs: 0.4, shadow: 3, parts: [
+                { shape: 'hull', color: '#0f6f73', at: [0, 0, 0.3], size: [3.3, 1.8, 0.8] },
+                { shape: 'ball', color: '#f2fff9', at: [0, 0, 1.4], size: 0.8, glows: true },
+            ] },
+        },
+        bursts: flat.bursts,
+        setting: (spec) => ({ haze: '#3a3266', light: '#ffd0a0', shade: '#9d93d8' }),
+    }, force),
+};
+```
+
+- **`models` replace `sprites`.** Build each kind from [parts](gamespec-reference.md#part):
+  plain shapes with a place, a size and a color, forward, left and up. Parts can spin,
+  swing like a wing or slide like a gust. Keep them at the size of the kind's `radius`.
+- **`setting` is the world of a level.** `land` is a function for the height of the
+  ground, `water` fills what is under 0, and `props` are trees, rocks and houses. The
+  land only shows. Cliffs that stop someone need a solid kind in the rules, from the
+  same numbers, as [`createCanyon`](gamespec-reference.md#createcanyon) gives.
+- **The camera follows from behind.** With `way` it turns to look down a road or a
+  canyon, and the scaffold turns the `pilot`'s stick with it, so sliding up always goes up
+  the screen. It rises when land would hide the player. Without `way` it never turns. The sticks of a `pilot`
+  and a `gun` turn with it.
+- **What is out of sight** needs an arrow at the edge, from `arrows`, or a small
+  `radar` with a `width`.
+- **`bursts`, sounds, tally and menus** are the flat game's. `trails`, `exhaust`, `layers` and
+  `scanner` aren't drawn in 3D. A model has its own `wake` and `shadow`.
+- **ThreeJS comes with it.** `new --from beacon-3d` adds it to a game in its own folder. In one that
+  exists already, run `npm install three` and
+  `npm install -D @types/three`.
+- **Keep the `sprites`.** A device without a graphics processor plays the flat game, and
+  so does the page with `?flat`. A phone that can't keep up gets a less sharp picture.
+- **`npm run check:fps` measures the flat game** on a machine without a graphics
+  processor. With one, it measures the 3D game. Without one, open the page with `?3d` to look at the 3D one, slowly. Keep to about
+  100 draw calls and 60,000 triangles, and try a real phone.
+
+### Fly through the world
+
+Give `createScene3D` a [`flight`](gamespec-reference.md#flightoptions) as well, and the flat arena becomes a
+window that flies along a course through the world. The camera can change between `behind`, `side`
+and `above`. The rules stay flat and never know. It suits small children, because the flight goes on by
+itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
+
+- **The arena is the window,** so give it the shape of the screen. The player has `pointer`
+  movement. Up on the stick is up on the screen in every view.
+- **A thing that stands still in the world moves in the window,** by the flight's `speed`: to the left from the
+  side, and down from above. From `behind` it stays at its place in the window.
+- **Fly from `behind` with `sights` and `createRail`,** as [the next section](#fly-the-star-fox-way) shows. It is the most exciting view.
+  Without sights, a child can't tell from there how far away a star is.
+- **From the `side`, only the height counts,** which is easier and less exciting. A `round` of 40 to 60 is a three-quarter view and shows more
+  of the world. Keep the flyer at the back of the window, give its `pointer` movement an `axis` of `y`, and use the view's `looks` to keep it in the picture.
+- **Let things be seen before they arrive.** They can't start outside the window, so spawn a kind that waits, with
+  a `lifetime`, and turns into the real one with a drop on `expire`. Give the waiting kind the same number as `ahead` in
+  `things`, and it is drawn that far along the course. For `behind`, `createRail` does this.
+- **Take off and land** with a `strip`. The course goes once around, from standing still to standing still. `starts` names the state in which
+  it sets off, `rush` makes the takeoff fast, and `wheels` says when parts with [`folds`](gamespec-reference.md#part) fold in and come out.
+- **Let the player land it** in a view with a `lift`: the course is on the ground, and the flyer comes down to it in the window. A
+  contact with a `speed` tells a soft landing from a crash. Set the limit near the most that the stick gives, or a landing that felt soft is a crash.
+- **Break it apart in a crash.** Let the contact turn the flyer into a kind such as `wreck`, name that in `follows` too, and give its
+  parts [`flung`](gamespec-reference.md#part). Each flies off once, falls and stays where it lands. The flight's `stops` brings the flight to a halt. Keep
+  the burst small and short, so that the pieces can be seen. `flung` works in any 3D game.
+- **Leave `swings` ticks empty** when the view changes.
+- **Paint it** with `paint: true` in the `setting`: two tones with a hard edge, and brush strokes on the land. Give each part of the land one plain
+  color, and `shade` a color of its own. Bursts with `puffs` are round clouds instead of sparks.
+- **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
+  higher over the land than half the arena's height, except where `thumb` is 0.
+
+### Fly the Star Fox way
+
+The player sees the ship from behind and flies it left, right, up and down, while hoops, rocks or stars come from far away. Three pieces
+do it, and any `flight` can switch them on:
+
+- **The camera** of the view `behind` goes along with 0.66 of the ship's way (`rides`), so the ship moves over the screen, and
+  leans a little when the ship turns. The ship banks and points its nose by itself.
+- **The crosshairs** are `sights: {}`: two bracket frames where the nose points, one near and one far. They change their color and close in while the nose points
+  at something with an `ahead` in `things`, so a player sees that it is lined up. Colors, distances and size are options.
+- **What comes** is made by [`createRail`](gamespec-reference.md#railplan). A thing waits far away, can be touched for six ticks, and goes past the camera.
+
+```ts
+const rail = createRail({
+    things: { ring: { radius: 2.5 }, rock: { radius: 2, tags: ['danger'] } },
+});
+const spec: GameSpec = {
+    version: 1,
+    arena: { width: 30, height: 42 },
+    counters: { rings: 0 },
+    kinds: [
+        ...rail.kinds,
+        { id: 'ship', radius: 1.2, movement: [{ type: 'pointer', speed: 0.6 }] },
+    ],
+    spawns: [
+        { kind: 'ship', tick: 0, at: { x: 15, y: 21 } },
+        // At this place in the window at tick 290. It is seen from tick 120.
+        rail.put('ring', 290, { x: 9, y: 17 }),
+        rail.put('rock', 330, { x: 20, y: 25 }),
+    ],
+    contacts: [
+        {
+            first: 'ship',
+            second: 'ring',
+            effects: [
+                { type: 'add', counter: 'rings', amount: 1 },
+                { type: 'remove', side: 'second' },
+            ],
+        },
+    ],
+    outcomes: [{ result: 'won', when: { type: 'counter', counter: 'rings', comparison: 'at-least', value: 1 } }],
+};
+const flight: FlightOptions = {
+    follows: 'ship',
+    speed: 0.42,
+    course: { corners: [{ x: 0, y: 90, z: 24 }, { x: 90, y: 0, z: 28 }, { x: 180, y: 90, z: 24 }, { x: 90, y: 180, z: 26 }] },
+    views: [{ from: 0, view: 'behind', close: 0.8 }],
+    sights: {},
+    things: rail.things,
+};
+```
+
+- **For keys, full speed is the only speed.** An arrow key pushes the stick all the way, so a landing that must be gentle needs another way out,
+  such as Stunt Jet's, which sets down whoever lets go.
+- **Rules name only the short kind,** such as `ring`. Give `ringFar` and `ringPast` the same model as `ring`.
+- **Leave the ship time for the way.** At 30 ticks a second, a `speed` of 0.6 is 18 units a second at most. Hoops 60 ticks and 8 to 12 units
+  apart suit small children.
+- **Let small things lead to large ones.** Three stars on the line between two hoops show the way to the next.
+- **A thing that turns into another when touched,** such as a hoop that lights up, needs `litHoop: rail.here` in the flight's `things`.
+- **Not here yet:** shots that fly away from the ship. Contacts only know the window, not how far ahead something is.
 
 ## Pictures and sound
 

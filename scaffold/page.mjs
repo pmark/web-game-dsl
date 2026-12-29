@@ -46,6 +46,7 @@ export async function buildPage(definition) {
                 import { checkTally } from './src/gamespec/tally';
                 import { checkAreaMap } from './src/gamespec/areaMap';
                 import { createWorldMap } from './src/gamespec/worldMap';
+                import { steersBy } from './scaffold/steer';
                 createSimulation(game.spec);
                 if (game.sprites) checkSprites(game.spec, game.sprites);
                 if (game.sound) checkSounds(game.spec, game.sound);
@@ -57,6 +58,13 @@ export async function buildPage(definition) {
                     [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
                 if (game.score !== undefined && !Object.hasOwn(game.spec.counters, game.score))
                     throw new TypeError(\`Invalid score: the game has no counter "\${game.score}"\`);
+                if (game.scene3d) {
+                    const { arena } = game.spec;
+                    const flat = arena.loops !== undefined ? 'an arena that loops'
+                        : game.tap || game.flick || game.tools?.some(({ tap }) => tap) ? 'taps or flicks'
+                        : !game.pilot && !['gradual', 'steady'].includes(steersBy(game)) ? 'a game without a joystick or a pilot' : undefined;
+                    if (flat) throw new TypeError(\`Invalid scene3d: \${flat} can't be played in 3D yet\`);
+                }
                 for (const kept of game.keeps ?? [])
                     if (!Object.hasOwn(game.spec.counters, kept))
                         throw new TypeError(\`Invalid keeps: the game has no counter "\${kept}"\`);

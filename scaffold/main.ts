@@ -78,6 +78,19 @@ function discs(colors: Readonly<Record<string, string>> = {}): SpriteTable {
         kinds: Object.fromEntries(ids.map((id) => [id, id])),
     };
 }
+/** The 3D picture goes under the canvas, which then only shows the map and words. */
+function openScene3D() {
+    if (!game.scene3d || asked.has('flat')) return undefined;
+    const under = document.createElement('canvas');
+    canvas.before(under);
+    const made = game.scene3d(under, asked.has('3d'));
+    // Without a graphics processor, the flat pictures play the same game.
+    if (!made) under.remove();
+    // After ThreeJS has made its own things anew. A menu may be up, when nothing draws.
+    else under.addEventListener('webglcontextrestored', () => run.wake());
+    return made;
+}
+const solid = openScene3D();
 const sprites = createSprites(
     game.spec,
     game.sprites ?? discs(game.colors),
@@ -138,7 +151,8 @@ function order(given: Order) {
 
 /** Aims where the second stick points, if it is held. */
 function shoot({ entities }: Pick<GameSnapshot, 'entities'>) {
-    const aim = trigger?.read();
+    const pointed = trigger?.read();
+    const aim = pointed && solid ? solid.steer(pointed) : pointed;
     const long = aim ? Math.hypot(aim.x, aim.y) : 0;
     // A thumb that only rests there doesn't point anywhere yet.
     if (!game.gun || !aim || long < 0.25) return;
@@ -228,12 +242,15 @@ function paintGround() {
         game.ground?.(g, sceneSpec);
         return picture;
     };
-    ground = paint(
-        Math.round(arena.width * scale),
-        Math.round(arena.height * scale),
-    );
+    // In 3D, only the map needs a picture of it.
+    ground = solid
+        ? undefined
+        : paint(
+              Math.round(arena.width * scale),
+              Math.round(arena.height * scale),
+          );
     if (!game.radar) return;
-    const box = radarBox(canvas.width, game.radar.height, sceneUnit);
+    const box = radarBox(canvas.width, game.radar, sceneUnit);
     chart = paint(box.width, box.height, box.round);
 }
 
@@ -279,6 +296,7 @@ function begin(made: LevelStart, rules: GameDefinition['spec']) {
     land = game.land?.of(made);
     sprites.land(land);
     trails?.clear();
+    solid?.load(spec);
     run.start(spec);
     layers = layersOf(spec);
     paintScene(spec);
@@ -606,6 +624,26 @@ const scanner =
 /** Arena units from one color of the ground to the next. */
 const BAND = 2.2;
 
+/** How much of the world ahead the map marks as in sight, in arena units. */
+const SIGHT = 40;
+
+/** Draws the game in 3D, with the map on top. Returns whether something still moves. */
+function drawSolid(frame: Frame) {
+    const busy = solid?.draw(frame, context, phase === 'playing');
+    if (game.radar)
+        drawRadar(
+            context,
+            game.radar,
+            arena,
+            frame,
+            frame.unit,
+            solid?.shows(SIGHT) ?? [],
+            land,
+            chart,
+        );
+    return busy;
+}
+
 /** Moves the view and draws what is behind the game. Returns whether sparks still glow. */
 function look(frame: Frame) {
     if (!view || !game.view) return false;
@@ -696,6 +734,7 @@ function look(frame: Frame) {
     return glows;
 }
 
+solid?.load(game.spec);
 const run = play(game.spec, {
     canvas,
     // A stick listens to the whole page by itself.
@@ -703,6 +742,7 @@ const run = play(game.spec, {
     ticksPerSecond,
     view,
     joystick: steer === 'finger' ? undefined : steer,
+    turn: solid && ((way) => solid.steer(way)),
     regrips: game.regrips,
     player: steer === 'finger' ? ledKind(game.spec)?.id : undefined,
     flick: game.flick,
@@ -719,19 +759,26 @@ const run = play(game.spec, {
             return mind?.(now, order, run.can) ?? to;
         }
         // The orders go into the same tick. Nothing follows the finger itself.
-        pilot?.steer(now, stick?.read(), order);
+        const way = stick?.read();
+        pilot?.steer(now, way && solid ? solid.steer(way) : way, order);
         shoot(now);
         return mind?.(now, order, run.can);
     },
     resize(unit) {
-        sprites.resize(unit * closest);
         sceneUnit = unit;
+        solid?.resize(canvas.clientWidth, canvas.clientHeight);
+        sprites.resize(unit * closest);
         paintScene(sceneSpec);
         paintGround();
     },
     draw(frame) {
         context.clearRect(0, 0, canvas.width, canvas.height);
         gauge?.costs(frame.flick ? flickCost() : 0);
+        if (solid) {
+            const moves = drawSolid(frame);
+            flying?.draw(frame.flick !== undefined);
+            return moves;
+        }
         const glows = view && look(frame);
         if (!view)
             for (const layer of layers) {
@@ -798,7 +845,8 @@ const run = play(game.spec, {
                     : 0;
         }
         sounds?.ticked(before, after);
-        bursts?.ticked(before, after);
+        if (solid) solid.ticked(before, after);
+        else bursts?.ticked(before, after);
         if (game.fades) {
             const { counter, from } = game.fades;
             const left = Math.max(

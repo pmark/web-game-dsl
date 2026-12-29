@@ -109,6 +109,18 @@ export const games = [
         picture: { open: '?autoplay', seconds: 11 },
     },
     {
+        id: 'beacon-3d',
+        about: 'The same escort in 3D. The camera turns with the canyon, by the very rules of the flat game.',
+        // The build has no graphics processor, so it has to ask for the 3D picture.
+        picture: { open: '?autoplay&3d', seconds: 9 },
+    },
+    {
+        id: 'stunt-jet',
+        about: 'A toy jet for small hands. Take off from an airstrip, fly through hoops around an island, and land again.',
+        // The build has no graphics processor, so it has to ask for the 3D picture.
+        picture: { open: '?autoplay&3d', seconds: 26 },
+    },
+    {
         id: 'three-loop-roguelite',
         about: 'Steer a salvage ship to both gold cores before the window closes.',
     },

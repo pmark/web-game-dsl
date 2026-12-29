@@ -39,6 +39,7 @@ test('every character is led with the joystick, and only the listed games follow
         'huddle',
         'paint-tag',
         'sheepdog',
+        'stunt-jet',
     ]);
 });
 

@@ -28,5 +28,7 @@ export function suitsFinger({ kinds, arena }: GameSpec): boolean {
 export function steersBy(game: GameDefinition): GameDefinition['steer'] {
     if (!ledKind(game.spec) || game.pilot || game.gun || game.mind)
         return undefined;
-    return game.steer ?? (suitsFinger(game.spec) ? 'finger' : 'gradual');
+    // In 3D no place under a finger is a place in the arena.
+    const suits = !game.scene3d && suitsFinger(game.spec);
+    return game.steer ?? (suits ? 'finger' : 'gradual');
 }

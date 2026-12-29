@@ -24,6 +24,8 @@ export type Burst = Readonly<{
     seconds?: number;
     /** How wide a piece is at first. It shrinks to nothing. Defaults to 0.3. */
     size?: number;
+    /** Round puffs of smoke that grow as they thin out, instead of sparks. Only a 3D scene draws them so. */
+    puffs?: boolean;
     /** How much faster pieces fall each second. Negative makes them rise, as smoke does. */
     falls?: number;
     /** How wide a ring grows, as its radius. */
@@ -125,10 +127,17 @@ export function checkBursts(spec: GameSpec, { bursts, cues }: BurstTable) {
                         );
                 continue;
             }
+            if (key === 'puffs') {
+                if (typeof value !== 'boolean')
+                    invalid(`${path}.puffs`, 'true or false');
+                continue;
+            }
             if (!Object.hasOwn(LIMITS, key))
                 invalid(
                     `${path}.${key}`,
-                    `one of these fields: colors,says,${Object.keys(LIMITS)}`,
+                    `one of these fields: colors,says,puffs,${Object.keys(
+                        LIMITS,
+                    )}`,
                 );
             const [low, high] = LIMITS[key as keyof typeof LIMITS];
             if (!(typeof value === 'number' && value >= low && value <= high))

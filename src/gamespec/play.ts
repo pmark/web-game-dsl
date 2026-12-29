@@ -98,6 +98,8 @@ export type PlayOptions = Readonly<{
      * `surface` and `stick`.
      */
     joystick?: 'gradual' | 'steady';
+    /** Turns the way that the `joystick` points, for a camera that turns. */
+    turn?: (way: Point) => Point;
     /**
      * When this state begins, also with the run, the joystick lets go. A thumb or a key
      * that is still down then does nothing until it presses again, so nobody walks
@@ -231,7 +233,13 @@ export function play(first: GameSpec, options: PlayOptions) {
             steady: options.joystick === 'steady',
             playing: () => phase === 'playing',
         });
-    const stick = joystick ? joystick.read : options.stick;
+    const { turn } = options;
+    const stick = joystick
+        ? () => {
+              const way = joystick.read();
+              return way && turn ? turn(way) : way;
+          }
+        : options.stick;
 
     /** Tells whoever subscribed, after the page itself has caught up. */
     function announce() {

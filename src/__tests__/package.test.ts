@@ -129,6 +129,39 @@ test('the starter and every example build and have right types in a folder of th
     expect(types.stdout).toBe('');
 }, 120_000);
 
+test('the types of a flat game need nothing from ThreeJS', () => {
+    const seen = new Set<string>();
+    const visit = (path: string) => {
+        if (seen.has(path)) return;
+        seen.add(path);
+        for (const [, from] of read(path).matchAll(
+            // Not the ones in comments, which are examples.
+            /^(?:import|export|}).* from '([^']+)'/gm,
+        )) {
+            expect([path, from]).not.toEqual([path, 'three']);
+            if (from.startsWith('.'))
+                visit(join(path, '..', from.replace(/\.js$/, '.ts')));
+        }
+    };
+    visit('scaffold/index.ts');
+    expect(seen).toContain('src/gamespec/chase.ts');
+});
+
+test('a 3D example brings ThreeJS, and the example that it builds on', () => {
+    const at = join(scratch, 'three-dee');
+    cli(scratch, 'new', 'three-dee', '--from', 'beacon-3d');
+    const { dependencies, devDependencies } = JSON.parse(
+        readFileSync(join(at, 'package.json'), 'utf8'),
+    );
+    expect(dependencies.three).toBeDefined();
+    expect(devDependencies['@types/three']).toBeDefined();
+    expect(existsSync(join(at, 'beacon-campaign/spec.ts'))).toBe(true);
+    cli(scratch, 'new', 'two-dee');
+    expect(
+        readFileSync(join(scratch, 'two-dee/package.json'), 'utf8'),
+    ).not.toContain('three');
+});
+
 describe('the make-game skill', () => {
     const at = (place: string) =>
         readFileSync(
