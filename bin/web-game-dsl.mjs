@@ -51,7 +51,11 @@ const examples = readdirSync(join(root, 'demos')).filter(
  * Copies an example's files, with their imports as a game in its own folder has them.
  * One that builds on another example gets that one too, in a folder inside.
  */
-function copyExample(from, target) {
+function copyExample(from, target, within = []) {
+    if (within.includes(from))
+        throw new Error(
+            `The examples ${from} and ${within.at(-1)} need each other`,
+        );
     mkdirSync(target, { recursive: true });
     const others = new Set();
     for (const name of readdirSync(join(root, 'demos', from))) {
@@ -72,7 +76,8 @@ function copyExample(from, target) {
             });
         writeFileSync(join(target, name), text);
     }
-    for (const other of others) copyExample(other, join(target, other));
+    for (const other of others)
+        copyExample(other, join(target, other), [...within, from]);
 }
 
 /** Whether a game draws in 3D, which needs ThreeJS. */
@@ -155,7 +160,12 @@ function create(folder, from) {
             'web-game-dsl': clone ? `file:${path}` : `^${version}`,
             ...(drawsIn3D(target) && { three: devDependencies.three }),
         },
-        devDependencies: { typescript: '^5.4.2' },
+        devDependencies: {
+            typescript: '^5.4.2',
+            ...(drawsIn3D(target) && {
+                '@types/three': devDependencies['@types/three'],
+            }),
+        },
     };
     writeFileSync(
         join(target, 'package.json'),

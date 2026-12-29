@@ -77,11 +77,12 @@ function discs(colors: Readonly<Record<string, string>> = {}): SpriteTable {
 function openScene3D() {
     if (!game.scene3d || asked.has('flat')) return undefined;
     const under = document.createElement('canvas');
-    under.setAttribute('aria-hidden', 'true');
     canvas.before(under);
     const made = game.scene3d(under, asked.has('3d'));
     // Without a graphics processor, the flat pictures play the same game.
     if (!made) under.remove();
+    // After ThreeJS has made its own things anew. A menu may be up, when nothing draws.
+    else under.addEventListener('webglcontextrestored', () => run.wake());
     return made;
 }
 const solid = openScene3D();

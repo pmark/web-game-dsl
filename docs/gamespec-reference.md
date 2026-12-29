@@ -1874,6 +1874,19 @@ Where the camera is, in arena units, with `z` for the height.
 | `way` | `number` | yes | Which way is up the screen, as an angle in the arena. |
 | `moving` | `boolean` | yes | Whether it is still on its way, so drawing should go on. |
 
+### Scene3D
+
+What draws a game in 3D, as `createScene3D` makes it. It is described here, away from ThreeJS, so that a flat game needs no types from there.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `load` | `(spec: GameSpec) => void` | yes | Goes to the start of a run. Only other rules need another world. |
+| `resize` | `(width: number, height: number) => void` | yes | Fits the picture to its place on the page, in CSS pixels. |
+| `ticked` | `(before: GameSnapshot, after: GameSnapshot) => void` | yes | Sets off the bursts that a tick calls for. |
+| `draw` | `( frame: Frame, g: CanvasRenderingContext2D, playing: boolean, ) => boolean` | yes | Draws one frame, and the words and arrows that go over it on `g`. Returns whether something still moves by itself. |
+| `steer` | `(stick: Point) => Point` | yes | Turns a stick into a way in the arena, so that up is always up the screen. |
+| `shows` | `(most: number) => Point[]` | yes | The corners of the ground that the screen shows, for a map. Nothing farther than `most` arena units. |
+
 ### createChase
 
 ```ts
@@ -2921,19 +2934,10 @@ What a game gives `createScene3D`.
 ### createScene3D
 
 ```ts
-createScene3D(canvas: HTMLCanvasElement, options: Scene3DOptions, force = false)
+createScene3D(canvas: HTMLCanvasElement, options: Scene3DOptions, force = false): Scene3D | undefined
 ```
 
 Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp.
-
-
-### Scene3D
-
-What `createScene3D` returns when it can draw.
-
-```ts
-type Scene3D = NonNullable<ReturnType<typeof createScene3D>>
-```
 
 ## scenery.ts
 

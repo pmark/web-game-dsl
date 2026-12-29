@@ -691,8 +691,8 @@ main { position: relative; }
 
 ## A whole game in 3D
 
-The rules don't know how a game is drawn, so any scaffold game with a `view` can be shown
-in 3D. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
+The rules don't know how a game is drawn, so a scaffold game with a `view` and a `pilot` can be
+shown in 3D. Arenas that loop, taps and flicks don't work in 3D yet, and the build says so. [Beacon Defense 3D](../demos/beacon-3d/README.md) is the flat game with one more
 field, and is the example to copy:
 
 ```ts
@@ -723,18 +723,19 @@ export const game: GameDefinition = {
   same numbers, as [`createCanyon`](gamespec-reference.md#createcanyon) gives.
 - **The camera follows from behind.** With `way` it turns to look down a road or a
   canyon, and the scaffold turns the `pilot`'s stick with it, so sliding up always goes up
-  the screen. It rises when land would hide the player. Without `way` it never turns. Only a `pilot` and a `gun`
-  turn this way: a kind with `pointer` movement would go to the wrong place.
+  the screen. It rises when land would hide the player. Without `way` it never turns. The sticks of a `pilot`
+  and a `gun` turn with it.
 - **What is out of sight** needs an arrow at the edge, from `arrows`, or a small
   `radar` with a `width`.
 - **`bursts`, sounds, tally and menus** are the flat game's. `trails`, `exhaust`, `layers` and
   `scanner` aren't drawn in 3D. A model has its own `wake` and `shadow`.
 - **ThreeJS comes with it.** `new --from beacon-3d` adds it to a game in its own folder. In one that
-  exists already, run `npm install three`.
+  exists already, run `npm install three` and
+  `npm install -D @types/three`.
 - **Keep the `sprites`.** A device without a graphics processor plays the flat game, and
   so does the page with `?flat`. A phone that can't keep up gets a less sharp picture.
 - **`npm run check:fps` measures the flat game** on a machine without a graphics
-  processor. Open the page with `?3d` there to look at the 3D one, slowly. Keep to about
+  processor. With one, it measures the 3D game. Without one, open the page with `?3d` to look at the 3D one, slowly. Keep to about
   100 draw calls and 60,000 triangles, and try a real phone.
 
 ## Pictures and sound

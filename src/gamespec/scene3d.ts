@@ -25,7 +25,12 @@ import {
     WebGLRenderer,
 } from 'three';
 import { type BurstTable, burstsFor, checkBursts } from './bursts.js';
-import { type ChaseOptions, type ChaseView, createChase } from './chase.js';
+import {
+    type ChaseOptions,
+    type ChaseView,
+    type Scene3D,
+    createChase,
+} from './chase.js';
 import { type Cluster, type Part, moldParts } from './models.js';
 import { createPace } from './pace.js';
 import type { Frame } from './play.js';
@@ -587,7 +592,7 @@ export function createScene3D(
     canvas: HTMLCanvasElement,
     options: Scene3DOptions,
     force = false,
-) {
+): Scene3D | undefined {
     const context = canvas.getContext('webgl2', {
         alpha: false,
         antialias: true,
@@ -779,7 +784,7 @@ export function createScene3D(
             on.value.set(lamp.position.x, lamp.position.y, light.reach);
             lampColor.value.set(lit ? light.color : '#000');
         });
-        if (water) water.uniforms.seconds.value = seconds;
+        if (water) water.uniforms.seconds.value = calm ? 0 : seconds;
     }
 
     function aim(frame: Frame, passed: number) {
@@ -937,7 +942,12 @@ export function createScene3D(
             write(g, frame.unit, passed);
             old?.dispose();
             old = undefined;
-            return busy || words.length > 0 || view?.moving === true;
+            return (
+                busy ||
+                words.length > 0 ||
+                shaking.left > 0 ||
+                view?.moving === true
+            );
         },
         /** Turns a stick into a way in the arena, so that up is always up the screen. */
         steer: (stick: Point): Point => world?.chase.steer(stick) ?? stick,
@@ -971,10 +981,5 @@ export function createScene3D(
                 };
             });
         },
-        /** How much the last frame had to draw, for tests. */
-        cost: () => ({ ...renderer.info.render }),
     };
 }
-
-/** What `createScene3D` returns when it can draw. */
-export type Scene3D = NonNullable<ReturnType<typeof createScene3D>>;

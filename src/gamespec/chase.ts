@@ -1,5 +1,7 @@
 /** Where a 3D camera goes to follow something from behind and above. No drawing. */
-import type { Point } from './spec.js';
+import type { Frame } from './play.js';
+import type { GameSnapshot } from './simulation.js';
+import type { GameSpec, Point } from './spec.js';
 
 /**
  * How the camera of a 3D game follows. Every length is in arena units.
@@ -43,6 +45,31 @@ export type ChaseView = Readonly<{
     way: number;
     /** Whether it is still on its way, so drawing should go on. */
     moving: boolean;
+}>;
+
+/**
+ * What draws a game in 3D, as `createScene3D` makes it. It is described here, away from
+ * ThreeJS, so that a flat game needs no types from there.
+ *
+ * @plain
+ */
+export type Scene3D = Readonly<{
+    /** Goes to the start of a run. Only other rules need another world. */
+    load: (spec: GameSpec) => void;
+    /** Fits the picture to its place on the page, in CSS pixels. */
+    resize: (width: number, height: number) => void;
+    /** Sets off the bursts that a tick calls for. */
+    ticked: (before: GameSnapshot, after: GameSnapshot) => void;
+    /** Draws one frame, and the words and arrows that go over it on `g`. Returns whether something still moves by itself. */
+    draw: (
+        frame: Frame,
+        g: CanvasRenderingContext2D,
+        playing: boolean,
+    ) => boolean;
+    /** Turns a stick into a way in the arena, so that up is always up the screen. */
+    steer: (stick: Point) => Point;
+    /** The corners of the ground that the screen shows, for a map. Nothing farther than `most` arena units. */
+    shows: (most: number) => Point[];
 }>;
 
 /** How fast it catches up with a place, a turn and a height, each second. */

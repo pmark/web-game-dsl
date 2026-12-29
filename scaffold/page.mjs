@@ -56,6 +56,13 @@ export async function buildPage(definition) {
                     [...kinds, ...statuses].map(({ id }) => id).concat(Object.keys(counters).sort(), arena.width, arena.height).join();
                 if (game.score !== undefined && !Object.hasOwn(game.spec.counters, game.score))
                     throw new TypeError(\`Invalid score: the game has no counter "\${game.score}"\`);
+                if (game.scene3d) {
+                    const { arena } = game.spec;
+                    const flat = arena.loops !== undefined ? 'an arena that loops'
+                        : game.tap || game.flick || game.tools?.some(({ tap }) => tap) ? 'taps or flicks'
+                        : !game.view || !game.pilot ? 'a game without a view and a pilot' : undefined;
+                    if (flat) throw new TypeError(\`Invalid scene3d: \${flat} can't be played in 3D yet\`);
+                }
                 if (game.levels && (game.next || game.score !== undefined))
                     throw new TypeError(\`Invalid \${game.next ? 'next' : 'score'}: a game with levels has its own\`);
                 if (game.next)
