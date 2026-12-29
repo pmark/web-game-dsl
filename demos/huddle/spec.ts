@@ -1,19 +1,25 @@
 /**
  * Huddle: puffs on a frozen pond keep warm by huddling. The shovel has a flat side
  * and a round one, everything on the ice glides, and one big huddle can set off more.
+ * `rules` turns a `Pond` into a game, and `ponds.ts` thinks up a hundred of them.
  *
  * Speeds are arena units per tick and times are ticks, at 20 per second.
  */
 import type {
     Contact,
+    ContactEffect,
     EntityKind,
     GameSpec,
+    Point,
+    Proximity,
     Spawn,
 } from '../../src/gamespec/spec';
 
 export const TICKS_PER_SECOND = 20;
-/** Levels to play. */
-export const LEVELS = 10;
+export const WIDTH = 18;
+export const HEIGHT = 26;
+/** Where the shovel starts. */
+export const START_AT = { x: 9, y: 21 };
 /** This many blocks of ice and the pond is frozen. */
 export const MOST_ICE = 8;
 
@@ -21,13 +27,60 @@ export const MOST_ICE = 8;
 export const SIZES = [0.8, 1.1, 1.5, 1.95, 2.5];
 /** Only the small ones get cold. */
 const FREEZES = 3;
+/** Glides like something soft on ice. */
+type Glides = Pick<EntityKind, 'edge' | 'friction'>;
 /** How long a puff shivers before it freezes. */
 const SHIVER = 100;
 const half = { share: 0.5 } as const;
-/** Glides like something soft on ice. */
-const glides = { edge: 'bounce', friction: 0.028 } as const;
 
-const puffs = (warm: number) =>
+/** What a level asks for: warmth from huddles, ice to melt, or gold puffs to make. */
+export const GOALS = ['warm', 'melt', 'gold'] as const;
+export type Goal = (typeof GOALS)[number];
+/** The ways the wind can blow. */
+export const WINDS = {
+    right: { x: 1, y: 0 },
+    left: { x: -1, y: 0 },
+    down: { x: 0, y: 1 },
+    up: { x: 0, y: -1 },
+} as const;
+export const WAYS = Object.keys(WINDS) as (keyof typeof WINDS)[];
+
+/** One level as plain data. */
+export type Pond = Readonly<{
+    /** Decides who lands where and when. */
+    seed: number;
+    goal: Goal;
+    /** How much of it. */
+    needs: number;
+    /** Ticks between newcomers of each size, or 0 for none of that size. */
+    every: readonly number[];
+    /** How many ticks a small puff stays warm before it shivers. */
+    warm: number;
+    /** How fast what glides slows down. */
+    friction: number;
+    /** Who is there from the start. */
+    puffs: readonly Readonly<{ size: number; at: Point; velocity?: Point }>[];
+    ice: readonly Point[];
+    /** Boulders, which never move. */
+    rocks: readonly Point[];
+    /** Holes in the ice. Whoever slides over one gets cold. */
+    holes: readonly Point[];
+    /** Campfires warm who shivers and melt the ice that is brought to them. */
+    fires: readonly Point[];
+    /** Penguins slide to and fro on their bellies, and shove whoever is in the way. */
+    penguins: readonly Readonly<{
+        at: Point;
+        axis: 'x' | 'y';
+        speed: number;
+    }>[];
+    /** Frost imps run after warm puffs and chill them. The shovel knocks them back. */
+    imps: readonly Point[];
+    wind?: Readonly<{ way: keyof typeof WINDS; every: number }>;
+    /** Ticks between rainbow puffs, which huddle with any color. */
+    wild?: number;
+}>;
+
+const puffs = (warm: number, glides: Glides) =>
     SIZES.flatMap((radius, index): EntityKind[] => {
         const size = index + 1;
         const puff = {
@@ -40,6 +93,7 @@ const puffs = (warm: number) =>
             {
                 ...puff,
                 id: `puff${size}`,
+                tags: [...puff.tags, 'cosy'],
                 lifetime: warm,
                 drops: [{ on: 'expire', kind: `cold${size}` }],
             },
@@ -56,33 +110,33 @@ const puffs = (warm: number) =>
 /** What each huddle sends out, wider for a bigger one. */
 const HUGS = ['nudge', 'hug', 'bigHug', 'bigHug', 'aurora'];
 
-const huddles = SIZES.map((_, index): Contact => {
-    const size = index + 1;
-    const next = size < SIZES.length ? `puff${size + 1}` : 'cheer';
-    return {
-        first: `like${size}`,
-        second: `like${size}`,
-        effects: [
-            { type: 'spawn', side: 'first', kind: next },
-            // It draws in whoever is near, thaws ice and can so set off the next.
-            {
-                type: 'spawn',
-                side: 'first',
-                kind: HUGS[index],
-            },
-            { type: 'spawn', side: 'first', kind: 'beat' },
-            { type: 'add', counter: 'chain', amount: 1 },
-            {
-                type: 'add',
-                counter: 'warmth',
-                amount: 2 ** index,
-                times: 'chain',
-            },
-            { type: 'remove', side: 'first' },
-            { type: 'remove', side: 'second' },
-        ],
-    };
-});
+/** Two that huddle become one of the `next` size. */
+function huddle(first: string, second: string, index: number, goal: Goal) {
+    const next = index + 1 < SIZES.length ? `puff${index + 2}` : 'cheer';
+    const effects: ContactEffect[] = [
+        { type: 'spawn', side: 'first', kind: next },
+        // It draws in whoever is near, thaws ice and can so set off the next.
+        { type: 'spawn', side: 'first', kind: HUGS[index] },
+        { type: 'spawn', side: 'first', kind: 'beat' },
+        { type: 'add', counter: 'chain', amount: 1 },
+    ];
+    if (goal === 'warm')
+        effects.push({
+            type: 'add',
+            counter: 'done',
+            amount: 2 ** index,
+            times: 'chain',
+        });
+    const makesGold = goal === 'gold' && next === `puff${SIZES.length}`;
+    if (makesGold) effects.push({ type: 'add', counter: 'done', amount: 1 });
+    if (goal === 'warm' || makesGold)
+        effects.push({ type: 'spawn', side: 'first', kind: 'plus' });
+    effects.push(
+        { type: 'remove', side: 'first' },
+        { type: 'remove', side: 'second' },
+    );
+    return { first, second, effects };
+}
 
 /** The flat side of the shovel, a little cupped, and the corners behind it. */
 const PARTS = [
@@ -103,84 +157,89 @@ const parts = PARTS.map(
     }),
 );
 
-/** From `first` on level 1 to `last` on the last level. */
-const ramp = (first: number, last: number, level: number) =>
-    Math.round(first + ((last - first) * (level - 1)) / (LEVELS - 1));
+/** How far from a hole's middle a puff gets cold. */
+const HOLE = 1.6;
+/** How far a campfire warms, and how near it melts ice. */
+const FIRE = { warms: 3.4, melts: 2.5 };
+const COLD = [1, 2, 3].map((size) => [`puff${size}`, `cold${size}`] as const);
+/** As large as the pond, so that everything on it feels it. */
+const whole = { radius: 1, box: { width: WIDTH - 0.1, height: HEIGHT - 0.1 } };
 
-/** The numbers of a level. */
-export const numbers = (level: number) => ({
-    goal: ramp(8, 40, level) * 10,
-    /** Ticks between newcomers of each size. More of them are large later on, so fewer match. */
-    every: [ramp(36, 34, level), ramp(90, 42, level), ramp(240, 60, level)],
-    /** How many ticks a small puff stays warm before it shivers. */
-    warm: ramp(320, 110, level),
-    ice: Math.min(ICE.length, Math.floor((level - 1) / 2)),
-});
+/**
+ * Every level has the same kinds and rules, so one set of pictures and sounds does for
+ * all. A pond only decides what is on the ice, how much and how fast.
+ */
+export function rules(pond: Pond): GameSpec {
+    const { goal, needs, warm, friction, wind, wild } = pond;
+    const glides = { edge: 'bounce', friction } as const;
+    const melts: ContactEffect[] = [
+        { type: 'become', side: 'second', kind: 'puff1' },
+        ...(goal === 'melt'
+            ? ([
+                  { type: 'add', counter: 'done', amount: 1 },
+                  { type: 'spawn', side: 'second', kind: 'plus' },
+              ] as const)
+            : []),
+    ];
+    const penguins = [0, 1].map((i): EntityKind => {
+        const { axis = 'x', speed = 0.1 } = pond.penguins[i] ?? {};
+        return {
+            id: `penguin${i + 1}`,
+            radius: 1,
+            tags: ['firm'],
+            movement: [{ type: 'patrol', axis, speed }],
+        };
+    });
+    const place = (kind: string, all: readonly Point[]): Spawn[] =>
+        all.map((at) => ({ kind, tick: 0, at }));
+    const middle = { x: WIDTH / 2, y: HEIGHT / 2 };
 
-const START: Spawn[] = [
-    ['puff1', 9, 16.5],
-    ['puff1', 9, 12],
-    ['puff2', 4, 8],
-    ['puff2', 13.5, 7],
-    ['puff1', 14.5, 13],
-    ['puff1', 3.5, 14],
-    ['puff3', 9, 4.5],
-].map(([kind, x, y]) => ({
-    kind: String(kind),
-    tick: 0,
-    at: { x: Number(x), y: Number(y) },
-}));
-/** Two that are still sliding, and one on its way down, so that the pond is alive from the start. */
-START.push(
-    {
-        kind: 'puff1',
-        tick: 0,
-        at: { x: 2, y: 20 },
-        velocity: { x: 0.25, y: -0.1 },
-    },
-    {
-        kind: 'puff2',
-        tick: 0,
-        at: { x: 16, y: 3 },
-        velocity: { x: -0.2, y: 0.15 },
-    },
-    { kind: 'falling1', tick: 12, at: { x: 13, y: 19 } },
-);
-const ICE = [
-    { x: 5.5, y: 11 },
-    { x: 12.5, y: 16 },
-    { x: 4.5, y: 18 },
-    { x: 12, y: 10.5 },
-];
-
-export function specFor(seed: number, level = 1): GameSpec {
-    const { goal, every, warm, ice } = numbers(level);
     return {
         version: 1,
-        seed,
-        arena: { width: 18, height: 26 },
-        counters: { warmth: 0, goal, chain: 0 },
+        seed: pond.seed,
+        arena: { width: WIDTH, height: HEIGHT },
+        counters: { done: 0, goal: needs, chain: 0 },
         limits: { entities: 160 },
+        statuses: [
+            { id: 'giggles', duration: 70, speed: 0 },
+            { id: 'dizzy', duration: 110, speed: 0 },
+        ],
         kinds: [
-            ...every.map((cooldown, index) => ({
-                id: `sky${index + 1}`,
+            { id: 'hole', radius: HOLE },
+            ...pond.every.map((cooldown, i) => ({
+                id: `sky${i + 1}`,
                 radius: 0.1,
                 emitter: {
-                    kind: `falling${index + 1}`,
-                    cooldown,
+                    kind: `falling${i + 1}`,
+                    cooldown: cooldown || 1,
                     chance: 0.8,
                     place: 'anywhere' as const,
                 },
             })),
+            {
+                id: 'rainbow',
+                radius: 0.1,
+                emitter: {
+                    kind: 'fallingWild',
+                    cooldown: wild ?? 1,
+                    place: 'anywhere',
+                },
+            },
             // Its shadow first, so that nobody lands out of nowhere.
-            ...every.map(
-                (_, index): EntityKind => ({
-                    id: `falling${index + 1}`,
-                    radius: SIZES[index],
+            ...pond.every.map(
+                (_, i): EntityKind => ({
+                    id: `falling${i + 1}`,
+                    radius: SIZES[i],
                     lifetime: 16,
-                    drops: [{ on: 'expire', kind: `puff${index + 1}` }],
+                    drops: [{ on: 'expire', kind: `puff${i + 1}` }],
                 }),
             ),
+            {
+                id: 'fallingWild',
+                radius: 1,
+                lifetime: 16,
+                drops: [{ on: 'expire', kind: 'wild' }],
+            },
             // One tick each, so whoever is near gets one tug.
             { id: 'nudge', radius: 2.2, tags: ['warm'], lifetime: 2 },
             { id: 'hug', radius: 3.4, tags: ['warm'], lifetime: 2 },
@@ -188,6 +247,8 @@ export function specFor(seed: number, level = 1): GameSpec {
             // Two of the biggest warm nearly the whole pond.
             { id: 'aurora', radius: 8.9, tags: ['warm', 'thaws'], lifetime: 2 },
             { id: 'cheer', radius: 2.5, lifetime: 30 },
+            // Where the level's goal came nearer, for the page to say by how much.
+            { id: 'plus', radius: 0.1, lifetime: 2 },
             // One for each huddle of the last moments, so the chain is as long as they are many.
             {
                 id: 'beat',
@@ -196,7 +257,18 @@ export function specFor(seed: number, level = 1): GameSpec {
                 drops: [{ on: 'expire', counter: 'chain', amount: -1 }],
             },
             { id: 'ice', radius: 0.85, tags: ['solid'], ...glides },
-            ...puffs(warm),
+            ...puffs(warm, glides),
+            { id: 'wild', radius: 1, tags: ['solid'], ...glides },
+            { id: 'rock', radius: 1.25, tags: ['firm'] },
+            { id: 'fire', radius: 1, tags: ['firm'] },
+            ...penguins,
+            {
+                id: 'imp',
+                radius: 0.8,
+                movement: [
+                    { type: 'seek', target: 'cosy', range: 40, speed: 0.11 },
+                ],
+            },
             {
                 id: 'shovel',
                 tags: ['scoop'],
@@ -206,21 +278,61 @@ export function specFor(seed: number, level = 1): GameSpec {
                 carries: parts.map(({ id }) => ({ kind: id })),
             },
             ...parts,
+            {
+                id: 'breeze',
+                radius: 0.1,
+                emitter: {
+                    kind: `whistle_${wind?.way ?? 'right'}`,
+                    cooldown: wind?.every ?? 1,
+                },
+            },
+            // Seen and heard before it pushes.
+            ...WAYS.flatMap((way): EntityKind[] => [
+                {
+                    id: `whistle_${way}`,
+                    radius: 2,
+                    tags: ['whistle'],
+                    lifetime: 26,
+                    drops: [{ on: 'expire', kind: `gust_${way}` }],
+                },
+                { id: `gust_${way}`, ...whole, tags: ['gust'], lifetime: 24 },
+            ]),
+            // Shows for a moment what the level asks for.
+            ...GOALS.map((id) => ({
+                id: `sign_${id}`,
+                radius: 2.6,
+                lifetime: 50,
+            })),
         ],
         spawns: [
-            ...every.map(
-                (_, index): Spawn => ({
-                    kind: `sky${index + 1}`,
+            ...place('hole', pond.holes),
+            ...pond.every.flatMap((cooldown, i) =>
+                cooldown ? place(`sky${i + 1}`, [middle]) : [],
+            ),
+            ...(wild ? place('rainbow', [middle]) : []),
+            ...(wind ? place('breeze', [middle]) : []),
+            ...pond.puffs.map(
+                ({ size, ...rest }): Spawn => ({
+                    kind: `puff${size}`,
                     tick: 0,
-                    at: { x: 9, y: 13 },
+                    ...rest,
                 }),
             ),
-            ...START,
-            ...ICE.slice(0, ice).map((at) => ({ kind: 'ice', tick: 0, at })),
-            { kind: 'shovel', tick: 0, at: { x: 9, y: 21 } },
+            ...place('ice', pond.ice),
+            ...place('rock', pond.rocks),
+            ...place('fire', pond.fires),
+            ...pond.penguins.flatMap(({ at }, i) =>
+                place(`penguin${i + 1}`, [at]),
+            ),
+            ...place('imp', pond.imps),
+            ...place('shovel', [START_AT]),
+            ...place(`sign_${goal}`, [{ x: 9, y: 9 }]),
         ],
         contacts: [
-            ...huddles,
+            ...SIZES.flatMap((_, i) => [
+                huddle(`like${i + 1}`, `like${i + 1}`, i, goal),
+                huddle('wild', `like${i + 1}`, i, goal),
+            ]),
             {
                 first: 'solid',
                 second: 'solid',
@@ -231,14 +343,35 @@ export function specFor(seed: number, level = 1): GameSpec {
                     { type: 'bounce', side: 'second', ...half, keep: 0.5 },
                 ],
             },
-            // Nothing pushes the shovel back, so it can dig into a pile. What it
-            // shoves takes on its speed and glides on.
+            // Nothing that glides pushes the shovel back, so it can dig into a pile. What
+            // it shoves takes on its speed and glides on.
             {
                 first: 'scoop',
                 second: 'solid',
                 effects: [
                     { type: 'push', side: 'second' },
                     { type: 'bounce', side: 'second', keep: 0.1 },
+                ],
+            },
+            {
+                first: 'firm',
+                second: 'solid',
+                effects: [
+                    { type: 'push', side: 'second' },
+                    { type: 'bounce', side: 'second', keep: 0.5 },
+                ],
+            },
+            {
+                first: 'firm',
+                second: 'shovel',
+                effects: [{ type: 'push', side: 'second' }],
+            },
+            {
+                first: 'scoop',
+                second: 'imp',
+                effects: [
+                    { type: 'push', side: 'second', distance: 1.2 },
+                    { type: 'apply', side: 'second', status: 'dizzy' },
                 ],
             },
             {
@@ -253,33 +386,65 @@ export function specFor(seed: number, level = 1): GameSpec {
                     },
                 ],
             },
-            {
-                first: 'thaws',
-                second: 'ice',
-                effects: [{ type: 'become', side: 'second', kind: 'puff1' }],
-            },
-            ...SIZES.slice(0, FREEZES).map(
-                (_, index): Contact => ({
+            { first: 'thaws', second: 'ice', effects: melts },
+            ...COLD.map(
+                ([kind, shivers]): Contact => ({
                     first: 'warm',
-                    second: `cold${index + 1}`,
+                    second: shivers,
+                    effects: [{ type: 'become', side: 'second', kind }],
+                }),
+            ),
+            ...WAYS.map(
+                (way): Contact => ({
+                    first: `gust_${way}`,
+                    second: 'solid',
                     effects: [
                         {
-                            type: 'become',
+                            type: 'launch',
                             side: 'second',
-                            kind: `puff${index + 1}`,
+                            speed: friction + 0.012,
+                            adds: true,
+                            way: WINDS[way],
                         },
                     ],
                 }),
             ),
+        ],
+        proximity: [
+            ...COLD.flatMap(([kind, shivers], i): Proximity[] => [
+                {
+                    first: 'hole',
+                    second: kind,
+                    range: HOLE,
+                    enter: [{ type: 'become', side: 'second', kind: shivers }],
+                },
+                {
+                    first: 'fire',
+                    second: shivers,
+                    range: FIRE.warms,
+                    enter: [{ type: 'become', side: 'second', kind }],
+                },
+                {
+                    first: 'imp',
+                    second: kind,
+                    range: SIZES[i] + 0.9,
+                    enter: [
+                        { type: 'become', side: 'second', kind: shivers },
+                        // It enjoys that for a while.
+                        { type: 'apply', side: 'first', status: 'giggles' },
+                    ],
+                },
+            ]),
+            { first: 'fire', second: 'ice', range: FIRE.melts, enter: melts },
         ],
         outcomes: [
             {
                 result: 'won',
                 when: {
                     type: 'counter',
-                    counter: 'warmth',
+                    counter: 'done',
                     comparison: 'at-least',
-                    value: goal,
+                    value: needs,
                 },
             },
             {
