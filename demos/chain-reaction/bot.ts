@@ -1,80 +1,14 @@
-/** Players for `npm run trials -- chain-reaction`, the tests and `?autoplay`. */
-import { randomFrom } from '../../src/gamespec/random';
-import type { GameSnapshot } from '../../src/gamespec/simulation';
-import type { Point } from '../../src/gamespec/spec';
-import type { Player } from '../../src/gamespec/trials';
-import { ARENA, FUSE, LEVELS, rules } from './spec';
+/** Players that test the game: `npm run trials -- chain-reaction`. */
+import { LEVELS, seaAt } from './levels';
+import { rules } from './spec';
 
-/** Seeds 1 to 10 are the levels as written, and later seeds go through them with other layouts. */
-export const specFor = (seed: number) => {
-    const written = LEVELS[(seed - 1) % LEVELS.length];
-    return rules(
-        seed <= LEVELS.length ? written : { ...written, seed: seed + 1000 },
-    );
-};
+export { players } from './players';
 
-/** How far apart two things can be and still set each other off. */
-const REACH = 2.5;
-const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-const cargo = ({ entities }: GameSnapshot) =>
-    entities.filter(({ kind }) => kind !== 'finger').map(({ at }) => at);
-
-/** Follows the links from a tap, as an eye does, without knowing where things drift. */
-function chainFrom(at: Point, all: readonly Point[]) {
-    const left = new Set(all);
-    const fires = [at];
-    for (const fire of fires)
-        for (const one of left)
-            if (gap(one, fire) < REACH) {
-                left.delete(one);
-                fires.push(one);
-            }
-    return fires.length - 1;
-}
-
-function bestSpot(now: GameSnapshot) {
-    const all = cargo(now);
-    const spots = all.map((at) => ({ at, size: chainFrom(at, all) }));
-    return spots.reduce((best, one) => (one.size > best.size ? one : best));
-}
-
-const tap = (now: GameSnapshot, order: Parameters<Player>[1]) => {
-    const finger = now.entities.find(({ kind }) => kind === 'finger');
-    if (finger) order({ command: 'light', target: finger.id });
-};
-
-/** Taps anywhere, at any moment. */
-const careless = (seed: number): Player => {
-    const random = randomFrom(seed, 'careless');
-    const at = {
-        x: 1 + random.next() * (ARENA.width - 2),
-        y: 1 + random.next() * (ARENA.height - 2),
-    };
-    const when = 6 + Math.floor(random.next() * 150);
-    return (now, order) => {
-        if (now.tick === when) tap(now, order);
-        return at;
-    };
-};
-
-/** Taps the biggest crowd it sees at once, without waiting for a better one. */
-const hasty = (): Player => (now, order) => {
-    if (now.state !== 'aim' || now.tick < 6) return undefined;
-    tap(now, order);
-    return bestSpot(now).at;
-};
-
-/** Waits for a crowd as big as the level asks for, and settles for less as the fuse runs down. */
-export const patient = (): Player => {
-    let goal = 0;
-    return (now, order) => {
-        goal = now.counters.goal;
-        if (now.state !== 'aim' || now.tick < 6) return undefined;
-        const { at, size } = bestSpot(now);
-        const hopes = goal * (1.5 - now.tick / FUSE);
-        if (size >= hopes || now.tick > FUSE - 20) tap(now, order);
-        return at;
-    };
-};
-
-export const players = { careless, hasty, patient };
+/**
+ * For checks that play only a few: levels that have every thing between them, most of
+ * them from the second half, where waiting for the right moment matters most.
+ */
+const TOUR = [8, 80, 100, 67, 90, 96, 84, 63, 99, 59];
+/** Then all over the hundred. */
+export const specFor = (seed: number) =>
+    rules(seaAt(TOUR[seed - 1] ?? 1 + ((seed * 37) % LEVELS)));

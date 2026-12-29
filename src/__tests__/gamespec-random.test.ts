@@ -136,6 +136,12 @@ function randomSpec(seed: number): GameSpec {
             case 'path':
                 return { type: 'path', path: pick(pathIds), speed };
             case 'link':
+                if (linked && chance(0.3))
+                    return {
+                        type: 'mount',
+                        ...(chance(0.8) && { ahead: between(-3, 3) }),
+                        ...(chance(0.8) && { aside: between(-3, 3) }),
+                    };
                 if (linked)
                     return chance(0.5)
                         ? {
@@ -249,6 +255,14 @@ function randomSpec(seed: number): GameSpec {
             ...(chance(0.3) && {
                 gravity: { x: between(-0.1, 0.1), y: between(-0.3, 0.3) },
             }),
+            ...(chance(0.3) && {
+                turns: {
+                    most: between(1, 180),
+                    ...(chance(0.5) && {
+                        backs: { within: between(1, 90), ticks: whole(1, 9) },
+                    }),
+                },
+            }),
             ...(chance(0.4) && { emitter: emitter() }),
             drops: chance(0.5) ? some(2, () => drop(causes)) : [],
             ...(index < last && chance(0.4) && { carries: [carry(index + 1)] }),
@@ -355,10 +369,19 @@ function randomSpec(seed: number): GameSpec {
                               { way: { x: 1, y: between(-2, 2) } },
                           ]),
                       };
-            case 'push':
-                return chance(0.5)
-                    ? { type, side, ...(chance(0.5) && { share: 0.5 }) }
-                    : { type, side, share: 0, distance: between(-3, 3) };
+            case 'push': {
+                if (chance(0.5))
+                    return { type, side, ...(chance(0.5) && { share: 0.5 }) };
+                const distance = between(-3, 3);
+                return {
+                    type,
+                    side,
+                    share: 0,
+                    distance,
+                    // Only a push away can have one.
+                    ...(distance > 0 && { way: { x: distance - 1, y: 1 } }),
+                };
+            }
             case 'swap':
                 return { type };
             case 'join':
@@ -420,7 +443,9 @@ function randomSpec(seed: number): GameSpec {
             effects: pairs
                 ? some(3, () => ({ ...effect(target, other), ...luck() }))
                       // An order aims it instead.
-                      .filter((item) => !('way' in item))
+                      .filter(
+                          (item) => item.type !== 'launch' || !('way' in item),
+                      )
                 : effectsOn(target),
         };
     };

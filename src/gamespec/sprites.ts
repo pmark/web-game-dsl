@@ -100,7 +100,7 @@ export type Look = Readonly<{
     faces?: 'left' | 'right';
     /** Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. */
     leans?: number;
-    /** Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. */
+    /** Turns to where it is going, all the way round, or to the way it faces if its kind has `turns`. Draw the picture from above, pointing right. Not with `faces`. */
     heads?: true;
     /** Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. */
     tilts?: number;
@@ -110,7 +110,7 @@ export type Look = Readonly<{
     glow?: string;
     /** Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. */
     recedes?: number;
-    /** Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. */
+    /** Wanders smoothly round its place by up to this many arena units, each one in its own way and at its own pace, so that a crowd looks alive. Only the picture moves. */
     sways?: number;
 }>;
 
@@ -547,14 +547,23 @@ export function createSprites(
             recedes = 0,
             sways = 0,
         }: Look,
-        { id, at: place, radius, box }: Frame['entities'][number],
+        { id, at: place, radius, box, heading }: Frame['entities'][number],
         tick: number,
     ) {
-        // Two slow waves that never line up, so that no two move alike.
+        // Two waves that never line up, at a pace of its own, so that no two move alike.
+        const pace = tick * (0.11 + 0.07 * ((id * 0.618) % 1));
         const at = sways
             ? {
-                  x: place.x + sways * Math.sin(tick * 0.13 + id * 2.4),
-                  y: place.y + sways * Math.sin(tick * 0.17 + id * 4.1),
+                  x:
+                      place.x +
+                      sways *
+                          (0.65 * Math.sin(pace + id * 2.4) +
+                              0.35 * Math.sin(pace * 1.7 + id * 4.1)),
+                  y:
+                      place.y +
+                      sways *
+                          (0.65 * Math.cos(pace * 0.9 + id * 2.4) +
+                              0.35 * Math.sin(pace * 2.1 + id * 1.3)),
               }
             : place;
         const name = names[Math.floor(tick / every) % names.length];
@@ -622,7 +631,7 @@ export function createSprites(
             const lean =
                 now(steps) * (leans ?? 0) +
                 now(slopes) * (tilts ?? 0) +
-                (heads ? now(ways) : 0) +
+                (heads ? heading ?? now(ways) : 0) +
                 (lies && ground ? Math.atan(ground.slope(at.x)) : 0);
             g.save();
             g.translate(at.x * unit, at.y * unit);

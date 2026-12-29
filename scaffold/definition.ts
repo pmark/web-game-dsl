@@ -95,6 +95,8 @@ export type GameDefinition = Readonly<{
      * `levels` instead.
      */
     next?: (level: number) => GameSpec | undefined;
+    /** With `next`, what a level is called, such as `Thin Ice`. The page shows it beside the number when the level starts. */
+    called?: (level: number) => string | undefined;
     /**
      * A map of places to tap, where a win opens the next ones. `spec` is the rules of its
      * `start`. The page keeps what was won between visits, under the game's `title`, and
@@ -108,6 +110,18 @@ export type GameDefinition = Readonly<{
      * With `levels`, theirs counts.
      */
     score?: string;
+    /**
+     * Counters that stay with whoever plays from one game to the next, such as coins or
+     * hats found. They must be amounts, because what two open tabs earn is added up. The page puts what the player has into the rules
+     * before every run, and keeps it when a run is paused, given up or over. A bot's aren't kept.
+     */
+    keeps?: readonly string[];
+    /**
+     * Shows who plays on the title, and lets people take turns with progress of their own. Without
+     * it, the title shows that only when the device already has more than one player, as in
+     * the arcade. For a game that a family opens by itself.
+     */
+    players?: boolean;
     /** A disc of this color for each kind, when there are no `sprites`. */
     colors?: Readonly<Record<string, string>>;
     /** Pictures for each kind. */
@@ -183,6 +197,12 @@ export type GameDefinition = Readonly<{
      * "Choose the controls" says which control fits which game.
      */
     steer?: 'gradual' | 'steady' | 'finger';
+    /**
+     * The joystick lets go when this state of the rules begins, and with each level that
+     * starts in it. A thumb that is still down has to press again. For a state in which
+     * the player looks before they move, as in Courier Run.
+     */
+    regrips?: string;
     /** Flies a kind with one thumb, wherever the finger lands, or with the arrow keys. */
     pilot?: PilotOptions;
     /**

@@ -101,7 +101,8 @@ handles drawing, input and frame rate.
 | Target selection | defenseExample |
 | Tags, statuses and limits | [Tinderbox](../demos/tinderbox/README.md) |
 | Companions and orbiting equipment | [Tinderbox](../demos/tinderbox/README.md) |
-| Solid things, crowds, knockback and pulling | [Ring Out](../demos/ring-out/README.md) |
+| Shoves that knock on through a cluster, growing by eating, and rivals that think ahead | [Ring Out](../demos/ring-out/README.md) |
+| Solid things, crowds and knockback | [Ring Out](../demos/ring-out/README.md) |
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
 | A leader that stands out from its swarm | [Honey Hurry](#a-leader-that-stands-out-from-its-swarm) |
@@ -109,8 +110,10 @@ handles drawing, input and frame rate.
 | Repeatable luck: loot, critical hits, random places | [Huddle](../demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](../demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](../demos/huddle/README.md) |
+| Pushing things that glide, with a shovel that has a flat side and a round one | [Huddle](../demos/huddle/README.md) |
 | A number that makes a level or run, which players can type or roll with a die | [Cinder Keep's HUD](../demos/cinder-keep/hud.tsx), with [createDice](gamespec-reference.md#createdice) |
 | Levels dug from a seed, and an AI that finds fast routes | [Fathom](../demos/fathom/README.md) |
+| Endless generated levels, each proven winnable before anyone sees it, and a look before a dash | [Courier Run](../demos/courier/README.md) |
 | Racing ghosts: a bot's run at any pace, and your own best | [Fathom](../demos/fathom/main.ts), with [recordGhost](gamespec-reference.md#recordghost) and [createGhosts](gamespec-reference.md#createghosts) |
 | Power-ups that grant shooting, equipment or new movement | [Tinderbox](../demos/tinderbox/README.md) |
 | Flicks, slingshots, sand, ice and things that bounce and roll | [Pocket Comet](../demos/pocket-comet/README.md) |
@@ -136,7 +139,7 @@ handles drawing, input and frame rate.
 | Three upgrades each, and two towers that trade places | [Ember Road](../demos/ember-road/README.md) |
 | A run of seeded rooms with upgrades and a saved unlock | [Cinder Keep](../demos/cinder-keep/README.md) |
 | Paths, and choosing a target by progress or health | [Ember Road](../demos/ember-road/README.md) |
-| Enemies and allies that find their way around walls | [Paint Tag](../demos/paint-tag/README.md) |
+| Chasers that find their way around walls, a crowd to lead, and a ring that shows what a blast will reach | [Paint Tag](../demos/paint-tag/README.md) |
 | Crowds that run from you, and a gate that jams | [Sheepdog](../demos/sheepdog/README.md) |
 | Particles moved by gravity, whirls, magnets and wind | [Undertow](../demos/undertow/README.md) |
 | Populations that rise and crash, and tapping to drop or catch | [Pond](../demos/pond/README.md) |
@@ -163,7 +166,7 @@ them and show how to write each one.
 | A swirling field, or a pull that weakens with distance | Movement rules go at a steady speed, and [`gravity`](../src/gamespec/README.md#18-gravity-thrust-and-speed) pulls a kind the same everywhere. For a well, let a wide unseen circle `launch` what is in it with `adds` and a negative `speed`. That pull is even, so put a smaller circle inside for a stronger middle. |
 | Holding a button to fire an engine | Give the order again from the page on every tick, as [Featherdown](../demos/featherdown/README.md) does in `ticked`. |
 | Running away around walls | `seek` and `pointer` find a way around walls with `route`, but `flee` runs straight and gets stuck in corners. Give it somewhere to drift back to, as [Sheepdog](../demos/sheepdog/spec.ts) does. |
-| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), boxes that turn, or a facing direction | Use several circles. Work out facing from two snapshots when you draw. |
+| Shapes other than circles and [boxes](../src/gamespec/README.md#20-boxes-bricks-paddles-walls-and-platforms), or boxes that turn | Use several circles that a kind carries, each with a [`mount`](gamespec-reference.md#movement-mount), as the shovel in [Huddle](../demos/huddle/spec.ts) has. They turn with it. |
 | A pause before the same enemy can hurt you again | Use `proximity`, which acts once per approach. Or apply a short status whose `damage` repeats every few ticks while they touch. The first damage comes one interval after the touch. For lives in a counter, apply a status that `carries` a `knock` with a `lifetime` of 1 and a drop of -1. Renewing the status brings no second one, so the rest of its `duration` is safe, as in [Far Orchard](../demos/far-orchard/spec.ts). |
 | Two emitters in one kind's data, or a built-in aura | A status can add an `emitter` while it lasts. For one that is always there, carry a second kind that has its own `emitter`, or a wide `radius` for an aura. An `orbit` with a `distance` of 0.01 keeps it on its owner. |
 | Needing two things at once, such as 10 coins and a key | A condition tests one thing. Put `states` in a row, one for each goal. |
@@ -171,7 +174,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [A whole game in 3D](#a-whole-game-in-3d), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page, with [openRecord](gamespec-reference.md#openrecord). |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [A whole game in 3D](#a-whole-game-in-3d), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. The page saves [for each player](#save-for-each-player). |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## After a win
@@ -209,7 +212,8 @@ export const game: GameDefinition = {
   the first, a middle and the last one with the bots. If a level has a fixed `seed`,
   play that one, because a single unlucky seed can't be won.
 
-A lost level is tried again, and Start over goes back to the first. A page of your own
+A lost level is tried again, and Start over goes back to where this game began. The page remembers the
+farthest level on this device, and offers it beside level 1. A page of your own
 makes the same screen with `show` of [createScreen](gamespec-reference.md#createscreen).
 
 ## Several levels
@@ -244,6 +248,70 @@ export const game: GameDefinition = {
 - **Tune with `playLevels`.** It plays whole games without a screen, and says
   which level each player got to. A good player should get much further than a
   careless one, and one that does nothing should lose early.
+
+## A hundred levels
+
+A small game can have a hundred levels that differ, get harder and can all be won, without
+anybody drawing them by hand. [`createLevelMaker`](gamespec-reference.md#createlevelmaker)
+does the choosing. Copy [Courier Run](../demos/courier/README.md) if a search can judge your levels,
+and [Huddle](../demos/huddle/README.md) or [Honey Hurry](../demos/honey-hurry/README.md) if bots
+have to play them. Honey Hurry keeps its first level's rules as they were and adds each new thing beside them.
+
+**1. Write one line for each level.** The words are yours. The list decides when a new thing
+arrives, what it is mixed with, and where the rests are.
+
+```ts
+const LIST = readRecipes(`
+    First Dash: car
+    Both Ways: car scooter
+    Rush Hour: scooter car scooter | rush
+`);
+```
+
+About 15 parts and 5 twists are enough for a hundred mixes, and the later ones can be older ones
+put together in a new way: two that alternate, all at once, twice as fast.
+
+A table of pictures may only name kinds that a level has, so declare every kind in every level, and
+leave out only the `spawns`.
+
+**2. Give the maker three functions.**
+
+```ts
+const maker = createLevelMaker({
+    // Draws a level at random from its line. It may be impossible.
+    draft: (level, random) => streetFrom(LIST[level - 1] ?? anything(random), level, random),
+    // How easy it is, from 1 down to 0, or nothing if it can't be won.
+    judge: (street) => ({ ease: partOfRunsWon(street) }),
+    // How easy it should be. Each ten levels start with a breather.
+    eases: easeCurve({ from: 0.9, to: 0.1 }),
+});
+```
+
+It draws until a level is near the right ease, and never keeps one that can't be won. Add `proven` to
+let a bot win each one by the real rules before anybody sees it.
+
+**3. Choose how to judge.** This is the only part that depends on the kind of game.
+
+| The game | How to judge |
+| --- | --- |
+| Everything that moves repeats, and the player crosses it | [`createCrossing`](gamespec-reference.md#createcrossing) searches every way across in milliseconds |
+| Anything else | A clumsy bot plays it some 20 times with [`playOut`](gamespec-reference.md#playout), always from the same seeds. The ease is the part it wins, or how much it had left |
+
+**4. Decide when to judge.**
+
+- **While somebody plays**, if it takes less than about half a second on a computer. Call `maker.ahead(level + 1, seed + 1)`
+  when a level starts, and the next one is ready when it is needed. Make `judge` a generator that
+  yields every few milliseconds. Every game then has new levels, and they never end.
+- **Ahead of time**, if it is slower. `npm run pick:levels -- demos/my-game/levels.ts` finds the draft of every level and
+  writes them to `picks.ts` beside that file, which has to export `maker` and `LEVELS`.
+  Start with a `picks.ts` that says `export const picks = [];`. Give them as `picks`, and expect `maker.stale()` to be empty in a test. The levels are then the same for everyone.
+
+**5. Let players go on where they were.** Nobody plays a hundred levels in one go. With `levels`, `camps` lets a new game start
+at the farthest of every tenth level. With `next`, the page offers the farthest level by itself,
+and `called` gives each level its name.
+
+Then look at them. `?level=37` in the page's address starts there, and keeps no scores. Print the ease of all of them too: a level that
+stays much too easy needs one more part, and one with hardly any winnable drafts needs one less.
 
 ## Places to choose from
 
@@ -310,6 +378,51 @@ A page of your own can use the pieces: [createWorldMap](gamespec-reference.md#cr
 which places are open, [createAreaMap](gamespec-reference.md#createareamap) makes the picture for
 the `cover` of a menu, and [openRecord](gamespec-reference.md#openrecord) keeps the progress.
 
+## Save for each player
+
+Everything that is saved belongs to whoever plays. A game by itself has one player, whom nobody
+has to make. Where many games share an address, such as the page of all games, people choose
+who plays there by tapping an animal, and every game then goes on from that person's progress.
+A game does nothing for this and never learns who plays, as long as it saves with these:
+
+| To keep | Use |
+| --- | --- |
+| A best score or time | `score` or `levels` in the scaffold, or [createBest](gamespec-reference.md#createbest) |
+| Places that were won | [`places`](#places-to-choose-from) in the scaffold |
+| Coins, hats or anything else that is a counter | `keeps` in the scaffold |
+| The best run of a level, to race | [createGhosts](gamespec-reference.md#createghosts) |
+| Anything else that JSON can hold | [openRecord](gamespec-reference.md#openrecord), on a page of your own |
+
+With `keeps`, a counter goes on from one game to the next:
+
+```ts
+export const game: GameDefinition = {
+    spec, // With counters: { coins: 0, lives: 3 }
+    keeps: ['coins'],
+    // ...
+};
+```
+
+- **The rules start with what the player has.** A [command](gamespec-reference.md#command) can
+  take coins as its `cost`, and a transition can wait until there are enough. The `coins` in the
+  `spec` are only for someone new.
+- **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
+  pauses. Don't keep a counter that a run has to start afresh with, such as lives.
+  Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
+- **Bots start with the `spec`.** Also play it with many coins, because a game that is fair for
+  someone new can be too easy for someone rich.
+- **`players: true`** shows who plays on the title of a game that lives by itself, so that a
+  family can take turns. Without it, the title shows that once a device has a second player.
+
+Never use `localStorage` in a game, because everyone would share what it holds. A test fails for a
+game under `demos/` that does. For one that already did, [adoptSave](gamespec-reference.md#adoptsave)
+moves what it stored to the first player. Progress stays in one browser: it doesn't follow a
+player to another device or another address, and Safari deletes it after a week without a visit
+unless the page is on the Home Screen.
+
+A page that lists games gets the same button from
+[createPlayerButton](gamespec-reference.md#createplayerbutton), as [`site/player.ts`](../site/player.ts) does.
+
 ## A world larger than the screen
 
 The rules don't change: make the arena as wide as you like. Give the scaffold a
@@ -357,7 +470,10 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
   solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
 - **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
-  bends shots too, if they have a contact with it.
+  bends shots too, if they have a contact with it. It doesn't move whoever is steered, because
+  steering comes before a launch. A `push` with a `share` of 0, a small `distance` and a `way`
+  does: they still steer, and drift along. [Honey Hurry](../demos/honey-hurry/README.md) has both a
+  breeze that shows which way and the wind after it.
 - **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
   with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind
@@ -578,8 +694,8 @@ renderer limited to snapshot drawing and input.
 
 ## Choose the controls
 
-New games use these controls, so a player who knows one game can play the next. A few older
-demos with loops of their own don't yet: don't copy the controls of Ghost Lure or Core Salvage.
+New games use these controls, so a player who knows one game can play the next. One older
+demo with a loop of its own doesn't yet: don't copy the controls of Core Salvage.
 Ask what
 the player does, and take the first row that fits:
 
@@ -595,7 +711,8 @@ the player does, and take the first row that fits:
 
 - **A character never goes to the finger,** because the finger then hides it and what comes at
   it. Only a paddle follows the finger, and an
-  unseen kind that is at a tap at once to put something down. `npm run check:game` refuses
+  unseen kind or a tool, such as Chain Reaction's match, that is at a tap at once to put
+  something down. `npm run check:game` refuses
   any other game that does.
 - **If two rows fit,** take the one that keeps the thumb off what the player has to watch. If
   both do, take the one that needs fewer thumbs.
@@ -643,11 +760,11 @@ turns a press, a pull and a release into that command and draws the aim.
 [Star Tug](../demos/star-tug/README.md) does this.
 
 For buttons, a live count and a bot, add any of these to the definition.
-[Pond](../demos/pond/game.ts) and [Paint Tag](../demos/paint-tag/game.ts) use them all:
+[Pond](../demos/pond/game.ts) uses them all:
 
 - `tools` puts arcade push buttons on the control panel, by the thumbs. Each gives one of the spec's commands, at
   once or, with `tap`, to what the player taps next. To drop something at the tap,
-  give the command to an unseen kind whose `pointer` movement crosses the arena in
+  give the command to a kind, unseen or a tool, whose `pointer` movement crosses the arena in
   one tick.
 - `tally` shows a [live count](gamespec-reference.md#tallyitem) above the game, such as
   each side's size, a goal or the time left, in place of every counter. Five short
@@ -901,6 +1018,13 @@ const sound: SoundTable = {
 - **A cue's `on`** is `spawn`, `hurt`, `heal`, `defeat`, `expire`, `remove`,
   `status`, `counter` (it went up), `state`, `won` or `lost`. A lethal hit is a
   `defeat` and not also `hurt`.
+- **A sound that answers the steering** has `on: 'turn'`. A sharper turn sounds higher and
+  louder, a gentle curve makes no sound, and `rest` keeps it rare. With a `crowd` it gets
+  deeper, fuller and more frequent as there are more of them. `createTurns` lists what it
+  plays, for a test.
+- **Buzzes, engines and hums** are two `sawtooth` tones a few hertz apart, each with a
+  `flutter` of about 25 and a `swell`, over a low `triangle`. Honey Hurry's `buzz` is one.
+  Phones can't play the lowest tones, and the sawtooth's overtones carry them there.
 - **Make assets in code first.** Pixel pictures and tones need no download and
   no license. Shots repeat most, so keep them short, low and near 0.15 in volume, and
   give a gun that fires by itself a `near`, so it is quiet when nothing is
@@ -963,10 +1087,11 @@ In a crowd of helpers, people lose the one they steer. Four pieces keep it in si
 and any game can use each of them. [Honey Hurry](../demos/honey-hurry/game.ts) has all
 four.
 
-- **The crowd steps back.** Give its [look](gamespec-reference.md#look) `recedes: 0.45`,
-  which makes it paler and a little blurred, and draw it in quiet colors without dark
-  outlines. `sways: 0.15` lets each one drift a little in its own way, so that the crowd
-  feels alive.
+- **The crowd steps back.** Leave dark outlines and white to the leader. The crowd's own
+  colors can still be bright. Its [look](gamespec-reference.md#look) can have `recedes`,
+  which makes it paler and a little blurred, and much of it looks dull on a dark ground.
+  `sways: 0.6` lets each one hover about its place in its own way, so that the crowd feels
+  alive.
 - **The leader comes forward.** Give it a `glow`, a light outline and a larger `size`, and
   list it last in `kinds`, so that nothing covers it.
 - **It has room.** Let it [carry](gamespec-reference.md#carry) an unseen circle, and let a
@@ -977,7 +1102,7 @@ four.
 
 ```ts
 kinds: {
-    worker: { pictures: ['worker'], size: 1.7, recedes: 0.45, sways: 0.15 },
+    worker: { pictures: ['worker'], size: 1.7, recedes: 0.15, sways: 0.6 },
     queen: { pictures: ['queen'], size: 2.7, glow: '#fff3b8' },
 }
 ```
@@ -1180,7 +1305,7 @@ What is left to you:
 
 - **Start over means a new run**: the first level, a score of 0 and full lives. Where
   each table or battle stands alone, start only that one over.
-- **Keep what was earned.** Best scores and unlocks stay, and a record set in the run
+- **Keep what was earned.** Best scores, unlocks and what `keeps` names stay, and a record set in the run
   that was given up still counts.
 - **Stop timers**, such as one that would start the next level.
 
@@ -1205,6 +1330,20 @@ redraws the same picture between slow ticks still fails. In WebGL it
 counts only frames that send new shapes to the graphics processor, as
 [Undertow](../demos/undertow/README.md) does. Set `CHROME_PATH` to use another Chrome or Chromium. A desktop result
 doesn't replace trying a real phone.
+
+### Buttons in line
+
+`npm run check:fps` also looks at each game's arcade buttons, on eight screen sizes:
+at the start, while playing and in the Pause menu. It fails when two buttons of a row
+are not on one line, or when a button or its name is cut off. It also tries longer
+names than the game has, and six buttons in each menu, so a new name or button can't
+bring the fault back. Still, give a menu four buttons at most if you can. What only a developer
+needs belongs one menu deeper, as Kitchen Sink's event log does.
+
+The cabinet keeps the line by itself: a name grows downwards, and the ring above
+it stays where it is. A row that is too long gets narrower. Don't give a push button a layout, height or margin of its own.
+
+### Keep it smooth
 
 The scaffold already follows these rules. Keep to them in a custom page:
 

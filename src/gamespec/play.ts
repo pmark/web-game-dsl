@@ -101,6 +101,12 @@ export type PlayOptions = Readonly<{
     /** Turns the way that the `joystick` points, for a camera that turns. */
     turn?: (way: Point) => Point;
     /**
+     * When this state begins, also with the run, the joystick lets go. A thumb or a key
+     * that is still down then does nothing until it presses again, so nobody walks
+     * off by accident after a miss.
+     */
+    regrips?: string;
+    /**
      * The kind that arrow keys steer, in a game that follows the finger. Omit it
      * for pointer input only.
      */
@@ -278,6 +284,12 @@ export function play(first: GameSpec, options: PlayOptions) {
         return { way: (!pull && way) || { x: 0, y: 0 } };
     }
 
+    /** Lets go of the joystick if the state that has begun asks for it. */
+    function regrip() {
+        if (options.regrips !== undefined && current.state === options.regrips)
+            joystick?.regrip();
+    }
+
     function tick() {
         previous = current;
         const tap = taps.shift();
@@ -287,6 +299,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         );
         // Where the finger went after the tap still counts, a tick later.
         if (!tap?.at) target = undefined;
+        if (previous.state !== current.state) regrip();
         options.ticked?.(previous, current);
         behind((layer) => layer.ticked(previous, current));
         if (current.status !== 'running') enter('over');
@@ -363,6 +376,7 @@ export function play(first: GameSpec, options: PlayOptions) {
     /** Starts the run that is loaded, or a fresh one if that has been played. */
     function start(spec?: GameSpec) {
         if (spec || current.tick > 0) load(spec);
+        regrip();
         enter('playing');
     }
 

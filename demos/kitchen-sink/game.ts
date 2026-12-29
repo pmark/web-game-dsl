@@ -216,7 +216,15 @@ export const kitchenSink = {
                 turns: true,
                 near: { target: 'sponge', range: 60, within: 170 },
             },
-            carries: [{ kind: 'duckling' }],
+            // It takes its time to turn round at the edge, and first backs up a little.
+            turns: { most: 30, backs: { within: 20, ticks: 3 } },
+            carries: [{ kind: 'duckling' }, { kind: 'wake' }],
+        },
+        // Foam behind the duck, which swings round with it.
+        {
+            id: 'wake',
+            radius: 0.4,
+            movement: [{ type: 'mount', ahead: -1.5, aside: 0.2 }],
         },
         // Paddles after the duck, but breaks off for a droplet or sparkle near it.
         // It gobbles droplets, and goes first for the one nearest the plughole.
@@ -611,7 +619,17 @@ export const kitchenSink = {
         {
             first: 'splash',
             second: 'soda',
-            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+            effects: [
+                { type: 'damage', side: 'second', amount: 1 },
+                // The water carries it down the sink a little, wherever it came from.
+                {
+                    type: 'push',
+                    side: 'second',
+                    share: 0,
+                    distance: 0.2,
+                    way: { x: 0, y: 1 },
+                },
+            ],
         },
         {
             first: 'splash',

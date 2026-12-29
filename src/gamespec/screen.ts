@@ -2,6 +2,7 @@
 import { BEZEL, type Cabinet, ROOM, SLIM, createCabinet } from './cabinet.js';
 import { type Menu, type MenuAction, createMenu } from './menu.js';
 import type { Phase } from './play.js';
+import { followPlayer } from './players.js';
 import { tapWithAnyFinger } from './touch.js';
 
 /** The least room for the score above the game. */
@@ -124,6 +125,7 @@ export function fitScreen(
 export function createScreen(options: ScreenOptions) {
     const { stage, status, tools, sounds, sticks = 1 } = options;
     const host = document.body;
+    followPlayer();
     const style = document.createElement('style');
     style.textContent = STYLE;
     // First, so that a page's own rules win.

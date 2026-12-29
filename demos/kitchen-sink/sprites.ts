@@ -288,6 +288,11 @@ const paints: Record<Kind, Paint> = {
     duck,
     duckling: duck,
     stray: duck,
+    wake(g) {
+        disc(g, 0.5, 'rgba(255, 255, 255, 0.8)', -0.4, -0.2);
+        disc(g, 0.4, 'rgba(255, 255, 255, 0.65)', 0.45, 0.1);
+        disc(g, 0.3, 'rgba(255, 255, 255, 0.5)', -0.1, 0.6);
+    },
     suds(g) {
         disc(g, 1, 'rgba(255, 255, 255, 0.75)');
         outline(g, 0.12, '#5fb4d8');

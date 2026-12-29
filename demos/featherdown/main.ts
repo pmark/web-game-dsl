@@ -1,5 +1,7 @@
+import { createBest } from '../../src/gamespec/arcade.js';
 import { leanStick } from '../../src/gamespec/joystick.js';
 import { type Phase, play } from '../../src/gamespec/play.js';
+import { adoptSave } from '../../src/gamespec/players.js';
 import { createScreen } from '../../src/gamespec/screen.js';
 import type { GameSnapshot } from '../../src/gamespec/simulation.js';
 import { createSounds } from '../../src/gamespec/sound.js';
@@ -22,7 +24,8 @@ if (!context) throw new Error('No 2D canvas context');
 const g = context;
 
 const watching = new URLSearchParams(location.search).has('autoplay');
-const BEST = 'featherdown-best';
+adoptSave('featherdown-best', 'best', 'featherdown');
+const saved = createBest('featherdown');
 /** How far a finger slides for the farthest lean, in CSS pixels. */
 const SLIDE = 64;
 /** How long the last moment of a site stays up before the next one. */
@@ -35,20 +38,12 @@ let seed = watching ? 3 : Math.floor(Math.random() * 1e6);
 let trip = start;
 let site = survey(seed, trip.depth);
 let bot = autopilot(site, 5);
-let best = readBest();
+let best = saved.read();
 let speed = 0;
 
 /** The finger that burns, where it went down and how far it has slid. */
 let finger: { id: number; from: number; lean: number } | undefined;
 const keys = new Set<string>();
-
-function readBest() {
-    try {
-        return Number(localStorage.getItem(BEST)) || 0;
-    } catch {
-        return 0; // Some embedded pages may not store anything.
-    }
-}
 
 /** What the person asks for now. A finger burns as long as it is down. */
 function stick(now: GameSnapshot) {
@@ -197,11 +192,7 @@ function keepBest() {
     const record = trip.score > best && !watching;
     if (record) {
         best = trip.score;
-        try {
-            localStorage.setItem(BEST, String(best));
-        } catch {
-            // The page still shows it until it closes.
-        }
+        saved.offer(best);
     }
     return record;
 }

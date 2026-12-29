@@ -15,6 +15,10 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | 2D game in a 3D world | [FlightOptions](#flightoptions) |
 | 3D backgrounds | [Look](#look) |
 | 3D characters | [Model](#model) |
+| a bot that finds the way past moving things | [createCrossing](#createcrossing) |
+| a hundred levels | [Camps](#camps) |
+| a hundred levels | [readRecipes](#readrecipes) |
+| a hundred levels | [createLevelMaker](#createlevelmaker) |
 | a pace car | [recordGhost](#recordghost) |
 | a rival to chase | [recordGhost](#recordghost) |
 | a world that differs from level to level | [Setting](#setting) |
@@ -39,8 +43,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | aura around a character | [Carry](#carry) |
 | aura that acts every tick | [Contact](#contact) |
 | automatic weapon | [Emitter](#emitter) |
+| avatar beside a score | [createFace](#createface) |
+| backing up without turning round | [Turns](#turns) |
 | bait and decoys | [Movement: flee and seek](#movement-flee-and-seek) |
 | ball and paddle | [Bounce](#bounce) |
+| bat | [Movement: mount](#movement-mount) |
 | bay with treasure | [Cove](#cove) |
 | beams of light | [Part](#part) |
 | behind the boat | [ChaseOptions](#chaseoptions) |
@@ -53,6 +60,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | blast waves | [Push](#push) |
 | blinking pickup | [Look](#look) |
 | bluffing and feints | [ForesightOptions](#foresightoptions) |
+| boat | [Turns](#turns) |
 | boats | [Part](#part) |
 | bombs that drop | [Emitter](#emitter) |
 | bonus coins | [ContactEffect: add](#contacteffect-add) |
@@ -63,8 +71,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | boss that arrives late | [Spawn](#spawn) |
 | boss with a shield | [Carry](#carry) |
 | branching paths | [WorldMap](#worldmap) |
+| breathers between hard levels | [easeCurve](#easecurve) |
 | brick | [Box](#box) |
 | brick breaker | [Bounce](#bounce) |
+| bring in a new obstacle every few levels | [readRecipes](#readrecipes) |
+| broom | [Movement: mount](#movement-mount) |
 | build or upgrade a tower | [ContactEffect: become](#contacteffect-become) |
 | build, upgrade or sell | [Command](#command) |
 | bullet | [EntityKind](#entitykind) |
@@ -76,6 +87,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | buttons beside the game | [isControl](#iscontrol) |
 | buttons for two thumbs | [tapWithAnyFinger](#tapwithanyfinger) |
 | buttons over the game | [mountOverlay](#mountoverlay) |
+| buzz when a bee turns | [Cue: turn](#cue-turn) |
 | camera that changes from behind to the side to above | [FlightOptions](#flightoptions) |
 | campaign | [WorldMap](#worldmap) |
 | canyon | [CanyonOptions](#canyonoptions) |
@@ -92,6 +104,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | chance to score | [ContactEffect: add](#contacteffect-add) |
 | check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
+| checkpoints | [Camps](#camps) |
+| choose a profile | [createPlayerButton](#createplayerbutton) |
 | choose the next level | [WorldMap](#worldmap) |
 | choose where to go | [createAreaMap](#createareamap) |
 | circling drones | [Movement: orbit](#movement-orbit) |
@@ -112,6 +126,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
+| continue where you left off | [Camps](#camps) |
 | continue where you left off | [openRecord](#openrecord) |
 | conveyor | [Path](#path) |
 | conveyor belt | [Launch](#launch) |
@@ -124,6 +139,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | creature that faces where it goes | [Look](#look) |
 | critical hits | [Chance](#chance) |
 | crosshairs | [FlightOptions](#flightoptions) |
+| crossing a road | [createCrossing](#createcrossing) |
 | crowd that feels alive but stays in the background | [Look](#look) |
 | crowd that gathers people | [ContactEffect: join](#contacteffect-join) |
 | crowds | [Push](#push) |
@@ -135,6 +151,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | delivery cart | [Movement: path](#movement-path) |
 | depth | [Layer](#layer) |
 | difficulty curve | [Levels](#levels) |
+| difficulty curve | [ramp](#ramp) |
+| difficulty curve | [easeCurve](#easecurve) |
+| difficulty that rises evenly | [createLevelMaker](#createlevelmaker) |
 | directional pad | [createJoystick](#createjoystick) |
 | dispel a power-up | [ContactEffect: clear](#contacteffect-clear) |
 | door | [Box](#box) |
@@ -157,6 +176,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | empty a meter | [ContactEffect: set](#contacteffect-set) |
 | end to a chain reaction | [Limits](#limits) |
 | endless arcade game | [Levels](#levels) |
+| endless levels | [createLevelMaker](#createlevelmaker) |
 | endless runner in 3D | [FlightOptions](#flightoptions) |
 | endless spawning | [Emitter](#emitter) |
 | enemies that learn your habits | [ForesightOptions](#foresightoptions) |
@@ -168,11 +188,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | enemy waves | [Spawn](#spawn) |
 | energy bar | [Gauge](#gauge) |
 | engine exhaust | [SparkStyle](#sparkstyle) |
+| engine that answers the steering | [Cue: turn](#cue-turn) |
 | equipment you find | [ContactEffect: join](#contacteffect-join) |
 | escort | [Movement: follow](#movement-follow) |
 | escort through a pass | [CanyonOptions](#canyonoptions) |
 | every enemy defeated | [Condition: count](#condition-count) |
 | every enemy speeds up after a while | [Timer](#timer) |
+| every level can be won | [createLevelMaker](#createlevelmaker) |
 | evolve or transform | [ContactEffect: become](#contacteffect-become) |
 | explosion | [EntityDrop](#entitydrop) |
 | explosion | [Tone](#tone) |
@@ -183,9 +205,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | fall damage | [Contact](#contact) |
 | falling leaves | [WeatherOptions](#weatheroptions) |
+| family arcade | [readPlayers](#readplayers) |
 | fan or geyser | [Launch](#launch) |
 | far city | [Layer](#layer) |
 | far mountains | [RidgeOptions](#ridgeoptions) |
+| faster every level | [ramp](#ramp) |
 | feel like a native app | [createScreen](#createscreen) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
 | find runs that never end | [runTrials](#runtrials) |
@@ -195,6 +219,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | fit the phone | [createScreen](#createscreen) |
 | flames on a burning enemy | [Look](#look) |
 | flapping wings | [Part](#part) |
+| flat side of a paddle | [Movement: mount](#movement-mount) |
 | flick | [Launch](#launch) |
 | flight around an island | [CoursePlan](#courseplan) |
 | flight game for small children | [FlightOptions](#flightoptions) |
@@ -320,7 +345,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | mobile web game | [touchLikeApp](#touchlikeapp) |
 | moonlight on water | [RippleOptions](#rippleoptions) |
 | mountains | [HillOptions](#hilloptions) |
+| moving walkway | [Push](#push) |
 | muzzle flash | [Spray](#spray) |
+| name every level | [readRecipes](#readrecipes) |
 | new random level | [createDice](#createdice) |
 | next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
@@ -367,6 +394,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pixel art | [PixelPicture](#pixelpicture) |
 | placeholder art | [CirclePicture](#circlepicture) |
 | placing things | [Tap](#tap) |
+| plan a dash | [createCrossing](#createcrossing) |
 | planet | [Field](#field) |
 | planet that pulls | [Launch](#launch) |
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
@@ -375,6 +403,9 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
+| player picker | [createPlayerButton](#createplayerbutton) |
+| player profiles | [readPlayers](#readplayers) |
+| plow | [Movement: mount](#movement-mount) |
 | points float up from the hero | [BurstCue](#burstcue) |
 | points that float up | [Burst](#burst) |
 | pool balls | [Bounce](#bounce) |
@@ -386,6 +417,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | power-up that lasts a while | [ContactEffect: apply](#contacteffect-apply) |
 | press a button while steering | [tapWithAnyFinger](#tapwithanyfinger) |
 | prey that runs away | [Movement: flee and seek](#movement-flee-and-seek) |
+| procedural levels | [createLevelMaker](#createlevelmaker) |
+| prove that a level can be won | [createCrossing](#createcrossing) |
 | puddle where a shot lands | [ContactEffect: spawn](#contacteffect-spawn) |
 | puff on landing | [Spray](#spray) |
 | put out a fire | [ContactEffect: clear](#contacteffect-clear) |
@@ -466,6 +499,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | see threats beyond the screen | [RadarOptions](#radaroptions) |
 | set on fire | [ContactEffect: apply](#contacteffect-apply) |
 | several goals in order | [Transition](#transition) |
+| several people on one device | [readPlayers](#readplayers) |
+| shape made of several circles | [Movement: mount](#movement-mount) |
 | share a level with a friend | [createDice](#createdice) |
 | shield | [RingPicture](#ringpicture) |
 | ship that fires the way it faces | [Emitter](#emitter) |
@@ -476,10 +511,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shooting sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | shop | [Command](#command) |
 | shots straight ahead | [Emitter](#emitter) |
+| shovel | [Movement: mount](#movement-mount) |
+| shovel with a flat side | [Turns](#turns) |
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
 | show what a shot costs | [Gauge](#gauge) |
+| show who is playing | [createFace](#createface) |
 | shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
 | side cave | [Cove](#cove) |
 | side-scrolling camera | [ViewOptions](#viewoptions) |
@@ -488,6 +526,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | sliding puzzle | [ContactEffect: swap](#contacteffect-swap) |
 | slingshot | [Launch](#launch) |
 | slow or stop movement | [Status](#status) |
+| slow turn of a heavy thing | [Turns](#turns) |
 | smash through at speed | [Contact](#contact) |
 | smoke | [SparkStyle](#sparkstyle) |
 | smooth art without a file | [svgPicture](#svgpicture) |
@@ -540,8 +579,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | swap two towers | [ContactEffect: swap](#contacteffect-swap) |
 | swipe to turn | [PilotOptions](#pilotoptions) |
 | switch party members | [ContactEffect: swap](#contacteffect-swap) |
+| switch player | [createPlayerButton](#createplayerbutton) |
 | switch that flips | [ContactEffect: become](#contacteffect-become) |
+| sword or shield held in front | [Movement: mount](#movement-mount) |
+| tail that hurts | [Movement: mount](#movement-mount) |
 | take off from an airstrip and land | [FlightOptions](#flightoptions) |
+| tank | [Turns](#turns) |
 | tap a friend to help it | [Tap](#tap) |
 | tap one thing and then another | [Command](#command) |
 | tap to catch | [Tap](#tap) |
@@ -558,6 +601,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tile set | [ImagePicture](#imagepicture) |
 | time limit | [Condition: tick](#condition-tick) |
 | time trial | [ghostAt](#ghostat) |
+| tires that squeal | [Cue: turn](#cue-turn) |
 | title screen | [createMenu](#createmenu) |
 | title screen | [mountOverlay](#mountoverlay) |
 | title screen | [createScreen](#createscreen) |
@@ -587,6 +631,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | trees | [Part](#part) |
 | trees | [Prop](#prop) |
 | treetops | [RidgeOptions](#ridgeoptions) |
+| truck | [Turns](#turns) |
 | tune how fast levels get harder | [playLevels](#playlevels) |
 | tune the difficulty | [runTrials](#runtrials) |
 | tunnel run | [RailPlan](#railplan) |
@@ -625,10 +670,14 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | whirlpool | [Launch](#launch) |
 | whirlpool | [Field](#field) |
 | whirlpool | [RingPicture](#ringpicture) |
+| who is playing | [createPlayerButton](#createplayerbutton) |
+| whoosh on a swerve | [Cue: turn](#cue-turn) |
 | win | [Outcome](#outcome) |
+| wind or current that carries a steered hero | [Push](#push) |
 | wind that bends shots | [Launch](#launch) |
 | winding river | [CanyonOptions](#canyonoptions) |
 | windmills | [Part](#part) |
+| wings | [Movement: mount](#movement-mount) |
 | world larger than the screen | [ViewOptions](#viewoptions) |
 | world map | [AreaMap](#areamap) |
 | world map | [createAreaMap](#createareamap) |
@@ -784,6 +833,34 @@ Circles the owner at `distance` (above 0, at most 1000000), one turn per `period
 
 Options: `distance: number`, `period: number`
 
+#### Movement: mount
+
+Stays fixed to the owner, and turns with it: `ahead` of its middle, which is behind it when negative, and `aside`, which is to its right when positive. Both are at most 1000000 either way. It may pass outside the arena. It hits what it meets as hard as it moves, also when it only swings around. Give the owner [`turns`](#turns), or it faces wherever it last moved at once. Needs a kind that something `carries`. Several in a row make a flat side, a cup or any other shape.
+
+```ts
+{ type: 'mount', ahead: 1, aside: -0.8 }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `ahead` | `number` | no | Arena units ahead of the owner's middle. Defaults to 0. |
+| `aside` | `number` | no | Arena units to the owner's right. Defaults to 0. |
+
+### Turns
+
+How a kind turns to face the way it goes. Without it, a thing faces the way it last moved at once. It starts out facing the way it is launched, or else right. Snapshots give the `heading` of a kind that has this. What is a [`mount`](#movement-mount) on it turns with it, and so does the cone of its `aim`.
+
+```ts
+{ most: 30, backs: { within: 45, ticks: 10 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `most` | `number` | yes | The most degrees it turns in a tick, above 0 and up to 180. |
+| `backs` | `object` | no | Goes backward for a while before it turns round, so it can back away from something. |
+| `backs.within` | `number` | yes | How many degrees to either side of straight back count, above 0 and up to 90. |
+| `backs.ticks` | `number` | yes | How many ticks of that it backs up for, at least 1. Then it turns. |
+
 ### Carry
 
 Entities linked to their owner: born with it, able to `follow` or `orbit` it, and removed with it. They have tags, health and rules of their own. A kind can't carry itself, even through others. To add one during play, use the `join` effect.
@@ -921,6 +998,7 @@ A kind of thing in the game, such as the hero, a bolt or a coin. Every entity is
 | `box` | `Box` | no | Makes it a box of this size. The `radius` then rounds its corners. Ranges and orbits still measure from its center. |
 | `tags` | `readonly string[]` | no | Traits that rules can name instead of this kind. A tag can't share a kind's name. |
 | `movement` | `readonly Movement[]` | no | Ways to move, best first. The first that applies each tick wins. |
+| `turns` | `Turns` | no | How fast it turns to face the way it goes. Without it, at once. |
 | `lifetime` | `number` | no | Ticks until it expires, at least 1. Give shots one, because they can leave the arena. |
 | `health` | `number` | no | Maximum and starting health, above 0. Without it, damage and healing do nothing. |
 | `emitter` | `Emitter` | no | Shoots or releases other entities. |
@@ -1176,6 +1254,7 @@ Moves one side straight away from the other at the end of the tick, so things ca
 | `chance` | `Chance` | no | Probability of pushing. A push with a chance below 1 does not act as a solid obstacle to knockback. |
 | `share` | `number` | no | How much of the overlap this side gives way by, from 0 to 1. Defaults to 1, which makes the other side a wall. Give both sides 0.5 to share it. Less than 1 in all is softer, and more than 1 is scaled down. |
 | `distance` | `number` | no | Moves it this much farther, for knockback. A negative distance pulls it instead, never past the other's center. Defaults to 0. |
+| `way` | `Point` | no | Sends the `distance` this way, wherever the other side is, such as `{ x: 1, y: 0 }` for a wind to the right. Only its direction counts, not how long it is. Needs a `distance` above 0. With a `share` of 0 on a wide unseen circle, it carries along whoever is steered, in every tick. |
 
 ### Contact
 
@@ -1413,6 +1492,7 @@ Everything a renderer, sound player or bot can know about one tick. It is a deta
 | `entities[].radius` | `number` | yes | Its size, in arena units. |
 | `entities[].box` | `Box` | no | Present only for a box, with its size now. |
 | `entities[].at` | `Point` | yes | Its center, in arena units. |
+| `entities[].heading` | `number` | no | Which way it faces, in radians. 0 is right and a quarter turn is down. Present only for kinds that declare `turns`. |
 | `entities[].health` | `number` | no | Present only for kinds that declare `health`. |
 | `entities[].statuses` | `readonly string[]` | no | Present only while it has a status, in the order they began. |
 | `left` | `readonly Departure[]` | no | What left the world in this tick. Present only when something did. Unlike `entities`, it shows something born and removed in one tick. |
@@ -1458,11 +1538,34 @@ A game of levels that go on until one is lost. `spec` makes each level, so a lev
 | `spec` | `(start: LevelStart) => GameSpec` | yes | Makes a level. Every level needs the same kinds, statuses, counters and arena size. |
 | `carries` | `readonly string[]` | yes | Counters that go on into the next level. |
 | `score` | `string` | yes | The counter to keep a best of. |
+| `camps` | `Camps` | no | Lets a new game go on from the farthest camp that was reached. |
+| `name` | `(level: number) => string \| undefined` | no | What a level is called, such as `Night Train`. The page shows it beside the number. |
+
+### Camps
+
+Levels where a new game can start once they were reached, so that nobody has to play a hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page keeps the farthest one on this device, and offers it beside level 1.
+
+```ts
+{ every: 10, carried: (level) => ({ score: 0, lives: 3 }) }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `every` | `number` | yes | From one camp to the next, a whole number from 1. |
+| `carried` | `(level: number) => Readonly<Record<string, number>>` | yes | The counters named in `carries`, for a game that starts at a camp. |
+
+### campOf
+
+```ts
+campOf({ every }: Camps, level: number): number
+```
+
+The farthest camp up to a level.
 
 ### createLevels
 
 ```ts
-createLevels(levels: Levels, seed: number)
+createLevels(levels: Levels, seed: number, from = 1)
 ```
 
 Keeps track of one game through its levels. It draws nothing and reads no clock, so a page, a bot and a test can all use it.
@@ -1496,7 +1599,7 @@ Plays whole games without a screen, one for each seed, and says how far each one
 createBest(name: string, lowest = false)
 ```
 
-Keeps the best score on this device, under a name that no other game uses. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
+Keeps the best score of whoever plays, under a name that no other game uses. Each [player](#readplayers) on the device has their own. Where a page may not store anything, it lasts until the page closes. With `lowest`, less is better, as it is for a time.
 
 - `read: () => number` The best so far, or 0.
 - `offer: (score: number) => boolean` Keeps `score` if it beats the best or is the first above 0, and returns whether it did.
@@ -2007,6 +2110,81 @@ A camera that follows from behind and above. `way` says which way the world goes
 - `move: (seconds: number, target?: Point, other?: Point) => ChaseView` Follows `target` for this many seconds, with `other` in the picture if it can be.
 - `steer: ({ x, y }: Point) => Point` Turns a stick, where up is `y` of -1, into a way in the arena, so that a thumb that slides up always goes up the screen.
 
+## crossing.ts
+
+Source: [`src/gamespec/crossing.ts`](../src/gamespec/crossing.ts)
+
+### Goal
+
+A place that counts as reached from a little way off.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `x` | `number` | yes | Arena units from the left. |
+| `y` | `number` | yes | Arena units from the top. |
+| `within` | `number` | yes | How near the runner's middle has to come. |
+
+### Crossing
+
+Where a crossing goes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `start` | `Point` | yes | Where the runner waits for the right moment. |
+| `stops` | `readonly Goal[]` | no | Places to touch on the way, in any order. Each one more doubles the work, so four are plenty. |
+| `end` | `Goal` | yes | Where it has to be after all the stops. |
+
+### Field
+
+Where nobody can walk, and where the danger is. Each number is a row of cells, with one bit for each cell.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `walls` | `Uint32Array` | yes | What stands still. |
+| `hot` | `readonly Uint32Array[]` | yes | The danger in each tick of the loop. |
+
+### Dash
+
+A way across, and when to take it.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `way` | `readonly Point[]` | yes | Where to be in each tick after leaving. |
+| `leaves` | `number` | yes | The tick of the loop at which to leave. |
+
+### CrossingOptions
+
+What a crossing is like in one game.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `arena` | `object` | yes | As in the rules. |
+| `arena.width` | `number` | yes | Arena units across. |
+| `arena.height` | `number` | yes | Arena units down. |
+| `runner` | `object` | yes | Whoever crosses. |
+| `runner.radius` | `number` | yes | Its radius in the rules. |
+| `runner.speed` | `number` | yes | Arena units per tick. |
+| `loop` | `number` | yes | Ticks after which everything comes round again. |
+| `ticks` | `number` | yes | The most ticks that a crossing may take. Leave out what a person needs to spare. |
+| `hot` | `string` | yes | The tag of whatever ends a crossing. |
+| `solid` | `string` | yes | The tag of whatever stands still and is in the way. |
+| `rooms` | `readonly number[]` | yes | How much farther than a touch a way can stay from danger, in arena units, from the least that is fair to the most that matters. The more of these work, the easier it is, because someone can then be late or stray a little. |
+| `seen` | `(at: Point) => boolean` | no | Whether an entity counts as danger where it is now. Leave out those that hide, such as in a tunnel. |
+
+### createCrossing
+
+```ts
+createCrossing({ arena, runner, loop: LOOP, ticks: TICKS, hot: hotTag, solid: solidTag, rooms: ROOMS, seen: inSight = () => true, }: CrossingOptions)
+```
+
+Finds out whether and how easily a runner can get from one place to another past things that move, for the `judge` of a [createLevelMaker](#createlevelmaker). It needs rules in which everything that is `hot` repeats every `loop` ticks, whatever the runner does. The arena becomes at most 30 cells across, and only the middle of each is looked at. In a wide arena with small things in it, let a bot play the plan as well, as `proven`. `watch` the rules first. Its fields, one for each of `rooms`, go into everything else.
+
+- `watch: (spec: GameSpec) => Slowly<Field[] | undefined>` Watches the rules for a loop, and gives a field for each of `ROOMS`. Gives nothing if it doesn't come round the same.
+- `ease: (fields: readonly Field[], goals: Crossing) => Slowly<number>` How much room there is to get across, from 0 for never to 1 for the most whenever one leaves.
+- `luck: (field: Field, goals: Crossing) => number` Whether walking the shortest way without looking gets across, for each moment to leave.
+- `trace: (field: Field, goals: Crossing, leaves: number) => Point[] | undefined` The way across for someone who leaves then: where to be in each tick.
+- `plan: (fields: readonly Field[], goals: Crossing) => Slowly<Dash | undefined>` Works out the way with the widest berth that still gets across, as a careful person would.
+
 ## dice.ts
 
 Source: [`src/gamespec/dice.ts`](../src/gamespec/dice.ts)
@@ -2368,7 +2546,7 @@ Where a ghost is at a time in ticks, such as a frame's `tick`, or undefined once
 createGhosts(name?: string)
 ```
 
-Keeps the quickest ghost of each level on this device, under a name that no other game uses. Change the name when the levels change, or an old ghost will swim through new walls. Without a name, or where a page may not store anything, ghosts last until the page closes.
+Keeps the quickest ghost of each level for whoever plays, under a name that no other game uses. Change the name when the levels change, or an old ghost will swim through new walls. Without a name, or where a page may not store anything, ghosts last until the page closes.
 
 - `read: (level: number) => Ghost | undefined` The quickest run of a level so far.
 - `offer: (level: number, ghost: Ghost) => boolean` Keeps the ghost of a run that was won if it is the quickest, and returns whether it was.
@@ -2427,6 +2605,128 @@ The joystick for a kind with `pointer` movement. A thumb may land anywhere on th
 - `read: () => Readonly<{ x: number; y: number; }> | undefined` Where it points, at most 1 long, or nothing while nobody holds it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
 - `release: () => void` Lets go, such as when the game pauses.
+- `regrip: () => void` Lets go, and waits until whoever still holds it presses again.
+
+## levelMaker.ts
+
+Source: [`src/gamespec/levelMaker.ts`](../src/gamespec/levelMaker.ts)
+
+### Slowly
+
+Work that pauses now and then, so that a page can do it a little at a time.
+
+```ts
+type Slowly = Generator<void, T, void>
+```
+
+### atOnce
+
+```ts
+atOnce<T>(work: Slowly<T>): T
+```
+
+Does slow work all at once.
+
+### Recipe
+
+What one level is put together from.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `name` | `string` | yes | What players call the level. |
+| `parts` | `readonly string[]` | yes | The things in it, in order. The game knows what each word means. |
+| `twists` | `readonly string[]` | yes | What is special about it, such as `rush`. |
+
+### readRecipes
+
+```ts
+readRecipes(text: string): Recipe[]
+```
+
+Reads a list of levels, one in each line: a name, a colon, the parts, and after a bar the twists. Empty lines are left out. Writing a hundred lines takes minutes, and it decides when each new thing arrives, what it is mixed with and where the rests are.
+
+### ramp
+
+```ts
+ramp(level: number, from: number, to: number, levels = 100): number
+```
+
+A number that goes evenly from `from` in level 1 to `to` in level `levels`, and stays there.
+
+### EaseCurve
+
+How easy each level should be, from 1 for no trouble at all down to 0.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `from` | `number` | yes | For level 1. |
+| `to` | `number` | yes | For the last level, and every one after it. |
+| `levels` | `number` | no | How many levels it takes to get there. 100 by default. |
+| `chapter` | `number` | no | Levels in a chapter. Each chapter starts a little easier than the last one ended. 10 by default. |
+| `breather` | `number` | no | How much easier a chapter starts, and how much harder it ends, as a part of the ease. 0.1 by default. |
+
+### easeCurve
+
+```ts
+easeCurve({ from, to, levels = 100, chapter = 10, breather = 0.1, }: EaseCurve): (level: number) => number
+```
+
+Gives the ease that a level should have. It falls fast at first and then ever more slowly, so that no two levels in a row are far apart.
+
+
+### Judged
+
+What the game found out about a draft.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `ease` | `number` | yes | From 1 for no trouble at all down to 0. It has to be the same each time for the same draft. |
+| `faults` | `number` | no | Anything else that is wrong with it, from 0. It counts like being that far from the right ease. |
+| `proof` | `Proof` | no | Kept for `proven`, so that nothing has to be worked out twice. |
+
+### Pick
+
+Which draft a level uses, found ahead of time.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `pick` | `number` | yes | The number of the draft. |
+| `ease` | `number` | yes | Its ease, to notice when the rules have changed since. |
+
+### Luck
+
+What [randomFrom](#randomfrom) gives.
+
+```ts
+type Luck = ReturnType<typeof randomFrom>
+```
+
+### LevelMakerOptions
+
+What a game tells the maker. `Made` is any plain data that the game turns into rules.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `draft` | `(level: number, random: Luck) => Made` | yes | Draws a level at random. Use only `random` for luck. It may well be impossible. |
+| `judge` | `( made: Made, level: number, ) => Judged<Proof> \| undefined \| Slowly<Judged<Proof> \| undefined>` | yes | Says how easy a draft is, or nothing if it can't be won, which an `ease` of 0 also says. A search can work that out, as [createCrossing](#createcrossing) does, or let bots play it and take the part of the runs that they win. A generator that yields can do it a little at a time. |
+| `proven` | `( made: Made, level: number, proof?: Proof, ) => boolean \| Slowly<boolean>` | no | A last word on a draft that would be kept: a bot plays it by the real rules, and has to win. |
+| `eases` | `(level: number) => number` | yes | The ease that a level should have. See [easeCurve](#easecurve). |
+| `drafts` | `number` | no | Drafts that can be won to look at before the best is kept, if none is near enough. 8 by default. |
+| `near` | `number` | no | A draft whose ease is this near is taken at once. 0.08 by default. |
+| `picks` | `readonly Pick[]` | no | Drafts found ahead of time, for level 1 and up. Then `make` judges nothing and ignores the seed in these levels. |
+
+### createLevelMaker
+
+```ts
+createLevelMaker<Made, Proof = unknown>(options: LevelMakerOptions<Made, Proof>)
+```
+
+Makes endless levels that can all be won and get harder at the pace you choose. The game brings three functions: `draft` draws a level, `judge` says how easy it is and `eases` how easy it should be. With `proven`, a bot wins each level before anybody sees it. If judging is slow, find the levels ahead of time with `pick`, keep them in a file and give them as `picks`.
+
+- `make: (level: number, seed: number) => Made` The level to play. The same level and seed always give the same one.
+- `ahead: (level: number, seed: number) => void` Thinks up a level a little at a time, while another one is played, so that `make` then has it at once. For a page. It only remembers the last one asked for.
+- `pick: (level: number, seed?: number) => Pick` Finds the draft for a level ahead of time, to keep in a file for `picks`, which is for the seed 1. With another seed it says what `make` would choose.
+- `stale: (levels?: number) => number[]` The levels whose pick is out of date, because its draft now has another ease or can't be won. A test should expect none, up to `levels`.
 
 ## map.ts
 
@@ -2542,6 +2842,7 @@ How far `bodies` go in a tick, all by the same way. It uses up the whole of `pac
 
 Source: [`src/gamespec/menu.ts`](../src/gamespec/menu.ts)
 
+- `CROWD`: With this many buttons, a menu needs a cabinet's whole panel.
 ### MenuAction
 
 A button in a menu.
@@ -2822,6 +3123,7 @@ A stick for a thumb. It appears wherever a finger lands on `area`, and follows a
 - `finger: () => { id: number; from: Point; to: Point; } | undefined` The finger on it, from where it slides and where it is, in CSS pixels on `area`.
 - `typing: () => boolean` Whether one of its keys is down.
 - `release: () => void` Lets go, such as when the game pauses.
+- `regrip: () => void` Lets go, and ignores whoever still holds it until they press again.
 - `draw: (g: CanvasRenderingContext2D, ratio: number) => void` Draws it under the finger. `ratio` is canvas pixels for a CSS pixel.
 
 ### createSticks
@@ -2832,8 +3134,8 @@ createSticks(area: HTMLElement, slide = SLIDE)
 
 Two sticks on one screen: one thumb moves and the other aims. The first finger down moves, on whichever side, and the next one aims. Once both have been down on different sides, each side keeps its part, so lifting both never swaps them. WASD moves and the arrow keys aim. With a hand on WASD, the mouse aims.
 
-- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
-- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
+- `moves: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; regrip(): void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that moves.
+- `aims: { read(): Readonly<{ x: number; y: number; }> | undefined; finger: () => { id: number; from: Readonly<{ x: number; y: number; }>; to: Readonly<{ x: number; y: number; }>; } | undefined; typing: () => boolean; release: () => void; regrip(): void; draw(g: CanvasRenderingContext2D, ratio: number): void; }` The stick that aims.
 - `release: () => void` Lets go of both, such as when the game pauses.
 - `forget: () => void` Forgets which side moves, as for a new game.
 
@@ -2900,6 +3202,7 @@ What a page tells `play` about its game.
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
 | `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
 | `turn` | `(way: Point) => Point` | no | Turns the way that the `joystick` points, for a camera that turns. |
+| `regrips` | `string` | no | When this state begins, also with the run, the joystick lets go. A thumb or a key that is still down then does nothing until it presses again, so nobody walks off by accident after a miss. |
 | `player` | `string` | no | The kind that arrow keys steer, in a game that follows the finger. Omit it for pointer input only. |
 | `flick` | `object` | no | Turns a press, a pull back and a release into an order with an `aim`, for a command that has a `launch`. The pull can start anywhere, and picks the nearest entity that can take the order. Until the release it doesn't steer. If nothing can take the order, the press steers as usual. |
 | `flick.command` | `string` | yes | The command's `id`. |
@@ -2944,6 +3247,165 @@ The running game that `play` returns.
 ```ts
 type Game = ReturnType<typeof play>
 ```
+
+## playerPicker.ts
+
+Source: [`src/gamespec/playerPicker.ts`](../src/gamespec/playerPicker.ts)
+
+### createFace
+
+```ts
+createFace(look: Look): HTMLElement
+```
+
+Draws a player: the animal on its color, with its extra. Its size follows the font's.
+
+### createPlayerButton
+
+```ts
+createPlayerButton(changed: () => void): HTMLButtonElement
+```
+
+A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, and the plus makes a new one in three taps, from an animal, a color and a little extra. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
+
+## players.ts
+
+Source: [`src/gamespec/players.ts`](../src/gamespec/players.ts)
+
+### Animal
+
+A picture from `ANIMALS`, which is also the player's name: `fox`, `panda`, `frog`, `lion`, `octopus`, `unicorn`, `turtle`, `bee`, `penguin`, `dinosaur`, `rabbit`, `whale`.
+
+```ts
+type Animal = | 'fox' | 'panda' | 'frog' | 'lion' | 'octopus' | 'unicorn' | 'turtle' | 'bee' | 'penguin' | 'dinosaur' | 'rabbit' | 'whale'
+```
+
+- `ANIMALS`: The animals that players choose from. A player is an animal on a color, with a little extra if they like, so nobody has to type or read.
+### Color
+
+A color from `COLORS`: `yellow`, `orange`, `red`, `pink`, `purple`, `blue`, `teal`, `green`.
+
+```ts
+type Color = | 'yellow' | 'orange' | 'red' | 'pink' | 'purple' | 'blue' | 'teal' | 'green'
+```
+
+- `COLORS`: The colors behind a player's animal.
+### Extra
+
+A little thing to wear from `EXTRAS`: `none`, `crown`, `bow`, `hat`, `flower`, `star`, `heart`, `lightning`.
+
+```ts
+type Extra = | 'none' | 'crown' | 'bow' | 'hat' | 'flower' | 'star' | 'heart' | 'lightning'
+```
+
+- `EXTRAS`: The little extras that a player's animal can wear.
+### Look
+
+How a player looks. No two players on a device look the same.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `animal` | `Animal` | yes | Also the player's name. |
+| `color` | `Color` | yes | What is behind the animal. |
+| `extra` | `Extra` | yes | What the animal wears. |
+
+### Player
+
+Someone who plays on this device.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `id` | `string` | yes | Tells players apart in storage. It means nothing else. |
+| `look` | `Look` | yes | The player's picture. |
+
+### Players
+
+Everyone who plays on a device.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `players` | `readonly Player[]` | yes | Everyone, in the order they joined. |
+| `now` | `Player` | yes | Who plays on this page. |
+
+### readPlayers
+
+```ts
+readPlayers(): Players
+```
+
+Everyone who plays on this device, and who plays now. There is always at least one, whom nobody had to make.
+
+### choosePlayer
+
+```ts
+choosePlayer(id: string)
+```
+
+Changes who plays, here and on every page that is opened from now on. A game that is already running keeps what it has read, so reload its page.
+
+
+### isSameLook
+
+```ts
+isSameLook(a: Look, b: Look): boolean
+```
+
+Whether two looks are the same.
+
+### addPlayer
+
+```ts
+addPlayer(look: Look)
+```
+
+Adds a player who has saved nothing yet, and lets them play. Does nothing if someone looks like that.
+
+
+### removePlayer
+
+```ts
+removePlayer(id: string)
+```
+
+Removes a player and everything they saved, for good. The last one always stays.
+
+
+### openSave
+
+```ts
+openSave(kind: 'best' | 'ghost' | 'record', name: string)
+```
+
+One saved text of whoever plays now. [createBest](#createbest), [createGhosts](#createghosts) and [openRecord](#openrecord) are built on it, and a game should use those. Where a page may not store anything, it lasts until the page closes.
+
+- `read: () => string | null` What was written last, also by another page, or null.
+- `write: (text: string) => void` Replaces it.
+
+### adoptSave
+
+```ts
+adoptSave(old: string, kind: 'best' | 'ghost' | 'record', name: string)
+```
+
+Moves what a game stored by itself, before it saved for each player, to the device's first player. Call it before the game reads anything. It does nothing the next time.
+
+
+### followPlayer
+
+```ts
+followPlayer(atOnce = false)
+```
+
+Reloads a page that the browser kept as it was, such as when someone goes back to it, if another player was chosen meanwhile. [createScreen](#createscreen) calls it.
+
+
+### canChoosePlayer
+
+```ts
+canChoosePlayer(): boolean
+```
+
+Whether this page may store who plays. Where it may not, nobody can take turns.
 
 ## prowl.ts
 
@@ -3097,7 +3559,7 @@ Source: [`src/gamespec/record.ts`](../src/gamespec/record.ts)
 openRecord(game: string)
 ```
 
-Opens the one record that a game keeps between visits, such as the places that were won. It holds anything that JSON can. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
+Opens the one record that a game keeps between visits, such as the places that were won, the coins that are left or the hats that were found. It holds anything that JSON can. Each [player](#readplayers) on the device has one of their own, and the game needn't know who plays. Where a page may not store anything, it lasts until the page closes. Give the record a version number and check what `read` returns, because an older game may have written it. [createWorldMap](#createworldmap) does both.
 
 - `read: () => unknown` What was written last, also by another tab, or undefined if there is nothing that can be read.
 - `write: (value: unknown) => void` Replaces the whole record.
@@ -3504,6 +3966,8 @@ A sound made in code, so it needs no file and no license. Several notes play one
 | `seconds` | `number` | yes | How long it takes in all, from 0.01 to 5. |
 | `slide` | `number` | no | What each note's pitch is multiplied by as it plays, from 0.01 to 100. 0.5 falls an octave and 2 rises one. Defaults to 1. |
 | `volume` | `number` | no | From 0 to 1. Defaults to 0.5. |
+| `flutter` | `number` | no | Beats this many times a second, up to 100, in loudness and a little in pitch, as wings and engines do. About 25 buzzes and 8 throbs. |
+| `swell` | `number` | no | How much of each note it takes to grow loud, from 0 to 0.9. Then it dies away. Without it a note starts at its loudest, as if struck. |
 
 ### Tones
 
@@ -3599,6 +4063,23 @@ Plays `sound` when the run ends. `on` is `won` or `lost`.
 
 Options: `on: 'won' | 'lost'`, `sound: string`
 
+#### Cue: turn
+
+With `on` as `turn`, plays `sound` when something that matches `who`, a kind or tag, changes direction. A sharper turn sounds higher and louder. Gentle curves are silent, and one turn soon after another is quieter.
+
+```ts
+{ on: 'turn', who: 'bee', sound: 'buzz' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `on` | `'turn'` | yes | Described above. |
+| `who` | `Selector` | yes | Described above. |
+| `sound` | `string` | yes | Described above. |
+| `rest` | `number` | no | The fewest ticks between two of these. Defaults to 12. |
+| `crowd` | `Selector` | no | A kind or tag to count. The more there are, the deeper and fuller it sounds, and the shorter it rests, down to half. |
+| `full` | `number` | no | How many of the `crowd` make it as deep as it gets. Defaults to 40. |
+
 ### SoundTable
 
 Every sound a game has and when each one plays.
@@ -3624,6 +4105,15 @@ soundsFor(spec: GameSpec, cues: readonly Cue[], before: GameSnapshot, after: Gam
 ```
 
 Names the sounds that one tick sets off, each at most once, in cue order. It needs no browser, so a test can check what a game would play.
+
+### createTurns
+
+```ts
+createTurns(spec: GameSpec, cues: readonly Cue[]): (before: GameSnapshot, after: GameSnapshot) => { sound: string; pitch: number; loud: number; voices: number; }[]
+```
+
+Listens for turns. Give what it returns each tick in order. It answers with the sounds of the `turn` cues that go off, with how high and how loud each one is next to how it was written. It needs no browser.
+
 
 ### renderTone
 
@@ -3815,12 +4305,12 @@ How a kind or status looks. A picture's name alone does for most.
 | `size` | `number` | no | Its longer side, compared with the entity's width, or with the longer side of a `box`. Defaults to 1. |
 | `faces` | `'left' \| 'right'` | no | The way the picture itself looks, `left` or `right`. It turns around when the entity moves the other way. Omit it to never turn. |
 | `leans` | `number` | no | Leans into the way it moves, this many radians for each arena unit per tick, and at most 0.7. |
-| `heads` | `true` | no | Turns to where it is going, all the way round. Draw the picture from above, pointing right. Not with `faces`. |
+| `heads` | `true` | no | Turns to where it is going, all the way round, or to the way it faces if its kind has `turns`. Draw the picture from above, pointing right. Not with `faces`. |
 | `tilts` | `number` | no | Points along its path as it climbs and falls: 1 all the way, 0.5 halfway. Draw the picture level. |
 | `lies` | `true` | no | Lies along the land under it, such as a crater or a house on a hill. For a page that calls `land`. Draw the picture level. |
 | `glow` | `string` | no | A soft light of this color behind it, which slowly brightens and dims. It reaches about twice as far as the picture. |
 | `recedes` | `number` | no | Steps back from the eye, from 0 to 1: paler and a little blurred. For a crowd around what matters. |
-| `sways` | `number` | no | Sways slowly by up to this many arena units, each one in its own way, so that a crowd looks alive. Only the picture moves. |
+| `sways` | `number` | no | Wanders smoothly round its place by up to this many arena units, each one in its own way and at its own pace, so that a crowd looks alive. Only the picture moves. |
 
 ### SpriteTable
 

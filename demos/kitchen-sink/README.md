@@ -36,7 +36,7 @@ out or after three minutes.
 
 - The page ticks off each engine feature when it happens in play. The list is
   [`features.ts`](features.ts).
-- Pause and open the **Event log**, then use **Step one tick** to inspect a rule.
+- Pause, press **Features** and open the **Event log**, then use **Step one tick** to inspect a rule.
 - **Show hit circles and ranges** draws what the rules see.
 - Add `?autoplay` to the address to watch the bot from [`bot.ts`](bot.ts), which
   the tests also use. It plays the same winning run each time.
@@ -65,6 +65,7 @@ option that the game doesn't use. To fix it, use the option in
 | One rule for several kinds | `grease`, `pan` and `clog` share the `greasy` tag |
 | Something that happens a moment into a phase | A timer with the `clog` state and the `sponge` as its `target` |
 | Something that spreads | `fizzy` grants a tag, and touching that tag applies `fizzy` |
+| Something fixed to its owner, which turns slowly | Foam is a `mount` on the duck, which has `turns` |
 | A guard that comes back | The clog `carries` two orbiting `gunk`, with a `return` time |
 | A power-up | A tablet applies `sudsy`, a status with an `emitter` and `carries` |
 | Splitting without endless growth | One popped grease leaves one droplet that can grow back |

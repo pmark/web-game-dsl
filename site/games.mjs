@@ -24,7 +24,7 @@ export const games = [
     {
         id: 'honey-hurry',
         featured: true,
-        about: 'Every flower turns out another bee. Steer the swarm around stones and through tight gaps, and bring one big load home before the rain.',
+        about: 'Every flower turns out another bee. Steer the swarm around stones, bears and wasps, and bring one big load home before the rain. A hundred levels.',
         picture: { open: '?autoplay', seconds: 9 },
     },
     {
@@ -59,7 +59,7 @@ export const games = [
     },
     {
         id: 'paint-tag',
-        about: 'Two colors repaint each other and yours is losing. Raise the flag, block a gap and tip the battle.',
+        about: 'Everyone chases you. Lead them to a paint can, step on it when the crowd is there, and splash them all onto your side.',
         picture: { open: '?autoplay', seconds: 14 },
     },
     {
@@ -77,15 +77,17 @@ export const games = [
     },
     {
         id: 'ducks-in-a-row',
-        about: 'Lead lost ducklings to the pond in one long row, and chase off the foxes that want the last one.',
+        about: 'Lead lost ducklings to the pond in one long row. Foxes sneak in to steal them, so quack, and the whole row quacks with you.',
+        picture: { open: '?autoplay', seconds: 7 },
     },
     {
         id: 'huddle',
-        about: 'Shove matching sweets together. Each pair makes a bigger one, and the big gold one wins.',
+        about: 'Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice. A hundred levels.',
     },
     {
         id: 'ring-out',
-        about: 'Shove 35 foes into the whirlpools before the crowd shoves you in.',
+        about: 'Bump your rivals off the ice. Everybody slides, so knock one into the next.',
+        picture: { open: '?autoplay', seconds: 4 },
     },
     {
         id: 'kitchen-sink',
@@ -94,12 +96,12 @@ export const games = [
     },
     {
         id: 'chain-reaction',
-        about: 'You get one tap. Wait for a crowd of drifting kegs, then set off the longest chain you can.',
+        about: 'You have one match. Wait for a crowd of drifting kegs, then set off one long chain, on a hundred levels.',
         picture: { open: '?autoplay', seconds: 1.4 },
     },
     {
         id: 'ghost-lure',
-        about: 'You are a wisp that ghosts drift toward. Lead them across the salt without being touched.',
+        about: "Ghosts can't resist your lantern. Lead them over the traps, which pull them into another dimension, and don't let one touch you.",
     },
     {
         id: 'beacon-campaign',
@@ -129,7 +131,8 @@ export const games = [
     },
     {
         id: 'courier',
-        about: 'Grab both parcels, dodge the patrols and reach the exit in 10 seconds.',
+        about: 'Watch the street, make a plan, then dash home in five seconds. The streets never run out, and a bot has crossed each one first.',
+        picture: { open: '?autoplay', seconds: 24 },
     },
     {
         id: 'wrong-foot',

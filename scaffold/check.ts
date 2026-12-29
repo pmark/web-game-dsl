@@ -266,6 +266,16 @@ function restingPlayer({ pilot }: GameDefinition): Player {
     };
 }
 
+/** Someone who plays against the game's own `mind`, as on the page. The players in `bot.ts` bring it themselves. */
+function against({ mind }: GameDefinition, player: Player): Player {
+    const opponent = mind?.();
+    if (!opponent) return player;
+    return (now, order, can) => {
+        const to = player(now, order, can);
+        return opponent(now, order, can) ?? to;
+    };
+}
+
 /** Whether the page shows this counter while someone plays. */
 const showsCounter = ({ gauge, tally }: GameDefinition, name: string) =>
     !tally ||
@@ -757,7 +767,11 @@ export function checkGame(
     const own = habitsFor(game);
     // A bot that never misses would make any habit look clever, so these are as late as people.
     const slowly = Object.entries(own).map(
-        ([name, make]) => [name, late(make, reaction)] as const,
+        ([name, make]) =>
+            [
+                name,
+                (seed: number) => against(game, late(make, reaction)(seed)),
+            ] as const,
     );
     // The players of bot.ts go early, because they were written for this game.
     const habits = [
@@ -797,7 +811,7 @@ export function checkGame(
             ? createLevels(game.levels, 1).spec()
             : specFor?.(1) ?? game.spec;
         const sim = createSimulation(spec);
-        const rest = restingPlayer(game);
+        const rest = against(game, restingPlayer(game));
         const first = sim.snapshot();
         const start = new Map(first.entities.map((one) => [one.id, one.at]));
         const moves = Array.from(
@@ -941,7 +955,10 @@ export function checkGame(
     // 7. Every loss could be seen coming.
     {
         const cues: Moment[] = [
-            ...(game.sound?.cues ?? []),
+            // The sound of a turn answers the player, and warns of nothing.
+            ...(game.sound?.cues ?? []).flatMap((cue) =>
+                cue.on === 'turn' ? [] : [cue],
+            ),
             ...(game.bursts?.cues ?? []),
         ].map(({ on, who, status, counter, state }: Moment) => ({
             on,

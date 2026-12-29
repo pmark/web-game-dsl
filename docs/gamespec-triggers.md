@@ -58,6 +58,60 @@ run every one of them exactly as written.
 }
 ```
 
+### Say when there is enough to finish
+
+Berries only count at the nest, and a storm takes what is carried. `total` holds what is
+home and carried together, so bringing it home leaves it as it is. The state `enough`
+lasts as long as the load would finish the job. Give it a sound with
+`{ on: 'state', state: 'enough', sound: 'bell' }`, as
+[Honey Hurry](../demos/honey-hurry/game.ts) does.
+
+```json
+{
+    "states": ["gather", "enough"],
+    "counters": { "home": 0, "carried": 0, "total": 0 },
+    "kinds": [{ "id": "berry", "radius": 1 }, { "id": "nest", "radius": 1 }],
+    "spawns": [
+        { "tick": 0, "kind": "berry", "at": { "x": 12, "y": 20 } },
+        { "tick": 0, "kind": "berry", "at": { "x": 16, "y": 20 } },
+        { "tick": 0, "kind": "nest", "at": { "x": 5, "y": 30 } }
+    ],
+    "contacts": [
+        {
+            "first": "hero",
+            "second": "berry",
+            "effects": [
+                { "type": "remove", "side": "second" },
+                { "type": "add", "counter": "carried", "amount": 1 },
+                { "type": "add", "counter": "total", "amount": 1 }
+            ]
+        },
+        {
+            "first": "hero",
+            "second": "nest",
+            "effects": [
+                { "type": "add", "counter": "home", "amount": 1, "times": "carried" },
+                { "type": "set", "counter": "carried", "to": 0 }
+            ]
+        }
+    ],
+    "timers": [
+        {
+            "at": 60,
+            "every": 60,
+            "effects": [
+                { "type": "add", "counter": "total", "amount": -1, "times": "carried" },
+                { "type": "set", "counter": "carried", "to": 0 }
+            ]
+        }
+    ],
+    "transitions": [
+        { "from": "gather", "to": "enough", "when": { "type": "counter", "counter": "total", "comparison": "at-least", "value": 2 } },
+        { "from": "enough", "to": "gather", "when": { "type": "counter", "counter": "total", "comparison": "at-most", "value": 1 } }
+    ]
+}
+```
+
 ### Hurt once per touch
 
 The range is both radii together. Staying doesn't hurt again, and coming back does.

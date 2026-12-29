@@ -908,3 +908,35 @@ describe('a wall of circles', () => {
         expect(entities[entities.length - 1].at.x).toBeGreaterThan(17);
     });
 });
+
+describe('a push with a way', () => {
+    const wind = (more: Partial<Push>) =>
+        scene(
+            [push('second', { share: 0, distance: 0.5, ...more })],
+            { radius: 9 },
+            { movement: [{ type: 'pointer', speed: 0.2 }] },
+            [
+                ['a', 10, 10],
+                ['b', 14, 6],
+            ],
+        );
+
+    test('carries a steered hero along, wherever the wind comes from', () => {
+        const sim = createSimulation(wind({ way: { x: -3, y: 0 } }));
+        for (let tick = 0; tick < 4; tick++) sim.step({ way: { x: 0, y: 1 } });
+        const { at } = sim.snapshot().entities[1];
+        expect(at.x).toBeCloseTo(12);
+        expect(at.y).toBeCloseTo(6.8);
+    });
+
+    test('needs a direction and a distance', () => {
+        expect(() => createSimulation(wind({ way: { x: 0, y: 0 } }))).toThrow(
+            'a direction',
+        );
+        expect(() =>
+            createSimulation(
+                wind({ share: 1, distance: 0, way: { x: 1, y: 0 } }),
+            ),
+        ).toThrow('above 0 for a push with a way');
+    });
+});

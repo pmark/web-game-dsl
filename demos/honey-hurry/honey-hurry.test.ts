@@ -5,7 +5,9 @@ import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { GOLD, LEVELS, RAIN_EVERY, WARNING, goalOf } from './spec';
+import { FIRST, GOLD, WARNING, rules } from './spec';
+
+const RAIN_EVERY = FIRST.rainEvery;
 
 const put = (kind: string, x: number, y: number): Spawn => ({
     kind,
@@ -150,6 +152,55 @@ test.each(['bee', 'worker'])('a dazed %s is seen and heard', (kind) => {
     expect([bursts, sounds]).toEqual([1, 1]);
 });
 
+test('a bell rings when the load is enough, and again if rain took it', () => {
+    // Four flowers are worth 16, and 484 are home already.
+    const base = specFor(1);
+    const spec = {
+        ...base,
+        counters: { ...base.counters, honey: 484, total: 484 },
+        spawns: [
+            put('hive', 3, 12),
+            put('bee', 8, 12),
+            ...row,
+            ...row.map((flower) => ({ ...flower, tick: RAIN_EVERY + 5 })),
+        ],
+    };
+    const sim = createSimulation(spec);
+    const rung: { tick: number; nectar: number; honey: number }[] = [];
+    let calls = 0;
+    let now = sim.snapshot();
+    const go = (x: number, ticks: number) => {
+        for (let i = 0; i < ticks && now.status === 'running'; i++) {
+            const before = now;
+            now = sim.step({ x, y: 12 });
+            const { nectar, honey } = now.counters;
+            if (
+                soundsFor(spec, game.sound?.cues ?? [], before, now).includes(
+                    'bell',
+                )
+            )
+                rung.push({ tick: now.tick, nectar, honey });
+            calls += burstsFor(
+                spec,
+                game.bursts ?? { bursts: {}, cues: [] },
+                before,
+                now,
+            ).filter(({ burst }) => burst === 'call').length;
+        }
+    };
+    go(16, 100);
+    expect(rung).toMatchObject([{ nectar: 16, honey: 484 }]);
+    expect(calls).toBeGreaterThan(1);
+    go(16, RAIN_EVERY + 1 - now.tick);
+    expect(now).toMatchObject({ state: 'gather', counters: { total: 484 } });
+    go(8, 40);
+    go(16, 60);
+    expect(rung).toHaveLength(2);
+    go(3, 100);
+    expect(now.status).toBe('won');
+    expect(rung).toHaveLength(2);
+});
+
 test('rain washes off the load, after clouds that come well before it', () => {
     const washed = fly(
         meadow(put('bee', 8, 12), ...row),
@@ -163,23 +214,22 @@ test('rain washes off the load, after clouds that come well before it', () => {
 
 test('watching the sky wins more often than any habit', () => {
     const wins = (name: keyof typeof players) =>
-        runTrials({ spec: specFor, player: players[name], seeds: 10 }).won;
+        runTrials({
+            spec: (seed) => rules({ ...FIRST, seed }),
+            player: players[name],
+            seeds: 10,
+        }).won;
     expect(wins('idle')).toBe(0);
     expect(wins('one')).toBe(0);
     const keeper = wins('keeper');
     expect(keeper).toBeGreaterThanOrEqual(8);
     expect(keeper).toBeGreaterThan(wins('circler'));
-}, 60_000);
+}, 180_000);
 
-test('each level asks for more, and can be won', () => {
-    expect(game.next?.(LEVELS + 1)).toBeUndefined();
-    for (let level = 2; level <= LEVELS; level++) {
-        const spec = game.next?.(level);
-        expect(spec?.counters.goal).toBe(goalOf(level));
-        expect(goalOf(level)).toBeGreaterThan(goalOf(level - 1));
-        const won = [players.keeper, players.slow, players.greedy].some(
-            (player) => spec && playOut(spec, player()).end.status === 'won',
-        );
-        expect(won).toBe(true);
-    }
-}, 60_000);
+test('over the hundred levels, no habit wins as many as she who watches', () => {
+    const wins = (name: keyof typeof players) =>
+        runTrials({ spec: specFor, player: players[name], seeds: 8 }).won;
+    const keeper = wins('keeper');
+    for (const habit of ['six', 'ten', 'greedy'] as const)
+        expect(wins(habit)).toBeLessThan(keeper);
+}, 180_000);

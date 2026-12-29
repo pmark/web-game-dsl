@@ -1,11 +1,10 @@
 # Paint Tag
 
-Two colors of dots repaint each other, and yours is outnumbered. You are one dot
-that nobody can paint. Block a gap, raise a flag to pull your side together, or
-give a friend a thick coat, and tip a battle that would otherwise be lost.
+A game of tag. The teal ones chase you, so a crowd gathers behind you. Lead it to
+a paint can, step on the can, and everyone inside its ring turns coral.
 
-[`spec.ts`](spec.ts) holds the rules and the map, drawn as text.
-[`game.ts`](game.ts) has the pictures, sounds, buttons and live count, and
+[`spec.ts`](spec.ts) holds the rules and the ten levels, drawn as text.
+[`game.ts`](game.ts) has the pictures, sounds and live count, and
 [`bot.ts`](bot.ts) the players that test it. The scaffold draws it. Stage it into
 a new directory with
 
@@ -13,30 +12,37 @@ a new directory with
 npm run scaffold:stage -- /tmp/paint-tag demos/paint-tag/game.ts
 ```
 
-Open `/tmp/paint-tag/index.html` and press Start, or add `?autoplay` to watch a bot.
+Open `/tmp/paint-tag/index.html` and press Play, or add `?autoplay` to watch a bot.
 
 ## What comes from what
 
 | In the game | The rule |
 | --- | --- |
-| A beaten dot changes sides | It drops a dot of the other color on `defeat` |
-| Whoever is outnumbered on the spot loses | Every touch is a separate `chance` to lose a coat |
-| Dots find their way around the walls | `seek` with `route` |
-| New dots keep coming | Pots have an `emitter`, until they are broken |
-| The flag calls your side in and mends it | A status with the tag `flag`, which coral dots `seek` first |
-| A thick coat lasts a while | The `coat` command makes a dot `become` a kind with a `lifetime` |
+| A crowd gathers behind you | Each teal dot `seek`s whoever is nearest, with `route` around the walls |
+| You see whom a can will catch | A can `carries` a ring as wide as its splash, which marks each teal dot in it |
+| One can sets off the next | A `splash` that touches a can bursts it, as you do |
+| Coral dots are decoys, and can be lost again | A teal dot that touches one makes it `become` teal |
+| After a touch you are safe for two seconds, while you sparkle | It takes a heart and an unseen `skin`, and nothing can hurt you until the skin is back, after `return` ticks |
 
-## Does leading matter?
+## Does waiting for a crowd matter?
 
-`npm run trials -- paint-tag 40` plays 40 battles with each bot:
+`npm run trials -- paint-tag 40` plays the ten levels four times, the last three
+times with other luck:
 
 ```text
-idle         won 6, lost 34, stuck 0
-brawler      won 6, lost 34, stuck 0
-spender      won 22, lost 18, stuck 0
-captain      won 28, lost 12, stuck 0
+idle         won 0, lost 40, stuck 0
+runner       won 0, lost 40, stuck 0
+wanderer     won 0, lost 40, stuck 0
+hasty        won 8, lost 32, stuck 0
+leader       won 30, lost 10, stuck 0
+slow         won 26, lost 14, stuck 0
 ```
 
-The brawler runs at the nearest dot and never uses a spark. The spender uses every
-spark at once on the first dot it has. The captain keeps its side together and
-spends where the fighting is.
+`hasty` runs to the nearest can at once. `leader` waits beside a can until most of
+the chasers are in its ring. `slow` is the leader, seeing everything 0.4 seconds late.
+
+## After a win
+
+`next` in `game.ts` offers the next of ten levels. Each asks for one more and sends
+gangs a little sooner. Walls come in level 3, and fast blue ones in level 5. The luck
+of each level was chosen so that `slow` can win it too.

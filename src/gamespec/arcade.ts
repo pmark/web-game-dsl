@@ -1,4 +1,5 @@
 /** Endless levels that keep the score, as arcade games have. */
+import { openSave } from './players.js';
 import type { GameSnapshot } from './simulation.js';
 import type { GameSpec } from './spec.js';
 import { type Player, playOut } from './trials.js';
@@ -37,15 +38,45 @@ export type Levels = Readonly<{
     carries: readonly string[];
     /** The counter to keep a best of. */
     score: string;
+    /** Lets a new game go on from the farthest camp that was reached. */
+    camps?: Camps;
+    /** What a level is called, such as `Night Train`. The page shows it beside the number. */
+    name?: (level: number) => string | undefined;
 }>;
+
+/**
+ * Levels where a new game can start once they were reached, so that nobody has to play a
+ * hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page keeps
+ * the farthest one on this device, and offers it beside level 1.
+ *
+ * @ideas continue where you left off; checkpoints; a hundred levels
+ * @example { every: 10, carried: (level) => ({ score: 0, lives: 3 }) }
+ */
+export type Camps = Readonly<{
+    /** From one camp to the next, a whole number from 1. */
+    every: number;
+    /** The counters named in `carries`, for a game that starts at a camp. */
+    carried: (level: number) => Readonly<Record<string, number>>;
+}>;
+
+/** The farthest camp up to a level. */
+export function campOf({ every }: Camps, level: number): number {
+    return level - ((level - 1) % every);
+}
 
 /**
  * Keeps track of one game through its levels. It draws nothing and reads no
  * clock, so a page, a bot and a test can all use it.
  */
-export function createLevels(levels: Levels, seed: number) {
-    let level = 1;
-    let carried: Record<string, number> = {};
+export function createLevels(
+    levels: Levels,
+    seed: number,
+    /** The level to start at, such as a camp. */
+    from = 1,
+) {
+    let level = from;
+    let carried: Readonly<Record<string, number>> =
+        from > 1 ? levels.camps?.carried(from) ?? {} : {};
     const make = () => levels.spec({ level, seed: seed + level - 1, carried });
     let spec = make();
     return {
@@ -113,34 +144,25 @@ export function playLevels(
 }
 
 /**
- * Keeps the best score on this device, under a name that no other game uses.
+ * Keeps the best score of whoever plays, under a name that no other game uses. Each
+ * [player](#readplayers) on the device has their own.
  * Where a page may not store anything, it lasts until the page closes. With
  * `lowest`, less is better, as it is for a time.
  *
  * @ideas high score; personal best; best time
  */
 export function createBest(name: string, lowest = false) {
-    const key = `gamespec-best-${name}`;
-    let best = 0;
-    try {
-        best = Number(localStorage.getItem(key)) || 0;
-    } catch {
-        // Some embedded pages may not store anything.
-    }
+    const save = openSave('best', name);
+    const read = () => Number(save.read()) || 0;
     return {
         /** The best so far, or 0. */
-        read: () => best,
+        read: () => read(),
         /** Keeps `score` if it beats the best or is the first above 0, and returns whether it did. */
         offer(score: number): boolean {
+            const best = read();
             const beats = lowest && best > 0 ? score < best : score > best;
-            if (!beats) return false;
-            best = score;
-            try {
-                localStorage.setItem(key, String(score));
-            } catch {
-                // The page still has it.
-            }
-            return true;
+            if (beats) save.write(String(score));
+            return beats;
         },
     };
 }

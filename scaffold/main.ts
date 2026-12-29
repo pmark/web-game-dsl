@@ -1,6 +1,7 @@
 import { game as definition } from '#game-definition';
 import {
     type LevelStart,
+    campOf,
     createBest,
     createLevels,
 } from '../src/gamespec/arcade.js';
@@ -15,6 +16,8 @@ import {
     createSticks,
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
+import { createPlayerButton } from '../src/gamespec/playerPicker.js';
+import { readPlayers } from '../src/gamespec/players.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { openRecord } from '../src/gamespec/record.js';
 import { createScanner } from '../src/gamespec/scanner.js';
@@ -174,9 +177,28 @@ const AGAIN_MS = 2500;
 const score = game.levels?.score ?? game.score;
 const best = createBest(game.title);
 const news = find('#news');
+/** The farthest level that anybody reached here, for a game that can go on from there. */
+const reached = createBest(`${game.title} reached`);
+/** Where a new game may start, other than at level 1. */
+function farthest() {
+    const level = reached.read();
+    if (autoplay || level < 2) return 1;
+    if (game.levels)
+        return game.levels.camps ? campOf(game.levels.camps, level) : 1;
+    // The game may have fewer levels than it once had.
+    let there = level;
+    while (there > 1 && !game.next?.(there)) there--;
+    return there;
+}
+/** `?level=37` starts there, to try it out. */
+const askedLevel = Math.max(1, Math.floor(Number(asked.get('level')) || 1));
+/** Whether how far it goes and its score are kept: not a bot's, and not from a level that was only tried out. */
+const isKept = () => !autoplay && askedLevel === 1;
+/** The level at which this game began. */
+let first = askedLevel;
 const newGame = () =>
     game.levels &&
-    createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000);
+    createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000, first);
 let levels = newGame();
 let next: ReturnType<typeof setTimeout> | undefined;
 
@@ -232,8 +254,40 @@ function paintGround() {
     chart = paint(box.width, box.height, box.round);
 }
 
+const purse = game.keeps && openRecord(`${game.title} keeps`);
+/** What those counters were when they were last read or kept. */
+let had: Record<string, number> = {};
+/** The rules, with the counters that this player has kept. */
+function withKept(spec: GameDefinition['spec']) {
+    if (!purse || !game.keeps || autoplay) return spec;
+    const kept = Object(purse.read());
+    const counters = { ...spec.counters };
+    for (const name of game.keeps)
+        if (Number.isFinite(kept[name])) counters[name] = kept[name];
+    had = counters;
+    return { ...spec, counters };
+}
+function keep() {
+    if (!purse || !game.keeps || !isKept()) return;
+    const { counters } = run.snapshot();
+    const kept = Object(purse.read());
+    // Only what changed, because another tab may have earned or spent some too.
+    const sum = (name: string) =>
+        Math.max(
+            0,
+            (Number.isFinite(kept[name]) ? kept[name] : had[name]) +
+                counters[name] -
+                had[name],
+        );
+    purse.write(
+        Object.fromEntries(game.keeps.map((name) => [name, sum(name)])),
+    );
+    had = counters;
+}
+
 /** Starts a level and says its number, if there is more than one. */
-function begin(made: LevelStart, spec: GameDefinition['spec']) {
+function begin(made: LevelStart, rules: GameDefinition['spec']) {
+    const spec = withKept(rules);
     clearTimeout(next);
     bursts?.clear();
     sparks?.clear();
@@ -248,7 +302,11 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     paintScene(spec);
     paintGround();
     if (!levels && !game.next && !place) return;
-    news.textContent = place?.name ?? `Level ${made.level}`;
+    const called = (game.levels?.name ?? game.called)?.(made.level);
+    news.textContent =
+        place?.name ??
+        (called ? `${made.level}. ${called}` : `Level ${made.level}`);
+    if (!place && isKept()) reached.offer(made.level);
     next = setTimeout(() => {
         news.textContent = '';
     }, BETWEEN_MS);
@@ -381,11 +439,10 @@ function showPlaces() {
 
 /** A record counts, even when its game is given up. */
 function keepScore() {
-    if (score !== undefined && !autoplay)
+    if (score !== undefined && isKept())
         bestHere().offer(run.snapshot().counters[score]);
 }
 
-/** Kept for the whole visit, because a page that may not store anything has only these. */
 const bests = new Map<string, ReturnType<typeof createBest>>();
 /** The best score or time of the level that is being played. */
 function bestHere(timed = false) {
@@ -409,7 +466,7 @@ function compare(
     write: (value: number) => string,
 ): Pick<Menu, 'lines' | 'note'> {
     const before = kept.read();
-    const record = !autoplay && kept.offer(value);
+    const record = isKept() && kept.offer(value);
     const lines: [string, string][] = [[label, write(value)]];
     // The first one has nothing to compare with.
     if (before) lines.push(['Best', write(kept.read())]);
@@ -450,13 +507,14 @@ function showEnding() {
             press: () => (levels ? beginAgain() : playLevel(rules)),
         },
     ];
+    if (levels && farthest() > 1) actions.splice(0, 1, ...starts());
     if (after)
         actions.unshift({
             label: 'Next level',
             press: () => playLevel(after, level + 1),
         });
     if (level > 1)
-        actions.push({ label: 'Back to level 1', press: beginAgain });
+        actions.push({ label: 'Back to level 1', press: () => beginAgain(1) });
     const clear = game.next ? `Level ${level} clear!` : 'You won!';
     screen.show({
         title: won ? clear : 'Game over',
@@ -685,6 +743,7 @@ const run = play(game.spec, {
     view,
     joystick: steer === 'finger' ? undefined : steer,
     turn: solid && ((way) => solid.steer(way)),
+    regrips: game.regrips,
     player: steer === 'finger' ? ledKind(game.spec)?.id : undefined,
     flick: game.flick,
     tap: () =>
@@ -811,6 +870,7 @@ const run = play(game.spec, {
             thumbs?.release();
             flying?.draw();
         }
+        if (phase === 'paused' || phase === 'over') keep();
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
         else screen.changed(phase);
@@ -825,8 +885,18 @@ const run = play(game.spec, {
         if (phase !== 'ready') showStatus();
     },
 });
-/** Starts a new game from its beginning. */
-function beginAgain() {
+/** The ways to start a game: where the last one got to, or at level 1. */
+function starts(): MenuAction[] {
+    const far = farthest();
+    if (far < 2) return [{ label: 'Play', press: () => beginAgain() }];
+    return [
+        { label: `Level ${far}`, press: () => beginAgain(far) },
+        { label: 'Level 1', press: () => beginAgain(1), small: true },
+    ];
+}
+/** Starts a new game from its beginning, or from another level that may be a start. */
+function beginAgain(from = first) {
+    first = from;
     mind = game.mind?.();
     if (game.levels) {
         levels = newGame();
@@ -842,7 +912,11 @@ function beginAgain() {
             if (phase !== 'ready') run.load(game.spec);
             showMap();
         }
-    } else playLevel(game.spec, 1);
+    } else {
+        const later = first > 1 ? game.next?.(first) : undefined;
+        if (!later) first = 1;
+        playLevel(later ?? game.spec, first);
+    }
 }
 const screen = createScreen({
     title: game.title,
@@ -899,6 +973,13 @@ else {
         title: game.title,
         text: game.instructions,
         lines: record ? [['Best', String(record)]] : [],
-        actions: [{ label: 'Play', press: beginAgain }],
+        content:
+            game.players || readPlayers().players.length > 1
+                ? createPlayerButton(() => location.reload())
+                : undefined,
+        actions:
+            askedLevel > 1
+                ? [{ label: 'Play', press: () => beginAgain() }]
+                : starts(),
     });
 }

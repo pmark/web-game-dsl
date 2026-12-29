@@ -38,7 +38,6 @@ test('every character is led with the joystick, and only the listed games follow
         'honey-hurry',
         'huddle',
         'paint-tag',
-        'ring-out',
         'sheepdog',
         'stunt-jet',
     ]);
@@ -109,6 +108,33 @@ describe('the joystick', () => {
         joystick.release();
         expect(ring.style.visibility).toBe('hidden');
         expect(joystick.read()).toBeUndefined();
+    });
+
+    test('waits for a new press after a regrip, from a thumb and from a key', () => {
+        const { joystick, send } = open();
+        send('pointerdown', 100);
+        send('pointermove', 164);
+        joystick.regrip();
+        send('pointermove', 180);
+        expect(joystick.read()).toBeUndefined();
+        send('pointerup', 180);
+        send('pointerdown', 100);
+        send('pointermove', 164);
+        expect(joystick.read()).toEqual({ x: 1, y: 0 });
+        send('pointerup', 164);
+        const press = (type: string, repeat = false) =>
+            window.dispatchEvent(
+                new KeyboardEvent(type, { key: 'ArrowUp', repeat }),
+            );
+        press('keydown');
+        expect(joystick.read()).toEqual({ x: 0, y: -1 });
+        joystick.regrip();
+        press('keydown', true);
+        expect(joystick.read()).toBeUndefined();
+        press('keyup');
+        press('keydown');
+        expect(joystick.read()).toEqual({ x: 0, y: -1 });
+        press('keyup');
     });
 
     test('leans the stick on a cabinet, and then shows none under the thumb', () => {
