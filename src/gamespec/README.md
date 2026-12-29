@@ -588,6 +588,34 @@ A `prowl` keeps to the middle of the lanes between `walls`, one `cell` wide, and
 
 [`gamespec-prowl.test.ts`](../__tests__/gamespec-prowl.test.ts) covers this family, and [Moth Hour](../../demos/moth-hour/README.md) is a game built on it.
 
+### 23. Mounts and turning: shovels, plows and bats
+
+A `mount` movement rule fixes a carried thing to its owner, `ahead` of its middle and `aside` to its right, and it turns with the owner. Several small circles in a row make a flat side, and a bent row makes a cup, so something that is steered can push things along without them slipping off.
+
+```json
+"kinds": [
+  { "id": "shovel", "radius": 1, "movement": [{ "type": "pointer", "speed": 0.4 }],
+    "turns": { "most": 26, "backs": { "within": 45, "ticks": 12 } },
+    "carries": [{ "kind": "left" }, { "kind": "right" }] },
+  { "id": "left", "radius": 0.5, "tags": ["blade"], "movement": [{ "type": "mount", "ahead": 1, "aside": -0.5 }] },
+  { "id": "right", "radius": 0.5, "tags": ["blade"], "movement": [{ "type": "mount", "ahead": 1, "aside": 0.5 }] },
+  { "id": "ball", "radius": 0.8, "edge": "bounce", "friction": 0.03 }
+],
+"contacts": [{ "first": "blade", "second": "ball", "effects": [
+  { "type": "push", "side": "second" },
+  { "type": "bounce", "side": "second", "keep": 0.1 }
+] }]
+```
+
+- The `push` keeps the ball out of the blade, and the `bounce` gives it the blade's speed, so it glides on when the blade stops. With a `push` and a `bounce` of 0.5 on both sides between balls, a shove goes through a whole cluster.
+- A kind's `turns` limits how fast it turns to face the way it goes. Without it, a thing faces the way it last moved at once, and what is mounted on it jumps around with it.
+- `backs` lets it back away for some ticks before it turns round. So it doesn't sweep away what it has just brought.
+- What is mounted has the speed it swings at, so a turn hits like a bat. Nothing can push or launch it, as with an orbit, and it may stick out of the arena.
+- Something that circles in an `orbit` doesn't turn, so a mount on it keeps to the same side.
+- A snapshot has the `heading` of a kind with `turns`. A picture that `heads` turns to it.
+
+[`gamespec-mount.test.ts`](../__tests__/gamespec-mount.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is built on it.
+
 ## What left the world
 
 A snapshot lists in `left` everything that left in its tick, as it was then, with a `cause` of `defeat`, `expire` or `remove`. The field is absent when nothing left. It includes entities that were born and removed in the same tick, which `entities` never shows. Rules don't use it. Pages do, for sounds and effects.

@@ -62,6 +62,7 @@
     "watch": "tsc --watch",
     "scaffold:stage": "node scaffold/build.mjs",
     "scaffold:validate": "node scaffold/validate.mjs",
+    "pick:levels": "node scripts/pick-levels.mjs",
     "check:fps": "node scripts/check-frame-rate.mjs",
     "check:game": "node scripts/check-game.mjs",
     "trials": "node scripts/trials.mjs",

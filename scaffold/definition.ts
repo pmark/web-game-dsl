@@ -94,6 +94,8 @@ export type GameDefinition = Readonly<{
      * `levels` instead.
      */
     next?: (level: number) => GameSpec | undefined;
+    /** With `next`, what a level is called, such as `Thin Ice`. The page shows it beside the number when the level starts. */
+    called?: (level: number) => string | undefined;
     /**
      * A map of places to tap, where a win opens the next ones. `spec` is the rules of its
      * `start`. The page keeps what was won between visits, under the game's `title`, and
