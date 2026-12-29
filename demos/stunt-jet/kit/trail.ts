@@ -14,7 +14,6 @@ export function trail({
     least,
     most,
     suits = () => true,
-    free = () => false,
 }: Readonly<{
     level: number;
     legs: readonly Leg[];
@@ -25,8 +24,6 @@ export function trail({
     most: number;
     /** Whether hoop number `n`, counted from 1, may be there. */
     suits?: (at: Point, n: number) => boolean;
-    /** Whether something else is on at this tick of a leg, so that no hoop comes. */
-    free?: (state: string, tick: number) => boolean;
 }>): Spawn[] {
     const random = randomFrom(level, 'flight');
     const spawns: Spawn[] = [];
@@ -59,10 +56,6 @@ export function trail({
             spawns.push(rail.put(thing, tick, at, state));
         let before: number | undefined;
         for (let tick = from; tick < to; tick += APART) {
-            if (free(state, tick)) {
-                before = undefined;
-                continue;
-            }
             const last = hoop;
             // The very first one is straight ahead.
             if (count > 0) {

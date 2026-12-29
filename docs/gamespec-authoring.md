@@ -409,7 +409,8 @@ export const game: GameDefinition = {
   `spec` are only for someone new.
 - **An ability to find,** as in Mega Man, is a counter that starts at 0, and contacts with a
   [`when`](gamespec-reference.md#contact) that asks for 1. One rule then works in every level. Show something out of reach early, so
-  that coming back with the ability is a treat. [Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) does it with a leap.
+  that coming back with the ability is a treat. When it is won, stop everything for a moment, show it on the hero from
+  then on, and let the player set it off. One that just happens isn't noticed. [Stunt Jet Rescue](../demos/stunt-jet-rescue/README.md) does it with a leap.
 - **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
   pauses. Don't keep a counter that a run has to start afresh with, such as lives.
   Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.

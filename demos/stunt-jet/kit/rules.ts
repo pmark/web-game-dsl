@@ -41,9 +41,11 @@ export const rail = createRail({ things: THINGS, ahead: AHEAD });
 /** Rules that go on top of those of every flight. */
 export type Extra = Readonly<{
     counters?: GameSpec['counters'];
+    statuses?: NonNullable<GameSpec['statuses']>;
     kinds?: GameSpec['kinds'];
     spawns?: GameSpec['spawns'];
     contacts?: GameSpec['contacts'];
+    proximity?: NonNullable<GameSpec['proximity']>;
     timers?: NonNullable<GameSpec['timers']>;
     transitions?: NonNullable<GameSpec['transitions']>;
     /** How its kinds lie in the world. */
@@ -320,6 +322,10 @@ export function flightRules({
                 ],
             },
         ],
+        ...(extras.length && {
+            statuses: extras.flatMap(({ statuses = [] }) => statuses),
+            proximity: extras.flatMap(({ proximity = [] }) => proximity),
+        }),
         timers: [
             {
                 state: 'landing',

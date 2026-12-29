@@ -11,11 +11,26 @@ import {
     flightRules,
     reaches,
 } from '../stunt-jet/kit/rules';
-import { GIFT, calf, prizes, sea, seaLooks } from '../stunt-jet/kit/sea';
+import {
+    GIFT,
+    calf,
+    calfPicture,
+    pal,
+    sea,
+    seaLooks,
+    showsLeap,
+} from '../stunt-jet/kit/sea';
 import { COMES, comes, stopsOf } from '../stunt-jet/kit/stops';
-import { trail } from '../stunt-jet/kit/trail';
+import {
+    chicks,
+    jellies,
+    ship,
+    turtles,
+    wild,
+    wildLooks,
+} from '../stunt-jet/kit/wild';
 import { arch, coral, jelly } from './models';
-import { RANGE, SEA_WAY, SURFACE, bySurface, reefFor } from './reef';
+import { RANGE, SEA_WAY, SURFACE, UNDER, reefFor } from './reef';
 
 export const plan = planFlight({
     way: [
@@ -42,6 +57,8 @@ export const KNOTS = [
     { x: 8.5, y: 31 },
 ];
 const WHALE = { x: 15, y: 25.5 };
+/** Ticks of the whale's thank you. */
+const GIVES = 95;
 /** Ticks that the stop waits at most for each knot. */
 const EACH = 140;
 
@@ -53,7 +70,7 @@ const stops = stopsOf(plan, {
 });
 const net: Extra = {
     ...stops,
-    counters: { ...stops.counters, saved: 0, cuts: 0 },
+    counters: { ...stops.counters, saved: 0, cuts: 0, given: 0 },
     kinds: [
         {
             id: 'whaleFar',
@@ -63,12 +80,24 @@ const net: Extra = {
             drops: [{ on: 'expire', kind: 'whale' }],
         },
         { id: 'whale', tags: ['waiting'], radius: 2 },
-        // Up it swims, with a wave of its tail.
+        // It swims to the jet to say thank you, and the jet waits for it. Whoever gets away gets the gift all the same.
         {
             id: 'whaleFree',
-            radius: 2,
-            gravity: { x: 0, y: -0.006 },
-            lifetime: 80,
+            tags: ['waiting'],
+            radius: 1.6,
+            lifetime: 90,
+            movement: [
+                { type: 'seek', target: 'flyer', range: 60, speed: 0.32 },
+            ],
+            drops: [{ on: 'expire', kind: 'whaleGives' }],
+        },
+        // There it stays for a while, and everyone can see what the jet has got.
+        {
+            id: 'whaleGives',
+            tags: ['waiting'],
+            radius: 1.6,
+            lifetime: GIVES,
+            gravity: { x: 0, y: -0.0012 },
         },
         // It waits for the next flight.
         { id: 'whalePast', radius: 2 },
@@ -103,6 +132,19 @@ const net: Extra = {
             effects: [
                 becomes('whaleFree'),
                 { type: 'add', counter: 'saved', amount: 1 },
+            ],
+        },
+        {
+            first: 'whaleFree',
+            second: 'flyer',
+            effects: [becomes('whaleGives')],
+        },
+        {
+            first: 'whaleGives',
+            second: 'sea',
+            when: { ...reaches('given', 0), comparison: 'at-most' },
+            effects: [
+                { type: 'add', counter: 'given', amount: 1 },
                 { type: 'add', counter: GIFT, amount: 1 },
             ],
         },
@@ -111,21 +153,39 @@ const net: Extra = {
         whaleFar: { view: 'behind', ahead: AHEAD },
         whale: { view: 'behind', ahead: 0 },
         whaleFree: { view: 'behind', ahead: 0 },
+        whaleGives: { view: 'behind', ahead: 0 },
         whalePast: { view: 'behind', ahead: 0 },
         knotFar: { view: 'behind', ahead: AHEAD },
         knot: { view: 'behind', ahead: 0 },
         knotPast: { view: 'behind', ahead: 0 },
     },
 };
-const extras = [sea(plan, SURFACE), net];
+const extras = [sea(plan, SURFACE), wild, net];
 
-/** Right after the whale is free, it shows how to leap. */
-export const PRIZES = [
-    { state: 'onward1', tick: 215, x: 15 },
-    { state: 'onward1', tick: 355, x: 10 },
-    { state: 'onward1', tick: 495, x: 20 },
+const scenes = (level: number) => [
+    ...turtles('flying', 300, [
+        { x: 21, y: 24 },
+        { x: 9, y: 28 },
+    ]),
+    ...jellies('flying', 385, 470, { level, ...UNDER }),
+    ...ship('flying', 540),
+    ...turtles('flying', 590, [
+        { x: 12, y: 27 },
+        { x: 18, y: 25 },
+    ]),
+    // Right after the whale is free, it shows how to leap. Nothing else is on.
+    ...showsLeap('onward1', 270, 15, SURFACE),
+    ...chicks('onward1', 270, 15),
+    pal('onward1', 270, 15, SURFACE),
+    ...showsLeap('onward1', 410, 11, SURFACE),
+    ...ship('onward1', 410),
+    ...chicks('onward1', 410, 11),
+    pal('onward1', 410, 11, SURFACE),
+    ...jellies('onward1', 455, 500, { level, ...UNDER }),
+    ...ship('onward1', 590),
+    ...chicks('onward1', 590, 18),
+    pal('onward1', 590, 18, SURFACE),
 ];
-const sky = prizes(PRIZES, SURFACE);
 
 export const specFor = (level: number): GameSpec =>
     flightRules({
@@ -134,20 +194,7 @@ export const specFor = (level: number): GameSpec =>
         range: RANGE,
         goal: { counter: 'saved', value: 1 },
         extras,
-        spawns: [
-            ...trail({
-                level,
-                legs: plan.legs.map((leg, i) =>
-                    i ? { ...leg, to: leg.to - 58 } : leg,
-                ),
-                range: RANGE,
-                least: 4,
-                most: 22,
-                suits: bySurface(2),
-                free: sky.free,
-            }),
-            ...sky.spawns,
-        ],
+        spawns: scenes(level),
     });
 
 /** Behind the knots, so that the jet is always in front of it. */
@@ -214,6 +261,7 @@ const looks: Looks = {
         whale: caught,
         whalePast: caught,
         whaleFree: { parts: back(calf) },
+        whaleGives: { parts: back(calf) },
         knotFar: { parts: knot },
         knot: { parts: knot },
         knotPast: { parts: knot },
@@ -225,6 +273,7 @@ const looks: Looks = {
             60,
             '<path d="M4 16c8 0 10 6 13 9 7-9 33-11 39 5-6 16-30 18-41 6C10 34 4 30 4 16Z" fill="#4f8fc4" stroke="#27406e" stroke-width="2"/><path d="M2 2l56 56M58 2 2 58M30 2v56M2 30h56" stroke="#ffbf3f" stroke-width="2"/>',
         ),
+        whaleGives: calfPicture,
         whaleFree: svgPicture(
             60,
             60,
@@ -246,8 +295,21 @@ const looks: Looks = {
                 size: 0.5,
                 seconds: 0.8,
             },
+            gift: {
+                says: 'New power!',
+                colors: ['#6fd8ff', '#ffffff', '#fff6a8', '#ffd23e'],
+                count: 120,
+                speed: 15,
+                falls: -2,
+                size: 0.7,
+                seconds: 2.4,
+                ring: 9,
+            },
         },
-        cues: [{ on: 'counter', counter: 'cuts', at: 'flyer', burst: 'cut' }],
+        cues: [
+            { on: 'counter', counter: 'cuts', at: 'flyer', burst: 'cut' },
+            { on: 'counter', counter: 'given', at: 'flyer', burst: 'gift' },
+        ],
     },
     sound: {
         sounds: {
@@ -257,8 +319,26 @@ const looks: Looks = {
                 seconds: 0.2,
                 volume: 0.3,
             },
+            // A fanfare, and nothing else sounds like it.
+            gift: [
+                {
+                    wave: 'square',
+                    notes: [392, 392, 523, 659, 784, 784, 1047, 1047],
+                    seconds: 1.7,
+                    volume: 0.16,
+                },
+                {
+                    wave: 'triangle',
+                    notes: [196, 262, 330, 392, 523, 523],
+                    seconds: 1.7,
+                    volume: 0.26,
+                },
+            ],
         },
-        cues: [{ on: 'counter', counter: 'cuts', sound: 'cut' }],
+        cues: [
+            { on: 'counter', counter: 'cuts', sound: 'cut' },
+            { on: 'counter', counter: 'given', sound: 'gift' },
+        ],
     },
 };
 
@@ -294,5 +374,5 @@ export const coralReef: Flight = {
             ];
         },
     }),
-    looks: [seaLooks, rescueFeel, looks],
+    looks: [seaLooks, wildLooks, rescueFeel, looks],
 };

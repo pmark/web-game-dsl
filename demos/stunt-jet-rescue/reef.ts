@@ -18,14 +18,8 @@ export const RANGE = 12;
 /** Where the sea begins in the window. */
 export const SURFACE = HOME.y + SEA_WAY;
 
-/** Hoops under and over the waves in turn at first. Later the way stays under them for longer. */
-export const bySurface =
-    (level: number) =>
-    ({ y }: Point, n: number) => {
-        const wet = level === 1 ? n % 2 === 1 : n % 3 !== 0;
-        // Clear of the waves.
-        return wet ? y - SURFACE >= 5 : y - SURFACE <= -2.4;
-    };
+/** From just under the waves to the bottom, for whatever swims there. */
+export const UNDER = { top: SURFACE + 5, bottom: 32 };
 
 /** The island with its village at the airstrip, and a sea to dive in. */
 export const reefFor = (

@@ -40,7 +40,8 @@ The folder [`kit/`](kit) holds what every flight shares: takeoff, landing, camer
 | [`kit/trail.ts`](kit/trail.ts) | Hoops, stars and balloons along the way |
 | [`kit/rescues.ts`](kit/rescues.ts) | Stops where the jet hovers until everyone is aboard |
 | [`kit/stops.ts`](kit/stops.ts) | When a stop in the air begins and ends, whatever there is to do |
-| [`kit/sea.ts`](kit/sea.ts) | A sea to dive into and leap out of, the Big Leap, and prizes that only it can reach |
+| [`kit/sea.ts`](kit/sea.ts) | A sea to dive into and leap out of, and the Big Leap for whoever dives deep first |
+| [`kit/wild.ts`](kit/wild.ts) | Turtles that follow the jet, jellyfish that scatter them, ships in the way, and chicks in the sky |
 | [`kit/island.ts`](kit/island.ts) | The island, with room for things of your own |
 | [`kit/looks.ts`](kit/looks.ts) | The light of each level, sounds, and flat pictures for devices without 3D |
 | [`kit/players.ts`](kit/players.ts) | The players that test a flight |

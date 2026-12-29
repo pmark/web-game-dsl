@@ -44,8 +44,8 @@ export function pilot(wants: RegExp, saves = true, leaps = false): Player {
         const high = entities.find(
             ({ id, kind, at }) =>
                 leaps &&
-                counters.whales > 0 &&
-                kind === 'balloonFar' &&
+                counters.whaleTail > 0 &&
+                kind === 'chickFar' &&
                 at.y < SKY &&
                 AHEAD - (tick - (seen.get(id) ?? tick)) < 75,
         );
@@ -53,7 +53,7 @@ export function pilot(wants: RegExp, saves = true, leaps = false): Player {
             if (kind.endsWith('Far') && !seen.has(id)) seen.set(id, tick);
         if (high) {
             const due = AHEAD - (tick - (seen.get(high.id) ?? tick));
-            return { x: high.at.x, y: due > 29 ? HOME.y + 4 : 2 };
+            return { x: high.at.x, y: due > 38 ? HOME.y + 9 : 2 };
         }
         const next = entities
             .filter(({ kind, at }) => wants.test(kind) && at.y >= SKY)
@@ -83,7 +83,8 @@ const small = (make: () => Player): Player => {
 };
 
 /** Hoops first, then what else is on the way. */
-export const ace = (): Player => pilot(/^(hoop|star)(Far)?$/, true, true);
+export const ace = (): Player =>
+    pilot(/^(hoop|star|turtle|stray)(Far)?$/, true, true);
 /** Players that every flight is tested with. Only `slow` and `ace` should win. */
 export const players = {
     idle: (): Player => () => undefined,
@@ -93,7 +94,7 @@ export const players = {
             x: HOME.x + 4 * Math.cos(tick / 25),
             y: HEIGHT / 2 + 9 * Math.sin(tick / 25),
         }),
-    slow: (): Player => small(() => pilot(/^hoop(Far)?$/)),
+    slow: (): Player => small(() => pilot(/^(hoop|turtle)(Far)?$/)),
     /** As good as the best, but pushes the stick all the way down to land. */
     slam: (): Player => {
         const play = ace();

@@ -5,10 +5,17 @@ import type { Flight } from '../stunt-jet/kit/looks';
 import { around, planFlight, spot } from '../stunt-jet/kit/plan';
 import { rescueFeel, rescueLooks, rescues } from '../stunt-jet/kit/rescues';
 import { flightRules } from '../stunt-jet/kit/rules';
-import { prizes, sea, seaLooks } from '../stunt-jet/kit/sea';
-import { trail } from '../stunt-jet/kit/trail';
+import { pal, sea, seaLooks } from '../stunt-jet/kit/sea';
+import {
+    chicks,
+    jellies,
+    ship,
+    turtles,
+    wild,
+    wildLooks,
+} from '../stunt-jet/kit/wild';
 import { raft, swimmer } from './models';
-import { RANGE, SEA_WAY, SURFACE, bySurface, reefFor } from './reef';
+import { RANGE, SEA_WAY, SURFACE, UNDER, reefFor } from './reef';
 
 export const plan = planFlight({
     way: [
@@ -43,13 +50,30 @@ export const PEOPLE: readonly (readonly Point[])[] = [
 /** People to bring home in each level, of the 6 in the water. */
 export const goalOf = (level: number) => 2 + level;
 
-const extras = [sea(plan, SURFACE), rescues(plan, PEOPLE)];
-/** Out of reach, until the baby whale is a friend. */
-export const PRIZES = [
-    { state: 'flying', tick: 520, x: 11 },
-    { state: 'onward1', tick: 290, x: 19 },
+const extras = [sea(plan, SURFACE), wild, rescues(plan, PEOPLE)];
+
+/** Something else every few seconds: a line of turtles, a ship in the way, jellyfish, and chicks in the sky. */
+const scenes = (level: number) => [
+    ...turtles('flying', 300, [
+        { x: 9, y: 23 },
+        { x: 21, y: 28 },
+    ]),
+    ...ship('flying', 425),
+    ...chicks('flying', 425, 15),
+    ...jellies('flying', 480, 570, { level, ...UNDER }),
+    ...turtles('onward1', 180, [
+        { x: 20, y: 28 },
+        { x: 13, y: 24 },
+    ]),
+    ...ship('onward1', 310),
+    ...chicks('onward1', 310, 12),
+    pal('onward1', 310, 12, SURFACE),
+    ...turtles('onward1', 355, [
+        { x: 10, y: 24 },
+        { x: 20, y: 24 },
+    ]),
+    ...jellies('onward2', 180, 275, { level, ...UNDER }),
 ];
-const sky = prizes(PRIZES, SURFACE);
 
 export const specFor = (level: number): GameSpec =>
     flightRules({
@@ -58,23 +82,7 @@ export const specFor = (level: number): GameSpec =>
         range: RANGE,
         goal: { counter: 'saved', value: goalOf(level) },
         extras,
-        spawns: [
-            ...trail({
-                level,
-                // The last ones come before the way goes up from the sea.
-                legs: plan.legs.map((leg, i) =>
-                    i === plan.legs.length - 1
-                        ? { ...leg, to: leg.to - 58 }
-                        : leg,
-                ),
-                range: RANGE,
-                least: 4,
-                most: 22,
-                suits: bySurface(level),
-                free: sky.free,
-            }),
-            ...sky.spawns,
-        ],
+        spawns: scenes(level),
     });
 
 export const seaRescue: Flight = {
@@ -84,6 +92,7 @@ export const seaRescue: Flight = {
     setting: reefFor(plan),
     looks: [
         seaLooks,
+        wildLooks,
         rescueFeel,
         rescueLooks({
             person: swimmer,

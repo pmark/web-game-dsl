@@ -335,6 +335,8 @@ const flatLooks = (spec: GameSpec, unseen: readonly string[]) =>
 /** What a flight looks and sounds like beyond what all of them do. */
 export type Looks = Readonly<{
     models?: Readonly<Record<string, Model>>;
+    /** What shows on whoever has a status. */
+    statuses?: Readonly<Record<string, Model>>;
     bursts?: BurstTable;
     sound?: SoundTable;
     /** Flat pictures by the name of their kind. */
@@ -371,6 +373,7 @@ export function optionsOf({
     return {
         camera: { follows: 'jet', distance: 62, wide: 25 },
         models: { ...shared, ...merged(looks, ({ models }) => models) },
+        statuses: merged(looks, ({ statuses }) => statuses),
         flight: {
             ...plan.flight,
             follows: specFor(1)
@@ -423,12 +426,15 @@ const WHICH = 'flight';
 export function defineFlights({
     levels,
     goal,
+    extra = { label: 'Stars', counter: 'stars' },
     ...own
 }: Readonly<{
     /** The flight of each level, and which of its own levels that is. */
     levels: readonly (readonly [Flight, number])[];
     /** What the counter that wins is called. */
     goal: Readonly<{ label: string; counter: string }>;
+    /** What else is counted, and makes a best score. */
+    extra?: Readonly<{ label: string; counter: string }>;
 }> &
     Pick<GameDefinition, 'title' | 'instructions' | 'bot' | 'keeps'>) {
     const flights = [...new Set(levels.map(([flight]) => flight))];
@@ -441,6 +447,11 @@ export function defineFlights({
     const ids = [...kinds.values()]
         .sort((a, b) => Number(isFlyer(a)) - Number(isFlyer(b)))
         .map(({ id }) => id);
+    const statuses = new Map(
+        specs.flatMap(({ statuses = [] }) =>
+            statuses.map((status) => [status.id, status]),
+        ),
+    );
     const counters: GameSpec['counters'] = Object.assign(
         {},
         ...specs.map(({ counters }) =>
@@ -460,6 +471,7 @@ export function defineFlights({
                 ...spec.counters,
                 [WHICH]: flights.indexOf(flight),
             },
+            statuses: [...statuses.values()],
             kinds: ids.flatMap((id) => mine.get(id) ?? kinds.get(id) ?? []),
         };
     };
@@ -511,9 +523,9 @@ export function defineFlights({
         scene3d: (canvas, force) => createScene3D(canvas, optionsFor, force),
         tally: [
             { ...goal, goal: 'goal', color: '#ff5647' },
-            { label: 'Stars', counter: 'stars', color: '#ffd23e' },
+            { ...extra, color: '#ffd23e' },
         ],
-        score: 'stars',
+        score: extra.counter,
         sound: {
             sounds: {
                 ...SOUND.sounds,

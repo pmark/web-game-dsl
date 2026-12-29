@@ -8,7 +8,7 @@ import { seaRescue } from './sea-rescue';
 export const { game, optionsFor, specOf } = defineFlights({
     title: 'Stunt Jet Rescue',
     instructions:
-        'Slide your thumb up to take off. Hold the jet over people in the water to lift them up, and swim into the pink knots to free the whale!',
+        'Slide your thumb up to take off. Hold still over people to lift them up. Lost turtles follow you. Dive deep, then shoot up!',
     levels: [
         [seaRescue, 1],
         [coralReef, 1],
@@ -18,6 +18,7 @@ export const { game, optionsFor, specOf } = defineFlights({
     ],
     keeps: [GIFT],
     goal: { label: 'Rescued', counter: 'saved' },
+    extra: { label: 'Little ones', counter: 'turtles' },
     bot: ace,
 });
 export const LEVELS = 4;

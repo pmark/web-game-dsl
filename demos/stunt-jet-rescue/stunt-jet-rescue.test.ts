@@ -3,7 +3,7 @@ import { type Spot, createFlight } from '../../src/gamespec/flight';
 import { createSimulation } from '../../src/gamespec/simulation';
 import { type Player, playOut } from '../../src/gamespec/trials';
 import { players } from './bot';
-import { PRIZES as HIGH, KNOTS, plan as reef } from './coral-reef';
+import { KNOTS, plan as reef } from './coral-reef';
 import { LEVELS, game, optionsFor, specOf } from './game';
 import { PEOPLE, plan } from './sea-rescue';
 
@@ -36,7 +36,7 @@ describe('Stunt Jet Rescue', () => {
         (level) => {
             expect(playOut(specFor(level), players.slow()).result).toBe('won');
             expect(playOut(specFor(level), players.idle()).result).toBe('lost');
-            expect(playOut(specFor(level), players.hoops()).result).toBe(
+            expect(playOut(specFor(level), players.passer()).result).toBe(
                 'lost',
             );
         },
@@ -44,7 +44,7 @@ describe('Stunt Jet Rescue', () => {
 
     it('flies on as soon as everyone is aboard, and waits long for whoever is slow', () => {
         const quick = stops(1, players.ace());
-        const never = stops(1, players.hoops());
+        const never = stops(1, players.passer());
         let all = 0;
         PEOPLE.forEach((people, i) => {
             all += people.length;
@@ -58,7 +58,7 @@ describe('Stunt Jet Rescue', () => {
         });
     });
 
-    it.each(['ace', 'hoops'] as const)(
+    it.each(['ace', 'passer'] as const)(
         'lets everyone and everything stand still in the world, however long it stops, for %s',
         (name) => {
             const spec = specFor(1);
@@ -76,7 +76,7 @@ describe('Stunt Jet Rescue', () => {
                 now = next;
                 flight.move({ ...now, seconds: 1 / 30 });
                 const is = now.entities
-                    .filter(({ kind }) => /hoop|person|trouble/.test(kind))
+                    .filter(({ kind }) => /person|trouble/.test(kind))
                     .map((one) => ({
                         kind: one.kind,
                         at: flight.pose(one).at,
@@ -107,9 +107,42 @@ describe('Stunt Jet Rescue', () => {
         },
     );
 
+    it('scatters the turtles when the jet bumps into something, and they can be fetched again', () => {
+        // Through every field of jellyfish, without a look.
+        const run = createSimulation(specOf(4));
+        let now = run.snapshot();
+        let most = 0;
+        let fetched = false;
+        while (now.status === 'running') {
+            const before = now;
+            now = run.step({
+                x: 15 + 9 * Math.sin(now.tick / 25),
+                y: 25 + 4 * Math.sin(now.tick / 17),
+            });
+            const count = (kind: string) =>
+                now.entities.filter((one) => one.kind === kind).length;
+            // The number on the screen is the length of the line.
+            expect(count('friend') + count('friendHome')).toBe(
+                now.counters.turtles,
+            );
+            most = Math.max(most, now.counters.turtles);
+            if (
+                now.counters.turtles > before.counters.turtles &&
+                count('stray') <
+                    before.entities.filter(({ kind }) => kind === 'stray')
+                        .length
+            )
+                fetched = true;
+        }
+        expect(most).toBeGreaterThan(1);
+        expect(now.counters.bumps).toBeGreaterThan(0);
+        expect(now.counters.lost).toBeGreaterThan(0);
+        expect(fetched).toBe(true);
+    });
+
     it('has a model for everything that can be seen', () => {
         const unseen =
-            /^(edge|floor|floorUp|ground|lid|lidDown|settler|clock|sea|sky|skyCalm|open|palFar)$/;
+            /^(edge|floor|floorUp|ground|lid|lidDown|settler|clock|sea|sky|skyCalm|open|palFar|mirror|deep|everywhere|homeward)$/;
         const models = [1, REEF].flatMap((level) =>
             Object.keys(optionsFor(specOf(level)).models),
         );
@@ -123,39 +156,63 @@ describe('Stunt Jet Rescue', () => {
             const spec = specOf(level);
             const run = createSimulation({
                 ...spec,
-                counters: { ...spec.counters, whales },
+                counters: { ...spec.counters, whaleTail: whales },
             });
             let now = run.snapshot();
             let highest = 99;
-            /** Balloons that nobody gets to without the gift. */
-            let high = 0;
             while (now.status === 'running') {
-                const next = run.step(play(now, run.order, run.can));
-                const jet = next.entities.find(({ kind }) =>
+                now = run.step(play(now, run.order, run.can));
+                const jet = now.entities.find(({ kind }) =>
                     kind.startsWith('jet'),
                 );
                 highest = Math.min(highest, jet?.at.y ?? 99);
-                if (
-                    next.counters.balloons > now.counters.balloons &&
-                    jet &&
-                    jet.at.y < 9
-                )
-                    high += next.counters.balloons - now.counters.balloons;
-                now = next;
             }
-            return { ...now, highest, high };
+            return { ...now, highest };
         };
 
         it('is won by cutting all the knots, stays with the player, and helps at once', () => {
-            expect(game.keeps).toEqual(['whales']);
+            expect(game.keeps).toEqual(['whaleTail']);
             const end = fly(REEF, 0, players.slow());
             expect(end.status).toBe('won');
             expect(end.counters.cuts).toBe(KNOTS.length);
-            expect(end.counters.whales).toBe(1);
-            expect(end.counters.bigLeaps).toBeGreaterThan(0);
-            expect(fly(REEF, 0, players.ace()).high).toBeGreaterThanOrEqual(
-                HIGH.length,
-            );
+            expect(end.counters.whaleTail).toBe(1);
+            const { counters } = fly(REEF, 0, players.ace());
+            expect(counters.bigLeaps).toBeGreaterThan(1);
+            expect(counters.chicks).toBeGreaterThan(5);
+        });
+
+        it('shows on the jet from the moment it is given, while the flight waits', () => {
+            const run = createSimulation(specOf(REEF));
+            const play = players.slow();
+            let now = run.snapshot();
+            const tails = () =>
+                now.entities.some(({ statuses = [] }) =>
+                    statuses.includes('tail'),
+                );
+            while (!now.counters.whaleTail) {
+                expect(tails()).toBe(false);
+                now = run.step(play(now, run.order, run.can));
+            }
+            for (let i = 0; i < 60; i++) {
+                now = run.step(play(now, run.order, run.can));
+                expect(now.state).toBe('rescue1');
+            }
+            expect(tails()).toBe(true);
+        });
+
+        it('only leaps for whoever dives deep first', () => {
+            // Under water, but never deep, and then up at full speed.
+            const shallow: Player = ({ tick }) => ({
+                x: 15,
+                y: tick % 80 < 40 ? 22 : 2,
+            });
+            const deep: Player = ({ tick }) => ({
+                x: 15,
+                y: tick % 80 < 40 ? 33 : 2,
+            });
+            expect(fly(1, 1, shallow).counters.bigLeaps).toBe(0);
+            expect(fly(1, 1, deep).counters.bigLeaps).toBeGreaterThan(2);
+            expect(fly(1, 0, deep).counters.bigLeaps).toBe(0);
         });
 
         it.each([1, 3, 4])(
@@ -163,11 +220,11 @@ describe('Stunt Jet Rescue', () => {
             (level) => {
                 const without = fly(level, 0, players.ace());
                 expect(without.status).toBe('won');
-                expect(without.high).toBe(0);
+                expect(without.counters.chicks).toBe(0);
                 expect(without.highest).toBeGreaterThan(8.9);
                 const gifted = fly(level, 1, players.ace());
                 expect(gifted.status).toBe('won');
-                expect(gifted.high).toBeGreaterThan(2);
+                expect(gifted.counters.chicks).toBeGreaterThan(2);
                 expect(gifted.highest).toBeLessThan(5);
                 expect(fly(level, 1, players.slow()).status).toBe('won');
             },
@@ -181,7 +238,7 @@ describe('Stunt Jet Rescue', () => {
                 for (let beat = 30; beat < 60; beat += 3) {
                     const run = createSimulation({
                         ...spec,
-                        counters: { ...spec.counters, whales: 1 },
+                        counters: { ...spec.counters, whaleTail: 1 },
                     });
                     let now = run.snapshot();
                     while (now.status === 'running') {
@@ -211,7 +268,7 @@ describe('Stunt Jet Rescue', () => {
 
     it('waits long at the net, and flies on without the whale', () => {
         const run = createSimulation(specOf(REEF));
-        const play = players.hoops();
+        const play = players.passer();
         let now = run.snapshot();
         let waits = 0;
         while (now.status === 'running') {
@@ -219,7 +276,7 @@ describe('Stunt Jet Rescue', () => {
             if (now.state === 'rescue1') waits++;
         }
         expect(waits).toBeGreaterThan(500);
-        expect(now.counters.whales).toBe(0);
+        expect(now.counters.whaleTail).toBe(0);
         expect(now.status).toBe('lost');
         expect(reef.rescues).toEqual(['rescue1']);
     });

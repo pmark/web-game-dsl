@@ -19,5 +19,5 @@ export const thoughtful = 'ace';
 export const players = {
     ...all,
     /** Flies well, and leaves everyone in the water. */
-    hoops: (): Player => pilot(/^hoop(Far)?$/, false),
+    passer: (): Player => pilot(/^turtle(Far)?$/, false),
 };

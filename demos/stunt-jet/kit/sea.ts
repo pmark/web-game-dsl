@@ -18,10 +18,11 @@ const LEAP = { speed: 0.9, falls: 0.034 };
 const CALM = 70;
 /** Ticks from the waves to the top of a leap. */
 const RISES = Math.round(LEAP.speed / LEAP.falls);
-/** Coming up faster than this is a leap. Whoever comes up slowly just flies on. */
-const FAST = 0.3;
-/** Whoever has saved the baby whale leaps high. The page keeps this counter. */
-export const GIFT = 'whales';
+/** The deep begins this far under the waves. Whoever dives into it with the whale's tail is charged for a while. */
+const DEEP = 8;
+const CHARGED = 60;
+/** Whoever has saved the baby whale has its tail, and can leap high. The page keeps this counter. */
+export const GIFT = 'whaleTail';
 
 /** The rules of a sea whose waves are at this height in the window. */
 export function sea(plan: FlightPlan, surface: number): Extra {
@@ -49,11 +50,27 @@ export function sea(plan: FlightPlan, surface: number): Extra {
         becomes('jet'),
         { type: 'add', counter: 'leaps', amount: 1 } as const,
     ];
-    const has = (comparison: 'at-least' | 'at-most', value: number) =>
-        ({ type: 'counter', counter: GIFT, comparison, value }) as const;
+    const has = {
+        type: 'counter',
+        counter: GIFT,
+        comparison: 'at-least',
+        value: 1,
+    } as const;
     return {
         counters: { dives: 0, leaps: 0, bigLeaps: 0, [GIFT]: 0 },
+        statuses: [
+            // It is on the jet from then on, in every flight.
+            { id: 'tail' },
+            { id: 'charged', duration: CHARGED, tags: ['charged'] },
+        ],
         kinds: [
+            // Everywhere, so that whoever has the gift wears it from the start.
+            {
+                id: 'mirror',
+                radius: 0.5,
+                box: { width: WIDTH - 1, height: HEIGHT - 1 },
+            },
+            body('deep', deep - DEEP),
             // The water, from the waves down.
             body('sea', deep),
             // The air over it, and the same when it is too late for a Big Leap.
@@ -85,6 +102,13 @@ export function sea(plan: FlightPlan, surface: number): Extra {
             },
         ],
         spawns: [
+            { kind: 'mirror', tick: 0, at: { x: WIDTH / 2, y: HEIGHT / 2 } },
+            {
+                kind: 'deep',
+                state: first.state,
+                tick: begins,
+                at: { x: WIDTH / 2, y: HEIGHT - (deep - DEEP) / 2 },
+            },
             {
                 kind: 'sea',
                 state: first.state,
@@ -130,23 +154,22 @@ export function sea(plan: FlightPlan, surface: number): Extra {
             },
             { first: 'jetWet', second: 'calm', effects: up },
             {
-                first: 'jetWet',
-                second: 'sky',
-                when: has('at-most', 0),
-                effects: up,
+                first: 'flyer',
+                second: 'mirror',
+                when: has,
+                effects: [{ type: 'apply', side: 'first', status: 'tail' }],
             },
             {
                 first: 'jetWet',
-                second: 'sky',
-                when: has('at-least', 1),
-                speed: { atMost: FAST },
-                effects: up,
+                second: 'deep',
+                when: has,
+                effects: [{ type: 'apply', side: 'first', status: 'charged' }],
             },
+            { first: 'jetWet', second: 'sky', effects: up },
+            // The last one to say what it becomes counts.
             {
-                first: 'jetWet',
+                first: 'charged',
                 second: 'sky',
-                when: has('at-least', 1),
-                speed: { above: FAST },
                 effects: [
                     becomes('jetLeap'),
                     {
@@ -155,13 +178,14 @@ export function sea(plan: FlightPlan, surface: number): Extra {
                         speed: LEAP.speed,
                         way: { x: 0, y: -1 },
                     },
+                    { type: 'clear', side: 'first', status: 'charged' },
                     { type: 'add', counter: 'bigLeaps', amount: 1 },
                 ],
             },
             {
                 first: 'palFar',
                 second: 'sea',
-                when: has('at-least', 1),
+                when: has,
                 effects: [
                     becomes('pal'),
                     {
@@ -183,7 +207,7 @@ export function sea(plan: FlightPlan, surface: number): Extra {
                     'skyCalm',
                 ),
             ]),
-            ...['sea', 'skyCalm'].map((target) => ({
+            ...['sea', 'deep', 'skyCalm'].map((target) => ({
                 state: last.state,
                 at: ends,
                 target,
@@ -194,51 +218,33 @@ export function sea(plan: FlightPlan, surface: number): Extra {
     };
 }
 
-/** A prize in the sky: when the jet is there, and how far across the window. */
-export type Prize = Readonly<{ state: string; tick: number; x: number }>;
-/** Ticks before and after a prize that belong to it, from the dive to coming down again. */
-const TAKES = [75, 30] as const;
-
-/**
- * Three balloons high over the waves, with stars that lead up to them out of the deep. Everybody sees them, and only a Big
- * Leap gets there. So they are a promise in the first flight, and a reason to fly it again.
- */
-export function prizes(all: readonly Prize[], surface: number) {
-    return {
-        spawns: all.flatMap(({ state, tick, x }): Spawn[] => [
-            ...[-12, 0, 12].map((off) =>
-                rail.put(
-                    'balloon',
-                    tick + off,
-                    { x, y: off ? 5.2 : 4.2 },
-                    state,
-                ),
-            ),
-            ...[8, 4, 0].map((down, i) =>
-                rail.put(
-                    'star',
-                    tick - RISES - 14 + i * 6,
-                    { x, y: surface + 2 + down },
-                    state,
-                ),
-            ),
-            {
-                kind: 'palFar',
-                state,
-                tick: tick - RISES,
-                at: { x: x + (x < WIDTH / 2 ? 9 : -9), y: surface + 3 },
-            },
-        ]),
-        /** Whether a hoop would be in the way. */
-        free: (state: string, at: number) =>
-            all.some(
-                (one) =>
-                    one.state === state &&
-                    at > one.tick - TAKES[0] &&
-                    at < one.tick + TAKES[1],
-            ),
-    };
-}
+/** The whale leaps beside the jet, and is at its highest at this tick. It only comes once it is a friend. */
+export const pal = (
+    state: string,
+    tick: number,
+    x: number,
+    surface: number,
+): Spawn => ({
+    kind: 'palFar',
+    state,
+    tick: tick - RISES,
+    at: { x: x + (x < WIDTH / 2 ? 9 : -9), y: surface + 3 },
+});
+/** Stars that lead down into the deep, and up again to a leap that is at its top at this tick. */
+export const showsLeap = (
+    state: string,
+    tick: number,
+    x: number,
+    surface: number,
+): Spawn[] =>
+    [5, 9, 13, 14, 10, 6, 2].map((down, i) =>
+        rail.put(
+            'star',
+            tick - RISES - 45 + i * 7,
+            { x, y: surface + down },
+            state,
+        ),
+    );
 
 /** The same jet under water: its wings are folded to fins, the fire is out, and its tail beats. */
 const wet: Part[] = [
@@ -313,34 +319,58 @@ export const calf: Part[] = [
         size: 0.6,
     }),
 ];
-const calfPicture = svgPicture(
+export const calfPicture = svgPicture(
     60,
     40,
     '<path d="M4 6c8 0 10 6 13 9C24 6 50 4 56 20c-6 16-30 18-41 6C10 24 4 20 4 6Z" fill="#4f8fc4" stroke="#27406e" stroke-width="2"/><circle cx="44" cy="18" r="4" fill="#fff"/><circle cx="45" cy="18" r="2" fill="#27406e"/>',
 );
 
-/** In a Big Leap it has the whale's tail, which shines. */
-const leaping: Part[] = [
-    ...jet.filter(({ folds }) => !folds),
-    ...both({
-        shape: 'box',
-        color: '#6fd8ff',
-        at: [-3.6, 1.3, 0.2],
-        size: [1.2, 2.1, 0.3],
-        turn: [0, 0, 24],
-        hinge: [-2.6, 0, 0.2],
-        swings: { far: 24, every: 0.4 },
-        glows: true,
+/** The whale's tail, large and bright, on any shape of the jet. */
+const tail = (color: string, times: number): Part[] =>
+    larger(
+        both({
+            shape: 'box',
+            color,
+            // Raised at its ends, as a whale's is, so it shows from behind.
+            at: [-3.2, 0.95, 1],
+            size: [0.9, 2, 0.45],
+            turn: [32, 0, 20],
+            hinge: [-2.4, 0, 0.5],
+            swings: { far: 24, every: 0.5 },
+            glows: true,
+        }),
+        times,
+    );
+/** Bubbles of light around a jet that is ready to leap. */
+const charge: Part[] = [
+    ...tail('#fff6a8', 1.3),
+    ...[0, 60, 120, 180, 240, 300].map((way): Part => {
+        const [y, z] = [
+            2.9 * Math.cos((way * Math.PI) / 180),
+            2.9 * Math.sin((way * Math.PI) / 180),
+        ];
+        return {
+            shape: 'ball',
+            color: way % 120 ? '#fff6a8' : '#6fd8ff',
+            at: [-1, y, z],
+            size: 0.8,
+            slides: { far: [3, 0, 0], every: 0.4 },
+            glows: true,
+        };
     }),
 ];
 
 export const seaLooks: Looks = {
     models: {
         jetWet: { parts: larger(wet, 1.25) },
-        jetLeap: { parts: leaping },
+        jetLeap: { parts: jet.filter(({ folds }) => !folds) },
         pal: { parts: calf },
     },
-    unseen: ['sea', 'sky', 'skyCalm', 'open', 'palFar'],
+    statuses: {
+        tail: { parts: tail('#6fd8ff', 1.1) },
+        charged: { parts: charge },
+    },
+    unseen: ['mirror', 'deep', 'sea', 'sky', 'skyCalm', 'open', 'palFar'],
     pictures: { pal: calfPicture },
     bursts: {
         bursts: {
@@ -355,6 +385,7 @@ export const seaLooks: Looks = {
                 shake: 0.35,
             },
             fountain: {
+                says: 'Big Leap!',
                 colors: ['#ffffff', '#d9f0e2', '#6fd8ff', '#ffd23e'],
                 count: 70,
                 speed: 19,
