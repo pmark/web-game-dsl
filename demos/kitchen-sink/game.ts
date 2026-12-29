@@ -611,7 +611,17 @@ export const kitchenSink = {
         {
             first: 'splash',
             second: 'soda',
-            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+            effects: [
+                { type: 'damage', side: 'second', amount: 1 },
+                // The water carries it down the sink a little, wherever it came from.
+                {
+                    type: 'push',
+                    side: 'second',
+                    share: 0,
+                    distance: 0.2,
+                    way: { x: 0, y: 1 },
+                },
+            ],
         },
         {
             first: 'splash',

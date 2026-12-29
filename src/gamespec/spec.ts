@@ -753,7 +753,7 @@ export type Launch = Readonly<{
  * things can be solid, crowd together and be knocked back. It moves a thing
  * once and leaves its launch velocity alone.
  *
- * @ideas walls; obstacles; solid enemies; crowds; shoving; knockback; blast waves; magnets; black holes
+ * @ideas walls; obstacles; solid enemies; crowds; shoving; knockback; blast waves; magnets; black holes; wind or current that carries a steered hero; moving walkway
  * @example { type: 'push', side: 'second', distance: 1.5 }
  */
 export type Push = Readonly<{
@@ -773,6 +773,12 @@ export type Push = Readonly<{
      * instead, never past the other's center. Defaults to 0.
      */
     distance?: number;
+    /**
+     * Sends the `distance` this way, wherever the other side is, such as `{ x: 1, y: 0 }` for a
+     * wind to the right. Only its direction counts, not how long it is. Needs a `distance` above 0.
+     * With a `share` of 0 on a wide unseen circle, it carries along whoever is steered, in every tick.
+     */
+    way?: Point;
 }>;
 
 /**
@@ -1582,7 +1588,7 @@ function readBounce(
 }
 
 function readPush(
-    { share = 1, distance = 0 }: Record<string, unknown>,
+    { share = 1, distance = 0, way }: Record<string, unknown>,
     side: Side,
     path: string,
 ): Push {
@@ -1591,6 +1597,7 @@ function readPush(
         side,
         share: number(share, `${path}.share`),
         distance: number(distance, `${path}.distance`),
+        ...(way === undefined ? {} : { way: readWay(way, `${path}.way`) }),
     } as const;
     if (push.share < 0 || push.share > 1)
         invalid(`${path}.share`, 'a share of the overlap from 0 to 1');
@@ -1598,6 +1605,8 @@ function readPush(
         invalid(`${path}.distance`, 'at most 1000000 either way');
     if (push.share === 0 && push.distance === 0)
         invalid(path, 'a push that moves something');
+    if (way !== undefined && push.distance <= 0)
+        invalid(`${path}.distance`, 'above 0 for a push with a way', distance);
     return push;
 }
 
@@ -2312,7 +2321,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             if (type === 'spawn' || type === 'become') keys.push('kind');
             if (type === 'spawn' && (second !== undefined || aimed))
                 keys.push('speed');
-            if (type === 'push') keys.push('share', 'distance');
+            if (type === 'push') keys.push('share', 'distance', 'way');
             const fields = record(value, path, [...keys, 'chance']);
             if (second === undefined && fields.side !== 'first')
                 invalid(`${path}.side`, 'first, the `target`', fields.side);

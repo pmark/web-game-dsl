@@ -250,7 +250,7 @@ function begin(made: LevelStart, spec: GameDefinition['spec']) {
     paintScene(spec);
     paintGround();
     if (!levels && !game.next && !place) return;
-    const called = game.levels?.name?.(made.level);
+    const called = (game.levels?.name ?? game.called)?.(made.level);
     news.textContent =
         place?.name ??
         (called ? `${made.level}. ${called}` : `Level ${made.level}`);

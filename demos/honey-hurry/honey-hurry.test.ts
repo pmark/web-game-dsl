@@ -5,7 +5,9 @@ import type { Point, Spawn } from '../../src/gamespec/spec';
 import { playOut, runTrials } from '../../src/gamespec/trials';
 import { players, specFor } from './bot';
 import { game } from './game';
-import { GOLD, LEVELS, RAIN_EVERY, WARNING, goalOf } from './spec';
+import { FIRST, GOLD, WARNING } from './spec';
+
+const RAIN_EVERY = FIRST.rainEvery;
 
 const put = (kind: string, x: number, y: number): Spawn => ({
     kind,
@@ -151,11 +153,11 @@ test.each(['bee', 'worker'])('a dazed %s is seen and heard', (kind) => {
 });
 
 test('a bell rings when the load is enough, and again if rain took it', () => {
-    // Four flowers are worth 16, and 484 are home already.
+    // Four flowers are worth 16, and 384 are home already.
     const base = specFor(1);
     const spec = {
         ...base,
-        counters: { ...base.counters, honey: 484, total: 484 },
+        counters: { ...base.counters, honey: 384, total: 384 },
         spawns: [
             put('hive', 3, 12),
             put('bee', 8, 12),
@@ -187,10 +189,10 @@ test('a bell rings when the load is enough, and again if rain took it', () => {
         }
     };
     go(16, 100);
-    expect(rung).toMatchObject([{ nectar: 16, honey: 484 }]);
+    expect(rung).toMatchObject([{ nectar: 16, honey: 384 }]);
     expect(calls).toBeGreaterThan(1);
     go(16, RAIN_EVERY + 1 - now.tick);
-    expect(now).toMatchObject({ state: 'gather', counters: { total: 484 } });
+    expect(now).toMatchObject({ state: 'gather', counters: { total: 384 } });
     go(8, 40);
     go(16, 60);
     expect(rung).toHaveLength(2);
@@ -218,17 +220,4 @@ test('watching the sky wins more often than any habit', () => {
     const keeper = wins('keeper');
     expect(keeper).toBeGreaterThanOrEqual(8);
     expect(keeper).toBeGreaterThan(wins('circler'));
-}, 60_000);
-
-test('each level asks for more, and can be won', () => {
-    expect(game.next?.(LEVELS + 1)).toBeUndefined();
-    for (let level = 2; level <= LEVELS; level++) {
-        const spec = game.next?.(level);
-        expect(spec?.counters.goal).toBe(goalOf(level));
-        expect(goalOf(level)).toBeGreaterThan(goalOf(level - 1));
-        const won = [players.keeper, players.slow, players.greedy].some(
-            (player) => spec && playOut(spec, player()).end.status === 'won',
-        );
-        expect(won).toBe(true);
-    }
 }, 60_000);

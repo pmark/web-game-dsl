@@ -314,6 +314,7 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 | To get this | Effects on the contact |
 | --- | --- |
 | A wall or a heavy thing | `{ "type": "push", "side": "first" }`, so only the first side moves |
+| A wind or current that carries whoever is steered | `{ "type": "push", "side": "second", "share": 0, "distance": 0.1, "way": { "x": 1, "y": 0 } }` on a wide unseen circle |
 | A crowd that doesn't pile up | Both sides, each with `"share": 0.5` |
 | Knockback from a shot, even one removed by the same hit | `{ "type": "push", "side": "second", "share": 0, "distance": 1.5 }` |
 | A magnet or a whirlpool | A wide circle, with `"share": 0` and a negative `distance` |

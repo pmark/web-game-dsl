@@ -414,7 +414,10 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   [path](gamespec-reference.md#path) for whatever travels it, its `banks` are still circles that make the cliffs
   solid, and `paint` draws it. [Beacon Defense](../demos/beacon-campaign/spec.ts) shows all three.
 - **Wind or a current** is a wide unseen circle whose `launch` has `adds` and a `way`. It
-  bends shots too, if they have a contact with it.
+  bends shots too, if they have a contact with it. It doesn't move whoever is steered, because
+  steering comes before a launch. A `push` with a `share` of 0, a small `distance` and a `way`
+  does: they still steer, and drift along. [Honey Hurry](../demos/honey-hurry/README.md) has both a
+  breeze that shows which way and the wind after it.
 - **A whirlpool** is a wide unseen circle with two `launch` effects that `adds`: one
   with a negative `speed` that pulls, and one with `around`.
 - **`pilot`** flies a kind with a stick that appears under the thumb. The kind
