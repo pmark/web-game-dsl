@@ -12,11 +12,13 @@ that guards it.
 - Wind bends your shots, and pushes you too.
 - Whirlpools swallow drifters, for points. They only spit you out.
 - An ember in a cove doubles your fire for 8 seconds, if you have the time to fetch it.
-- After the harbor you choose a coast: whirlpools and fast drifters, or hard wind and
-  more wrecks. Both lead to the lighthouse.
+- After the harbor you tap a coast on the sea chart: whirlpools and fast drifters, or hard
+  wind and more wrecks. Both lead to the lighthouse.
+- The chart shows how many of its three lamps each place was won with, and is still there on the
+  next visit. Every 3 lamps put an extra ember in every canyon, up to 3, so it pays to go back.
 
 [`spec.ts`](spec.ts) holds the rules and the four places, [`game.ts`](game.ts) the looks
-and sounds, and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
+and sounds, [`map.ts`](map.ts) the sea chart, and [`bot.ts`](bot.ts) the players that test it. The scaffold draws it:
 
 ```sh
 npm run scaffold:stage -- /tmp/beacon demos/beacon-campaign/game.ts
@@ -43,4 +45,5 @@ the beacon in 11 spots along every canyon, and lose from all of them.
 | Wind | A wide unseen circle, with a `launch` that `adds` and has a `way` |
 | Whirlpools | Two `launch` effects, one that pulls and one with `around` |
 | An ember | A status that grants a second `emitter` |
-| A choice of coasts | `places` in the definition |
+| The sea chart and a journey that is kept | `places` in the definition, with its `map` |
+| Extra embers for saved lamps | `marks` in `places`, which each `spec` gets the total of |

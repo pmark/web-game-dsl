@@ -4,6 +4,7 @@ import { randomFrom } from '../../src/gamespec/random';
 import { glowPicture, ripples } from '../../src/gamespec/scenery';
 import { svgPicture } from '../../src/gamespec/sprites';
 import { escort, specFor } from './bot';
+import { map } from './map';
 import {
     CHARGE,
     HALO,
@@ -13,8 +14,11 @@ import {
     WIDTH,
     WINDS,
     canyonOf,
+    gifts,
+    idOf,
     pilot,
     places,
+    specWith,
 } from './spec';
 
 /** The cliffs from their dark tops down to the lit edge, then the shore and deeper and deeper water. */
@@ -33,18 +37,14 @@ const CUTS = [
 ] as const;
 
 const VIEW = { width: 28, height: 42, follows: 'beacon', ahead: 0.6 };
-const placeOf = (spec: GameDefinition['spec']) =>
-    places.nodes.find((place) => place.spec === spec);
-const waterOf = (spec: GameDefinition['spec']) =>
-    canyonOf(placeOf(spec)?.id ?? places.start);
+const waterOf = (spec: GameDefinition['spec']) => canyonOf(idOf(spec));
 
 function ground(g: CanvasRenderingContext2D, spec: GameDefinition['spec']) {
-    const node = placeOf(spec);
     const canyon = waterOf(spec);
     g.fillStyle = '#231f3d';
     g.fillRect(0, 0, WIDTH, HEIGHT);
     for (const [wider, color] of CUTS) canyon.paint(g, color, wider);
-    const random = randomFrom(7, 'rocks', node?.name.length ?? 0);
+    const random = randomFrom(7, 'rocks', idOf(spec).length);
     // Loose rocks on the cliffs, lit from the lamp's side.
     for (let i = 0; i < 260; i++) {
         const x = random.next() * WIDTH;
@@ -402,8 +402,24 @@ export const game: GameDefinition = {
     bot: () => escort(1),
     places: {
         ...places,
+        map,
+        // Lamps saved anywhere help everywhere, so it pays to go back.
+        marks: {
+            counter: 'charge',
+            most: CHARGE,
+            color: '#ffd36e',
+            gives: (lamps) => {
+                const embers = gifts(lamps);
+                return embers
+                    ? `${lamps} lamps: ${embers} extra ${
+                          embers === 1 ? 'ember' : 'embers'
+                      }`
+                    : undefined;
+            },
+        },
         nodes: places.nodes.map((place, i) => ({
             ...place,
+            spec: (lamps: number) => specWith(place.id, lamps),
             bot: () => escort(i + 1),
         })),
     },

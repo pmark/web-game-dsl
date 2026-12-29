@@ -169,7 +169,7 @@ them and show how to write each one.
 | Stopping something from shooting | A status with `speed` 0 stops steering, not emitters. If a weapon has to stop, grant it with a status and `clears` that status. |
 | Rules that depend on an entity's own health | Only `defeat` reacts to health. A boss's second phase can be a new kind that the first one drops. |
 | Endless waves | A `spawn` happens once, or once each time its `state` begins, so two states that lead to each other repeat their waves. Or give an `emitter` to a kind that stands still, and set `limits`. |
-| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page. |
+| Drawing, sound, menus or saving in the rules | These belong to the page, and the engine helps with the first three: see [3D background](#3d-background), [Pictures and sound](#pictures-and-sound) and [Add a HUD or menus with React](#add-a-hud-or-menus-with-react). For effects of your own, a snapshot's `left` says what was defeated, expired or removed. Nothing reports a bounce. Saving is up to the page, with [openRecord](gamespec-reference.md#openrecord). |
 | Music or looping sound | Sounds play once. For music, use the browser's own audio, starting it after a tap. |
 
 ## After a win
@@ -245,17 +245,37 @@ export const game: GameDefinition = {
 
 ## Places to choose from
 
-For a journey, where a win opens the next places and the player picks one, give the
+For a journey, where a win opens the next places and the player taps one on a map, give the
 scaffold `places`, and no `next` or `levels`:
 
 ```ts
-export const places = {
+export const places: Places = {
     start: 'harbor',
     nodes: [
         { id: 'harbor', name: 'Harbor', about: 'Leave the harbor.', next: ['reef', 'strait'], spec: rules(harbor) },
-        { id: 'reef', name: 'Reef', about: 'Whirlpools.', next: [], spec: rules(reef) },
-        { id: 'strait', name: 'Strait', about: 'Hard wind.', next: [], spec: rules(strait) },
+        { id: 'reef', name: 'Reef', about: 'Whirlpools.', next: [], spec: (hearts) => rules(reef, hearts) },
+        { id: 'strait', name: 'Strait', about: 'Hard wind.', next: [], spec: (hearts) => rules(strait, hearts) },
     ],
+    map: {
+        rows: [
+            '........',
+            '.R...S..',
+            '...~....',
+            '........',
+            '...H....',
+            '........',
+        ],
+        legend: {
+            '.': null,
+            '~': { picture: wave },
+            H: { place: 'harbor', picture: town, size: 2.5 },
+            R: { place: 'reef', picture: whirlpool, size: 2.5 },
+            S: { place: 'strait', picture: cliffs, size: 2.5 },
+        },
+        floor: '#1c566d',
+        road: '#ffe0a3',
+    },
+    marks: { counter: 'hearts', most: 3, color: '#ff6a5e' },
 };
 export const game: GameDefinition = {
     spec: rules(harbor), // The rules of its start.
@@ -264,16 +284,29 @@ export const game: GameDefinition = {
 };
 ```
 
-- **A win shows a button for each place in `next`,** with its `about` above them. A place
-  without a `next` ends the journey. Places that weren't chosen stay closed until the next one.
-- **A loss offers the same place again,** and any other that was open beside it. Start over plays
-  the same place. What was won stays won.
-- **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all.
+- **The map is a drawing.** Each place is one letter with a picture to tap, and other letters are
+  scenery. The roads draw themselves from `next`. Closed places are dark, and the one to play
+  next glows, so nobody has to read. Make the drawing a little less tall than the game, because
+  the `about` of the glowing place goes under it. A place needs a `size` of a quarter to a third of
+  the width, for thumbs on small phones.
+- **What was won is kept** on the device under the game's `title`, so the journey goes on after
+  the page closes. **New journey** on the map starts it afresh, after asking. A bot's wins with
+  `?autoplay` aren't kept.
+- **Every open place can be played again.** Both sides of a fork stay open.
+- **`marks`** say how well a place was won, by a counter such as the hearts that were left. The best
+  of each place shows as dots on the map. All of them added up go to every `spec` that is a function, so
+  what was won in one place can help in the others. That is a reason to go back.
+  Let `gives` say on the map what they give.
+- **A loss offers the same place again,** and Start over plays the same place.
+- **Every place needs the same kinds, statuses, counters and arena size.** Staging checks them all,
+  with no marks and with all of them.
 - **Check every place with the bots.** Let `specFor` in `bot.ts` go through them in turn, as
-  [Beacon Defense](../demos/beacon-campaign/bot.ts) does.
+  [Beacon Defense](../demos/beacon-campaign/bot.ts) does. Then test that a careless player
+  still loses with every mark, as [its tests](../demos/beacon-campaign/beacon-campaign.test.ts) do.
 
-A page of your own can use the [world map](../src/gamespec/worldMap.ts) behind it. It only
-says which places are open: `enter` one, and `finish` it as won or lost.
+A page of your own can use the pieces: [createWorldMap](gamespec-reference.md#createworldmap) says
+which places are open, [createAreaMap](gamespec-reference.md#createareamap) makes the picture for
+the `cover` of a menu, and [openRecord](gamespec-reference.md#openrecord) keeps the progress.
 
 ## A world larger than the screen
 

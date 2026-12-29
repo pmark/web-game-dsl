@@ -9,49 +9,96 @@ const spec = {
         { id: 'lighthouse', next: [] },
     ],
 };
+const ids = spec.nodes.map(({ id }) => id);
 
-test.each(['shoals', 'breakwater'])(
-    'advances through %s only on wins',
-    (branch) => {
-        const map = createWorldMap(spec);
-        expect(map.enter(branch)).toBe(false);
-        expect(map.finish('won')).toBe(false);
-        expect(map.enter('harbor')).toBe(true);
-        expect(map.enter('harbor')).toBe(false);
-        expect(map.finish('lost')).toBe(true);
-        expect(map.snapshot().available).toEqual(['harbor']);
-        expect(map.enter('harbor')).toBe(true);
-        map.finish('won');
-        expect(map.snapshot().available).toEqual(['shoals', 'breakwater']);
-        expect(map.enter(branch)).toBe(true);
-        map.finish('won');
-        expect(map.snapshot().available).toEqual(['lighthouse']);
-        expect(map.enter('lighthouse')).toBe(true);
-        map.finish('lost');
-        expect(map.snapshot().available).toEqual(['lighthouse']);
-        expect(map.enter('lighthouse')).toBe(true);
-        map.finish('won');
-        expect(map.snapshot()).toEqual({
-            cleared: ['harbor', branch, 'lighthouse'],
-            current: null,
-            available: [],
-            complete: true,
-        });
-        map.reset();
-        expect(map.snapshot().available).toEqual(['harbor']);
-    },
-);
+/** Plays a place and says whether it was open. */
+function win(map: ReturnType<typeof createWorldMap>, id: string, marks = 0) {
+    return map.enter(id) && map.finish('won', marks);
+}
 
-test('map snapshots and authored connections are detached', () => {
+test('only a win opens the places after it, and what is open stays open', () => {
+    const map = createWorldMap(spec);
+    expect(map.finish('won')).toBe(false);
+    expect(map.enter('shoals')).toBe(false);
+    expect(map.enter('harbor')).toBe(true);
+    expect(map.finish('lost', 3)).toBe(true);
+    expect(map.snapshot()).toMatchObject({ won: [], open: ['harbor'] });
+    win(map, 'harbor');
+    expect(map.snapshot().open).toEqual(['harbor', 'shoals', 'breakwater']);
+    win(map, 'shoals');
+    expect(map.snapshot()).toMatchObject({ open: ids, reached: false });
+    win(map, 'lighthouse');
+    expect(map.snapshot().reached).toBe(true);
+    expect(win(map, 'breakwater')).toBe(true);
+});
+
+test('a place can be played again, and keeps its most marks', () => {
+    const map = createWorldMap(spec);
+    win(map, 'harbor', 1);
+    win(map, 'harbor', 3);
+    win(map, 'harbor', 2);
+    win(map, 'shoals', 2);
+    const { marks, total } = map.snapshot();
+    expect(marks).toEqual({ harbor: 3, shoals: 2 });
+    expect(total).toBe(5);
+});
+
+test('suggests what to play next', () => {
+    const map = createWorldMap(spec);
+    const next = () => map.snapshot().suggested;
+    expect(next()).toBe('harbor');
+    win(map, 'harbor', 2);
+    expect(next()).toBe('shoals');
+    // The one that was lost.
+    map.enter('breakwater');
+    map.finish('lost');
+    expect(next()).toBe('breakwater');
+    win(map, 'breakwater', 3);
+    expect(next()).toBe('lighthouse');
+    win(map, 'lighthouse', 3);
+    expect(next()).toBe('shoals');
+    win(map, 'shoals', 3);
+    expect(next()).toBe('harbor');
+});
+
+test('goes on from its record on another visit, and from another player’s', () => {
+    const map = createWorldMap(spec);
+    win(map, 'harbor', 2);
+    win(map, 'shoals', 1);
+    const kept = JSON.parse(JSON.stringify(map.record()));
+    expect(kept).toEqual({ v: 1, won: { harbor: 2, shoals: 1 } });
+    const later = createWorldMap(spec, kept);
+    expect(later.snapshot()).toMatchObject({ open: ids, total: 3 });
+    later.load({ v: 1, won: { harbor: 1 } });
+    expect(later.snapshot()).toMatchObject({ won: ['harbor'], total: 1 });
+    later.load();
+    expect(later.snapshot()).toMatchObject({ won: [], open: ['harbor'] });
+});
+
+test.each([
+    undefined,
+    null,
+    'x',
+    7,
+    {},
+    { v: 1 },
+    { v: 1, won: null },
+    { v: 2, won: { harbor: 1 } },
+    { v: 1, won: { harbor: 'three', shoals: -1, gone: 3 } },
+])('starts afresh from a record like %j', (record) => {
+    const { won, open, total } = createWorldMap(spec, record).snapshot();
+    expect([won, open, total]).toEqual([[], ['harbor'], 0]);
+});
+
+test('snapshots and authored connections are detached', () => {
     const input = structuredClone(spec);
     const map = createWorldMap(input);
     input.nodes[0].next.length = 0;
-    map.enter('harbor');
-    map.finish('won');
+    win(map, 'harbor');
     const view = map.snapshot();
-    view.available.length = 0;
-    view.cleared.length = 0;
-    expect(map.snapshot().available).toEqual(['shoals', 'breakwater']);
+    view.open.length = 0;
+    view.won.length = 0;
+    expect(map.snapshot().open).toHaveLength(3);
 });
 
 test.each([

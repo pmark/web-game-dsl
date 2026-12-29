@@ -4,6 +4,7 @@ import {
     createBest,
     createLevels,
 } from '../src/gamespec/arcade.js';
+import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
 import { createGauge } from '../src/gamespec/gauge.js';
 import { showSticks } from '../src/gamespec/joystick.js';
@@ -15,6 +16,7 @@ import {
 } from '../src/gamespec/pilot.js';
 import { type Frame, type Phase, play } from '../src/gamespec/play.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
+import { openRecord } from '../src/gamespec/record.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -250,53 +252,103 @@ function playLevel(spec: GameDefinition['spec'], number = level) {
 }
 
 const places = game.places && createWorldMap(game.places);
+const journey = game.places && openRecord(game.title);
 /** The place that is being played. */
 let place: Place | undefined;
-/** Starts one of the open places. */
+/** Starts one of the open places, with what the whole journey has earned. */
 function enterPlace(id: string) {
     if (!places?.enter(id)) return;
     place = game.places?.nodes.find((node) => node.id === id);
-    if (place) playLevel(place.spec, 1);
+    if (!place) return;
+    const { spec } = place;
+    playLevel(
+        typeof spec === 'function' ? spec(places.snapshot().total) : spec,
+        1,
+    );
 }
 
-/** Shows how a place went and where to go from there. */
+const areaMap =
+    game.places &&
+    createAreaMap(
+        game.places.map,
+        game.places,
+        (id) => {
+            screen.hide();
+            enterPlace(id);
+        },
+        game.places.marks,
+    );
+/** Shows where the journey stands. */
+function showMap() {
+    if (!places || !game.places || !areaMap) return;
+    const now = places.snapshot();
+    const { nodes, marks } = game.places;
+    const about = nodes.find(({ id }) => id === now.suggested)?.about;
+    screen.show({
+        title: 'Map',
+        cover: areaMap.show(
+            now,
+            [about, marks?.gives?.(now.total)].filter(Boolean).join('\n'),
+        ),
+        actions: [
+            { label: 'Play', press: () => enterPlace(now.suggested) },
+            { label: 'New journey', press: askAfresh, small: true },
+        ],
+    });
+}
+
+/** What was won on earlier days shouldn't go with one tap. */
+function askAfresh() {
+    screen.show({
+        title: 'Start a new journey?',
+        text: 'Every place you won closes again. Your best scores stay.',
+        actions: [
+            { label: 'Keep mine', press: showMap },
+            {
+                label: 'New journey',
+                press() {
+                    places?.load();
+                    journey?.write(places?.record());
+                    beginAgain();
+                },
+                small: true,
+            },
+        ],
+    });
+}
+
+/** Keeps how a place went, and shows it. */
 function showPlaces() {
     const end = run.snapshot();
     const won = end.status === 'won';
     if (!places || !game.places || !place) return;
-    places.finish(won ? 'won' : 'lost');
-    const { available, cleared, complete } = places.snapshot();
-    const played = place.id;
-    const open = game.places.nodes
-        .filter(({ id }) => available.includes(id))
-        // The one that was lost comes first.
-        .sort((a, b) => Number(b.id === played) - Number(a.id === played));
-    const actions: MenuAction[] = complete
-        ? [{ label: 'Play again', press: beginAgain }]
-        : open.map(({ id, name }) => ({
-              label: id === played ? 'Try again' : name,
-              press: () => enterPlace(id),
-          }));
-    if (cleared.length && !complete)
-        actions.push({
-            label: 'From the start',
-            press: beginAgain,
-            small: true,
-        });
+    const { marks } = game.places;
+    const { reached } = places.snapshot();
+    const got = marks ? end.counters[marks.counter] : 0;
+    places.finish(won ? 'won' : 'lost', got);
+    // A bot's journey is nobody's.
+    if (won && !autoplay) journey?.write(places.record());
+    const now = places.snapshot();
+    const { id, name } = place;
+    const again: MenuAction = {
+        label: won ? 'Play again' : 'Try again',
+        press: () => enterPlace(id),
+        small: won,
+    };
+    const map: MenuAction = { label: 'Map', press: showMap, small: !won };
+    const actions = won
+        ? [map, again]
+        : now.won.length
+          ? [again, map]
+          : [again];
     screen.show({
-        title: complete
-            ? 'You won!'
-            : won
-              ? `${place.name} clear!`
-              : 'Game over',
-        text: won
-            ? open
-                  .map(({ name, about }) =>
-                      open.length > 1 ? `${name}: ${about}` : about,
-                  )
-                  .join('\n')
-            : undefined,
+        title: !won
+            ? 'Game over'
+            : now.reached && !reached
+              ? 'You won!'
+              : `${name} clear!`,
         ...results(end),
+        content: won && marks ? markDots(got, marks) : undefined,
         actions: watching ? [] : actions,
         ends: true,
     });
@@ -720,8 +772,11 @@ function beginAgain() {
         thumbs?.forget();
         enterLevel();
     } else if (game.places) {
-        places?.reset();
-        enterPlace(game.places.start);
+        places?.load(autoplay ? undefined : journey?.read());
+        // The first place teaches the game, so nobody has to find it on a map.
+        if (autoplay || !places?.snapshot().won.length)
+            enterPlace(game.places.start);
+        else showMap();
     } else playLevel(game.spec, 1);
 }
 const screen = createScreen({
@@ -738,11 +793,16 @@ const screen = createScreen({
         if (score !== undefined && !autoplay)
             bestHere().offer(run.snapshot().counters[score]);
         // What was won before stays.
-        if (place) playLevel(place.spec, 1);
+        if (place) enterPlace(place.id);
         else beginAgain();
     },
     sounds,
-    paused: () => ({ text: game.instructions }),
+    paused: () => ({
+        text: game.instructions,
+        actions: places?.snapshot().won.length
+            ? [{ label: 'Map', press: showMap, small: true }]
+            : [],
+    }),
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
