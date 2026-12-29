@@ -19,7 +19,7 @@ only three rules:
 
 | Rule | What it says |
 | --- | --- |
-| Glue drains | Skin that is lifted pulls on the cells beside it, and wears their glue away with time |
+| Glue drains | While a hand pulls, skin that is lifted pulls on the cells beside it, and wears their glue away with time |
 | Bonds tear | A bond that is stretched too far wears out, sooner the further it is stretched |
 | Spots are weak | Bonds near a cracked spot take a quarter of the stretch |
 

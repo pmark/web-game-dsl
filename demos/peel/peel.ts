@@ -63,6 +63,9 @@ const THICK = 0.06;
 const GRAVITY = 5;
 /** Cells left alone in an island this small fall off by themselves. */
 const CRUMB = 7;
+/** How far from the middle a piece comes to lie, and how hard it is pushed there. */
+const CLEAR = 1.3;
+const PUSH = 12;
 /** Where the player looks from. The ball rolls to keep the peeling edge there. */
 const FRONT: Vector = [0, -0.2, 0.98];
 
@@ -331,7 +334,7 @@ export function createPeel(skin: Skin, seed: number) {
     }
 
     /** Pieces that are off the ball, until they lie still. */
-    const flying: { cells: number[]; age: number }[] = [];
+    const flying: { cells: number[]; age: number; way: Vector }[] = [];
     /** Pieces that lie still, which are handed over once. */
     let landed: number[][] = [];
     const isFlying = new Uint8Array(cells);
@@ -357,7 +360,7 @@ export function createPeel(skin: Skin, seed: number) {
             speed[i * 3 + 1] = way[1] * pace + x * spin;
             speed[i * 3 + 2] = 1.1;
         }
-        flying.push({ cells: group, age: 0 });
+        flying.push({ cells: group, age: 0, way });
         if (group.length > CRUMB) {
             pieces++;
             news.push('piece');
@@ -468,8 +471,11 @@ export function createPeel(skin: Skin, seed: number) {
     const least = new Float32Array(cells).fill(1);
 
     function substep(h: number) {
-        const drag = Math.exp(-h * 4);
+        const slow = Math.exp(-h * 4);
+        // Pieces that are off drop onto the table. Skin that hangs on moves as if held back.
+        const free = Math.exp(-h * 1.2);
         for (const i of loose) {
+            const drag = isFlying[i] ? free : slow;
             for (let n = i * 3; n < i * 3 + 3; n++) {
                 before[n] = at[n];
                 speed[n] *= drag;
@@ -579,7 +585,7 @@ export function createPeel(skin: Skin, seed: number) {
                 most.splice(place, 0, part);
                 most.pop();
             }
-            if (part > 1) {
+            if (part > 1 && held >= 0 && !isFlying[i]) {
                 wear[bond] += (part - 1) * skin.tearing * dt;
                 if (wear[bond] >= 1) {
                     cut(bond);
@@ -600,12 +606,17 @@ export function createPeel(skin: Skin, seed: number) {
                 if (size === 0) continue;
                 load[a] = load[a + 1] = load[a + 2] = 0;
                 if (size <= skin.glue) continue;
+                // Only a hand peels. Skin that is let go stays as it is.
+                if (held < 0) continue;
                 glue[i] -= (size / skin.glue - 1) * skin.release * dt;
                 if (glue[i] <= 0) detach(i);
             }
     }
 
-    /** Rolls the ball around an axis, by an angle in radians. Everything stuck to it goes along. */
+    /**
+     * Rolls the ball around an axis, by an angle in radians. All skin on it goes along,
+     * except for the loose skin in the hand.
+     */
     function rollBy(axis: Vector, angle: number) {
         const [x, y, z] = unit(axis);
         const c = Math.cos(angle);
@@ -630,8 +641,15 @@ export function createPeel(skin: Skin, seed: number) {
                     by[r * 3 + 1] * old[3 + n] +
                     by[r * 3 + 2] * old[6 + n];
         for (let i = 0; i < cells; i++) {
-            if (stuck[i] !== 1) continue;
             const a = i * 3;
+            if (stuck[i] === 0 && !isFlying[i] && !(held >= 0 && mine.has(i)))
+                for (const list of [at, speed]) {
+                    const [x, y, z] = [list[a], list[a + 1], list[a + 2]];
+                    for (let r = 0; r < 3; r++)
+                        list[a + r] =
+                            by[r * 3] * x + by[r * 3 + 1] * y + by[r * 3 + 2] * z;
+                }
+            if (stuck[i] !== 1) continue;
             for (let r = 0; r < 3; r++)
                 at[a + r] =
                     roll[r * 3] * rest[a] +
@@ -642,10 +660,12 @@ export function createPeel(skin: Skin, seed: number) {
 
     /** The way to the edge that is being peeled, looked up now and then. */
     let toEdge: Vector | undefined;
+    /** Loose skin that hangs together with what the hand holds. */
+    let mine = new Set<number>();
     function findEdge() {
         toEdge = undefined;
         const edge: [number, number, number] = [0, 0, 0];
-        const mine = new Set(joined(held, (j) => stuck[j] === 0));
+        mine = new Set(joined(held, (j) => stuck[j] === 0));
         for (const bond of pulls) {
             const i = ends[bond * 2];
             const j = ends[bond * 2 + 1];
@@ -663,7 +683,9 @@ export function createPeel(skin: Skin, seed: number) {
         if (!way) return;
         const angle = Math.acos(Math.max(-1, Math.min(1, dot(way, FRONT))));
         if (angle < 0.05) return;
-        rollBy(cross(way, FRONT), Math.min(angle * 1.8, 1.5) * dt);
+        // From right behind, any way round will do.
+        const axis: Vector = angle > 3.1 ? [1, 0, 0] : cross(way, FRONT);
+        rollBy(axis, Math.min(angle * 1.8, 1.5) * dt);
     }
 
     /** Whether there is something to take hold of there: a cut edge, or skin that was pulled away. */
@@ -695,6 +717,28 @@ export function createPeel(skin: Skin, seed: number) {
     }
     const total = left;
 
+    /** Moves a piece clear of the ball, and tells whether it lies still. */
+    function settled({ cells: group, age, way }: (typeof flying)[number], dt: number) {
+        let x = 0;
+        let y = 0;
+        let fastest = 0;
+        for (const i of group) {
+            const a = i * 3;
+            x += at[a] / group.length;
+            y += at[a + 1] / group.length;
+            fastest = Math.max(
+                fastest,
+                Math.abs(speed[a]) + Math.abs(speed[a + 1]) + Math.abs(speed[a + 2]),
+            );
+        }
+        if (Math.hypot(x, y) < CLEAR)
+            for (const i of group) {
+                speed[i * 3] += way[0] * PUSH * dt;
+                speed[i * 3 + 1] += way[1] * PUSH * dt;
+            }
+        return age > 0.5 && (fastest < 0.3 || age > 4);
+    }
+
     return {
         net,
         at,
@@ -724,6 +768,7 @@ export function createPeel(skin: Skin, seed: number) {
                 if (whole[bondAt[i * 6 + k]]) near.push(ring[i * 6 + k]);
             if (stuck[i] === 1) for (const j of near) detach(j);
             held = i;
+            mine = new Set(joined(i, (j) => stuck[j] === 0));
             changed = urgent = true;
             grip = new Set(near);
             for (const j of near)
@@ -744,7 +789,6 @@ export function createPeel(skin: Skin, seed: number) {
         rollBy,
         /** Moves everything on by one tick, and says what happened. */
         tick(): readonly Happening[] {
-            news = [];
             ticks++;
             const dt = 1 / TICKS;
             // Looking everything over takes long, so it happens 30 times a second.
@@ -762,13 +806,15 @@ export function createPeel(skin: Skin, seed: number) {
             for (let n = flying.length - 1; n >= 0; n--) {
                 const piece = flying[n];
                 piece.age += dt;
-                if (piece.age < 1.6) continue;
+                if (!settled(piece, dt)) continue;
                 flying.splice(n, 1);
                 for (const i of piece.cells) stuck[i] = -1;
                 landed.push(piece.cells);
                 changed = true;
             }
-            return news;
+            const all = news;
+            news = [];
+            return all;
         },
         /** Pieces that lie still since the last call. They don't move again. */
         takeLanded() {

@@ -640,6 +640,8 @@ bumps *= 1. - .6 * inner;`,
         width = entry.contentRect.width;
         height = entry.contentRect.height;
         fit();
+        // A new size empties the canvas, and a paused game draws nothing by itself.
+        renderer.render(scene, camera);
     }).observe(canvas);
     const levels: [[number, boolean], ...[number, boolean][]] = plain
         ? [[SOFT, false]]

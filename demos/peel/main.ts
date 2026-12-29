@@ -64,7 +64,7 @@ let peel = createPeel(skin, 1);
 let bot = createBot(peel, 2.4);
 let phase: 'ready' | 'playing' | 'paused' | 'over' = 'ready';
 /** The clock waits for the first pull. */
-let started = 0;
+let started = -1;
 let finger: { id: number; x: number; y: number; lift: number } | undefined;
 let shown = '';
 let quiet = 0;
@@ -126,14 +126,16 @@ function begin() {
     // Another orange each time, with its weak spots somewhere else.
     peel = createPeel(skin, autoplay ? 3 : 1 + Math.floor(Math.random() * 1e6));
     bot = createBot(peel, 2.4);
+    turn[0] = turn[1] = 0;
     look.reset(peel);
-    started = 0;
+    started = -1;
     shown = '';
     tell();
     change('playing');
 }
 
 function finish() {
+    tell();
     const seconds = (peel.ticks() - started) / TICKS;
     const pieces = peel.pieces();
     const best = readBest();
@@ -166,12 +168,16 @@ function finish() {
         actions: autoplay ? [] : [{ label: 'Next', press: begin }],
         ends: true,
     });
-    if (autoplay) setTimeout(begin, 3000);
+    const over = peel;
+    if (autoplay)
+        setTimeout(() => {
+            if (peel === over) begin();
+        }, 3000);
 }
 
 /** Updates the numbers above the game, when one changed. */
 function tell() {
-    const seconds = started ? (peel.ticks() - started) / TICKS : 0;
+    const seconds = started >= 0 ? (peel.ticks() - started) / TICKS : 0;
     const done = Math.floor(peel.done() * 100);
     const now = [clock(seconds), `${done}%`, String(peel.pieces())];
     if (now.join() === shown) return;
@@ -198,6 +204,7 @@ function letGo() {
 touchLikeApp(stage);
 stage.addEventListener('pointerdown', (event) => {
     if (phase !== 'playing' || finger || autoplay) return;
+    torn = false;
     box = canvas.getBoundingClientRect();
     // Synthetic and lost pointers can't be captured.
     if (event.isTrusted) stage.setPointerCapture(event.pointerId);
@@ -208,7 +215,7 @@ stage.addEventListener('pointerdown', (event) => {
     finger.lift = peel.at[cell * 3 + 2];
     if (!peel.grab(cell)) return;
     sounds.play('grab');
-    if (!started) started = peel.ticks();
+    if (started < 0) started = peel.ticks();
 });
 stage.addEventListener('pointermove', (event) => {
     if (finger?.id !== event.pointerId) return;
@@ -217,12 +224,14 @@ stage.addEventListener('pointermove', (event) => {
     if (!peel.holding() && phase === 'playing' && !torn) {
         const dx = (x - finger.x) * (box.width / box.height);
         const dy = y - finger.y;
-        const far = Math.hypot(dx, dy);
-        if (far > 0) peel.rollBy([-dy, dx, 0], far * 2.2);
+        turn[0] += dx * 2.2;
+        turn[1] += dy * 2.2;
     }
     finger.x = x;
     finger.y = y;
 });
+/** How far the orange still has to turn after a finger, sideways and up. It eases there, however rarely a phone reports touches. */
+const turn: [number, number] = [0, 0];
 /** A piece came off in this finger. It has to let go before it can turn the orange. */
 let torn = false;
 for (const type of ['pointerup', 'pointercancel'] as const)
@@ -241,10 +250,16 @@ document.addEventListener('visibilitychange', () => {
 
 function step() {
     if (autoplay) {
-        if (!started && peel.holding()) started = peel.ticks();
+        if (started < 0 && peel.holding()) started = peel.ticks();
         bot();
     }
     const held = peel.holding();
+    const far = Math.hypot(...turn);
+    if (far > 0.001 && !held) {
+        peel.rollBy([-turn[1], turn[0], 0], far * 0.25);
+        turn[0] *= 0.75;
+        turn[1] *= 0.75;
+    } else turn[0] = turn[1] = 0;
     if (finger && held) {
         finger.lift += (LIFT - finger.lift) * 0.09;
         peel.pull(look.reach(finger.x, finger.y, finger.lift));
@@ -311,7 +326,8 @@ let proud = 0;
 function frame(now: number) {
     requestAnimationFrame(frame);
     // A phone too slow for 30 frames a second plays slower, as catching up would make it worse.
-    const seconds = Math.min(2 / TICKS, (now - last) / 1000);
+    const real = (now - last) / 1000;
+    const seconds = Math.min(2 / TICKS, real);
     last = now;
     if (phase === 'paused' || peel.ticks() > pose) return;
     if (phase === 'playing' || phase === 'over') {
@@ -330,7 +346,7 @@ function frame(now: number) {
         tell();
     }
     point(now);
-    look.draw(phase === 'playing' ? seconds : 0);
+    look.draw(phase === 'playing' ? real : 0);
 }
 
 look.reset(peel);

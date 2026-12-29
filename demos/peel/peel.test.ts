@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createBot } from './bot';
-import { ORANGE, type Peel, TICKS, createPeel } from './peel';
+import { ORANGE, type Peel, TABLE, TICKS, createPeel } from './peel';
 import { FEW, QUICK, starsFor } from './stars';
 
 /** One steady pull from the lifted corner straight down over the fruit. */
@@ -59,6 +59,31 @@ test('skin that nobody touches stays on', () => {
     for (let i = 0; i < 5 * TICKS; i++) peel.tick();
     expect(peel.done()).toBeLessThan(0.01);
     expect(peel.pieces()).toBe(0);
+});
+
+test('rolling the orange back and forth never peels it', () => {
+    const peel = createPeel(ORANGE, 3);
+    for (let i = 0; i < 10 * TICKS; i++) {
+        peel.rollBy([0, Math.floor(i / 18) % 2 ? 1 : -1, 0], 0.12);
+        peel.tick();
+    }
+    expect(peel.done()).toBe(0);
+});
+
+test('a piece that comes off lies on the table before it is left alone', () => {
+    const peel = createPeel(ORANGE, 2);
+    const think = createBot(peel, 2.4);
+    let landed = 0;
+    for (let i = 0; i < 6 * TICKS; i++) {
+        think();
+        peel.tick();
+        for (const cells of peel.takeLanded()) {
+            landed++;
+            const lowest = Math.min(...cells.map((cell) => peel.at[cell * 3 + 2]));
+            expect(lowest - TABLE).toBeLessThan(0.05);
+        }
+    }
+    expect(landed).toBeGreaterThan(0);
 });
 
 test('a slow pull lifts more skin than a fast one', () => {
