@@ -23,6 +23,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | a rival to chase | [recordGhost](#recordghost) |
 | a world that differs from level to level | [Setting](#setting) |
 | a wreck that flies apart | [Part](#part) |
+| ability that has to be found first | [Contact](#contact) |
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -297,6 +298,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | joystick on screen | [createCabinet](#createcabinet) |
 | joystick or directional pad for the hero | [Stick](#stick) |
 | juice | [Burst](#burst) |
+| keys beside a text field | [isTyping](#istyping) |
 | knockback | [Push](#push) |
 | lake | [Water](#water) |
 | lake | [RippleOptions](#rippleoptions) |
@@ -322,6 +324,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | line that splits when it is hit | [Movement: march](#movement-march) |
 | lives and score across levels | [Levels](#levels) |
 | lives lost | [CounterDrop](#counterdrop) |
+| lock that needs three keys | [Contact](#contact) |
 | long shelf | [Box](#box) |
 | loot | [EntityDrop](#entitydrop) |
 | loot chance | [Chance](#chance) |
@@ -641,6 +644,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
+| type a name or a seed | [isTyping](#istyping) |
 | type a seed | [createDice](#createdice) |
 | unlock levels | [WorldMap](#worldmap) |
 | unlocks that stay | [openRecord](#openrecord) |
@@ -1274,6 +1278,7 @@ Acts on every pair of overlapping circles, on every tick they overlap. They over
 | `speed` | `object` | no | Limits the rule to how fast the two moved against each other in this tick, in arena units, whether steered or launched. A `push` doesn't count, because it moves things after the contacts. It is the speed before any effect of the tick, so the order of rules doesn't change it. Give at least one of the two. An orbit counts as standing still. |
 | `speed.above` | `number` | no | Only faster than this, 0 or more. |
 | `speed.atMost` | `number` | no | Only this fast or slower, 0 or more. |
+| `when` | `Condition` | no | Limits the rule to while this holds, such as a counter that says what the player has found. It is asked before any contact of the tick acts, so the order of rules doesn't change it. |
 | `effects` | `readonly ContactEffect[]` | yes | What happens, in order. |
 
 ### Proximity
@@ -1329,7 +1334,7 @@ Acts at set times. Without a `target` it can only change counters. With one, it 
 
 ### Condition
 
-What a transition or an outcome waits for. Each takes exactly one.
+What a transition, an outcome or a contact waits for. Each takes exactly one.
 
 #### Condition: tick
 
@@ -1933,7 +1938,7 @@ How much of the screen a cabinet's parts take, in CSS pixels.
 createCabinet(host: HTMLElement, title: string, { look = {}, sticks }: Readonly<{ look?: Cabinet; sticks: number }>)
 ```
 
-Puts the parts of a cabinet around a game: the lit sign, the black frame of the screen, and the control panel with its joysticks. `createScreen` calls it and lays everything out, so use that instead. Any button with a `data-push` attribute in it is an arcade push button. Set its color with `--push`, and add `data-small` for the size of a start button.
+Puts the parts of a cabinet around a game: the lit sign, the black frame of the screen, and the control panel with its joysticks. `createScreen` calls it and lays everything out, so use that instead. Any button with a `data-push` attribute in it is an arcade push button. Set its color with `--push`, and add `data-small` for the size of a start button. Where there is a mouse, `data-key` names the key that presses it, if the panel is beside the game.
 
 - `push: (button: HTMLButtonElement, at?: number) => void` Makes a button an arcade push button in the panel's next color.
 - `place: (stage: HTMLElement) => void` Tells the menus where the screen and the free part of the panel are.
@@ -2342,7 +2347,7 @@ Flies a flat game through a 3D world. The rules stay flat: the arena is a window
 | `views[].close` | `number` | no | How far away the camera is, as a part of its usual distance. Defaults to 1. |
 | `views[].round` | `number` | no | Only for `side`: how far the camera is around from straight behind, in degrees. Defaults to 78. From 40 to 60 is a three-quarter view, which shows more of the world. |
 | `views[].looks` | `number` | no | Only for `side`: how far ahead of the window's middle the camera looks. For a flyer that keeps to the back of the window. Defaults to 0. |
-| `views[].high` | `number` | no | Only for `side`: how far above the flyer the camera is, in degrees. Defaults to 5. |
+| `views[].high` | `number` | no | Not for `above`: how far above the flyer the camera is, in degrees. Defaults to 5 for `side` and 6 for `behind`. At 0 it stays under water with a flyer that does. |
 | `views[].rises` | `number` | no | Only for `side`: how much of the flyer's way up and down the camera goes along, from 0 to 1. Defaults to 0. |
 | `views[].lift` | `number` | no | How much higher everything is than the course, in arena units. For a landing, where the course is on the ground and the flyer comes down to it. Defaults to 0. |
 | `sights` | `object` | no | Two frames ahead of the flyer that show where its nose points, one behind the other, as the crosshairs of a space shooter do. `{}` is enough. They show in a view where the thumb moves the flyer, and not in one with a `lift`. |
@@ -3727,10 +3732,10 @@ What a game gives `createScene3D`.
 ### createScene3D
 
 ```ts
-createScene3D(canvas: HTMLCanvasElement, options: Scene3DOptions, force = false): Scene3D | undefined
+createScene3D(canvas: HTMLCanvasElement, given: Scene3DOptions | ((spec: GameSpec) => Scene3DOptions), force = false): Scene3D | undefined
 ```
 
-Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp.
+Draws a game in 3D on `canvas`, from the same snapshots that a flat game draws. Give the scaffold a function that calls this as `scene3d`, and it does the rest. The camera follows from behind, and `steer` keeps a thumb that slides up going up the screen. Returns undefined on a device without a graphics processor, so that the page can draw the flat game instead. `force` draws there too, slowly, for pictures and tests. If the game can't keep up, it gets less sharp. Give it a function of the level's rules for levels that differ in more than their `setting`, such as flights with a course of their own. It is asked once for each level.
 
 ## scenery.ts
 
@@ -3847,6 +3852,7 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 | `shape` | `number \| (() => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. |
 | `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
 | `tools` | `HTMLElement` | no | Buttons that are needed while playing. They become arcade push buttons on the control panel. |
+| `keys` | `string` | no | What the keys do, such as `On a keyboard, the arrow keys steer.` The Pause menu, and one whose title is the game's, say it under their text on a device with a mouse. |
 | `togglePause` | `() => void` | yes | Pauses the game, or goes on with it. |
 | `startOver` | `() => void` | yes | Ends the run and starts a new one. Do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. |
 | `sounds` | `object` | no | Adds a switch for the sound to the menus. |
@@ -3878,11 +3884,11 @@ Where the game goes, and how large it is there. It goes between its score and th
 createScreen(options: ScreenOptions)
 ```
 
-Makes a page feel like an app that is an arcade cabinet: a lit sign with the game's name, the score and the game on a black screen, and a control panel with a joystick and push buttons where the hands are. The game is as large as the device allows, and nothing scrolls. A Pause button opens a menu with Resume, Start over and the sound. All other words belong in menus, which show their words on the screen and their buttons on the panel. The parts must be children of the page's `body`. Call `changed` when the game's phase changes and `show` for the menus before and after a run. The joystick leans by itself. The page's viewport tag should have `viewport-fit=cover`. The scaffold does all of this already.
+Makes a page feel like an app that is an arcade cabinet: a lit sign with the game's name, the score and the game on a black screen, and a control panel with a joystick and push buttons where the hands are. The game is as large as the device allows, and nothing scrolls. A Pause button, Escape or P opens a menu with Resume, Start over and the sound. All other words belong in menus, which show their words on the screen and their buttons on the panel. The parts must be children of the page's `body`. Call `changed` when the game's phase changes and `show` for the menus before and after a run. The joystick leans by itself. It sets the page's viewport tag, so that a phone never zooms and the game reaches past the notch. The scaffold does all of this already.
 
-- `show: (shown: Menu) => void` Shows a menu. One that doesn't end anything also has the switch for the sound.
+- `show: (shown: Menu) => void` Shows a menu of the page's own. One that doesn't end anything also has the switch for the sound.
 - `hide: () => void` Hides the menu that is open.
-- `changed: (phase: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
+- `changed: (to: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
 - `fit: () => void` Lays the screen out again, after `shape` changed.
 
 ## shape.ts
@@ -4233,7 +4239,7 @@ Exhaust, dust and debris for a page. They change nothing in the rules. Each is a
 forcesOn(spec: GameSpec, kind: string, ticksPerSecond: number, boost = 1): (now: Pick<GameSnapshot, 'entities' | 'state'>) => Forces
 ```
 
-Reads from the rules what moves a kind, so sparks feel what it feels: its `gravity`, and every contact that gives it a `launch` with `adds`, such as a well, a fan or a wind. A new one in the spec then moves the sparks too, with nothing more to write. Call what it returns in each frame with [`play`](#play)'s frame or a snapshot, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and winds stronger for sparks than in the rules, so that short lives still show them. A `chance` makes a push that much weaker. A spark is a point, so it feels a well only inside the well's own circle, though a wide `kind` touches it a little sooner. This leaves out orders, `friction`, a contact's limit on `speed`, contacts that `kind` has only through a status, and wells that are named by the tag `launched`.
+Reads from the rules what moves a kind, so sparks feel what it feels: its `gravity`, and every contact that gives it a `launch` with `adds`, such as a well, a fan or a wind. A new one in the spec then moves the sparks too, with nothing more to write. Call what it returns in each frame with [`play`](#play)'s frame or a snapshot, and pass the result to [`createSparks`](#createsparks)'s `move`. `boost` makes wells and winds stronger for sparks than in the rules, so that short lives still show them. A `chance` makes a push that much weaker. A spark is a point, so it feels a well only inside the well's own circle, though a wide `kind` touches it a little sooner. This leaves out orders, `friction`, a contact's limit on `speed`, contacts with a `when`, contacts that `kind` has only through a status, and wells that are named by the tag `launched`.
 
 ## sprites.ts
 
@@ -4537,6 +4543,14 @@ isControl(target: EventTarget | null): boolean
 ```
 
 Whether a touch or a key there is for a button, a field or a menu, and not for the game.
+
+### isTyping
+
+```ts
+isTyping(target: EventTarget | null): boolean
+```
+
+Whether a key there is typed into a field, and so isn't for the game.
 
 ### touchLikeApp
 

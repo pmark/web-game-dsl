@@ -3,8 +3,11 @@ import { BEZEL, type Cabinet, ROOM, SLIM, createCabinet } from './cabinet.js';
 import { type Menu, type MenuAction, createMenu } from './menu.js';
 import type { Phase } from './play.js';
 import { followPlayer } from './players.js';
-import { tapWithAnyFinger } from './touch.js';
+import { isTyping, tapWithAnyFinger } from './touch.js';
 
+/** Safari on an iPhone ignores `user-scalable`. There `touchLikeApp` stops a pinch. */
+const VIEWPORT =
+    'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 /** The least room for the score above the game. */
 const BAR = 40;
 
@@ -45,6 +48,11 @@ export type ScreenOptions = Readonly<{
     status?: HTMLElement;
     /** Buttons that are needed while playing. They become arcade push buttons on the control panel. */
     tools?: HTMLElement;
+    /**
+     * What the keys do, such as `On a keyboard, the arrow keys steer.` The Pause menu, and
+     * one whose title is the game's, say it under their text on a device with a mouse.
+     */
+    keys?: string;
     /** Pauses the game, or goes on with it. */
     togglePause: () => void;
     /**
@@ -110,13 +118,14 @@ export function fitScreen(
  * Makes a page feel like an app that is an arcade cabinet: a lit sign with the
  * game's name, the score and the game on a black screen, and a control panel
  * with a joystick and push buttons where the hands are. The game is as large as the
- * device allows, and nothing scrolls. A Pause button opens a menu with Resume,
+ * device allows, and nothing scrolls. A Pause button, Escape or P opens a menu with Resume,
  * Start over and the sound. All other words belong in menus, which show their
  * words on the screen and their buttons on the panel.
  *
  * The parts must be children of the page's `body`. Call `changed` when the
  * game's phase changes and `show` for
- * the menus before and after a run. The joystick leans by itself. The page's viewport tag should have `viewport-fit=cover`.
+ * the menus before and after a run. The joystick leans by itself. It sets the page's
+ * viewport tag, so that a phone never zooms and the game reaches past the notch.
  *
  * The scaffold does all of this already.
  *
@@ -126,6 +135,16 @@ export function createScreen(options: ScreenOptions) {
     const { stage, status, tools, sounds, sticks = 1 } = options;
     const host = document.body;
     followPlayer();
+    // In one place, so that no page can forget a part of it.
+    let viewport = document.querySelector<HTMLMetaElement>(
+        'meta[name=viewport]',
+    );
+    if (!viewport) {
+        viewport = document.createElement('meta');
+        viewport.name = 'viewport';
+        document.head.append(viewport);
+    }
+    viewport.content = VIEWPORT;
     const style = document.createElement('style');
     style.textContent = STYLE;
     // First, so that a page's own rules win.
@@ -145,6 +164,24 @@ export function createScreen(options: ScreenOptions) {
     for (const [name, part] of Object.entries({ stage, status, tools, pause }))
         if (part) part.dataset.part = name;
     host.append(pause);
+    pause.dataset.key = 'Esc';
+    pause.setAttribute('aria-keyshortcuts', 'Escape P');
+    let phase: Phase = 'ready';
+    /** Whether a menu of the page's own is open, such as one that Pause leads to. */
+    let aside = false;
+    addEventListener('keydown', (event) => {
+        const { key, target, repeat } = event;
+        if (event.ctrlKey || event.metaKey || event.altKey || repeat) return;
+        // `play` may have paused for this key already.
+        if (event.defaultPrevented) return;
+        if (key !== 'Escape' && key.toLowerCase() !== 'p') return;
+        if (phase !== 'playing' && phase !== 'paused') return;
+        // Escape means back there, and never go on.
+        if (key === 'Escape' && phase === 'paused' && aside) return;
+        if (isTyping(target)) return;
+        event.preventDefault();
+        options.togglePause();
+    });
     host.dataset.screen = 'above';
     const cabinet = createCabinet(host, options.title, {
         look: options.cabinet,
@@ -215,6 +252,7 @@ export function createScreen(options: ScreenOptions) {
         host.dataset.screen = fits.layout;
         stage.style.width = `${fits.width}px`;
         stage.style.height = `${fits.height}px`;
+        host.style.setProperty('--stage-h', `${fits.height}px`);
         cabinet.place(stage);
         menu.fit();
     }
@@ -236,8 +274,21 @@ export function createScreen(options: ScreenOptions) {
             : [];
 
     /** Shows a menu. One that doesn't end anything also has the switch for the sound. */
-    function show(shown: Menu) {
-        const { actions = [], ends } = shown;
+    function show(menuShown: Menu, teaches = false) {
+        const { actions = [], ends } = menuShown;
+        const tells =
+            options.keys &&
+            teaches &&
+            globalThis.matchMedia?.('(hover: hover) and (pointer: fine)')
+                .matches;
+        const shown = tells
+            ? {
+                  ...menuShown,
+                  text: [menuShown.text, options.keys]
+                      .filter(Boolean)
+                      .join('\n\n'),
+              }
+            : menuShown;
         menu.show(
             ends || actions.length === 0
                 ? shown
@@ -246,16 +297,28 @@ export function createScreen(options: ScreenOptions) {
     }
 
     return {
-        show,
+        /** Shows a menu of the page's own. One that doesn't end anything also has the switch for the sound. */
+        show(shown: Menu) {
+            aside = true;
+            show(
+                shown,
+                shown.title === options.title &&
+                    !shown.ends &&
+                    !shown.cover &&
+                    shown.actions !== undefined,
+            );
+        },
         /** Hides the menu that is open. */
         hide: menu.hide,
         /** Call it when the game's phase changes. Paused has its menu here, and the page shows the others. */
-        changed(phase: Phase) {
+        changed(to: Phase) {
+            phase = to;
+            aside = false;
             pause.hidden = phase !== 'playing';
             if (phase === 'playing') menu.hide();
             if (phase !== 'paused' || options.paused === false) return;
             const { actions = [], ...more } = options.paused?.() ?? {};
-            show({
+            const paused: Menu = {
                 title: 'Paused',
                 ...more,
                 actions: [
@@ -267,7 +330,8 @@ export function createScreen(options: ScreenOptions) {
                         small: true,
                     },
                 ],
-            });
+            };
+            show(paused, !paused.cover);
         },
         /** Lays the screen out again, after `shape` changed. */
         fit,

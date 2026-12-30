@@ -407,6 +407,10 @@ export const game: GameDefinition = {
 - **The rules start with what the player has.** A [command](gamespec-reference.md#command) can
   take coins as its `cost`, and a transition can wait until there are enough. The `coins` in the
   `spec` are only for someone new.
+- **An ability to find,** as in Mega Man, is a counter that starts at 0, and contacts with a
+  [`when`](gamespec-reference.md#contact) that asks for 1. One rule then works in every level. Show something out of reach early, so
+  that coming back with the ability is a treat. When it is won, stop everything for a moment, show it on the hero from
+  then on, and let the player set it off. One that just happens isn't noticed. Copy the recipe [Find an ability, or a key](gamespec-triggers.md#find-an-ability-or-a-key).
 - **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
   pauses. Don't keep a counter that a run has to start afresh with, such as lives.
   Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
@@ -924,6 +928,8 @@ itself. Copy [Stunt Jet](../demos/stunt-jet/README.md).
   write `from: { state: 'landing' }`. [`kit/rescues.ts`](../demos/stunt-jet/kit/rescues.ts) has the rules of such a stop.
 - **Dive into the sea** by laying the course about 5 under the water, so that the window lies across the waves. Give the water `under`, and it can be
   seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](../demos/stunt-jet/kit/sea.ts).
+- **Give each level a flight of its own** with a function in place of the options: `createScene3D(canvas, (spec) => options, force)`. Every level still
+  needs the same kinds, statuses and counters.
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
 
@@ -1227,6 +1233,11 @@ nothing more:
 - **The panel has what the hands need**: the joystick, if the game is steered with one, the
   buttons in `tools` and a small Pause button. The joystick leans with the thumb, which may
   slide anywhere on the page.
+- **On a wide screen everything stays next to the game.** The score, the joystick and the buttons
+  never go farther than 280 pixels from it, so nothing hides in a corner of a laptop.
+- **Keys work too.** Escape and P pause. The space bar presses the button of a game that has just
+  one in `tools`. Where there is a mouse, the title and Pause menus say what steers, and buttons
+  beside the game name their keys.
 - **All other words are in menus**: the title and how to play, Pause, and how a run went. The
   words are on the cabinet's screen and the buttons on its panel.
 
@@ -1245,10 +1256,10 @@ cabinet: {
 ```
 
 A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
-Its parts are children of `body`:
+Its parts are children of `body`. It also sets the page's viewport, so a phone never zooms:
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <body>
     <div id="status"><div data-row><span id="wave"></span><span id="gold"></span></div></div>
     <div id="stage">
@@ -1269,6 +1280,7 @@ const screen = createScreen({
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),
+    keys: 'On a keyboard, 1 to 4 choose a tower.', // For the menus, where there is a mouse.
     togglePause: game.togglePause,
     startOver: begin,
     paused: () => ({ text: 'Tap a pad to build.' }),
