@@ -1,5 +1,7 @@
 # Honey Hurry
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/honey-hurry/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/honey-hurry.md).
+
 **A case study in how little a whole game takes.** The rules are one file,
 [`spec.ts`](spec.ts), and everything below comes from them.
 

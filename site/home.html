@@ -34,20 +34,21 @@
 </h1>
 <div>
 <p>{{ABOUT}}</p>
-<a class="play" href="play/">Play the games</a>
+<a class="play" href="#games">See the games</a>
 </div>
 </div>
-<nav><a href="agents/">Use your agent</a><a href="#start">Get started</a><a href="play/">Case studies</a><a href="{{DOCS}}gamespec-authoring.md">Guide</a><a href="{{DOCS}}gamespec-reference.md">Reference</a><a href="{{REPOSITORY}}">Source</a></nav>
+<nav><a href="#games">Games</a><a href="#first">Your first rules</a><a href="#start">Start your own</a><a href="{{DOCS}}gamespec-authoring.md">Guide</a><a href="{{DOCS}}gamespec-reference.md">Reference</a><a href="{{REPOSITORY}}">Source</a></nav>
 
-<div class="tldr">
-<h2>Make a game by asking for it</h2>
-<p><b>TL;DR</b> Give your coding agent one prompt. It sets everything up, shows you a finished game, then builds yours and tests it with bots. You play it, say what felt wrong, and get one file to share.</p>
-<a class="play" href="agents/">See how it works</a>
-</div>
+<section id="games">
+<h2>Eight games to learn from</h2>
+<p class="note">Each one shows something different, and how to make a game like it: step by step, with the real rules, and every step running on the page.</p>
+<ul class="games">{{GAMES}}
+</ul>
+</section>
 
-<section class="build">
-<h2>Build one here</h2>
-<p class="note">This game runs exactly the rules you see here. Drag on it to take over from the bot, then add more rules.</p>
+<section class="build" id="first">
+<h2>Your first rules</h2>
+<p class="note">New to this? Start here, with a whole game in four steps. It runs exactly the rules you see. Drag on it to take over from the bot.</p>
 <div class="bench">
 <div class="screen">
 <canvas id="game" tabindex="0" role="application" aria-label="The example game. Steer with the arrow keys."></canvas>
@@ -58,44 +59,11 @@
 </div>
 </section>
 
-<section>
-<h2>Seven case studies</h2>
-<p class="note">Each game is here to show one thing. Beside it is a rule from its own code. Play it, then read the rest.</p>
-<ul class="rules">{{RULES}}
-</ul>
-</section>
-
-<section>
-<h2>Made for coding agents</h2>
-<p class="note">An agent writes down what is in the game and what happens. The engine already moves things, finds hits, runs waves and draws every frame.</p>
-<div class="reasons">
-<div>
-<h3>Mistakes explain themselves</h3>
-<p>A name that doesn’t exist is refused before the game starts, with the ones that do.</p>
-<pre><code>{{WRONG}}
-
-<b>{{MESSAGE}}</b></code></pre>
-</div>
-<div>
-<h3>Every option can be looked up</h3>
-<p>The <a href="{{DOCS}}gamespec-reference.md#find-a-feature-by-idea">reference</a> finds options by game idea, such as “critical hits” or “whirlpool”. It is written from the engine’s own code, and a test fails when it falls behind.</p>
-</div>
-<div>
-<h3>A run can be repeated</h3>
-<p>The same rules and the same input always play out the same way, so a bug can be played again, tick for tick.</p>
-</div>
-<div>
-<h3>Bots can try it first</h3>
-<p>They play a game many times and count wins, losses and runs that never end. Another check measures the frame rate on a slowed-down computer. Whether it’s fun is still up to you.</p>
-</div>
-</div>
-</section>
-
 <section id="start">
-<h2>Make your own</h2>
+<h2>Start your own</h2>
 <p class="note">Give this to your coding agent. It opens a finished game in your browser and changes it while you watch. Then it makes yours. Change the middle to the game you want.</p>
 <blockquote>{{PROMPT}}</blockquote>
-<p class="note"><a href="agents/">What happens next, step by step</a></p>
+<p class="note"><a href="agents/">What happens next, step by step</a>. Agents can read every lesson as plain text. <a href="llms.txt">llms.txt</a> lists them.</p>
 <p class="note">Or set it up yourself. You need Git and Node.js 20 or newer. Your browser opens a game that plays itself until you touch it. Change a file, and the game changes when you save.</p>
 <pre><code>{{COMMANDS}}</code></pre>
 <a class="play" href="{{DOCS}}gamespec-authoring.md">Read the guide</a>

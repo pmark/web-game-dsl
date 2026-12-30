@@ -36,7 +36,7 @@ export const lesson: Lesson = {
         },
         {
             title: 'A power: oil shots',
-            about: 'This is all that the first power is: two drops for each shot. The fire rule and the oil rule do the rest. That goes for you too, because the hero is also a creature.',
+            about: 'This is all that the first power is: a puddle where a shot lands, whether it hits or not. The fire rule and the oil rule do the rest. That goes for you too, because the hero is also a creature.',
             look: 'Shots leave puddles. Don’t stand in one near a flame.',
             from: room(['oil'], false),
             source: [{ file: FILE, from: '    oil: {', to: '    },' }],

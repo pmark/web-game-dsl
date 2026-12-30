@@ -251,6 +251,7 @@ describe('the game uses every GameSpec option', () => {
             second: true,
             state: true,
             speed: true,
+            when: true,
             effects: true,
         });
         expectAll<keyof Proximity>(fields(list(spec.proximity)), {

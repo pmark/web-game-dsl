@@ -316,6 +316,25 @@ describe('flight', () => {
         expect(long(less(run(300), run(620)))).toBeLessThan(0.1);
     });
 
+    it('needs time to stop in the air', () => {
+        expect(() =>
+            flightIn('behind', { hovers: { states: ['rescue'], eases: 0 } }),
+        ).toThrow(/eases/);
+    });
+
+    it('can keep the camera behind as low as the flyer', () => {
+        const over = (high?: number) => {
+            const flight = flightIn('behind', {
+                views: [{ from: 0, view: 'behind', high }],
+            });
+            flight.move(shot(1, [one('jet', 10, 14)]));
+            const { eye, to } = flight.camera(0.5, 0.35);
+            return less(eye, to).z / long(less(eye, to));
+        };
+        expect(over(0)).toBeLessThan(over() - 0.05);
+        expect(over(20)).toBeGreaterThan(over() + 0.1);
+    });
+
     it('changes the view in a state of any lap, and in the state that the run begins in', () => {
         const eyes = (more: Partial<FlightOptions>, begins: string) => {
             const flight = flightIn('behind', more);

@@ -2,18 +2,7 @@
  * The examples on the homepage. The page runs exactly the rules that it shows,
  * and the README shows the same ones, so neither can say something untrue.
  */
-import { rules as honeyHurry, meadowFor } from '../demos/honey-hurry/spec';
-import { kitchenSink } from '../demos/kitchen-sink/game';
-import { rows } from '../demos/map-sketch/game';
-import { pond } from '../demos/pond/spec';
-import { sheepdog } from '../demos/sheepdog/spec';
-import { tug } from '../demos/star-tug/game';
-import { room } from '../demos/tinderbox/game';
-import {
-    type Contact,
-    type GameSpec,
-    parseGameSpec,
-} from '../src/gamespec/spec';
+import { type GameSpec, parseGameSpec } from '../src/gamespec/spec';
 
 export { print, printInside } from './print';
 
@@ -204,66 +193,6 @@ export function gameAt(step: number): GameSpec {
             spec[key] = Array.isArray(before) ? before.concat(value) : value;
         }
     return parseGameSpec(spec);
-}
-
-function contactIn(spec: GameSpec, one: string, other: string): Contact {
-    const found = spec.contacts.find(
-        ({ first, second }) => first === one && second === other,
-    );
-    if (!found) throw new Error(`No contact of ${one} and ${other} any more`);
-    return found;
-}
-
-/** What each case study shows, with a rule read out of the game itself. */
-export function caseStudies() {
-    const sheep = sheepdog.kinds.find(({ id }) => id === 'sheep');
-    if (!sheep?.movement) throw new Error('Sheepdog has no sheep any more');
-    const soda = kitchenSink.kinds.find(({ id }) => id === 'soda');
-    if (!soda) throw new Error('Kitchen Sink has no soda any more');
-    return [
-        {
-            id: 'honey-hurry',
-            title: 'A whole game in one short file',
-            about: 'A swarm that grows, a load worth risking and a sky to watch. This rule makes the swarm part around a stone and close up behind it. No code flocks.',
-            rule: contactIn(honeyHurry(meadowFor(1)), 'solid', 'winged'),
-        },
-        {
-            id: 'tinderbox',
-            title: 'Powers that combine by themselves',
-            about: 'Fire has one rule. It names no power and no enemy, so embers, oil, slimes and your own fox all burn by it, and pass it on.',
-            rule: contactIn(room([]), 'hot', 'flammable'),
-        },
-        {
-            id: 'pond',
-            title: 'A world that runs itself',
-            about: 'A pike that eats turns into a full one, which rests and may have young. Nothing says how many fish there should be, so they boom and crash.',
-            rule: contactIn(pond, 'pike', 'small'),
-        },
-        {
-            id: 'sheepdog',
-            title: 'Animals with minds of their own',
-            about: 'This is all a sheep knows. The jams at the gate, the splits and the stragglers come from it. The same rules also play in 3D.',
-            rule: { id: sheep.id, movement: sheep.movement },
-        },
-        {
-            id: 'star-tug',
-            title: 'A whole game in one gesture',
-            about: 'Pull back, let go and watch. The dock counts each crate in a line and pays ten times the count, so a long, risky line is worth much more.',
-            rule: contactIn(tug, 'dock', 'towed'),
-        },
-        {
-            id: 'map-sketch',
-            title: 'A map you can type',
-            about: 'Each letter is a thing: # is a wall, ~ a bog, ^ a fire, g a gem and b a beetle. The rules never mention a place, so you can type a map of your own.',
-            rule: rows.slice(0, 12),
-        },
-        {
-            id: 'kitchen-sink',
-            title: 'Every option in one game',
-            about: 'The place to look up how an option is used. A soda can that is hit leaves a splash, and the splash hits other cans, so one bubble can set off a row.',
-            rule: soda,
-        },
-    ];
 }
 
 /** What the engine says about a slip that is easy to make. */

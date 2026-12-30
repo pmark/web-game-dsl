@@ -681,6 +681,19 @@ export const kitchenSink = {
             speed: { above: 0.2 },
             effects: [{ type: 'damage', side: 'second', amount: 1 }],
         },
+        // Whoever is on a streak hits harder.
+        {
+            first: 'cork',
+            second: 'grease',
+            speed: { above: 0.2 },
+            when: {
+                type: 'counter',
+                counter: 'streak',
+                comparison: 'at-least',
+                value: 3,
+            },
+            effects: [{ type: 'damage', side: 'second', amount: 1 }],
+        },
         {
             first: 'cork',
             second: 'grease',

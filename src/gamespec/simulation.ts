@@ -2300,9 +2300,12 @@ export function createSimulation(data: unknown) {
     function resolveContacts() {
         walked.clear();
         still = entities.filter(({ went }) => went === 0);
-        for (const contact of spec.contacts) {
-            if (contact.state !== undefined && contact.state !== state)
-                continue;
+        const rules = spec.contacts.filter(
+            (contact) =>
+                (contact.state === undefined || contact.state === state) &&
+                (contact.when === undefined || holds(contact.when)),
+        );
+        for (const contact of rules) {
             const solid = contact.effects.some(({ type }) => type === 'push');
             const { above = -1, atMost = Number.POSITIVE_INFINITY } =
                 contact.speed ?? {};

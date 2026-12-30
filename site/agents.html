@@ -11,7 +11,7 @@
 {{STYLE}}</style>
 </head>
 <body>
-<header><a href="../">Web Game DSL</a><nav><a href="../play/">Play the games</a><a href="{{REPOSITORY}}">Source</a></nav></header>
+<header><a href="../">Web Game DSL</a><nav><a href="../#games">Games</a><a href="{{REPOSITORY}}">Source</a></nav></header>
 <main>
 <h1>
 <!-- The words are bricks, made the same way as on the retro games page. -->
@@ -160,6 +160,21 @@
 <div>
 <h3>If the library can’t do it</h3>
 <p>The agent should say so and offer the nearest thing that works. You can ask for what is missing in the <a href="{{REPOSITORY}}/issues">issues</a>.</p>
+</div>
+<div>
+<h3>Lessons it can read</h3>
+<p>Every <a href="../#games">game on this site</a> has a lesson as plain text, with the rules of each step. The prompt on a lesson’s page points your agent to it.</p>
+</div>
+<div>
+<h3>Mistakes explain themselves</h3>
+<p>A name that doesn’t exist is refused before the game starts, with the ones that do.</p>
+<pre><code>{{WRONG}}
+
+<b>{{MESSAGE}}</b></code></pre>
+</div>
+<div>
+<h3>A run can be repeated</h3>
+<p>The same rules and the same input always play out the same way, so a bug can be played again, tick for tick.</p>
 </div>
 <div>
 <h3>A crew for bigger games</h3>

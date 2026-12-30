@@ -15,11 +15,19 @@ const high: ChaseOptions = { ...options.camera, distance: 44, pitch: 76 };
 /** From high up and straight on, as the flat game shows it. */
 const start: ChaseOptions = { follows: 'dog', distance: 44, pitch: 76 };
 
+/** A flat green floor, before there is a place around the field. */
+const plain: Scene3DOptions['setting'] = () => ({
+    haze: '#cfe6df',
+    light: '#ffffff',
+    shade: '#8fa6b8',
+    land: { height: () => 0, color: () => '#86b35a' },
+});
+
 /** What is there at each step, and with each twist. */
 const looks: readonly (Scene3DOptions | undefined)[] = [
     undefined,
-    { camera: start, models: options.models },
-    { camera: options.camera, models: options.models },
+    { camera: start, models: options.models, setting: plain },
+    { camera: options.camera, models: options.models, setting: plain },
     { ...options, arrows: undefined, statuses: undefined },
     options,
     { ...options, camera: low },

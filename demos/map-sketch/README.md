@@ -1,5 +1,7 @@
 # Map Sketch
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/map-sketch/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/map-sketch.md).
+
 **A case study in maps as text.** Each letter is a thing in the game, so a person or an agent
 can read a map, change it and see what is wrong with it.
 

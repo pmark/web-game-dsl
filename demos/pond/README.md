@@ -1,5 +1,7 @@
 # Pond
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/pond/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/pond.md).
+
 **A case study in a world that runs itself.** No rule says how many fish there should be.
 The booms and the famines come from who eats whom.
 

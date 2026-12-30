@@ -1,8 +1,16 @@
 import { keeper } from '../../demos/pond/bot';
 import { game } from '../../demos/pond/game';
 import { pond } from '../../demos/pond/spec';
+import type { Player } from '../../src/gamespec/trials';
 import { type Lesson, edit, set } from './lesson';
 import { drawsGame } from './paint';
+
+/** Looks after the pond, once it has a hand to do it with. */
+export const bot = (): Player => {
+    const plays = keeper();
+    return (now, order, can) =>
+        'nets' in now.counters ? plays(now, order, can) : undefined;
+};
 
 export const lesson: Lesson = {
     id: 'pond',
@@ -93,7 +101,7 @@ export const lesson: Lesson = {
     },
     copy: 'pond',
     ask: 'a game about a meadow where grass, rabbits and foxes live off each other, and I can only plant seeds or scare off a fox',
-    bot: keeper,
+    bot,
     tools: game.tools,
     tally: game.tally,
     painter: drawsGame(game),

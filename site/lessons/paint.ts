@@ -1,6 +1,6 @@
 /** Draws the stage of a lesson from the table of pictures that its game has. */
 import type { GameDefinition } from '../../scaffold/definition';
-import { createBursts } from '../../src/gamespec/bursts';
+import { type BurstTable, createBursts } from '../../src/gamespec/bursts';
 import type { GameSpec } from '../../src/gamespec/spec';
 import {
     type SpriteTable,
@@ -65,11 +65,7 @@ export const drawsGame =
                 sprites = createSprites(spec, tableFor(spec, table), wake);
                 if (unit) sprites.resize(unit);
                 bursts =
-                    effects &&
-                    createBursts(spec, {
-                        ...effects,
-                        cues: effects.cues.filter((cue) => knows(spec, cue)),
-                    });
+                    effects && createBursts(spec, effectsFor(spec, effects));
                 paint();
             },
             resize(size) {
@@ -95,8 +91,8 @@ export const drawsGame =
         };
     };
 
-/** Whether everything that a cue names is in the rules. */
-function knows(spec: GameSpec, cue: object) {
+/** The bursts that make sense so far. */
+function effectsFor(spec: GameSpec, { bursts, cues }: BurstTable): BurstTable {
     const names = new Set([
         ...Object.keys(spec.counters),
         ...(spec.states ?? []),
@@ -104,8 +100,22 @@ function knows(spec: GameSpec, cue: object) {
             ({ id, tags = [] }) => [id, ...tags],
         ),
     ]);
-    return ['who', 'at', 'counter', 'state', 'status'].every((key) => {
-        const name = (cue as Record<string, unknown>)[key];
-        return typeof name !== 'string' || names.has(name);
-    });
+    const known = Object.fromEntries(
+        Object.entries(bursts).filter(([, { says = '' }]) =>
+            [...says.matchAll(/\{(\w+)\}/g)].every(([, name]) =>
+                names.has(name),
+            ),
+        ),
+    );
+    return {
+        bursts: known,
+        cues: cues.filter(
+            (cue) =>
+                cue.burst in known &&
+                ['who', 'at', 'counter', 'state', 'status'].every((key) => {
+                    const name = (cue as Record<string, unknown>)[key];
+                    return typeof name !== 'string' || names.has(name);
+                }),
+        ),
+    };
 }

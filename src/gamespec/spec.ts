@@ -830,7 +830,7 @@ export type Push = Readonly<{
  * rule that names two different tags runs twice for a pair in which both
  * entities have both tags, once each way.
  *
- * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick; soft landing or crash; fall damage; smash through at speed
+ * @ideas collision; bullet hits enemy; walk over a coin; aura that acts every tick; soft landing or crash; fall damage; smash through at speed; ability that has to be found first; lock that needs three keys
  * @example { first: 'bolt', second: 'enemy', effects: [{ type: 'remove', side: 'first' }, { type: 'damage', side: 'second', amount: 1 }] }
  */
 export type Contact = Readonly<{
@@ -853,6 +853,11 @@ export type Contact = Readonly<{
         /** Only this fast or slower, 0 or more. */
         atMost?: number;
     }>;
+    /**
+     * Limits the rule to while this holds, such as a counter that says what the player has found.
+     * It is asked before any contact of the tick acts, so the order of rules doesn't change it.
+     */
+    when?: Condition;
     /** What happens, in order. */
     effects: readonly ContactEffect[];
 }>;
@@ -930,7 +935,7 @@ export type Timer = Readonly<{
     effects: readonly ContactEffect[];
 }>;
 
-/** What a transition or an outcome waits for. Each takes exactly one. */
+/** What a transition, an outcome or a contact waits for. Each takes exactly one. */
 export type Condition =
     /**
      * True from tick `atLeast` on. The first it can name is 1.
@@ -2476,6 +2481,7 @@ export function parseGameSpec(value: unknown): GameSpec {
             'second',
             'state',
             'speed',
+            'when',
             'effects',
         ]);
         const first = knownSelector(fields.first, `${path}.first`);
@@ -2488,6 +2494,9 @@ export function parseGameSpec(value: unknown): GameSpec {
                 : { state: knownState(fields.state, `${path}.state`) }),
             ...(fields.speed !== undefined && {
                 speed: readContactSpeed(fields.speed, `${path}.speed`),
+            }),
+            ...(fields.when !== undefined && {
+                when: readWhen(fields.when, `${path}.when`),
             }),
             effects: list(
                 fields.effects,
@@ -2690,13 +2699,18 @@ export function parseGameSpec(value: unknown): GameSpec {
         );
     }
 
+    /** A condition that can't ask for a state. */
+    function readWhen(value: unknown, path: string): Condition {
+        const when = readCondition(value, path, false);
+        return when.type === 'state' ? invalid(path, 'a condition') : when;
+    }
+
     const transitions = optionalList(
         spec.transitions,
         'transitions',
         (value, path): Transition => {
             const fields = record(value, path, ['from', 'to', 'when']);
-            const when = readCondition(fields.when, `${path}.when`, false);
-            if (when.type === 'state') return invalid(path, 'a condition');
+            const when = readWhen(fields.when, `${path}.when`);
             return {
                 ...(fields.from === undefined
                     ? {}

@@ -234,8 +234,8 @@ export function createSparks(
  *
  * A spark is a point, so it feels a well only inside the well's own circle,
  * though a wide `kind` touches it a little sooner. This leaves out orders,
- * `friction`, a contact's limit on `speed`, contacts that `kind` has only
- * through a status, and wells that are named by the tag `launched`.
+ * `friction`, a contact's limit on `speed`, contacts with a `when`, contacts
+ * that `kind` has only through a status, and wells that are named by the tag `launched`.
  */
 export function forcesOn(
     spec: GameSpec,
@@ -259,7 +259,8 @@ export function forcesOn(
         who === kind || who === LAUNCHED || target.tags?.includes(who);
     const pushes = (spec.contacts ?? []).flatMap((contact) =>
         contact.effects.flatMap((effect) => {
-            if (effect.type !== 'launch' || !effect.adds) return [];
+            if (effect.type !== 'launch' || !effect.adds || contact.when)
+                return [];
             const other = effect.side === 'first' ? 'second' : 'first';
             if (!isTarget(contact[effect.side])) return [];
             // One long, as the rules make it.

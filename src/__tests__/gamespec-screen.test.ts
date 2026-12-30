@@ -89,6 +89,7 @@ describe('createScreen', () => {
             tools: document.querySelector('p') as HTMLElement,
             stage: document.body.firstElementChild as HTMLElement,
             shape: 1,
+            keys: 'The arrow keys steer.',
             togglePause: () => go(phase === 'playing' ? 'paused' : 'playing'),
             startOver() {
                 runs++;
@@ -104,6 +105,9 @@ describe('createScreen', () => {
         });
     });
 
+    // An earlier test's page would hear the keys of the next one.
+    afterEach(() => go('over'));
+
     test('the Pause button is there only while playing', () => {
         expect(pause().hidden).toBe(true);
         go('playing');
@@ -113,6 +117,81 @@ describe('createScreen', () => {
         expect(menu().textContent).toContain('Slide to move.');
         press('Resume');
         expect([phase, menu().hidden]).toEqual(['playing', true]);
+    });
+
+    test('Escape and P pause and go on, but only while a run is going', () => {
+        const hit = (key: string, on: EventTarget = document.body) => {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+            });
+            on.dispatchEvent(event);
+            return event.defaultPrevented;
+        };
+        go('ready');
+        expect([hit('Escape'), phase]).toEqual([false, 'ready']);
+        go('playing');
+        for (const key of ['Escape', 'p']) {
+            hit(key);
+            expect([phase, menu().hidden]).toEqual(['paused', false]);
+            hit(key);
+            expect([phase, menu().hidden]).toEqual(['playing', true]);
+        }
+        // From a menu that Pause led to, Escape never goes on with the run.
+        hit('Escape');
+        screen.show({ title: 'Combos', actions: [] });
+        hit('Escape');
+        expect(phase).toBe('paused');
+        go('playing');
+        const field = document.body.appendChild(
+            document.createElement('input'),
+        );
+        hit('p', field);
+        expect(phase).toBe('playing');
+        go('over');
+        expect([hit('Escape'), phase]).toEqual([false, 'over']);
+    });
+
+    test('P pauses once on a page where `play` has heard it first', () => {
+        go('playing');
+        const heard = (event: KeyboardEvent) => {
+            event.preventDefault();
+            go('paused');
+        };
+        // On the way down, so before the screen.
+        addEventListener('keydown', heard, true);
+        document.body.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'p',
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+        removeEventListener('keydown', heard, true);
+        expect(phase).toBe('paused');
+    });
+
+    test('no phone can zoom the page', () => {
+        const tags = document.querySelectorAll('meta[name=viewport]');
+        expect(tags).toHaveLength(1);
+        expect(tags[0].getAttribute('content')).toContain('user-scalable=no');
+    });
+
+    test('its menus say what the keys do where there is a mouse', () => {
+        const actions = [{ label: 'Play', press: () => undefined }];
+        const said = (mouse: boolean, ends = false, title = 'Sheepdog') => {
+            Object.assign(globalThis, {
+                matchMedia: () => ({ matches: mouse }),
+            });
+            screen.show({ title, text: 'Herd.', actions, ends });
+            return menu().querySelector('p')?.textContent;
+        };
+        expect(said(true)).toBe('Herd.\n\nThe arrow keys steer.');
+        expect(said(true, true)).toBe('Herd.');
+        expect(said(true, false, 'Start afresh?')).toBe('Herd.');
+        expect(said(false)).toBe('Herd.');
+        Reflect.deleteProperty(globalThis, 'matchMedia');
     });
 
     test('its menu starts over and turns the sound off', () => {

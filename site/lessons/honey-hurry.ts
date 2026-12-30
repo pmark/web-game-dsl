@@ -53,7 +53,7 @@ export const lesson: Lesson = {
         {
             title: 'A hive that opens for the queen',
             about: 'Only the queen’s touch brings honey home, and players have to see that. When she comes near, a proximity rule turns the hive into another kind with an open door, and back when she leaves. A worker that touches a shut hive makes the queen sparkle.',
-            look: 'Send the edge of the swarm over the hive. It stays shut.',
+            look: 'Pass at a distance, then come close, and watch the door.',
             adds: ['openHive', 'asking'],
         },
         {

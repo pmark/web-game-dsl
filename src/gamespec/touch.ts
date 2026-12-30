@@ -38,6 +38,16 @@ export function isControl(target: EventTarget | null): boolean {
 }
 
 /**
+ * Whether a key there is typed into a field, and so isn't for the game.
+ *
+ * @ideas type a name or a seed; keys beside a text field
+ */
+export function isTyping(target: EventTarget | null): boolean {
+    const element = target as Partial<Element> | null;
+    return element?.closest?.('input, select, textarea') != null;
+}
+
+/**
  * Makes a page treat touches the way an app does. Holding a finger down never
  * selects anything or opens a menu. Two quick taps or a pinch don't zoom,
  * pulling down doesn't reload, taps don't flash, and a drag on `surface`

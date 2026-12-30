@@ -62,6 +62,15 @@ test('a load that is enough stays so once it is home', () => {
 
 describe('the recipes', () => {
     const checks: Record<string, (go: ReturnType<typeof player>) => void> = {
+        'Find an ability, or a key'(go) {
+            const shut = last(go(40, at(35, 20)));
+            expect(hero(shut).at.x).toBeLessThan(18);
+            expect(all(shut, 'gate')).toHaveLength(1);
+            expect(last(go(30, at(5, 30))).counters.keys).toBe(1);
+            const open = last(go(60, at(20, 20)));
+            expect(all(open, 'gate')).toHaveLength(0);
+            expect(hero(open).at.x).toBeCloseTo(20);
+        },
         'Say when there is enough to finish'(go) {
             expect(last(go(3, at(16, 20))).state).toBe('gather');
             expect(last(go(17, at(16, 20)))).toMatchObject({
@@ -574,5 +583,59 @@ describe('messages say how to fix the rule', () => {
             Array.from({ length: 25 }, (_, index) => [`c${index}`, 0]),
         );
         expect(refuse(many)).toContain('c19, or 5 more), but got "x"');
+    });
+
+    test('a `when` counts before any contact of the tick acts', () => {
+        const has = (value: number) =>
+            ({
+                type: 'counter',
+                counter: 'hits',
+                comparison: 'at-most',
+                value,
+            }) as const;
+        const add = { type: 'add', counter: 'hits', amount: 1 } as const;
+        const rule = {
+            first: 'one',
+            second: 'two',
+            when: has(0),
+            effects: [add],
+        } as const;
+        const run = createSimulation({
+            version: 1,
+            arena: { width: 20, height: 20 },
+            counters: { hits: 0 },
+            kinds: [
+                { id: 'one', radius: 1 },
+                { id: 'two', radius: 1 },
+            ],
+            spawns: ['one', 'two'].map((kind) => ({
+                kind,
+                tick: 0,
+                at: { x: 10, y: 10 },
+            })),
+            // Both hold when the tick begins, and neither does after it.
+            contacts: [rule, rule],
+            outcomes: [],
+        });
+        expect(run.step().counters.hits).toBe(2);
+        expect(run.step().counters.hits).toBe(2);
+        expect(() =>
+            parseGameSpec({
+                version: 1,
+                arena: { width: 20, height: 20 },
+                counters: { hits: 0 },
+                kinds: [{ id: 'one', radius: 1 }],
+                spawns: [],
+                contacts: [
+                    {
+                        first: 'one',
+                        second: 'one',
+                        when: { type: 'state', state: 'x' },
+                        effects: [add],
+                    },
+                ],
+                outcomes: [],
+            }),
+        ).toThrow(/contacts\[0\]\.when/);
     });
 });

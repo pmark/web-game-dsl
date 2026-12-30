@@ -213,7 +213,7 @@ function without(
     const { arena, states, counters, ...rest } = spec;
     for (const part of PARTS) delete (rest as Record<string, unknown>)[part];
     const now = states?.filter((state) => here.has(state)) ?? [];
-    return parseGameSpec({
+    const left = {
         ...rest,
         arena,
         counters: Object.fromEntries(
@@ -221,7 +221,10 @@ function without(
         ),
         ...(now.length > 0 && { states: now }),
         ...Object.fromEntries(parts),
-    });
+    } as GameSpec;
+    // Says so if it can't be played. What is shown stays as it was written.
+    parseGameSpec(left);
+    return left;
 }
 
 /** The rules at each step. */
@@ -280,8 +283,13 @@ function compare(before: readonly string[], after: readonly string[]): Line[] {
 
 /** So many of one kind are placed that a list of them teaches nothing. */
 const MANY = 3;
+/** Leaves out what is empty, and digits that nobody typed. */
 const short = (_: string, value: unknown) =>
-    typeof value === 'number' ? Number(value.toFixed(3)) : value;
+    typeof value === 'number'
+        ? Number(value.toFixed(3))
+        : Array.isArray(value) && value.length === 0
+          ? undefined
+          : value;
 
 /** What changed from one version of the rules to the next, as code. */
 export function changes(before: GameSpec | undefined, after: GameSpec): Line[] {

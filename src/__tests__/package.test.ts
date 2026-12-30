@@ -94,11 +94,14 @@ describe('llms.txt', () => {
     });
 
     test('offers examples that can be copied', () => {
-        const offered = [...text.matchAll(/^ {3}- `([\w-]+)`:/gm)].map(
-            ([, id]) => id,
-        );
-        expect(offered).toHaveLength(5);
-        expect(offered.filter((id) => !examples.includes(id))).toEqual([]);
+        const offered = [...text.matchAll(/^ {3}- \[`([\w-]+)`\].*$/gm)];
+        expect(offered).toHaveLength(8);
+        // The others say that they are only to read.
+        const copied = offered
+            .filter(([line]) => !line.endsWith('(to read, not to copy)'))
+            .map(([, id]) => id);
+        expect(copied).toHaveLength(5);
+        expect(copied.filter((id) => !examples.includes(id))).toEqual([]);
     });
 });
 

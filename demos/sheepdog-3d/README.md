@@ -1,5 +1,7 @@
 # Sheepdog 3D
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/sheepdog-3d/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/sheepdog-3d.md).
+
 **A case study in rules that don't care how a game is drawn.** The rules, the sounds, the bots,
 the button and the levels are imported from [Sheepdog](../sheepdog/README.md), and nothing in them changed.
 

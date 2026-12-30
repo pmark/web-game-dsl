@@ -19,8 +19,8 @@ export const bot = (): Player => {
         if (target === undefined || state !== 'aim') return undefined;
         const [x, y] = ROUND[flicks % ROUND.length];
         const flick = { command: 'flick', target, aim: { x, y } };
-        // A moment to look, as a person would take.
-        if (rests++ < 8 || !can(flick)) return undefined;
+        // It goes at once, before the saws are in its way again.
+        if (rests++ < 1 || !can(flick)) return undefined;
         rests = 0;
         flicks++;
         order(flick);

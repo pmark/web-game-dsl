@@ -1,6 +1,7 @@
 import { type GameSnapshot, createSimulation } from '../gamespec/simulation';
 import type {
     Carry,
+    Condition,
     ContactEffect,
     Drop,
     Emitter,
@@ -502,6 +503,23 @@ function randomSpec(seed: number): GameSpec {
                         { above: 0.5 },
                         { atMost: 1 },
                         { above: 0.2, atMost: 2 },
+                    ]),
+                }),
+                ...(chance(0.3) && {
+                    when: pick<Condition>([
+                        { type: 'tick', atLeast: 20 },
+                        {
+                            type: 'counter',
+                            counter: 'c0',
+                            comparison: pick(['at-least', 'at-most']),
+                            value: 2,
+                        },
+                        {
+                            type: 'count',
+                            of: 'k0',
+                            comparison: pick(['at-least', 'at-most']),
+                            value: 2,
+                        },
                     ]),
                 }),
                 effects: effects(),

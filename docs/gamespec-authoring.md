@@ -87,17 +87,19 @@ handles drawing, input and frame rate.
 
 ## Examples to copy
 
-The library comes with seven case studies, each here to show one thing well:
+The library comes with a few case studies, each here to show one thing well. Its lesson builds the game step by step
+from its real rules, with changes to try. Agents can read a lesson as text by adding `.md` to its address, as in
+`https://pmark.github.io/web-game-dsl/learn/pond.md`:
 
-| Case study | What it shows |
+| Lesson | What it shows |
 | --- | --- |
-| [Honey Hurry](../demos/honey-hurry/README.md) | A whole game in one short file of rules |
-| [Tinderbox](../demos/tinderbox/README.md) | Powers that combine in ways nobody wrote down |
-| [Pond](../demos/pond/README.md) | A world that runs itself |
-| [Sheepdog](../demos/sheepdog/README.md), and [in 3D](../demos/sheepdog-3d/README.md) | Animals with minds of their own, and that the rules don't care how a game is drawn |
-| [Star Tug](../demos/star-tug/README.md) | A whole game played with one gesture |
-| [Map Sketch](../demos/map-sketch/README.md) | A map typed as text, that anyone can change |
-| [Kitchen Sink](../demos/kitchen-sink/README.md) | Every option of the engine, working in one game |
+| [Honey Hurry](https://pmark.github.io/web-game-dsl/learn/honey-hurry/) | A whole game in one short file of rules |
+| [Tinderbox](https://pmark.github.io/web-game-dsl/learn/tinderbox/) | Powers that combine in ways nobody wrote down |
+| [Pond](https://pmark.github.io/web-game-dsl/learn/pond/) | A world that runs itself |
+| [Sheepdog](https://pmark.github.io/web-game-dsl/learn/sheepdog/), and [in 3D](https://pmark.github.io/web-game-dsl/learn/sheepdog-3d/) | Animals with minds of their own, and that the rules don't care how a game is drawn |
+| [Star Tug](https://pmark.github.io/web-game-dsl/learn/star-tug/) | A whole game played with one gesture |
+| [Map Sketch](https://pmark.github.io/web-game-dsl/learn/map-sketch/) | A map typed as text, that anyone can change |
+| [Kitchen Sink](https://pmark.github.io/web-game-dsl/learn/kitchen-sink/) | Every option of the engine, working in one game |
 
 `npm run new -- ../my-game --from pond` copies one into a folder of its own, except Tinderbox, Map Sketch and Kitchen Sink, which have pages of their own to read. For anything
 narrower, look here. Games with a link to GitHub used to be in this repository and have moved to
@@ -425,6 +427,10 @@ export const game: GameDefinition = {
 - **The rules start with what the player has.** A [command](gamespec-reference.md#command) can
   take coins as its `cost`, and a transition can wait until there are enough. The `coins` in the
   `spec` are only for someone new.
+- **An ability to find,** as in Mega Man, is a counter that starts at 0, and contacts with a
+  [`when`](gamespec-reference.md#contact) that asks for 1. One rule then works in every level. Show something out of reach early, so
+  that coming back with the ability is a treat. When it is won, stop everything for a moment, show it on the hero from
+  then on, and let the player set it off. One that just happens isn't noticed. Copy the recipe [Find an ability, or a key](gamespec-triggers.md#find-an-ability-or-a-key).
 - **It is kept when a run is paused, given up or over,** so nobody loses coins. Leaving the page
   pauses. Don't keep a counter that a run has to start afresh with, such as lives.
   Keep only amounts: what two open tabs earn is added up, which makes no sense for a level's number.
@@ -440,7 +446,7 @@ player to another device or another address, and Safari deletes it after a week 
 unless the page is on the Home Screen.
 
 A page that lists games gets the same button from
-[createPlayerButton](gamespec-reference.md#createplayerbutton), as [`site/player.ts`](../site/player.ts) does.
+[createPlayerButton](gamespec-reference.md#createplayerbutton), as [an earlier version of this site](https://github.com/pmark/web-game-dsl/blob/3f0d0d9/site/player.ts) did.
 
 ## A world larger than the screen
 
@@ -678,8 +684,17 @@ one does, in as little code as possible. A game that is here to be played belong
 
 Every directory under `demos/` is published at
 `https://pmark.github.io/web-game-dsl/<directory>/` when it merges to `main`. [The site's list](../site/games.mjs)
-says what each one `shows`, their order and the moment a picture is taken. One that isn't in the list
+has their order, a line about each and the moment a picture is taken. One that isn't in the list
 gets a page that nothing leads to. [`site/moved.mjs`](../site/moved.mjs) has the old addresses of games that moved to the arcade.
+
+Each one in the list needs a lesson, which shows how to make a game like it. It is one file in
+[`site/lessons/`](../site/lessons/lesson.ts), and becomes a page at `learn/<directory>/` and plain text for agents
+at `learn/<directory>.md`. Don't copy rules into it:
+
+- A step names what it `adds`, such as a kind, a status or a counter. What the step shows and plays is the game's
+  own `spec`, without the rules that need something from a later step. Use `waits` for a rule that needs nothing new.
+- A twist is a function that changes the finished rules. The page works out which lines are new.
+- A test checks that every step runs, and that the last one is the finished game.
 
 The library's [homepage](https://pmark.github.io/web-game-dsl/) runs the rules in
 [`site/home-rules.ts`](../site/home-rules.ts), and the README shows the same ones.
@@ -939,6 +954,8 @@ itself. Copy [Stunt Jet](https://github.com/pmark/web-game-dsl/blob/819baaf/demo
   write `from: { state: 'landing' }`. [`kit/rescues.ts`](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/kit/rescues.ts) has the rules of such a stop.
 - **Dive into the sea** by laying the course about 5 under the water, so that the window lies across the waves. Give the water `under`, and it can be
   seen through from below. A contact with the water turns the jet into a kind with fins, so there is no button: [`kit/sea.ts`](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/stunt-jet/kit/sea.ts).
+- **Give each level a flight of its own** with a function in place of the options: `createScene3D(canvas, (spec) => options, force)`. Every level still
+  needs the same kinds, statuses and counters.
 - **The world needs a `size`** in its `setting`, which is much larger than the arena. Keep the course
   higher over the land than half the arena's height, except where `thumb` is 0.
 
@@ -1242,6 +1259,11 @@ nothing more:
 - **The panel has what the hands need**: the joystick, if the game is steered with one, the
   buttons in `tools` and a small Pause button. The joystick leans with the thumb, which may
   slide anywhere on the page.
+- **On a wide screen everything stays next to the game.** The score, the joystick and the buttons
+  never go farther than 280 pixels from it, so nothing hides in a corner of a laptop.
+- **Keys work too.** Escape and P pause. The space bar presses the button of a game that has just
+  one in `tools`. Where there is a mouse, the title and Pause menus say what steers, and buttons
+  beside the game name their keys.
 - **All other words are in menus**: the title and how to play, Pause, and how a run went. The
   words are on the cabinet's screen and the buttons on its panel.
 
@@ -1260,10 +1282,10 @@ cabinet: {
 ```
 
 A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
-Its parts are children of `body`:
+Its parts are children of `body`. It also sets the page's viewport, so a phone never zooms:
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <body>
     <div id="status"><div data-row><span id="wave"></span><span id="gold"></span></div></div>
     <div id="stage">
@@ -1284,6 +1306,7 @@ const screen = createScreen({
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),
+    keys: 'On a keyboard, 1 to 4 choose a tower.', // For the menus, where there is a mouse.
     togglePause: game.togglePause,
     startOver: begin,
     paused: () => ({ text: 'Tap a pad to build.' }),

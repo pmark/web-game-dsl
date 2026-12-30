@@ -1,5 +1,7 @@
 # Tinderbox
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/tinderbox/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/tinderbox.md).
+
 **A case study in powers that combine.** No rule names two powers, or a power and an enemy. They only
 share tags such as `hot` and `flammable`, so what they do together was never written down.
 

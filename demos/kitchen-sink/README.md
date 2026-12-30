@@ -1,5 +1,7 @@
 # Kitchen Sink
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/kitchen-sink/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/kitchen-sink.md).
+
 **A case study in how the options fit together.** It is the longest game here, because nothing is
 left out. Look an option up in it rather than reading it from the top.
 
@@ -61,6 +63,7 @@ option that the game doesn't use. To fix it, use the option in
 | Two things that trade places | The `dodge` command names a cork `with` the sponge, and `swap` moves both |
 | Something solid | A `push` on the side that has to give way, as with cups |
 | Something to kick | The cork: a `launch` on touch, with `friction` and an `edge` |
+| A stronger hit while a counter is high | A contact's `when`: a cork hurts grease twice as much on a streak of 3 |
 | Only a hard hit counts | A `speed` limit: a cork hurts grease only when it is moving |
 | Something that falls | `fizz` has `gravity` until it locks on |
 | Knockback | A `push` with a `distance`, as with a burst |

@@ -1,5 +1,7 @@
 # Sheepdog
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/sheepdog/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/sheepdog.md).
+
 **A case study in animals with minds of their own.** A sheep knows four things: what to run from, three
 times, and where to drift back to. [Sheepdog 3D](../sheepdog-3d/README.md) draws the same rules in 3D.
 

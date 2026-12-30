@@ -10,7 +10,8 @@ export const bot = (): Player => {
     const herds = herder();
     return (now, order, can) =>
         now.entities.some(({ kind }) => kind === 'sheep')
-            ? herds(now, order, can)
+            ? // It may only bark once there is a bark.
+              herds(now, order, (one) => 'barks' in now.counters && can(one))
             : {
                   x: 9 + 6 * Math.cos(now.tick / 14),
                   y: 17 + 6 * Math.sin(now.tick / 14),
@@ -63,11 +64,11 @@ export const lesson: Lesson = {
             adds: ['barking', 'barks', 'bark'],
         },
     ],
-    // The day ends once everything is there.
-    waits: (part, entry) =>
-        part === 'outcomes' && JSON.stringify(entry).includes('"tick"')
-            ? 4
-            : undefined,
+    waits(part, entry) {
+        if (part !== 'outcomes') return undefined;
+        // Winning comes with the pen, and the day ends once everything is there.
+        return JSON.stringify(entry).includes('"tick"') ? 4 : 2;
+    },
     twists: [
         {
             title: 'Sheep that keep close',

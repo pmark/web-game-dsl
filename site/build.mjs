@@ -1,7 +1,7 @@
 /**
- * Builds the public site: the library's homepage, a page about making a game with a
- * coding agent, every game under demos/, a page that lists the case studies among
- * them, and one at each address of a game that moved to the arcade.
+ * Builds the public site: the library's homepage, which lists the case studies, a page
+ * about making a game with a coding agent, every game under demos/, a lesson on how to
+ * make each case study, and a page at each address of a game that moved to the arcade.
  *
  *   npm run site:build -- <new-output-dir>
  *
@@ -164,13 +164,9 @@ function addLinkPreview(game) {
     );
 }
 
-/** What shows who plays, on the pages that list games. */
-let playerScript = '';
-
 /** Fills in a page from site/ and publishes it. */
 function writePage(template, path, parts) {
     const filled = {
-        PLAYER: playerScript,
         ...parts,
         STYLE: readFileSync(join(root, 'site/site.css'), 'utf8'),
     };
@@ -183,31 +179,94 @@ function writePage(template, path, parts) {
     );
 }
 
-function writePlay(shown) {
+/** Leads from the old list of games to the one on the homepage. */
+function writePlay() {
     mkdirSync(join(destination, 'play'));
-    writePage('play.html', 'play', {
-        PREVIEW: linkPreview({
-            title: 'Case studies: Web Game DSL',
-            about: 'Small games, each here to show one thing that a short list of rules can do.',
-            path: 'play/',
-            picture: `${shown[0].id}/picture.jpg`,
-        }),
-        GAMES: shown
-            .map(
-                ({ id, title, shows, about }) => `
-<div class="first">
-<a href="../${id}/"><img src="../${id}/picture.jpg" alt=""></a>
-<div>
-<h2>${escapeHtml(title)}</h2>
-<h3>${escapeHtml(shows)}</h3>
-<p>${escapeHtml(about)}</p>
-<a class="play" href="../${id}/">Play</a>
-<a href="${repository}/tree/main/demos/${id}">See how it works</a>
-</div>
-</div>`,
-            )
-            .join(''),
+    writePage('moved.html', 'play', {
+        FORWARD: '<meta http-equiv="refresh" content="0; url=../#games">',
+        TITLE: 'The games are on the homepage',
+        SAYS: 'You should be there in a moment.',
+        LINK: '<a class="play" href="../#games">Go to the games</a>',
     });
+}
+
+/** Writes how each case study is made, as a page to play and as plain text. */
+async function writeLessons(
+    browser,
+    origin,
+    studies,
+    { lessons, pageParts, plainText },
+) {
+    const read = (file) => readFileSync(join(root, file), 'utf8');
+    for (const { id } of studies)
+        if (!lessons.some((lesson) => lesson.id === id))
+            throw new Error(`${id} has no lesson in site/lessons/all.ts`);
+    mkdirSync(join(destination, 'learn'));
+    for (const [i, lesson] of lessons.entries()) {
+        const { id, game, idea } = lesson;
+        const next = lessons[(i + 1) % lessons.length];
+        const script = await bundle(
+            {
+                contents: `import { lesson } from './${id}';\nimport { show } from './stage';\nshow(lesson);`,
+                resolveDir: join(root, 'site/lessons'),
+            },
+            { format: 'iife', minify: true },
+        );
+        const path = `learn/${id}`;
+        mkdirSync(join(destination, path));
+        writePage('learn.html', path, {
+            ...pageParts(lesson, read),
+            IDEA_TEXT: escapeHtml(idea),
+            PREVIEW: linkPreview({
+                title: `How to make a game like ${game}`,
+                about: idea,
+                path: `${path}/`,
+                picture: `${id}/picture.jpg`,
+            }),
+            NEXT: next.id,
+            NEXT_GAME: escapeHtml(next.game),
+            SCRIPT: script.replace(/<\/script/gi, '<\\/script'),
+        });
+        writeFileSync(
+            join(destination, 'learn', `${id}.md`),
+            plainText(lesson, read),
+        );
+    }
+    await Promise.all(
+        lessons.map(({ id }) =>
+            tryLesson(browser, `${origin}learn/${id}/`, `the lesson ${id}`),
+        ),
+    );
+}
+
+/** Opens every step of a page, so one whose game doesn't run is never published. */
+async function tryLesson(browser, address, name) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    try {
+        await page.goto(address);
+        for (const button of await page.locator('.steps button').all()) {
+            await button.click();
+            await page.waitForTimeout(300);
+            const look = () => page.locator('#game').screenshot();
+            const before = await look();
+            // The first algae take a few seconds.
+            let moves = false;
+            for (let i = 0; i < 12 && !moves; i++) {
+                await page.waitForTimeout(500);
+                moves = !before.equals(await look());
+            }
+            if (!moves)
+                errors.push(`Nothing moves in "${await button.textContent()}"`);
+        }
+    } catch (error) {
+        errors.push(error.message);
+    } finally {
+        await page.close();
+    }
+    if (errors.length) throw new Error(`${name}: ${errors.join('\n')}`);
+    console.log(`ok   ${name}`);
 }
 
 /** Answers at the old address of each game that moved to the arcade. */
@@ -228,7 +287,7 @@ function writeMoved() {
                   : 'There are a few other games to play here.',
             LINK: open
                 ? `<a class="play" href="${address}">Go to the arcade</a>`
-                : '<a class="play" href="../play/">Play</a>',
+                : '<a class="play" href="../">See the games</a>',
         });
     }
 }
@@ -237,11 +296,13 @@ function writeMoved() {
 const code = (text) =>
     escapeHtml(text).replace(/'[^'\n]*'/g, (value) => `<i>${value}</i>`);
 
-/** Bundles a file of the site, and returns the code. */
-async function bundle(file, options) {
+/** Bundles a file of the site, or a few lines of code, and returns the result. */
+async function bundle(from, options) {
     const { outputFiles } = await build({
         absWorkingDir: root,
-        entryPoints: [file],
+        ...(typeof from === 'string'
+            ? { entryPoints: [from] }
+            : { stdin: from }),
         bundle: true,
         write: false,
         target: 'es2020',
@@ -263,12 +324,6 @@ async function writeHome(browser, origin, studies, rules) {
     const title = 'Web Game DSL';
     const about =
         'Describe a game as a short list of rules. The engine plays it, on a phone or a computer.';
-    const { rule, message } = rules.mistake();
-    const titleOf = (id) => {
-        const game = studies.find((one) => one.id === id);
-        if (!game) throw new Error(`The homepage shows ${id}, which is gone`);
-        return game.title;
-    };
     cpSync(join(root, 'site/home.jpg'), join(destination, 'picture.jpg'));
     writePage('home.html', '', {
         TITLE: `${title}: games from a short list of rules`,
@@ -306,43 +361,33 @@ async function writeHome(browser, origin, studies, rules) {
                 )}</code></pre></div></li>`,
             )
             .join(''),
-        RULES: rules
-            .caseStudies()
-            .map(
-                (one) => `
-<li><a href="${one.id}/"><img src="${
-                    one.id
-                }/picture.jpg" alt="Play ${escapeHtml(titleOf(one.id))}" loading="lazy"></a>
-<div><h3>${escapeHtml(one.title)}</h3>
-<p>${escapeHtml(one.about)}</p>
-<p class="credit"><a href="${one.id}/">Play ${escapeHtml(titleOf(one.id))}</a></p></div>
-<pre tabindex="0"><code>${code(rules.print(one.rule, 36))}</code></pre></li>`,
-            )
+        GAMES: studies
+            .map(({ id, title, about }) => {
+                const { shows, steps } = rules.lessons.find(
+                    (lesson) => lesson.id === id,
+                );
+                return `
+<li><a href="learn/${id}/"><img src="${id}/picture.jpg" alt="How to make ${escapeHtml(
+                    title,
+                )}" loading="lazy"></a>
+<div><h3>${escapeHtml(title)}</h3>
+<p class="shows">${escapeHtml(shows)}</p>
+<p>${escapeHtml(about)}</p></div>
+<p><a class="play" href="learn/${id}/">Make it in ${
+                    steps.length
+                } steps</a> <a href="${id}/">Play</a></p></li>`;
+            })
             .join(''),
-        WRONG: code(rules.print(rule, 50)),
-        MESSAGE: escapeHtml(message),
         COMMANDS: escapeHtml(rules.COMMANDS),
         PROMPT: escapeHtml(rules.PROMPT),
         SCRIPT: script.replace(/<\/script/gi, '<\\/script'),
     });
-    // Open every step, so one whose game doesn't run is never published.
-    const page = await browser.newPage();
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(origin);
-    for (const button of await page.locator('.steps button').all()) {
-        const before = await page.locator('#game').screenshot();
-        await button.click();
-        await page.waitForTimeout(500);
-        if (before.equals(await page.locator('#game').screenshot()))
-            errors.push(`Nothing moves in "${await button.textContent()}"`);
-    }
-    await page.close();
-    if (errors.length) throw new Error(`homepage: ${errors.join('\n')}`);
+    await tryLesson(browser, origin, 'the homepage');
 }
 
 /** Writes the page about making a game with a coding agent, from nothing to a link. */
-function writeAgents({ PROMPT, RAIN }) {
+function writeAgents({ PROMPT, RAIN, mistake, print }) {
+    const { rule, message } = mistake();
     const title = 'Ask for a game';
     const about =
         'How to make a game with your own coding agent, from the first prompt to a link you can share.';
@@ -361,13 +406,15 @@ function writeAgents({ PROMPT, RAIN }) {
         DOCS: `${repository}/blob/main/docs/`,
         PROMPT: escapeHtml(PROMPT),
         RAIN: code(RAIN),
+        WRONG: code(print(rule, 50)),
+        MESSAGE: escapeHtml(message),
     });
 }
 
 const demos = readdirSync(join(root, 'demos'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => name);
-for (const page of ['play', 'agents', ...Object.keys(moved)])
+for (const page of ['play', 'agents', 'learn', ...Object.keys(moved)])
     if (demos.includes(page))
         throw new Error(`demos/${page} would replace the page at ${page}/`);
 const games = [
@@ -402,20 +449,18 @@ try {
         console.log(`ok   ${game.id}: ${title}`);
     }
     const studies = published.filter(({ unlisted }) => !unlisted);
-    playerScript = (
-        await bundle('site/player.ts', { format: 'iife', minify: true })
-    ).replace(/<\/script/gi, '<\\/script');
-    writePlay(studies);
+    writePlay();
     writeMoved();
     const rules = await import(
         `data:text/javascript;base64,${Buffer.from(
-            await bundle('site/home-rules.ts', {
+            await bundle('site/rules.ts', {
                 format: 'esm',
                 platform: 'node',
             }),
         ).toString('base64')}`
     );
     await writeHome(browser, origin, studies, rules);
+    await writeLessons(browser, origin, studies, rules);
     writeAgents(rules);
     cpSync(join(root, 'llms.txt'), join(destination, 'llms.txt'));
     // GitHub Pages would otherwise run the files through Jekyll.
