@@ -50,7 +50,7 @@ export const games = [
     {
         id: 'map-sketch',
         shows: 'A map typed as text, that anyone can change',
-        about: 'The letters under the game are its map. Change one, and the game changes with it.',
+        about: 'Press Change the map to see it in letters. Change one, and the game changes with it.',
         picture: { press: 'text=Play', seconds: 1 },
     },
     {

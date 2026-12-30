@@ -277,7 +277,7 @@ export function caseStudies() {
         {
             id: 'map-sketch',
             title: 'A map you can type',
-            about: 'Each letter is a thing: # is a wall, ~ a bog, g a gem and b a beetle. The rules never mention a place, so they work on any map you type.',
+            about: 'Each letter is a thing: # is a wall, ~ a bog, ^ a fire, g a gem and b a beetle. The rules never mention a place, so you can type a map of your own.',
             rule: rows.slice(0, 12),
         },
         {
