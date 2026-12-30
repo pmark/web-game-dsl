@@ -8,6 +8,7 @@ import {
     type Look,
     addPlayer,
     adoptSave,
+    changeLook,
     choosePlayer,
     readPlayers,
     removePlayer,
@@ -15,7 +16,7 @@ import {
 import { openRecord } from '../gamespec/record';
 
 const frog: Look = { animal: 'frog', color: 'blue', extra: 'crown' };
-const whale: Look = { animal: 'whale', color: 'red', extra: 'none' };
+const whale: Look = { animal: 'whale', color: 'red', extra: 'bow' };
 
 beforeEach(() => {
     localStorage.clear();
@@ -120,6 +121,45 @@ describe('players', () => {
         expect(readPlayers().players).toHaveLength(3);
     });
 
+    test('someone made before stickers gets one, and nobody ends up looking the same', () => {
+        const old = (id: string, extra: string) => ({
+            id,
+            look: { animal: 'fox', color: 'yellow', extra },
+        });
+        localStorage.setItem(
+            'gamespec-players',
+            JSON.stringify({
+                v: 1,
+                players: [
+                    old('first', 'none'),
+                    old('b', 'crown'),
+                    old('c', ''),
+                ],
+                now: 'first',
+            }),
+        );
+        const stickers = () => readPlayers().players.map((p) => p.look.extra);
+        expect(stickers()).toEqual(['bow', 'crown', 'hat']);
+        // They keep it, whatever happens to the others.
+        removePlayer('b');
+        expect(stickers()).toEqual(['bow', 'hat']);
+    });
+
+    test('a new look keeps the progress, and can’t be someone else’s', () => {
+        createBest('a').offer(10);
+        addPlayer(frog);
+        changeLook('first', frog);
+        expect(readPlayers().players[0].look.animal).toBe('fox');
+        changeLook('first', whale);
+        expect(readPlayers().players.map(({ look }) => look)).toEqual([
+            whale,
+            frog,
+        ]);
+        expect(readPlayers().now.look).toEqual(frog);
+        choosePlayer('first');
+        expect(createBest('a').read()).toBe(10);
+    });
+
     test('removing one takes everything they saved, and nothing else', () => {
         localStorage.setItem('gamespec-muted', 'yes');
         localStorage.setItem('someone-else', '1');
@@ -158,7 +198,7 @@ describe('players', () => {
         expect(readPlayers().now.look).toEqual({
             animal: 'fox',
             color: 'blue',
-            extra: 'none',
+            extra: 'crown',
         });
         expect(createBest('a').read()).toBe(4);
     });
@@ -211,7 +251,7 @@ describe('the picker', () => {
         const changed = jest.fn();
         const button = createPlayerButton(changed);
         document.body.append(button);
-        expect(button.textContent).toBe('🦊Fox');
+        expect(button.textContent).toBe('🦊👑Fox');
         button.click();
         press('New player');
         press('Yellow frog');
@@ -221,14 +261,40 @@ describe('the picker', () => {
         expect(button.textContent).toBe('🐸👑Frog');
         expect(changed).toHaveBeenCalledTimes(1);
         button.click();
-        press('Yellow fox');
-        expect(button.textContent).toBe('🦊Fox');
+        press('Yellow fox with crown');
+        expect(button.textContent).toBe('🦊👑Fox');
         expect(changed).toHaveBeenCalledTimes(2);
         // Closing it changes nothing.
         button.click();
         press('Close');
         expect(changed).toHaveBeenCalledTimes(2);
         expect(document.querySelector('dialog')).toBeNull();
+    });
+
+    test('changes a look with the brush, one thing at a time', () => {
+        const changed = jest.fn();
+        const button = createPlayerButton(changed);
+        document.body.append(button);
+        button.click();
+        press('Change Yellow fox with crown');
+        expect(
+            document
+                .querySelector('[aria-current]')
+                ?.getAttribute('aria-label'),
+        ).toBe('Yellow fox with crown');
+        press('Yellow fox with crown');
+        press('Purple fox with crown');
+        press('Purple fox with heart');
+        expect(readPlayers().players).toEqual([
+            {
+                id: 'first',
+                look: { animal: 'fox', color: 'purple', extra: 'heart' },
+            },
+        ]);
+        press('Close');
+        expect(button.textContent).toBe('🦊💜Fox');
+        // The same person plays on.
+        expect(changed).not.toHaveBeenCalled();
     });
 
     test('asks before it removes a player', () => {
