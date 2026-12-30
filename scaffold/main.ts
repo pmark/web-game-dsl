@@ -571,18 +571,21 @@ let chosen = tools.find(({ tap }) => tap?.stays);
 const takerOf = ({ command }: Tool) =>
     run.snapshot().entities.find(({ id }) => run.can({ command, target: id }));
 
+/** What pressing a tool's button does. */
+function useTool(tool: Tool) {
+    if (tool.tap) {
+        chosen = chosen === tool && !tool.tap.stays ? undefined : tool;
+    } else {
+        const taker = phase === 'playing' ? takerOf(tool) : undefined;
+        if (taker) run.order({ command: tool.command, target: taker.id });
+    }
+    showTools();
+}
+
 const buttons = tools.map((tool) => {
     const button = document.createElement('button');
     button.type = 'button';
-    const use = () => {
-        if (tool.tap) {
-            chosen = chosen === tool && !tool.tap.stays ? undefined : tool;
-        } else {
-            const taker = phase === 'playing' ? takerOf(tool) : undefined;
-            if (taker) run.order({ command: tool.command, target: taker.id });
-        }
-        showTools();
-    };
+    const use = () => useTool(tool);
     // An arcade button works as it goes down. Only a key has to click it.
     button.addEventListener('pointerdown', (event) => {
         if (event.button === 0) use();
@@ -919,6 +922,30 @@ function beginAgain(from = first) {
         playLevel(later ?? game.spec, first);
     }
 }
+/** On a keyboard the only button of a game is the space bar. With more, none is the obvious one. */
+const lone = tools.length === 1 && !tools[0].tap ? tools[0] : undefined;
+if (lone) {
+    buttons[0].dataset.key = 'Space';
+    buttons[0].setAttribute('aria-keyshortcuts', 'Space');
+    // After the one in `play`, which taps for a game that is tapped.
+    addEventListener('keydown', (event) => {
+        if (event.key !== ' ' || event.defaultPrevented) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        // A button that has the focus is pressed by the browser.
+        if (phase !== 'playing' || isControl(event.target)) return;
+        event.preventDefault();
+        if (!event.repeat) useTool(lone);
+    });
+}
+/** What the keys do, for the menus. A game with a gun says it itself, as it has two hands to explain. */
+function keysOf() {
+    if (game.gun) return undefined;
+    // An arrow key could also move what a tap goes to, but nobody plays like that.
+    const steers = stick || (steer && !game.tap) ? 'the arrow keys steer' : '';
+    const presses = lone ? `the space bar presses ${lone.label}` : '';
+    const does = [steers, presses].filter(Boolean).join(' and ');
+    return does && `On a keyboard, ${does}.`;
+}
 const screen = createScreen({
     title: game.title,
     cabinet: game.cabinet,
@@ -927,6 +954,7 @@ const screen = createScreen({
     shape: width / height,
     status: find<HTMLElement>('#tally'),
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
+    keys: keysOf(),
     togglePause: run.togglePause,
     startOver() {
         keepScore();

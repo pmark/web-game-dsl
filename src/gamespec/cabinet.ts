@@ -49,6 +49,11 @@ export const SLIM = {
     under: 116,
     side: 130,
 } satisfies CabinetRoom;
+/**
+ * The most that a side of the panel holds. On a wide screen the rest of the panel
+ * is empty, so that the score and every control stay next to the game.
+ */
+const REACH = 280;
 
 /** An arcade push button is any button with `data-push`, or one in a cabinet's menu. */
 const PUSH = ':is([data-push], [data-menu] [data-actions] button)';
@@ -121,19 +126,26 @@ const STYLE = `
 [data-cabinet][data-screen=above] > [data-part=panel] { margin-bottom: calc(-1 * env(safe-area-inset-bottom)); }
 [data-cabinet][data-screen=above][data-sticks="2"] > [data-part=pause] { grid-column: 2; }
 [data-cabinet][data-screen=above] > [data-which="1"] { grid-column: 3; }
-[data-cabinet][data-screen=beside] { grid-template: auto auto minmax(0, 1fr) / minmax(${
+[data-cabinet][data-screen=beside] { grid-template: auto auto minmax(0, 1fr) / 1fr minmax(${
     SLIM.side
-}px, 1fr) auto minmax(${SLIM.side}px, 1fr); }
-[data-cabinet][data-screen=beside] > [data-part=panel] { grid-area: 1/1/4/4; border: 0; }
-[data-cabinet][data-screen=beside] > [data-part=bezel] { grid-area: 1/2/4/3; }
-[data-cabinet][data-screen=beside] > [data-part=stage] { grid-area: 1/2/4/3; align-self: center; margin: 0 ${BEZEL}px; }
-[data-cabinet][data-screen=beside] > [data-part=marquee] { grid-area: 1/1; }
-[data-cabinet][data-screen=beside] > [data-part=status] { grid-area: 2/1; margin: 4px 6px; padding: 6px 10px; border-radius: 8px; background: #0b0b0e; }
+}px, ${REACH}px) auto minmax(${SLIM.side}px, ${REACH}px) 1fr; }
+[data-cabinet][data-screen=beside] > [data-part=panel] { grid-area: 1/1/4/6; border: 0; }
+/* It frames a game that is less tall than the screen, with panel over and under it. */
+[data-cabinet][data-screen=beside] > [data-part=bezel] { grid-area: 1/3/4/4; align-self: center; height: min(100%, calc(var(--stage-h) + ${
+    2 * BEZEL
+}px)); }
+[data-cabinet][data-screen=beside] > [data-part=stage] { grid-area: 1/3/4/4; align-self: center; margin: 0 ${BEZEL}px; }
+[data-cabinet][data-screen=beside] > [data-part=marquee] { grid-area: 1/2; }
+[data-cabinet][data-screen=beside] > [data-part=status] { grid-area: 2/2; margin: 4px 6px; padding: 6px 10px; border-radius: 8px; background: #0b0b0e; }
 [data-cabinet][data-screen=beside] [data-tally] { flex-flow: row wrap; gap: 2px 6px; }
-[data-cabinet][data-screen=beside] > [data-part=joystick] { grid-area: 3/1; }
-[data-cabinet][data-screen=beside] > [data-which="1"] { grid-area: 3/3; }
-[data-cabinet][data-screen=beside] > [data-part=pause][data-push][data-push] { --tall: 46px; grid-area: 1/3/3/4; justify-self: end; }
-[data-cabinet][data-screen=beside] > [data-part=tools] { --tall: var(--size, 68px); grid-area: 1/3/4/4; align-self: end; flex-wrap: wrap; padding: 84px 0 12px; gap: 8px 2px; }
+[data-cabinet][data-screen=beside] > [data-part=joystick] { grid-area: 3/2; }
+[data-cabinet][data-screen=beside] > [data-which="1"] { grid-area: 3/4; }
+/* Over the other buttons, in line with them. */
+[data-cabinet][data-screen=beside] > [data-part=pause][data-push][data-push] { --tall: 46px; --lower: 8px; grid-area: 1/4/3/5; }
+[data-cabinet][data-screen=beside] > [data-part=tools] { --tall: var(--size, 68px); grid-area: 1/4/4/5; align-self: end; flex-wrap: wrap; padding: 84px 0 12px; gap: 8px 2px; }
+/* On a phone the thumbs are low. Any taller, and the buttons are level with the joystick. */
+@media (min-height: 600px) { [data-cabinet][data-screen=beside] > [data-part=tools][data-part] { grid-row: 3; align-self: center; padding-block: 0; } }
+@media (hover: hover) and (pointer: fine) { [data-cabinet][data-screen=beside] [data-push][data-key]::after { content: attr(data-key); margin-top: -5px; font-weight: 600; font-size: .86em; } }
 [data-cabinet][data-screen=beside] > [data-part=status]:empty { display: none; }
 [data-cabinet] [data-tally] { justify-content: space-between; }
 [data-cabinet] [data-tally] dt { color: #ff6a5e; font-weight: 700; opacity: 1; }
@@ -166,6 +178,7 @@ const STYLE = `
  *
  * Any button with a `data-push` attribute in it is an arcade push button. Set
  * its color with `--push`, and add `data-small` for the size of a start button.
+ * Where there is a mouse, `data-key` names the key that presses it.
  *
  * @ideas arcade cabinet; arcade push button; joystick on screen
  */
@@ -232,7 +245,9 @@ export function createCabinet(
             panel: {
                 x: left,
                 y: all.top,
-                width: all.right - left,
+                width: beside
+                    ? Math.min(REACH, all.right - left)
+                    : all.right - left,
                 height: all.height,
             },
         };

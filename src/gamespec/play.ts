@@ -588,7 +588,15 @@ export function play(first: GameSpec, options: PlayOptions) {
                     },
                 );
         }
-        if (!event.repeat && event.key.toLowerCase() === 'p') togglePause();
+        if (
+            !event.repeat &&
+            !event.defaultPrevented &&
+            event.key.toLowerCase() === 'p'
+        ) {
+            // Or the page's screen, which hears it too, would go on at once.
+            event.preventDefault();
+            togglePause();
+        }
     });
     addEventListener('keyup', (event) => {
         if (event.key === ' ' && phase === 'playing' && options.tap?.()?.holds)
