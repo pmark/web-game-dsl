@@ -281,7 +281,7 @@ This hero gathers a growing line. To tell loose ones from the line, turn them in
 ] }]
 ```
 
-Let followers go faster than their leader, or the line falls behind. A thing that joins brings all it carries, and those keep following it. So when one with a line of its own joins, its line branches off instead of merging into the longer one. [`gamespec-join.test.ts`](../__tests__/gamespec-join.test.ts) covers joining, and [Ducks in a Row](../../demos/ducks-in-a-row/README.md) is a game about it.
+Let followers go faster than their leader, or the line falls behind. A thing that joins brings all it carries, and those keep following it. So when one with a line of its own joins, its line branches off instead of merging into the longer one. [`gamespec-join.test.ts`](../__tests__/gamespec-join.test.ts) covers joining, and [Ducks in a Row](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ducks-in-a-row/README.md) is a game about it.
 
 ### 10. Abilities from a status: power-ups
 
@@ -332,7 +332,7 @@ Effects run in order and skip a side that is already removed, except `spawn`, wh
 - A wall holds at any speed. Whatever moves into something that stands still stops where they meet and slides along it for the rest of its move. This happens at the wall's own rule, so list that rule before the ones for what stands behind the wall.
 - Two things in exactly the same place part sideways. The rule's first side goes left.
 
-[`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](../../demos/ring-out/README.md) is a game with no health or damage, only shoves: it adds `bounce` and `friction`, so that they travel through a cluster.
+[`gamespec-push.test.ts`](../__tests__/gamespec-push.test.ts) covers this family. [Ring Out](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ring-out/README.md) is a game with no health or damage, only shoves: it adds `bounce` and `friction`, so that they travel through a cluster.
 
 ### 12. Rewards and waves
 
@@ -389,7 +389,7 @@ A command `with` a second kind or tag takes two things. The order names the seco
 
 Give `order({ command: 'swap', target: 7, with: 9 })`. Everything but the place stays, such as the wait for the next shot, and orbits go along. One in an orbit itself can't swap. Contacts and proximity rules can use `swap` too, but a contact trades the two again on every tick it lasts.
 
-[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Ember Road](../../demos/ember-road/README.md) swaps its towers. [Cinder Keep](../../demos/cinder-keep/README.md) uses families 12 and 13 for its waves, gold and totems.
+[`gamespec-commands.test.ts`](../__tests__/gamespec-commands.test.ts) covers this family. [Ember Road](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-road/README.md) swaps its towers. [Cinder Keep](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/cinder-keep/README.md) uses families 12 and 13 for its waves, gold and totems.
 
 ### 14. Chance: repeatable luck
 
@@ -414,7 +414,7 @@ Give `order({ command: 'swap', target: 7, with: 9 })`. Everything but the place 
 
 For luck outside the rules, such as choosing rooms or upgrades, use [`randomFrom`](./random.ts) with the same seed and names of your own.
 
-[`gamespec-chance.test.ts`](../__tests__/gamespec-chance.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is a merging game that uses it.
+[`gamespec-chance.test.ts`](../__tests__/gamespec-chance.test.ts) covers this family. [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) is a merging game that uses it.
 
 ### 15. Flicks: launch, bounce, friction and edge
 
@@ -449,7 +449,7 @@ On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick
 
 - Launching lasts only while nothing steers the thing. A movement rule that applies takes over, and friction still wears the launch down meanwhile. Something with movement rules hits others as hard as it moves, like a bat, but takes no bounce itself. Something in an orbit can't be launched, nor can a timer launch anything, and others bounce off it as if it stood still.
 - Only things that come closer bounce, so a touch that lasts for several ticks counts once. A `launch` in a contact has no such check, and repeats while they touch.
-- Balls that settle against each other can overlap a little. Add a `push` with a `share` of 0.5 to both sides, as [Pocket Comet](../../demos/pocket-comet/README.md) does.
+- Balls that settle against each other can overlap a little. Add a `push` with a `share` of 0.5 to both sides, as [Pocket Comet](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/pocket-comet/README.md) does.
 - A bounce in a tight crowd is worked out pair by pair, so a rack of balls breaks a little differently than on a real table.
 - `share` also sets how heavy a side seems. With 0.2 and 0.8, the second side leaves faster than the first one came. Between equal balls, no bounce adds speed.
 
@@ -474,7 +474,7 @@ On a page, [`play`](./play.ts) does the whole gesture. `flick: { command: 'flick
 
 Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
 
-[`gamespec-paths.test.ts`](../__tests__/gamespec-paths.test.ts) covers this family. [Ember Road](../../demos/ember-road/README.md) is a tower defense built on it.
+[`gamespec-paths.test.ts`](../__tests__/gamespec-paths.test.ts) covers this family. [Ember Road](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ember-road/README.md) is a tower defense built on it.
 
 ### 17. Ways around walls: route
 
@@ -492,7 +492,7 @@ Aim with `"select": "furthest-along"` to hit whoever is closest to the end.
 - Ways are shared by everything of one size that heads for the same place and kept until a wall moves, changes size, appears or goes.
 - `flee` can't have it. Running away has no goal to find a way to.
 
-[`gamespec-route.test.ts`](../__tests__/gamespec-route.test.ts) covers this family. [Sheepdog](../../demos/sheepdog/README.md) and [Paint Tag](../../demos/paint-tag/README.md) are built on it.
+[`gamespec-route.test.ts`](../__tests__/gamespec-route.test.ts) covers this family. [Sheepdog](../../demos/sheepdog/README.md) and [Paint Tag](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/paint-tag/README.md) are built on it.
 
 ### 18. Gravity, thrust and speed
 
@@ -528,7 +528,7 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - A kind with gravity also bounces while its movement rules don't apply or keep to one `axis`, unlike others with movement rules.
 - With `edge: "bounce"`, gravity never makes it bounce higher than before, but nothing stops the bouncing either. To come to rest, land on solid things whose `bounce` has a low `keep`.
 
-[`gamespec-gravity.test.ts`](../__tests__/gamespec-gravity.test.ts) covers this family. [Featherdown](../../demos/featherdown/README.md) is a game built on it.
+[`gamespec-gravity.test.ts`](../__tests__/gamespec-gravity.test.ts) covers this family. [Featherdown](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/featherdown/README.md) is a game built on it.
 
 ### 19. Worlds that go round
 
@@ -539,7 +539,7 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - `arena.loopsY` joins the top and bottom too, with the same rules for `y` and the height.
 - Keep every `range` and radius well below half the width.
 
-[`gamespec-loops.test.ts`](../__tests__/gamespec-loops.test.ts) covers this family, and [Lambs Away](../../demos/lambs-away/README.md) is a game built on it.
+[`gamespec-loops.test.ts`](../__tests__/gamespec-loops.test.ts) covers this family, and [Lambs Away](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/lambs-away/README.md) is a game built on it.
 
 ### 20. Boxes: bricks, paddles, walls and platforms
 
@@ -553,7 +553,7 @@ These make landers, jetpacks, thrown things, wells and wind. Each works alone, a
 - Contacts, `near` and a tap measure from its side. Proximity ranges, orbits and paths measure from its center.
 - A box never turns. For a slope, use a row of circles, or [`terrain`](./terrain.ts).
 - A status's `size` makes the whole box larger or smaller, corners and all. To make only one side longer, let it `become` another kind.
-- A ball always leaves a flat paddle at the angle it came, mirrored. To let a player aim, make what the ball meets round and give it a `launch`, as [Rose Window](../../demos/rose-window/README.md) does.
+- A ball always leaves a flat paddle at the angle it came, mirrored. To let a player aim, make what the ball meets round and give it a `launch`, as [Rose Window](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/rose-window/README.md) does.
 
 [`gamespec-box.test.ts`](../__tests__/gamespec-box.test.ts) covers this family.
 
@@ -567,11 +567,11 @@ A `march` walks along a row. At its end it goes `drops` down to the next row and
 
 - With `together`, all that match keep their places and turn when the first one meets the edge. Give each of their kinds the same rule. They share one speed, the middle of what their statuses make of it, so slowing a few slows all a little.
 - `hurry` makes them faster the fewer are left. The last one goes `hurry` times as fast.
-- Without `together`, each one turns by itself. Put them in a row and they wind down as one line, with the same gaps round every corner. Something that they turn at, named in `turns`, splits the line when it appears in the middle, as in [Freight Line](../../demos/freight-line/README.md).
+- Without `together`, each one turns by itself. Put them in a row and they wind down as one line, with the same gaps round every corner. Something that they turn at, named in `turns`, splits the line when it appears in the middle, as in [Freight Line](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/freight-line/README.md).
 - A `march` always applies. Rules before it, or a status with its own `movement`, take something out of line for a while.
 - An entity keeps its direction when it becomes another kind. An arena that `loops` refuses a march.
 
-[`gamespec-march.test.ts`](../__tests__/gamespec-march.test.ts) covers this family, and [Brass Parade](../../demos/brass-parade/README.md) is a game built on it.
+[`gamespec-march.test.ts`](../__tests__/gamespec-march.test.ts) covers this family, and [Brass Parade](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/brass-parade/README.md) is a game built on it.
 
 ### 22. Prowling: hunters in a maze
 
@@ -587,7 +587,7 @@ A `prowl` keeps to the middle of the lanes between `walls`, one `cell` wide, and
 - A status with a `prowl` of its own sends hunters home or scares them. With `reverses`, it also turns them back in the middle of their next cell, so a player sees the change.
 - An arena that `loops` refuses a prowl. Nothing has to push it off the walls.
 
-[`gamespec-prowl.test.ts`](../__tests__/gamespec-prowl.test.ts) covers this family, and [Moth Hour](../../demos/moth-hour/README.md) is a game built on it.
+[`gamespec-prowl.test.ts`](../__tests__/gamespec-prowl.test.ts) covers this family, and [Moth Hour](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/moth-hour/README.md) is a game built on it.
 
 ### 23. Mounts and turning: shovels, plows and bats
 
@@ -615,7 +615,7 @@ A `mount` movement rule fixes a carried thing to its owner, `ahead` of its middl
 - Something that circles in an `orbit` doesn't turn, so a mount on it keeps to the same side.
 - A snapshot has the `heading` of a kind with `turns`. A picture that `heads` turns to it.
 
-[`gamespec-mount.test.ts`](../__tests__/gamespec-mount.test.ts) covers this family. [Huddle](../../demos/huddle/README.md) is built on it.
+[`gamespec-mount.test.ts`](../__tests__/gamespec-mount.test.ts) covers this family. [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) is built on it.
 
 ## What left the world
 
@@ -635,7 +635,7 @@ A snapshot lists in `left` everything that left in its tick, as it was then, wit
 - `courierExample`: a tiny courier. Steering to the parcel, then the dropoff, gives
   `2: -parcel#2, carried 0→1, state pickup→deliver` · `4: delivered 0→1, state deliver→done, won`.
   Visiting the dropoff first scores nothing (the contact is gated to `deliver`). The one-shot deadline then gives `6: late 0→1, lost`.
-- `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](../../demos/chain-reaction/) is a newer one-tap game built on the same idea.
+- `chainReactionExample`: drops combined with health, contact, steering, aiming and expiry. [`demos/chain-reaction/`](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/chain-reaction/) is a newer one-tap game built on the same idea.
 
 ## Kitchen Sink
 

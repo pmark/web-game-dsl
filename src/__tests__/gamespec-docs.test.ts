@@ -315,7 +315,7 @@ test('staging refuses a flick that nothing answers', () => {
     const game = join(scratch, 'wrong-flick.ts');
     writeFileSync(
         game,
-        `import { game as good } from '${join(root, 'demos/star-tug/game')}';
+        `import { game as good } from '${join(root, 'scaffold/game')}';
 export const game = { ...good, flick: { command: 'flik', reach: 7 } };
 `,
     );

@@ -94,11 +94,14 @@ describe('llms.txt', () => {
     });
 
     test('offers examples that can be copied', () => {
-        const offered = [...text.matchAll(/^ {3}- `([\w-]+)`:/gm)].map(
-            ([, id]) => id,
-        );
-        expect(offered.length).toBeGreaterThan(5);
-        expect(offered.filter((id) => !examples.includes(id))).toEqual([]);
+        const offered = [...text.matchAll(/^ {3}- \[`([\w-]+)`\].*$/gm)];
+        expect(offered).toHaveLength(8);
+        // The others say that they are only to read.
+        const copied = offered
+            .filter(([line]) => !line.endsWith('(to read, not to copy)'))
+            .map(([, id]) => id);
+        expect(copied).toHaveLength(5);
+        expect(copied.filter((id) => !examples.includes(id))).toEqual([]);
     });
 });
 
@@ -149,13 +152,13 @@ test('the types of a flat game need nothing from ThreeJS', () => {
 
 test('a 3D example brings ThreeJS, and the example that it builds on', () => {
     const at = join(scratch, 'three-dee');
-    cli(scratch, 'new', 'three-dee', '--from', 'beacon-3d');
+    cli(scratch, 'new', 'three-dee', '--from', 'sheepdog-3d');
     const { dependencies, devDependencies } = JSON.parse(
         readFileSync(join(at, 'package.json'), 'utf8'),
     );
     expect(dependencies.three).toBeDefined();
     expect(devDependencies['@types/three']).toBeDefined();
-    expect(existsSync(join(at, 'beacon-campaign/spec.ts'))).toBe(true);
+    expect(existsSync(join(at, 'sheepdog/spec.ts'))).toBe(true);
     cli(scratch, 'new', 'two-dee');
     expect(
         readFileSync(join(scratch, 'two-dee/package.json'), 'utf8'),

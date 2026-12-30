@@ -1,11 +1,8 @@
 /** How it looks and sounds. The rules are in `spec.ts`. */
 import type { GameDefinition } from '../../scaffold/definition';
 import { svgPicture } from '../../src/gamespec/sprites';
-import { WAY_NAMES, grow } from './later';
-import { laterLooks, laterPictures } from './laterArt';
-import { LEVELS, meadowFor, recipes } from './meadows';
 import { keeper } from './player';
-import { FIRST, WARNING } from './spec';
+import { LEVELS, WARNING, meadowFor, rules } from './spec';
 
 /** The queen: light, crowned and sharply outlined. */
 const queen = (wing: number) =>
@@ -169,11 +166,8 @@ export const game: GameDefinition = {
             openHive,
             cloud,
             drop,
-            ...laterPictures,
         },
         kinds: {
-            // Under everyone.
-            ...laterLooks.ground,
             worker: {
                 pictures: ['worker', 'workerUp'],
                 every: 2,
@@ -195,7 +189,6 @@ export const game: GameDefinition = {
             jelly: { pictures: ['jelly'], size: 1.5 },
             dazed: { pictures: ['dazed'], size: 1.8 },
             dazedBee: { pictures: ['dazed'], size: 2.6, glow: '#fff3b8' },
-            ...laterLooks.above,
             // Last, so that nothing ever covers her.
             bee: {
                 pictures: ['queen', 'queenUp'],
@@ -209,14 +202,9 @@ export const game: GameDefinition = {
             crack: null,
             comb: null,
             rush: null,
-            vane: null,
-            ...Object.fromEntries(
-                WAY_NAMES.map((way) => [`gust_${way}`, null]),
-            ),
         },
         statuses: {
             fast: { pictures: ['streak'], size: 1.8, faces: 'right' },
-            ...laterLooks.statuses,
         },
     },
     tally: [
@@ -268,29 +256,6 @@ export const game: GameDefinition = {
                 seconds: 1.6,
             },
             call: { colors: ['#ffcf62'], ring: 4.5, seconds: 1.1 },
-            open: {
-                colors: ['#ffc93c', '#ff9fc0', '#fff3b8'],
-                count: 26,
-                ring: 4,
-                speed: 7,
-                seconds: 1,
-            },
-            torn: { colors: ['#fff', '#cfe3ea'], count: 14, speed: 6 },
-            beaten: {
-                colors: ['#ffc93c', '#fff'],
-                says: 'Shoo!',
-                count: 18,
-                ring: 3,
-                speed: 6,
-                seconds: 0.9,
-            },
-            dry: {
-                colors: ['#ff8f7a', '#fff'],
-                says: 'Dry!',
-                count: 10,
-                ring: 3,
-                seconds: 1.1,
-            },
             washed: {
                 colors: ['#a6d7ed'],
                 says: '-{lost} washed off',
@@ -312,11 +277,6 @@ export const game: GameDefinition = {
         cues: [
             { on: 'counter', counter: 'lost', at: 'cloud', burst: 'washed' },
             { on: 'remove', who: 'flower', burst: 'pollen' },
-            { on: 'defeat', who: 'bud', burst: 'open' },
-            { on: 'defeat', who: 'web', burst: 'torn' },
-            { on: 'defeat', who: 'bear', burst: 'beaten' },
-            { on: 'defeat', who: 'wasp', burst: 'dazed' },
-            { on: 'counter', counter: 'saved', at: 'bee', burst: 'dry' },
             { on: 'remove', who: 'gold', burst: 'gold' },
             { on: 'remove', who: 'jelly', burst: 'rush' },
             { on: 'status', status: 'stunned', burst: 'dazed' },
@@ -419,55 +379,11 @@ export const game: GameDefinition = {
                 volume: 0.25,
             },
             rain: { wave: 'noise', notes: [1400], seconds: 1.4, volume: 0.14 },
-            breeze: {
-                wave: 'noise',
-                notes: [500],
-                slide: 1.8,
-                seconds: 1.6,
-                volume: 0.16,
-                swell: 0.5,
-            },
-            open: {
-                wave: 'triangle',
-                notes: [523, 659, 784, 1047],
-                seconds: 0.5,
-                volume: 0.2,
-            },
-            growl: {
-                wave: 'sawtooth',
-                notes: [82, 70],
-                seconds: 0.7,
-                volume: 0.16,
-                flutter: 18,
-                swell: 0.3,
-            },
-            wasp: {
-                wave: 'sawtooth',
-                notes: [330, 300],
-                seconds: 0.4,
-                volume: 0.07,
-                flutter: 30,
-                swell: 0.3,
-            },
-            rip: {
-                wave: 'noise',
-                notes: [2600],
-                slide: 0.5,
-                seconds: 0.2,
-                volume: 0.15,
-            },
         },
         cues: [
             { on: 'state', state: 'enough', sound: 'bell' },
             { on: 'spawn', who: 'cloud', sound: 'thunder' },
             { on: 'counter', counter: 'rumbles', sound: 'rumble' },
-            { on: 'spawn', who: 'breeze', sound: 'breeze' },
-            { on: 'spawn', who: 'bear', sound: 'growl' },
-            { on: 'spawn', who: 'wasp', sound: 'wasp' },
-            { on: 'defeat', who: 'web', sound: 'rip' },
-            { on: 'defeat', who: 'bud', sound: 'open' },
-            { on: 'defeat', who: 'bear', sound: 'open' },
-            { on: 'counter', counter: 'saved', sound: 'gold' },
             { on: 'counter', counter: 'gold', sound: 'gold' },
             { on: 'counter', counter: 'jelly', sound: 'rush' },
             { on: 'status', status: 'stunned', sound: 'daze' },
@@ -485,8 +401,6 @@ export const game: GameDefinition = {
         ],
     },
     bot: keeper,
-    spec: grow(FIRST),
-    // A hundred meadows, each a little harder. See `meadows.ts`.
-    next: (level) => (level <= LEVELS ? grow(meadowFor(level)) : undefined),
-    called: (level) => recipes[level - 1]?.name,
+    spec: rules(meadowFor(1)),
+    next: (level) => (level <= LEVELS ? rules(meadowFor(level)) : undefined),
 };

@@ -2,14 +2,9 @@
  * The examples on the homepage. The page runs exactly the rules that it shows,
  * and the README shows the same ones, so neither can say something untrue.
  */
-import { rules as henWeather } from '../demos/hen-weather/spec';
-import { rules as mothHour } from '../demos/moth-hour/spec';
-import { rules as yetiAirlift } from '../demos/yeti-airlift/spec';
-import {
-    type Contact,
-    type GameSpec,
-    parseGameSpec,
-} from '../src/gamespec/spec';
+import { type GameSpec, parseGameSpec } from '../src/gamespec/spec';
+
+export { print, printInside } from './print';
 
 export const TICKS_PER_SECOND = 20;
 
@@ -198,66 +193,6 @@ export function gameAt(step: number): GameSpec {
             spec[key] = Array.isArray(before) ? before.concat(value) : value;
         }
     return parseGameSpec(spec);
-}
-
-/** Writes data the way a person would type it, breaking only what is too long. */
-export function print(value: unknown, wide = 62, indent = ''): string {
-    if (typeof value === 'string') return `'${value.replace(/'/g, "\\'")}'`;
-    if (typeof value !== 'object' || value === null) return String(value);
-    const list = Array.isArray(value);
-    const parts = Object.entries(value).map(
-        ([key, part]) => [list ? '' : `${key}: `, part] as const,
-    );
-    const [open, close] = list ? ['[', ']'] : ['{ ', ' }'];
-    const line = `${open}${parts
-        .map(([key, part]) => key + print(part, Number.POSITIVE_INFINITY))
-        .join(', ')}${close}`;
-    if (line.length + indent.length <= wide) return line;
-    const deeper = `${indent}    `;
-    return `${open.trim()}\n${parts
-        .map(([key, part]) => `${deeper}${key}${print(part, wide, deeper)},\n`)
-        .join('')}${indent}${close.trim()}`;
-}
-
-/** The lines inside the outer braces of a printed object. */
-export const printInside = (value: object, wide?: number) =>
-    Object.entries(value)
-        .map(([key, part]) => `${key}: ${print(part, wide)},`)
-        .join('\n');
-
-function contactIn(spec: GameSpec, one: string, other: string): Contact {
-    const found = spec.contacts.find(
-        ({ first, second }) => first === one && second === other,
-    );
-    if (!found) throw new Error(`No contact of ${one} and ${other} any more`);
-    return found;
-}
-const start = { level: 1, seed: 1, carried: {} };
-
-/** Rules of published games, read out of the games themselves. */
-export function fromGames() {
-    const thaw = henWeather(1).proximity?.find(({ first }) => first === 'heat');
-    if (!thaw) throw new Error('Hen Weather has no heat any more');
-    return [
-        {
-            id: 'moth-hour',
-            title: 'Lamplight makes spiders helpless',
-            about: 'The glow of a lamp dazzles any spider inside it. Other rules say what dazzled means: it slows down, runs about at random and can be caught.',
-            rule: contactIn(mothHour(start), 'glow', 'spider'),
-        },
-        {
-            id: 'yeti-airlift',
-            title: 'Your rotor blows snowballs back',
-            about: 'The wind under the helicopter is a stream of unseen puffs. A snowball that meets one turns to slush, and another rule buries the yeti that slush lands on.',
-            rule: contactIn(yetiAirlift(start), 'draft', 'snowball'),
-        },
-        {
-            id: 'hen-weather',
-            title: 'Warmth turns icy eggs to gold',
-            about: 'Anything tagged as heat will do: a hot egg falling past, or your nest once it has caught one.',
-            rule: thaw,
-        },
-    ];
 }
 
 /** What the engine says about a slip that is easy to make. */

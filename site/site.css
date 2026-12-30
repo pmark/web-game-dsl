@@ -17,28 +17,18 @@ img { display: block; width: 100%; object-fit: cover; background: var(--ink); bo
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
 nav { display: flex; gap: 20px; }
-.featured { display: grid; gap: 48px 26px; margin: 22px 0 56px; }
-.first { display: grid; gap: 22px; align-content: start; text-decoration: none; }
-.first img { aspect-ratio: 1; }
-.first h1 { font-size: clamp(54px, 7vw, 84px); }
-.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+main > h1 { margin-top: 22px; max-width: 16ch; font-size: clamp(40px, 6.4vw, 76px); }
+.moved { margin-top: 60px; }
+.moved p { margin: 20px 0 28px; max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
 .play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
-.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+a.play:hover { background: #fff; color: #211a35; }
 .play { text-decoration: none; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
-li a { display: block; text-decoration: none; }
-li img { aspect-ratio: 4 / 5; transition: translate .15s; }
-li a:hover img { translate: 0 -5px; }
-li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
-li p { font-size: 15px; }
 .bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
 .about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
-.about + * { margin-top: 44px; }
-.empty p { margin-bottom: 20px; max-width: 34ch; }
 .credit { margin-top: 6px; font-weight: 800; }
-#player { min-height: 48px; margin: 18px 0 0; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
-/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+/* The homepage. Its first 1200 by 630 pixels are also the picture that people share. */
 .arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
 .arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
 .wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
@@ -49,18 +39,10 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
 .opening .bricks { width: 100%; margin: 0; }
 .opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
-.year { margin-top: 64px; }
-.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
-.more { margin-top: 84px; }
-.more h2 { font-size: clamp(32px, 5vw, 52px); }
-.more p { margin: 14px 0 22px; max-width: 58ch; }
 @media (min-width: 760px) {
-    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .wall { grid-template: 350px / repeat(5, 1fr); }
     .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
     .opening p { font-size: 25px; }
-    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
-    .year ul { grid-template-columns: repeat(3, 1fr); }
-    .featured { grid-template-columns: 1fr 1fr; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
 /* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
@@ -90,11 +72,26 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .steps button + div { display: none; padding-bottom: 24px; }
 .steps [aria-expanded=true] + div { display: grid; gap: 16px; }
 .steps div > * { min-width: 0; }
-.home .rules { grid-template-columns: 1fr; gap: 44px; }
-.rules li { display: grid; gap: 18px; align-content: start; }
-.rules li > * { min-width: 0; }
-.rules img { aspect-ratio: 3 / 2; }
-.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.home .games { grid-template-columns: 1fr; gap: 48px 32px; }
+.games li { display: grid; gap: 16px; align-content: start; }
+.games img { aspect-ratio: 3 / 2; }
+.games h3 { font-size: 30px; }
+.shows { color: #ff9b80; font-size: clamp(20px, 2.4vw, 24px); font-weight: 800; line-height: 1.2; }
+.games .shows { margin: 6px 0 8px; }
+.games .play { margin-right: 14px; font-size: 18px; padding: 11px 24px; }
+.lesson h1 { margin: 34px 0 10px; max-width: none; }
+.lesson #twists { margin: 64px 0 0; font-size: clamp(30px, 4.6vw, 48px); color: #ff7c56; }
+.stage-frame { position: relative; width: min(100%, 44vh * var(--shape, 1)); margin: 4px auto 0; overflow: hidden; border-radius: 22px; background: #150f24; box-shadow: 0 0 0 4px #4a3f66; }
+.screen .stage-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; background: none; touch-action: none; }
+.stage-frame:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; }
+.screen #tools { justify-content: center; gap: 12px; }
+.screen [hidden] { display: none; }
+.screen button[aria-pressed=true] { background: #ff7c56; color: #211a35; }
+.look { color: #ff9b80; font-weight: 700; }
+.from { font-size: 14px; color: #a99cc7; }
+.steps pre { max-height: 68vh; overflow: auto; }
+.old { opacity: .5; }
+.onwards { flex-wrap: wrap; margin-top: 64px; }
 .reasons { display: grid; gap: 34px 48px; }
 .reasons > * { min-width: 0; }
 .reasons p { margin: 8px 0 0; max-width: 58ch; }
@@ -130,9 +127,8 @@ section > h2 + .reasons { margin-top: 28px; }
     .steps button, .steps pre { scroll-margin-top: 0; }
     .screen { order: 2; top: 24px; padding: 0; }
     .screen canvas, .screen p { width: min(100%, 78vh); }
-    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
-    .rules img { aspect-ratio: 1; }
+    .stage-frame { width: min(100%, 72vh * var(--shape, 1)); }
+    .home .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
     .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .home { scroll-behavior: auto; } }

@@ -479,7 +479,12 @@ function gamePages() {
             .flatMap((main) => [`${main}.ts`, `${main}.tsx`])
             .filter((file) => existsSync(file)),
     ];
-    expect(pages.length).toBeGreaterThan(5);
+    expect(pages).toEqual([
+        'scaffold/main.ts',
+        'demos/kitchen-sink/main.ts',
+        'demos/map-sketch/main.ts',
+        'demos/tinderbox/main.ts',
+    ]);
     return pages;
 }
 
@@ -491,10 +496,7 @@ test('every game page has touches like that', () => {
 });
 
 test('every game fills the screen and can be started over without losing first', () => {
-    // Undertow has nothing to win or lose. Its X button takes everything away.
-    const toys = ['demos/undertow/main.ts'];
     const without = gamePages().filter((file) => {
-        if (toys.includes(file)) return false;
         // A HUD made with React has it in the menu that Pause opens.
         const hud = join(dirname(file), 'hud.tsx');
         return existsSync(hud)

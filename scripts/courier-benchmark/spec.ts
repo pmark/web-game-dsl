@@ -1,6 +1,6 @@
 /**
  * The first Courier Run: one round that runs unchanged on the Lab's older runtime,
- * which `lab-parity.mjs` checks. The game that people play is in `demos/courier`.
+ * which `lab-parity.mjs` checks. It isn't a game to play.
  */
 import type { GameSpec } from '../../src/gamespec/spec';
 

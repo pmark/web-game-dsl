@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" class="retro home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="alternate" type="text/markdown" href="../{{ID}}.md">
+<title>How to make a game like {{GAME}}: Web Game DSL</title>
+<meta name="description" content="{{IDEA_TEXT}}">
+{{PREVIEW}}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+{{STYLE}}</style>
+</head>
+<body>
+<header><a href="../../">Web Game DSL</a><nav><a href="../../#games">All games</a><a href="../../{{ID}}/">Play</a></nav></header>
+<main class="lesson">
+<h1>{{GAME}}</h1>
+<p class="shows">{{SHOWS}}</p>
+<p class="note">{{IDEA}}</p>
+
+<section>
+<h2>Build it</h2>
+<p class="note">Each step adds a few rules to the ones before, and runs right here. Watch the bot, or drag on the picture to play. New lines are bright.</p>
+<div class="bench">
+<div class="screen">
+<div class="stage-frame"><canvas id="floor" aria-hidden="true"></canvas><canvas id="game" tabindex="0" role="application" aria-label="{{GAME}}, up to the step that is open. Drag to play{{KEYS}}."></canvas></div>
+<p><output aria-live="off"></output><button type="button" id="pause">Pause</button></p>
+<p id="tools" hidden></p>
+</div>
+<div>
+<ol class="steps">{{STEPS}}
+</ol>
+<h2 id="twists">Make it your own</h2>
+<p class="note">Each of these is one change to the finished game. Open one to play it.</p>
+<ol class="steps twists">{{TWISTS}}
+</ol>
+</div>
+</div>
+</section>
+
+<section class="reasons">
+<div>
+<h3>The same idea in other games</h3>
+<ul class="plain">{{BORROW}}
+</ul>
+</div>
+<div>
+<h3>What is in each file</h3>
+<ul class="plain">{{FILES}}
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Start your own</h2>
+<p class="note">Give this to your coding agent, with the game you want in place of ours. It reads <a href="../{{ID}}.md">this lesson as plain text</a>.</p>
+<blockquote>{{PROMPT}}</blockquote>
+<p class="note">{{COPIES}}</p>
+<pre><code>{{COMMANDS}}</code></pre>
+</section>
+<nav class="onwards"><a class="play" href="../../{{ID}}/">Play {{GAME}}</a><a class="play" href="../{{NEXT}}/">Next: {{NEXT_GAME}}</a></nav>
+</main>
+<footer>Every option is in the <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md">reference</a>, and the <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">guide</a> explains how to put them together.</footer>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

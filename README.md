@@ -7,7 +7,7 @@ computer.
 
 **[Homepage](https://pmark.github.io/web-game-dsl/)** ·
 **[Use your coding agent](https://pmark.github.io/web-game-dsl/agents/)** ·
-**[Play the games](https://pmark.github.io/web-game-dsl/play/)** ·
+**[Learn from eight games](https://pmark.github.io/web-game-dsl/#games)** ·
 **[Guide](docs/gamespec-authoring.md)** ·
 **[Reference](docs/gamespec-reference.md)** ·
 **[Trigger recipes](docs/gamespec-triggers.md)**
@@ -243,19 +243,22 @@ contacts: [
 
 ## Learn from the games
 
-Every game on [the site](https://pmark.github.io/web-game-dsl/play/) is in
-[`demos/`](demos). These are good ones to read first:
+Each game in [`demos/`](demos) is a case study: it is here to show one thing. Its lesson builds
+it step by step, with the real rules, and you can play every step on the page. Agents can read
+the same lesson as plain text.
 
-| Game | What it shows |
+| Lesson | What it shows |
 | --- | --- |
-| [Honey Hurry](demos/honey-hurry/README.md) | A growing swarm, a load worth risking, and ten levels |
-| [Chain Reaction](demos/chain-reaction/README.md) | A hundred levels where one tap sets off a chain of explosions, with pictures and sounds as data |
-| [Tinderbox](demos/tinderbox/README.md) | Seven powers that combine through tags and statuses |
-| [Hen Weather](demos/hen-weather/README.md) | A small arcade game with levels and a best score |
-| [Map Sketch](demos/map-sketch/README.md) | A map drawn in letters |
-| [Cinder Keep](demos/cinder-keep/README.md) | A roguelite with rooms, upgrades and a boss |
+| [Honey Hurry](https://pmark.github.io/web-game-dsl/learn/honey-hurry/) | A whole game in one short file of rules |
+| [Tinderbox](https://pmark.github.io/web-game-dsl/learn/tinderbox/) | Seven powers that combine in ways nobody wrote down |
+| [Pond](https://pmark.github.io/web-game-dsl/learn/pond/) | A world that runs itself |
+| [Sheepdog](https://pmark.github.io/web-game-dsl/learn/sheepdog/) | Animals with minds of their own |
+| [Sheepdog 3D](https://pmark.github.io/web-game-dsl/learn/sheepdog-3d/) | The same rules, drawn in 3D |
+| [Star Tug](https://pmark.github.io/web-game-dsl/learn/star-tug/) | A whole game played with one gesture |
+| [Map Sketch](https://pmark.github.io/web-game-dsl/learn/map-sketch/) | A map typed as text, that anyone can change |
+| [Kitchen Sink](https://pmark.github.io/web-game-dsl/learn/kitchen-sink/) | Every option of the engine, working in one game |
 
-Copy one into its own folder to start from it: `npm run new -- ../my-game --from hen-weather`.
+Each folder in `demos/` also has a README with its rules in short. Copy one into its own folder to start from it: `npm run new -- ../my-game --from sheepdog`.
 `node bin/web-game-dsl.mjs examples` lists those that can be copied.
 
 The guide has [a table of what each one is good for](docs/gamespec-authoring.md#examples-to-copy),

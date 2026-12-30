@@ -5,18 +5,13 @@ import type { Point } from '../../src/gamespec/spec';
 import type { Player } from '../../src/gamespec/trials';
 
 const SPEED = 0.26;
-const HIVES = ['hive', 'openHive', 'raided'];
+const HIVES = ['hive', 'openHive'];
 /** How far around each thing the queen flies. */
 const AROUND: Readonly<Record<string, number>> = {
     stone: 2.4,
     bramble: 2,
     log: 3.2,
-    web: 2.6,
-    hedgehog1: 2.4,
-    hedgehog2: 2.4,
 };
-/** Workers that it takes before she looks for a big bud or a bear. */
-const MANY = 7;
 
 /** Where to fly on the way to a place, past whatever stands between. */
 function past(now: GameSnapshot, from: Point, to: Point, hive = 0): Point {
@@ -52,33 +47,16 @@ export const gather =
         if (!bee || !hive) return undefined;
         const home = hive.at;
         const far = (at: Point) => Math.hypot(at.x - bee.at.x, at.y - bee.at.y);
-        const nearest = (wanted: string) =>
-            entities
-                .filter(({ kind }) => kind === wanted)
-                .sort((a, b) => far(a.at) - far(b.at))[0]?.at;
         const { pollen, nectar, honey, goal, sky, time } = counters;
-        const workers = entities.filter(({ kind }) => kind === 'worker').length;
-        const bear = careful && workers >= MANY ? nearest('bear') : undefined;
-        // Through it and on, so that the whole swarm sweeps across.
-        if (bear && Math.hypot(bear.x - home.x, bear.y - home.y) < 5)
-            return {
-                x: bear.x + 3 * Math.cos(now.tick / 9),
-                y: bear.y + 3 * Math.sin(now.tick / 9),
-            };
         // It only knows about the rain once it can see it coming.
-        const dry = careful ? nearest('toadstool') : undefined;
-        const near = Math.min(far(home), dry ? far(dry) : 99);
-        const soon = sky < 80 && sky - 30 < near / SPEED + 35;
+        const soon = sky < 80 && sky - 30 < far(home) / SPEED + 35;
         const last = time * 20 < far(home) / SPEED + 45;
         const enough = nectar + honey >= goal;
-        if (pollen >= load || (careful && pollen > 0 && (enough || last)))
+        if (
+            pollen >= load ||
+            (careful && pollen > 0 && (enough || last || soon))
+        )
             return past(now, bee.at, home);
-        if (careful && pollen > 0 && soon)
-            return past(
-                now,
-                bee.at,
-                dry && far(dry) + 2 < far(home) ? dry : home,
-            );
         const rushed = bee.statuses?.includes('fast');
         /** A rare thing is worth a detour. */
         const cost = ({ kind, at }: (typeof entities)[number]) =>
@@ -86,7 +64,6 @@ export const gather =
             (careful && Math.hypot(at.x - home.x, at.y - home.y) < 3 ? 9 : 0) -
             (careful && kind !== 'flower' ? 7 : 0);
         const wanted = ['flower', 'gold', 'jelly'];
-        if (careful && workers >= MANY) wanted.push('bud');
         const next = entities
             .filter(({ kind }) => wanted.includes(kind))
             // In a rush, the brambles beside a golden flower are a trap.

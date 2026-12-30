@@ -8,14 +8,7 @@ import { addPanelStick, createJoystick } from '../gamespec/joystick';
 const demos = join(process.cwd(), 'demos');
 
 /** The games whose kind goes to the finger, and why the guide lets them. */
-const FINGER = {
-    'brass-parade': 'slides along one line',
-    'hen-weather': 'slides along one line',
-    'rose-window': 'slides along one line',
-    'chain-reaction': 'goes to a tap',
-    'ember-rain': 'goes to a tap',
-    pond: 'goes to a tap',
-};
+const FINGER = { pond: 'goes to a tap' };
 
 test('every character is led with the joystick, and only the listed games follow the finger', () => {
     const joystick: string[] = [];
@@ -32,16 +25,7 @@ test('every character is led with the joystick, and only the listed games follow
         if (by === 'finger') finger.push(name);
     }
     expect(finger).toEqual(Object.keys(FINGER).sort());
-    expect(joystick).toEqual([
-        'courier',
-        'ducks-in-a-row',
-        'honey-hurry',
-        'huddle',
-        'paint-tag',
-        'sheepdog',
-        'stunt-jet',
-        'stunt-jet-rescue',
-    ]);
+    expect(joystick).toEqual(['honey-hurry', 'sheepdog', 'sheepdog-3d']);
 });
 
 test('a button that is used with a tap leaves a character its joystick', () => {

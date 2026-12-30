@@ -1,5 +1,10 @@
 # Star Tug
 
+**[Build it step by step](https://pmark.github.io/web-game-dsl/learn/star-tug/)**, with every step to play. The same as [text for agents](https://pmark.github.io/web-game-dsl/learn/star-tug.md).
+
+**A case study in one gesture.** Pull back, let go and watch: a game can need no more controls
+than that. The scaffold draws the aim, and one command in the rules answers it.
+
 A small slingshot game. Pull back anywhere, let go, and the tug flies the other
 way. Crates it touches line up behind it, and each one in a line is worth 10
 more than the one before it at the dock. A saw knocks crates out of the

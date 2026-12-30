@@ -1,6 +1,4 @@
-import { sprites as chainSprites } from '../../demos/chain-reaction/art';
-import { seaAt } from '../../demos/chain-reaction/levels';
-import { rules as chainRules } from '../../demos/chain-reaction/spec';
+import { game as sheepdog } from '../../demos/sheepdog/game';
 import type { GameSnapshot } from '../gamespec/simulation';
 import type { GameSpec } from '../gamespec/spec';
 import {
@@ -389,8 +387,9 @@ test.each<[string, Partial<SpriteTable>]>([
     );
 });
 
-test('Chain Reaction has a picture for every kind', () => {
-    checkSprites(chainRules(seaAt(2)), chainSprites);
+test('Sheepdog has a picture for every kind', () => {
+    if (!sheepdog.sprites) throw new Error('Sheepdog has no pictures');
+    checkSprites(sheepdog.spec, sheepdog.sprites);
 });
 
 describe('drawAim', () => {
