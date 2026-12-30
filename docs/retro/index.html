@@ -1,17 +1,12 @@
 <!doctype html>
-<html lang="en" class="retro">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retro games: Web Game DSL</title>
-<meta name="description" content="Tributes to simple arcade games, each rebuilt from a short list of rules.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Retro games">
-<meta property="og:description" content="Tributes to simple arcade games, each rebuilt from a short list of rules.">
-<meta property="og:url" content="https://pmark.github.io/web-game-dsl/retro/">
-<meta property="og:image" content="https://pmark.github.io/web-game-dsl/retro/picture.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=https://arcade.martianrover.com/retro/">
+<link rel="canonical" href="https://arcade.martianrover.com/retro/">
+<title>This moved to the arcade: Web Game DSL</title>
 <style>
 /* Shared by every page of the site. The build puts it inside each page. */
 :root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
@@ -32,28 +27,18 @@ img { display: block; width: 100%; object-fit: cover; background: var(--ink); bo
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
 nav { display: flex; gap: 20px; }
-.featured { display: grid; gap: 48px 26px; margin: 22px 0 56px; }
-.first { display: grid; gap: 22px; align-content: start; text-decoration: none; }
-.first img { aspect-ratio: 1; }
-.first h1 { font-size: clamp(54px, 7vw, 84px); }
-.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+main > h1 { margin-top: 22px; max-width: 16ch; font-size: clamp(40px, 6.4vw, 76px); }
+.moved { margin-top: 60px; }
+.moved p { margin: 20px 0 28px; max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
 .play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
-.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+a.play:hover { background: #fff; color: #211a35; }
 .play { text-decoration: none; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
-li a { display: block; text-decoration: none; }
-li img { aspect-ratio: 4 / 5; transition: translate .15s; }
-li a:hover img { translate: 0 -5px; }
-li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
-li p { font-size: 15px; }
 .bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
 .about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
-.about + * { margin-top: 44px; }
-.empty p { margin-bottom: 20px; max-width: 34ch; }
 .credit { margin-top: 6px; font-weight: 800; }
-#player { min-height: 48px; margin: 18px 0 0; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
-/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+/* The homepage. Its first 1200 by 630 pixels are also the picture that people share. */
 .arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
 .arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
 .wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
@@ -64,18 +49,10 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
 .opening .bricks { width: 100%; margin: 0; }
 .opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
-.year { margin-top: 64px; }
-.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
-.more { margin-top: 84px; }
-.more h2 { font-size: clamp(32px, 5vw, 52px); }
-.more p { margin: 14px 0 22px; max-width: 58ch; }
 @media (min-width: 760px) {
-    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .wall { grid-template: 350px / repeat(5, 1fr); }
     .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
     .opening p { font-size: 25px; }
-    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
-    .year ul { grid-template-columns: repeat(3, 1fr); }
-    .featured { grid-template-columns: 1fr 1fr; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
 /* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
@@ -105,11 +82,26 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .steps button + div { display: none; padding-bottom: 24px; }
 .steps [aria-expanded=true] + div { display: grid; gap: 16px; }
 .steps div > * { min-width: 0; }
-.home .rules { grid-template-columns: 1fr; gap: 44px; }
-.rules li { display: grid; gap: 18px; align-content: start; }
-.rules li > * { min-width: 0; }
-.rules img { aspect-ratio: 3 / 2; }
-.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.home .games { grid-template-columns: 1fr; gap: 48px 32px; }
+.games li { display: grid; gap: 16px; align-content: start; }
+.games img { aspect-ratio: 3 / 2; }
+.games h3 { font-size: 30px; }
+.shows { color: #ff9b80; font-size: clamp(20px, 2.4vw, 24px); font-weight: 800; line-height: 1.2; }
+.games .shows { margin: 6px 0 8px; }
+.games .play { margin-right: 14px; font-size: 18px; padding: 11px 24px; }
+.lesson h1 { margin: 34px 0 10px; max-width: none; }
+.lesson #twists { margin: 64px 0 0; font-size: clamp(30px, 4.6vw, 48px); color: #ff7c56; }
+.stage-frame { position: relative; width: min(100%, 44vh * var(--shape, 1)); margin: 4px auto 0; overflow: hidden; border-radius: 22px; background: #150f24; box-shadow: 0 0 0 4px #4a3f66; }
+.screen .stage-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; background: none; touch-action: none; }
+.stage-frame:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; }
+.screen #tools { justify-content: center; gap: 12px; }
+.screen [hidden] { display: none; }
+.screen button[aria-pressed=true] { background: #ff7c56; color: #211a35; }
+.look { color: #ff9b80; font-weight: 700; }
+.from { font-size: 14px; color: #a99cc7; }
+.steps pre { max-height: 68vh; overflow: auto; }
+.old { opacity: .5; }
+.onwards { flex-wrap: wrap; margin-top: 64px; }
 .reasons { display: grid; gap: 34px 48px; }
 .reasons > * { min-width: 0; }
 .reasons p { margin: 8px 0 0; max-width: 58ch; }
@@ -145,143 +137,19 @@ section > h2 + .reasons { margin-top: 28px; }
     .steps button, .steps pre { scroll-margin-top: 0; }
     .screen { order: 2; top: 24px; padding: 0; }
     .screen canvas, .screen p { width: min(100%, 78vh); }
-    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
-    .rules img { aspect-ratio: 1; }
+    .stage-frame { width: min(100%, 72vh * var(--shape, 1)); }
+    .home .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
     .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .home { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<header><a href="../">Web Game DSL</a><nav><a href="../play/">More games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
-<main>
-<div id="player"></div>
-<h1>
-<!-- The words are bricks: colored lines, then stripes of the page's color that cut them up. -->
-<svg class="bricks" viewBox="0 0 290 200" role="img" aria-label="Retro games" fill="none" stroke-width="9">
-<path stroke="#ff5d5d" d="M0 5h39M60 5h49M120 5h49M180 5h39M250 5h29M0 15h9M40 15h9M60 15h9M140 15h9M180 15h9M220 15h9M240 15h9M280 15h9"/>
-<path stroke="#ff8a3d" d="M0 25h9M40 25h9M60 25h9M140 25h9M180 25h9M220 25h9M240 25h9M280 25h9M0 35h39M60 35h39M140 35h9M180 35h39M240 35h9M280 35h9"/>
-<path stroke="#ffc83d" d="M0 45h9M20 45h9M60 45h9M140 45h9M180 45h9M200 45h9M240 45h9M280 45h9M0 55h9M30 55h9M60 55h9M140 55h9M180 55h9M210 55h9M240 55h9M280 55h9"/>
-<path stroke="#7ddc6f" d="M0 65h9M40 65h9M60 65h49M140 65h9M180 65h9M220 65h9M250 65h29M10 85h29M70 85h29M120 85h9M160 85h9M180 85h49M250 85h39"/>
-<path stroke="#4cd0c0" d="M0 95h9M40 95h9M60 95h9M100 95h9M120 95h19M150 95h19M180 95h9M240 95h9M0 105h9M60 105h9M100 105h9M120 105h9M140 105h9M160 105h9M180 105h9M240 105h9"/>
-<path stroke="#5aa9ff" d="M0 115h9M20 115h29M60 115h49M120 115h9M140 115h9M160 115h9M180 115h39M250 115h29M0 125h9M40 125h9M60 125h9M100 125h9M120 125h9M160 125h9M180 125h9M280 125h9"/>
-<path stroke="#b58cff" d="M0 135h9M40 135h9M60 135h9M100 135h9M120 135h9M160 135h9M180 135h9M280 135h9M10 145h29M60 145h9M100 145h9M120 145h9M160 145h9M180 145h49M240 145h39"/>
-<path stroke="var(--page)" stroke-width="150" stroke-dasharray="1 9" d="M9 75H290"/>
-<path stroke="#fff" d="M172 173h8M130 194h50"/>
-</svg>
-</h1>
-<p class="about">Tributes to simple arcade games, each rebuilt from a short list of rules.</p>
-<ul>
-<li><a href="../wrong-foot/">
-<img src="../wrong-foot/picture.jpg" alt="" loading="lazy">
-<h2>Wrong Foot</h2>
-<p>The robots at this ball learn how you move and dance to where you will be next. Teach them a habit, then break it.</p>
-<p class="credit">Inspired by the 1982 arcade game Robotron: 2084</p>
-</a></li>
-<li><a href="../freight-line/">
-<img src="../freight-line/picture.jpg" alt="" loading="lazy">
-<h2>Freight Line</h2>
-<p>A toy train winds down through an autumn garden. Hit a wagon and the line breaks in two, and its cargo spills.</p>
-<p class="credit">Inspired by the 1981 arcade game Centipede</p>
-</a></li>
-<li><a href="../brass-parade/">
-<img src="../brass-parade/picture.jpg" alt="" loading="lazy">
-<h2>Brass Parade</h2>
-<p>A wind-up tin band marches down the toy shop shelves. Knock one loose and it can take others with it.</p>
-<p class="credit">Inspired by the 1978 arcade game Space Invaders</p>
-</a></li>
-<li><a href="../rose-window/">
-<img src="../rose-window/picture.jpg" alt="" loading="lazy">
-<h2>Rose Window</h2>
-<p>Clear the old glass out of a round window with a ball of light. Red glass burns, frost shatters, and the rose bends every path.</p>
-<p class="credit">Inspired by the 1976 arcade game Breakout</p>
-</a></li>
-<li><a href="../moth-hour/">
-<img src="../moth-hour/picture.jpg" alt="" loading="lazy">
-<h2>Moth Hour</h2>
-<p>Gather pollen in a moonlit hedge maze. Four spiders each hunt in their own way, but lamplight makes them helpless.</p>
-<p class="credit">Inspired by the arcade games Pac-Man (1980) and Ms. Pac-Man (1982)</p>
-</a></li>
-<li><a href="../lantern-dragon/">
-<img src="../lantern-dragon/picture.jpg" alt="" loading="lazy">
-<h2>Lantern Dragon</h2>
-<p>Grow a paper dragon out of lanterns that fight for it, don’t bite yourself, and lead the line through the moon gate.</p>
-<p class="credit">Inspired by the 1976 arcade game Blockade and the snake games after it</p>
-</a></li>
-<li><a href="../polar-eddy/">
-<img src="../polar-eddy/picture.jpg" alt="" loading="lazy">
-<h2>Polar Eddy</h2>
-<p>Sail an endless polar sea. Break the ice, rescue the seals, and let whirlpools do some of the work.</p>
-<p class="credit">Inspired by the 1979 arcade game Asteroids</p>
-</a></li>
-<li><a href="../crater-post/">
-<img src="../crater-post/picture.jpg" alt="" loading="lazy">
-<h2>Crater Post</h2>
-<p>Tap to jump a mail buggy over craters and boulders. Every bomb the drones drop leaves another crater.</p>
-<p class="credit">Inspired by the 1982 arcade game Moon Patrol</p>
-</a></li>
-<li><a href="../lambs-away/">
-<img src="../lambs-away/picture.jpg" alt="" loading="lazy">
-<h2>Lambs Away</h2>
-<p>Guard your flock from saucers on a little round world. Their beams lift lambs and bend your shots.</p>
-<p class="credit">Inspired by the 1981 arcade game Defender</p>
-</a></li>
-<li><a href="../yeti-airlift/">
-<img src="../yeti-airlift/picture.jpg" alt="" loading="lazy">
-<h2>Yeti Airlift</h2>
-<p>Fly stranded hikers home before the storm. The wind from your rotor drops the yetis' own snowballs on them.</p>
-<p class="credit">Inspired by the 1982 game Choplifter</p>
-</a></li>
-<li><a href="../far-orchard/">
-<img src="../far-orchard/picture.jpg" alt="" loading="lazy">
-<h2>Far Orchard</h2>
-<p>Fly low over the hills, tow a line of fruit and be home before dark. Small moons bend everything that flies.</p>
-<p class="credit">Inspired by the 1982 arcade game Gravitar</p>
-</a></li>
-<li><a href="../ember-rain/">
-<img src="../ember-rain/picture.jpg" alt="" loading="lazy">
-<h2>Ember Rain</h2>
-<p>Tap the night sky to burst what falls on the town. Where fire meets frost, steam clears the air.</p>
-<p class="credit">Inspired by the 1980 arcade game Missile Command</p>
-</a></li>
-<li><a href="../hen-weather/">
-<img src="../hen-weather/picture.jpg" alt="" loading="lazy">
-<h2>Hen Weather</h2>
-<p>Catch what the hens drop. Keep the nest warm and icy eggs turn to gold.</p>
-<p class="credit">Inspired by the 1981 game Kaboom!</p>
-</a></li>
-<li><a href="../featherdown/">
-<img src="../featherdown/picture.jpg" alt="" loading="lazy">
-<h2>Featherdown</h2>
-<p>Bring a small lander down softly, on fuel that runs out. Little moons pull at you and vents push back.</p>
-<p class="credit">Inspired by the 1979 arcade game Lunar Lander</p>
-</a></li>
-</ul>
+<header><a href="../">Web Game DSL</a></header>
+<main class="moved">
+<h1>This moved to the arcade</h1>
+<p>You should be there in a moment.</p>
+<a class="play" href="https://arcade.martianrover.com/retro/">Go to the arcade</a>
 </main>
-<footer>These are fan tributes. They have no connection with the makers of the original games.</footer>
-<script>"use strict";(()=>{var k={fox:"\u{1F98A}",panda:"\u{1F43C}",frog:"\u{1F438}",lion:"\u{1F981}",octopus:"\u{1F419}",unicorn:"\u{1F984}",turtle:"\u{1F422}",bee:"\u{1F41D}",penguin:"\u{1F427}",dinosaur:"\u{1F996}",rabbit:"\u{1F430}",whale:"\u{1F433}"},w={yellow:"#ffd23f",orange:"#ff9a4d",red:"#ff7b7b",pink:"#ffa6d3",purple:"#c3a2ff",blue:"#7cb8ff",teal:"#5fdcc8",green:"#9be072"},v={none:"",crown:"\u{1F451}",bow:"\u{1F380}",hat:"\u{1F3A9}",flower:"\u{1F338}",star:"\u2B50",heart:"\u{1F49C}",lightning:"\u26A1"},h="gamespec-players",S={id:"first",look:{animal:"fox",color:"yellow",extra:"none"}},b=new Map,m;function K(t){let{animal:e="",color:o="",extra:n=""}=t??{};return{animal:Object.hasOwn(k,e)?e:"fox",color:Object.hasOwn(w,o)?o:"yellow",extra:Object.hasOwn(v,n)?n:"none"}}function x(){try{let t=b.get(h)??localStorage.getItem(h),{players:e,now:o}=JSON.parse(t??""),n=e.filter(l=>typeof l?.id=="string"&&/^\w+$/.test(l.id)).map(({id:l,look:u})=>({id:l,look:K(u)}));if(n.length>0)return{players:n,now:n.some(({id:l})=>l===o)?o:n[0].id}}catch{}return{players:[S],now:S.id}}function X(t,e){try{localStorage.setItem(t,e),b.delete(t)}catch{b.set(t,e)}}function O(){return m??(m=x().now),m}var H=(t,e)=>`gamespec-${t===S.id?"":`player-${t}-`}${e}-`;function P(t,e){X(h,JSON.stringify({v:1,players:t,now:e}))}function g(){let{players:t,now:e}=x(),o=O(),n=l=>t.find(u=>u.id===l);return{players:t,now:n(o)??n(e)??t[0]}}function R(t){let{players:e}=x();e.some(o=>o.id===t)&&(m=t,P(e,t))}function E(t,e){return t.animal===e.animal&&t.color===e.color&&t.extra===e.extra}function I(t){let{players:e}=x();if(e.some(n=>E(n.look,t)))return;let o=Math.random().toString(36).slice(2,10);m=o,P([...e,{id:o,look:t}],o)}function $(t){let{players:e,now:o}=x(),n=e.filter(p=>p.id!==t);if(n.length===0||n.length===e.length)return;let l=o===t?n[0].id:o;m===t&&(m=l),P(n,l);let u=["best","ghost","record"].map(p=>H(t,p)),y=p=>u.some(L=>p.startsWith(L));for(let p of[...b.keys()])y(p)&&b.delete(p);try{for(let p of Object.keys(localStorage))y(p)&&localStorage.removeItem(p)}catch{}}function T(t=!1){let e=()=>{x().now!==O()&&location.reload()};addEventListener("pageshow",({persisted:o})=>{o&&e()}),t&&addEventListener("storage",e)}function z(){try{return localStorage.setItem(`${h}-try`,"1"),localStorage.removeItem(`${h}-try`),!0}catch{return!1}}var J=`
-[data-player] { display: inline-flex; align-items: center; gap: .5em; min-height: 48px; box-sizing: border-box; margin: 0; padding: 4px 18px 4px 10px; border: 3px solid #211a35; border-radius: 99px; background: #fff; color: #211a35; font: 800 18px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-[data-player][hidden] { display: none; }
-[data-face] { position: relative; display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; line-height: 1; }
-[data-face] i { position: absolute; top: -.35em; right: -.3em; font-size: .55em; font-style: normal; }
-[data-player] [data-face] { font-size: 25px; }
-[data-menu] [data-player] { align-self: center; flex: none; margin-top: 10px; }
-[data-players] { box-sizing: border-box; width: min(100% - 20px, 30rem); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 16px; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 26px; background: #fff; color: #211a35; font: 700 16px/1.3 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-[data-players]::backdrop { background: #080c14cc; }
-[data-players] h2 { outline: 0; margin: 0 48px 12px; font-size: 24px; line-height: 1.1; }
-[data-players] p { margin: 0 0 14px; }
-[data-players] button { margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-[data-players] button:focus-visible, [data-player]:focus-visible { outline: 4px solid #2f7cf6; outline-offset: 2px; }
-[data-players] [data-close] { position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; border-radius: 50%; background: none; font-size: 24px; }
-[data-faces] { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-[data-faces] button { display: grid; place-items: center; min-height: 80px; padding: 4px; border-radius: 20px; background: none; }
-[data-players] [data-face] { font-size: 42px; }
-[data-faces] [aria-current] { background: #211a35; }
-[data-players] [data-more] { font-size: 44px; line-height: 1; background: #f0ecf7; }
-[data-players] [data-wide] { min-height: 48px; margin: 14px 4px 0; padding: 0 22px; border-radius: 99px; background: #f0ecf7; }
-[data-players] [data-wide=danger] { background: #b3261e; color: #fff; }
-@media (max-height: 420px) { [data-players] { width: min(100% - 20px, 34rem); padding: 10px; } [data-players] h2 { margin-bottom: 6px; } [data-faces] button { min-height: 70px; } [data-players] [data-face] { font-size: 36px; } [data-players] [data-wide] { margin-top: 8px; } }`,A=t=>Object.keys(t),M=t=>t[0].toUpperCase()+t.slice(1),j=({animal:t})=>M(t),B=({animal:t,color:e,extra:o})=>`${M(e)} ${t}${o==="none"?"":` with ${o}`}`;function C(t){N();let e=document.createElement("span");e.dataset.face="",e.setAttribute("aria-hidden","true"),e.style.background=w[t.color];let o=document.createElement("i");return o.textContent=v[t.extra],e.append(k[t.animal],o),e}function N(){if(document.querySelector("style[data-players-style]"))return;let t=document.createElement("style");t.dataset.playersStyle="",t.textContent=J,document.head.append(t)}function q(t){N();let e=document.createElement("button");e.type="button",e.dataset.player="",e.hidden=!z();function o(){let{look:n}=g().now;e.replaceChildren(C(n),j(n)),e.setAttribute("aria-label",`${B(n)} is playing. Change player`)}return o(),e.addEventListener("click",()=>{let n=g().now.id;W(()=>{o(),e.focus({preventScroll:!0}),g().now.id!==n&&t()})}),e}function W(t){let e=document.createElement("dialog");e.dataset.players="";for(let a of["keydown","keyup","pointerdown","touchstart"])e.addEventListener(a,r=>r.stopPropagation());e.addEventListener("click",({target:a,clientX:r,clientY:s})=>{let{left:i,right:c,top:d,bottom:f}=e.getBoundingClientRect(),F=r>=i&&r<=c&&s>=d&&s<=f;a===e&&!F&&e.close()}),e.addEventListener("close",()=>{e.remove(),t()});function o(a,r,s=e){let i=document.createElement("button");return i.type="button",i.textContent=a,i.addEventListener("click",r),s.append(i),i}function n(a){let r=document.createElement("h2");r.textContent=a,r.tabIndex=-1,e.setAttribute("aria-label",a),e.replaceChildren(r);let s=o("\u2715",()=>e.close());s.dataset.close="",s.setAttribute("aria-label","Close"),r.focus()}function l(){let a=document.createElement("div");return a.dataset.faces="",e.append(a),(r,s,i="")=>{let c=o(i,s,a);return c.setAttribute("aria-label",B(r)),c.prepend(C(r)),c}}function u(){n("Who\u2019s playing?");let{players:a,now:r}=g(),s=l();for(let{id:c,look:d}of a){let f=()=>{R(c),e.close()};c===r.id?s(d,f).setAttribute("aria-current","true"):s(d,f)}let i=o("+",()=>y());i.dataset.more="",i.setAttribute("aria-label","New player"),e.querySelector("[data-faces]")?.append(i),a.length>1&&(o("Remove a player",p).dataset.wide="")}function y(a={}){let{players:r}=g(),s=c=>!r.some(d=>E(d.look,c)),i={animal:"fox",color:"yellow",extra:"none",...a};if(a.animal)if(a.color){n("Pick an extra");let c=l();for(let d of A(v)){let f={...i,extra:d};s(f)&&c(f,()=>{I(f),e.close()})}}else{n("Pick a color");let c=l();for(let d of A(w))c({...i,color:d},()=>y({...a,color:d}))}else{n("Pick an animal");let c=l();for(let d of A(k))c({...i,animal:d},()=>y({animal:d}))}}function p(){n("Remove who?");let a=l();for(let r of g().players)a(r.look,()=>L(r));o("Back",u).dataset.wide=""}function L({id:a,look:r}){let s=j(r);n(`Remove ${s}?`);let i=document.createElement("p");i.textContent=`Everything ${s} won in every game goes too. It can\u2019t be brought back.`,e.append(C(r),i),o(`Keep ${s}`,u).dataset.wide="",o("Remove",()=>{$(a),u()}).dataset.wide="danger"}u(),document.body.append(e),e.showModal()}T(!0);document.querySelector("#player")?.append(q(()=>{}));})();
-</script>
 </body>
 </html>

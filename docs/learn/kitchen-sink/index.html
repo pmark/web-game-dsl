@@ -1,0 +1,1354 @@
+<!doctype html>
+<html lang="en" class="retro home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="alternate" type="text/markdown" href="../kitchen-sink.md">
+<title>How to make a game like Kitchen Sink: Web Game DSL</title>
+<meta name="description" content="This is the biggest one, and the place to look something up. It uses every option there is, and a test fails if one is missing. Take it chapter by chapter, and copy the part you need.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How to make a game like Kitchen Sink">
+<meta property="og:description" content="This is the biggest one, and the place to look something up. It uses every option there is, and a test fails if one is missing. Take it chapter by chapter, and copy the part you need.">
+<meta property="og:url" content="https://pmark.github.io/web-game-dsl/learn/kitchen-sink/">
+<meta property="og:image" content="https://pmark.github.io/web-game-dsl/kitchen-sink/picture.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<style>
+/* Shared by every page of the site. The build puts it inside each page. */
+:root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
+.retro { --page: #211a35; --ink: #ffc83d; color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 44px);
+    max-width: 1180px;
+    background: var(--page);
+    color: var(--ink);
+    font: 500 17px/1.45 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+}
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+img { display: block; width: 100%; object-fit: cover; background: var(--ink); border: 4px solid var(--ink); border-radius: 22px; }
+:focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
+header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
+nav { display: flex; gap: 20px; }
+main > h1 { margin-top: 22px; max-width: 16ch; font-size: clamp(40px, 6.4vw, 76px); }
+.moved { margin-top: 60px; }
+.moved p { margin: 20px 0 28px; max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
+a.play:hover { background: #fff; color: #211a35; }
+.play { text-decoration: none; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
+.bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
+.about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
+.credit { margin-top: 6px; font-weight: 800; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
+/* The homepage. Its first 1200 by 630 pixels are also the picture that people share. */
+.arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
+.arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
+.wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
+.wall a { min-height: 0; border-radius: 0 0 14px 14px; }
+.wall a:hover img { filter: brightness(1.15); }
+.wall img { height: 100%; min-height: 0; border: 0; border-radius: 0 0 14px 14px; }
+.opening { display: grid; gap: 24px; margin: 34px 0 56px; }
+.opening .bricks { width: 100%; margin: 0; }
+.opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
+@media (min-width: 760px) {
+    .wall { grid-template: 350px / repeat(5, 1fr); }
+    .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
+    .opening p { font-size: 25px; }
+    ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
+}
+/* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
+.home { -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; touch-action: auto; overscroll-behavior: auto; scroll-behavior: smooth; }
+.home .opening .bricks { max-width: 640px; }
+.home nav { flex-wrap: wrap; gap: 8px 26px; font-weight: 800; }
+.home section { margin-top: 84px; }
+.home section > h2 { font-size: clamp(38px, 6.4vw, 76px); color: #ff7c56; }
+.home .note { margin: 16px 0 28px; }
+.home h3 { font-size: 24px; }
+code, pre { font: 500 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+pre { margin: 0; padding: 18px 20px; overflow-x: auto; border-radius: 18px; background: #150f24; color: #cfc4e6; }
+pre i { font-style: normal; color: #ffd166; }
+pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
+.bench { display: grid; gap: 26px; }
+.screen { position: sticky; top: 0; z-index: 1; padding: 10px 0; background: var(--page); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen canvas { display: block; width: min(100%, 40vh); margin: 0 auto; border-radius: 22px; background: #3a2f52; }
+.screen p { display: flex; justify-content: space-between; align-items: center; width: min(100%, 40vh); margin: 8px auto 0; font-weight: 800; }
+.screen button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); font: inherit; cursor: pointer; }
+.steps { list-style: none; margin: 0; padding: 0; min-width: 0; counter-reset: step; overflow-anchor: none; }
+.steps li { min-width: 0; border-top: 4px solid #4a3f66; counter-increment: step; }
+.steps li.in { border-color: var(--ink); }
+.steps button, .steps pre { scroll-margin-top: calc(40vh + 90px); }
+.steps button { display: flex; gap: 16px; width: 100%; padding: 16px 0; border: 0; background: none; color: #a99cc7; font: 800 24px/1.15 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: left; cursor: pointer; }
+.steps button::before { content: counter(step); min-width: 1ch; }
+.steps .in button, .steps button:hover { color: var(--ink); }
+.steps button + div { display: none; padding-bottom: 24px; }
+.steps [aria-expanded=true] + div { display: grid; gap: 16px; }
+.steps div > * { min-width: 0; }
+.home .games { grid-template-columns: 1fr; gap: 48px 32px; }
+.games li { display: grid; gap: 16px; align-content: start; }
+.games img { aspect-ratio: 3 / 2; }
+.games h3 { font-size: 30px; }
+.shows { color: #ff9b80; font-size: clamp(20px, 2.4vw, 24px); font-weight: 800; line-height: 1.2; }
+.games .shows { margin: 6px 0 8px; }
+.games .play { margin-right: 14px; font-size: 18px; padding: 11px 24px; }
+.lesson h1 { margin: 34px 0 10px; max-width: none; }
+.lesson #twists { margin: 64px 0 0; font-size: clamp(30px, 4.6vw, 48px); color: #ff7c56; }
+.stage-frame { position: relative; width: min(100%, 44vh * var(--shape, 1)); margin: 4px auto 0; overflow: hidden; border-radius: 22px; background: #150f24; box-shadow: 0 0 0 4px #4a3f66; }
+.screen .stage-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; background: none; touch-action: none; }
+.stage-frame:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; }
+.screen #tools { justify-content: center; gap: 12px; }
+.screen [hidden] { display: none; }
+.screen button[aria-pressed=true] { background: #ff7c56; color: #211a35; }
+.look { color: #ff9b80; font-weight: 700; }
+.from { font-size: 14px; color: #a99cc7; }
+.steps pre { max-height: 68vh; overflow: auto; }
+.old { opacity: .5; }
+.onwards { flex-wrap: wrap; margin-top: 64px; }
+.reasons { display: grid; gap: 34px 48px; }
+.reasons > * { min-width: 0; }
+.reasons p { margin: 8px 0 0; max-width: 58ch; }
+.reasons pre { margin-top: 16px; }
+blockquote { margin: 0 0 28px; padding: 20px 24px; max-width: 62ch; border-radius: 18px; background: var(--ink); color: var(--page); font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+button.play { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.play:hover { background: #fff; color: #211a35; }
+/* The short version of how an agent makes a game. */
+.tldr { margin-top: 44px; padding: clamp(24px, 4vw, 40px); border-radius: 22px; background: var(--ink); color: var(--page); }
+.tldr h2 { font-size: clamp(30px, 4.6vw, 48px); }
+.tldr p { margin: 14px 0 24px; max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); font-weight: 600; }
+.tldr .play { background: var(--page); color: var(--ink); }
+/* One stage of the path from a prompt to a shared game. */
+.stage > div { display: grid; gap: 18px; justify-items: start; margin-top: 18px; min-width: 0; }
+.stage > div > * { min-width: 0; max-width: 100%; }
+.stage p, .stage li { max-width: 62ch; font-size: 18px; }
+.stage h2 b { color: var(--ink); }
+.stage blockquote { margin: 0; }
+.stage img { height: auto; border: 0; border-radius: 18px; }
+.stage pre { width: 100%; padding-inline: 14px; }
+.home header { white-space: nowrap; }
+.home header nav { flex-wrap: nowrap; gap: 18px; }
+.plain { display: grid; grid-template-columns: 1fr; gap: 10px; padding-left: 22px; list-style: disc; }
+.plain a { display: inline; text-decoration: underline; }
+.plain li::marker { color: #ff7c56; }
+:is(p, li) > code { color: #ffd166; font-size: .88em; }
+section > h2 + .reasons { margin-top: 28px; }
+@media (min-width: 760px) {
+    .stage { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 26px; }
+    .stage > div { margin-top: 10px; }
+    .home .stage > h2 { font-size: 60px; }
+    .bench { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px; align-items: start; }
+    .steps button, .steps pre { scroll-margin-top: 0; }
+    .screen { order: 2; top: 24px; padding: 0; }
+    .screen canvas, .screen p { width: min(100%, 78vh); }
+    .stage-frame { width: min(100%, 72vh * var(--shape, 1)); }
+    .home .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
+    .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .home { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><a href="../../">Web Game DSL</a><nav><a href="../../#games">All games</a><a href="../../kitchen-sink/">Play</a></nav></header>
+<main class="lesson">
+<h1>Kitchen Sink</h1>
+<p class="shows">Every option of the engine, working in one game</p>
+<p class="note">This is the biggest one, and the place to look something up. It uses every option there is, and a test fails if one is missing. Take it chapter by chapter, and copy the part you need.</p>
+
+<section>
+<h2>Build it</h2>
+<p class="note">Each step adds a few rules to the ones before, and runs right here. Watch the bot, or drag on the picture to play. New lines are bright.</p>
+<div class="bench">
+<div class="screen">
+<div class="stage-frame"><canvas id="floor" aria-hidden="true"></canvas><canvas id="game" tabindex="0" role="application" aria-label="Kitchen Sink, up to the step that is open. Drag to play, or use the arrow keys."></canvas></div>
+<p><output aria-live="off"></output><button type="button" id="pause">Pause</button></p>
+<p id="tools" hidden></p>
+</div>
+<div>
+<ol class="steps">
+<li class="in"><button type="button" aria-expanded="true">A sponge that shoots bubbles</button>
+<div><p>The tap drips grease that comes for you. The sponge has an emitter that aims at the nearest grease. Grease hurts, and slows you with a status that lasts a second. A sponge that is worn out leaves a rag, a counter notices, and the game goes to a state that loses.</p>
+<p class="look">Drag to move. You shoot by yourself.</p>
+<pre tabindex="0"><code><span>arena: { width: 18, height: 26 },</span>
+<span>seed: 1,</span>
+<span>counters: { fallen: 0 },</span>
+<span>states: [<i>'scrub'</i>, <i>'worn'</i>],</span>
+<span>limits: { entities: 100, chain: 48 },</span>
+<span class="old">statuses: [</span>
+<span>    { id: <i>'greased'</i>, duration: 12, speed: 0.8 },</span>
+<span class="old">],</span>
+<span class="old">kinds: [</span>
+<span>    {</span>
+<span>        id: <i>'sponge'</i>,</span>
+<span>        radius: 0.9,</span>
+<span>        health: 8,</span>
+<span>        movement: [{ type: <i>'pointer'</i>, speed: 0.55, route: true }],</span>
+<span>        emitter: {</span>
+<span>            kind: <i>'bubble'</i>,</span>
+<span>            cooldown: 7,</span>
+<span>            aim: {</span>
+<span>                target: <i>'grease'</i>,</span>
+<span>                range: 8,</span>
+<span>                speed: 0.9,</span>
+<span>                select: <i>'nearest'</i>,</span>
+<span>            },</span>
+<span>        },</span>
+<span>        drops: [</span>
+<span>            { on: <i>'defeat'</i>, kind: <i>'rag'</i> },</span>
+<span>            { on: <i>'defeat'</i>, counter: <i>'fallen'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    { id: <i>'bubble'</i>, radius: 0.35, lifetime: 14 },</span>
+<span>    {</span>
+<span>        id: <i>'grease'</i>,</span>
+<span>        radius: 0.9,</span>
+<span>        health: 2,</span>
+<span>        tags: [<i>'greasy'</i>],</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                range: 40,</span>
+<span>                speed: 0.12,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'tap'</i>,</span>
+<span>        radius: 0.9,</span>
+<span>        emitter: { kind: <i>'grease'</i>, cooldown: 96 },</span>
+<span>    },</span>
+<span>    { id: <i>'rag'</i>, radius: 0.9 },</span>
+<span class="old">],</span>
+<span class="old">spawns: [</span>
+<span>    { kind: <i>'tap'</i>, tick: 0, at: { x: 9, y: 1.6 } },</span>
+<span>    { kind: <i>'sponge'</i>, tick: 0, at: { x: 9, y: 20 } },</span>
+<span>    { kind: <i>'grease'</i>, tick: 6, at: { x: 6, y: 13.5 } },</span>
+<span>    { kind: <i>'grease'</i>, tick: 48, at: { x: 1.2, y: 14 } },</span>
+<span>    // and 4 more of grease</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'damage'</i>, side: <i>'first'</i>, amount: 1 },</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'greased'</i>,</span>
+<span>            },</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'bubble'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">transitions: [</span>
+<span>    {</span>
+<span>        to: <i>'worn'</i>,</span>
+<span>        when: {</span>
+<span>            type: <i>'counter'</i>,</span>
+<span>            counter: <i>'fallen'</i>,</span>
+<span>            comparison: <i>'at-least'</i>,</span>
+<span>            value: 1,</span>
+<span>        },</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">outcomes: [</span>
+<span>    {</span>
+<span>        result: <i>'lost'</i>,</span>
+<span>        when: { type: <i>'state'</i>, state: <i>'worn'</i> },</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">Pop it, then wipe it up</button>
+<div><p>Popped grease leaves one droplet, which runs away and grows back into grease if you let it. One for one, so a mess never gets out of hand. Each droplet you wipe is worth more than the last, until something hurts you.</p>
+<p class="look">A droplet gives up when it is cornered.</p>
+<pre tabindex="0"><code><span>counters: { spots: 15, score: 0, streak: 0 },</span>
+<span class="old">paths: [</span>
+<span>    {</span>
+<span>        id: <i>'trickle'</i>,</span>
+<span>        points: [{ x: 9, y: 11 }, { x: 9, y: 14.5 }],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">kinds: [</span>
+<span>    // Changed: grease</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'grease'</i>,</span>
+<span class="old">        radius: 0.9,</span>
+<span class="old">        health: 2,</span>
+<span class="old">        tags: [<i>'greasy'</i>],</span>
+<span class="old">        movement: [</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'seek'</i>,</span>
+<span class="old">                target: <i>'sponge'</i>,</span>
+<span class="old">                range: 40,</span>
+<span class="old">                speed: 0.12,</span>
+<span class="old">            },</span>
+<span class="old">        ],</span>
+<span>        drops: [</span>
+<span>            {</span>
+<span>                on: <i>'defeat'</i>,</span>
+<span>                kind: <i>'droplet'</i>,</span>
+<span>                offset: { x: -1, y: 0 },</span>
+<span>            },</span>
+<span>            {</span>
+<span>                on: <i>'defeat'</i>,</span>
+<span>                kind: <i>'sparkle'</i>,</span>
+<span>                offset: { x: 1, y: 0 },</span>
+<span>                chance: 0.75,</span>
+<span>            },</span>
+<span>        ],</span>
+<span class="old">    },</span>
+<span>    {</span>
+<span>        id: <i>'droplet'</i>,</span>
+<span>        radius: 0.5,</span>
+<span>        lifetime: 108,</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'flee'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                range: 3.5,</span>
+<span>                speed: 0.3,</span>
+<span>            },</span>
+<span>            { type: <i>'path'</i>, path: <i>'trickle'</i>, speed: 0.07 },</span>
+<span>            { type: <i>'patrol'</i>, axis: <i>'y'</i>, speed: 0.1 },</span>
+<span>        ],</span>
+<span>        drops: [{ on: <i>'expire'</i>, kind: <i>'grease'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'sparkle'</i>,</span>
+<span>        radius: 0.4,</span>
+<span>        lifetime: 96,</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                range: 4,</span>
+<span>                speed: 0.5,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'droplet'</i>,</span>
+<span>        state: <i>'scrub'</i>,</span>
+<span>        effects: [{ type: <i>'add'</i>, counter: <i>'spots'</i>, amount: -1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'droplet'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'streak'</i>, amount: 1 },</span>
+<span>            {</span>
+<span>                type: <i>'add'</i>,</span>
+<span>                counter: <i>'score'</i>,</span>
+<span>                amount: 5,</span>
+<span>                times: <i>'streak'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'sparkle'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 5 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    // Changed: sponge and grease</span>
+<span class="old">    {</span>
+<span class="old">        first: <i>'sponge'</i>,</span>
+<span class="old">        second: <i>'grease'</i>,</span>
+<span class="old">        effects: [</span>
+<span class="old">            { type: <i>'damage'</i>, side: <i>'first'</i>, amount: 1 },</span>
+<span>            { type: <i>'set'</i>, counter: <i>'streak'</i>, to: 0 },</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'apply'</i>,</span>
+<span class="old">                side: <i>'first'</i>,</span>
+<span class="old">                status: <i>'greased'</i>,</span>
+<span class="old">            },</span>
+<span class="old">            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span class="old">        ],</span>
+<span class="old">    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">Things that hurt everybody</button>
+<div><p>Soda bursts into a splash. A splash hurts grease, you and other cans, so one bubble can set off a whole row. It also leaves greasy things foaming, and the foam spreads by touch. Marbles roll in their lanes, and cups are solid. Soap heals when you come near it.</p>
+<p class="look">Wait until the grease is next to a can.</p>
+<pre tabindex="0"><code><span class="old">statuses: [</span>
+<span>    {</span>
+<span>        id: <i>'fizzy'</i>,</span>
+<span>        duration: 30,</span>
+<span>        tags: [<i>'foaming'</i>],</span>
+<span>        damage: { amount: 1, every: 24 },</span>
+<span>        drops: [{ on: <i>'defeat'</i>, kind: <i>'sparkle'</i> }],</span>
+<span>    },</span>
+<span>    { id: <i>'fresh'</i>, duration: 24, clears: [<i>'greased'</i>] },</span>
+<span class="old">],</span>
+<span class="old">kinds: [</span>
+<span>    // Changed: droplet</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'droplet'</i>,</span>
+<span class="old">        radius: 0.5,</span>
+<span class="old">        lifetime: 108,</span>
+<span class="old">        movement: [</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'flee'</i>,</span>
+<span class="old">                target: <i>'sponge'</i>,</span>
+<span class="old">                range: 3.5,</span>
+<span class="old">                speed: 0.3,</span>
+<span class="old">            },</span>
+<span class="old">            { type: <i>'path'</i>, path: <i>'trickle'</i>, speed: 0.07 },</span>
+<span>            {</span>
+<span>                type: <i>'prowl'</i>,</span>
+<span>                speed: 0.1,</span>
+<span>                cell: 1,</span>
+<span>                walls: <i>'cup'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                ahead: 2,</span>
+<span>                beyond: 9,</span>
+<span>            },</span>
+<span class="old">            { type: <i>'patrol'</i>, axis: <i>'y'</i>, speed: 0.1 },</span>
+<span class="old">        ],</span>
+<span class="old">        drops: [{ on: <i>'expire'</i>, kind: <i>'grease'</i> }],</span>
+<span class="old">    },</span>
+<span>    // Changed: sparkle</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'sparkle'</i>,</span>
+<span class="old">        radius: 0.4,</span>
+<span class="old">        lifetime: 96,</span>
+<span class="old">        movement: [</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'seek'</i>,</span>
+<span class="old">                target: <i>'sponge'</i>,</span>
+<span class="old">                range: 4,</span>
+<span class="old">                speed: 0.5,</span>
+<span class="old">            },</span>
+<span>            {</span>
+<span>                type: <i>'march'</i>,</span>
+<span>                speed: 0.03,</span>
+<span>                drops: 1,</span>
+<span>                together: <i>'sparkle'</i>,</span>
+<span>                turns: <i>'marble'</i>,</span>
+<span>                hurry: 2,</span>
+<span>            },</span>
+<span class="old">        ],</span>
+<span class="old">    },</span>
+<span>    {</span>
+<span>        id: <i>'pan'</i>,</span>
+<span>        radius: 1.5,</span>
+<span>        health: 6,</span>
+<span>        tags: [<i>'greasy'</i>],</span>
+<span>        emitter: { kind: <i>'grease'</i>, cooldown: 144 },</span>
+<span>        drops: [{ on: <i>'defeat'</i>, kind: <i>'soap'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'cup'</i>,</span>
+<span>        radius: 1,</span>
+<span>        emitter: {</span>
+<span>            kind: <i>'sparkle'</i>,</span>
+<span>            cooldown: 120,</span>
+<span>            chance: 0.4,</span>
+<span>            place: <i>'anywhere'</i>,</span>
+<span>        },</span>
+<span>    },</span>
+<span>    { id: <i>'marble'</i>, radius: 0.6 },</span>
+<span>    {</span>
+<span>        id: <i>'soda'</i>,</span>
+<span>        radius: 0.7,</span>
+<span>        health: 1,</span>
+<span>        drops: [{ on: <i>'defeat'</i>, kind: <i>'splash'</i> }],</span>
+<span>    },</span>
+<span>    { id: <i>'splash'</i>, radius: 2.4, lifetime: 2 },</span>
+<span>    { id: <i>'soap'</i>, radius: 0.8 },</span>
+<span class="old">],</span>
+<span class="old">spawns: [</span>
+<span>    { kind: <i>'pan'</i>, tick: 0, at: { x: 3, y: 5.5 } },</span>
+<span>    {</span>
+<span>        kind: <i>'pan'</i>,</span>
+<span>        tick: 0,</span>
+<span>        at: { x: 15, y: 5.5 },</span>
+<span>        health: 4,</span>
+<span>    },</span>
+<span>    { kind: <i>'cup'</i>, tick: 0, at: { x: 1.2, y: 11 } },</span>
+<span>    { kind: <i>'cup'</i>, tick: 0, at: { x: 16.8, y: 11 } },</span>
+<span>    {</span>
+<span>        kind: <i>'marble'</i>,</span>
+<span>        tick: 0,</span>
+<span>        at: { x: 5, y: 11 },</span>
+<span>        velocity: { x: 0.35, y: 0 },</span>
+<span>    },</span>
+<span>    // and 2 more of cup</span>
+<span>    {</span>
+<span>        kind: <i>'marble'</i>,</span>
+<span>        tick: 0,</span>
+<span>        at: { x: 15.4, y: 18 },</span>
+<span>        velocity: { x: 0, y: 0.3 },</span>
+<span>    },</span>
+<span>    { kind: <i>'soda'</i>, tick: 0, at: { x: 6.2, y: 7.4 } },</span>
+<span>    { kind: <i>'soda'</i>, tick: 0, at: { x: 11.8, y: 7.4 } },</span>
+<span>    // and 3 more of soda</span>
+<span>    { kind: <i>'soap'</i>, tick: 0, at: { x: 2.6, y: 21 } },</span>
+<span>    { kind: <i>'soap'</i>, tick: 360, at: { x: 2.6, y: 21 } },</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'splash'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'damage'</i>, side: <i>'first'</i>, amount: 1 },</span>
+<span>            { type: <i>'set'</i>, counter: <i>'streak'</i>, to: 0 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'bubble'</i>,</span>
+<span>        second: <i>'pan'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 1 },</span>
+<span>            {</span>
+<span>                type: <i>'add'</i>,</span>
+<span>                counter: <i>'score'</i>,</span>
+<span>                amount: 9,</span>
+<span>                chance: 0.1,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'bubble'</i>,</span>
+<span>        second: <i>'soda'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'greasy'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                status: <i>'fizzy'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'foaming'</i>,</span>
+<span>        second: <i>'greasy'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                status: <i>'fizzy'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 2 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'sponge'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'push'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                share: 0,</span>
+<span>                distance: 1.8,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cup'</i>,</span>
+<span>        second: <i>'sponge'</i>,</span>
+<span>        effects: [{ type: <i>'push'</i>, side: <i>'second'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cup'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [{ type: <i>'push'</i>, side: <i>'second'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'soda'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>            {</span>
+<span>                type: <i>'push'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                share: 0,</span>
+<span>                distance: 0.2,</span>
+<span>                way: { x: 0, y: 1 },</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'pan'</i>,</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 3 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'marble'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'marble'</i>,</span>
+<span>        second: <i>'cup'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, axis: <i>'x'</i> },</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, axis: <i>'y'</i> },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'marble'</i>,</span>
+<span>        second: <i>'sponge'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, axis: <i>'x'</i> },</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, axis: <i>'y'</i> },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">proximity: [</span>
+<span>    {</span>
+<span>        first: <i>'marble'</i>,</span>
+<span>        second: <i>'sponge'</i>,</span>
+<span>        range: 1.5,</span>
+<span>        enter: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'soap'</i>,</span>
+<span>        range: 2,</span>
+<span>        enter: [</span>
+<span>            { type: <i>'heal'</i>, side: <i>'first'</i>, amount: 3 },</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'fresh'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>        leave: [{ type: <i>'remove'</i>, side: <i>'second'</i> }],</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">Corks to kick</button>
+<div><p>A touch launches a cork. It slides, bounces and stops by itself. It only hurts grease when it is fast enough, which is one line: a speed limit on the contact. A cork that has hit grease is oily, and slides farther.</p>
+<p class="look">Kick one into a crowd.</p>
+<pre tabindex="0"><code><span class="old">statuses: [</span>
+<span>    { id: <i>'oily'</i>, duration: 24, friction: 0.3 },</span>
+<span class="old">],</span>
+<span class="old">kinds: [</span>
+<span>    {</span>
+<span>        id: <i>'cork'</i>,</span>
+<span>        radius: 0.6,</span>
+<span>        edge: <i>'bounce'</i>,</span>
+<span>        friction: 0.02,</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">spawns: [</span>
+<span>    { kind: <i>'cork'</i>, tick: 0, at: { x: 5.5, y: 18 } },</span>
+<span>    { kind: <i>'cork'</i>, tick: 0, at: { x: 12.5, y: 18 } },</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'cork'</i>,</span>
+<span>        effects: [{ type: <i>'launch'</i>, side: <i>'second'</i>, speed: 0.8 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'cork'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'launch'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                speed: 0.5,</span>
+<span>                adds: true,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'launch'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                speed: 0.1,</span>
+<span>                adds: true,</span>
+<span>                around: true,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'launch'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                speed: 0.1,</span>
+<span>                adds: true,</span>
+<span>                way: { x: 0, y: 1 },</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cork'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        speed: { above: 0.2 },</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cork'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        speed: { above: 0.2 },</span>
+<span>        when: {</span>
+<span>            type: <i>'counter'</i>,</span>
+<span>            counter: <i>'streak'</i>,</span>
+<span>            comparison: <i>'at-least'</i>,</span>
+<span>            value: 3,</span>
+<span>        },</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cork'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, keep: 0.6 },</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'oily'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cork'</i>,</span>
+<span>        second: <i>'cork'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'first'</i>, share: 0.5 },</span>
+<span>            { type: <i>'bounce'</i>, side: <i>'second'</i>, share: 0.5 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'cork'</i>,</span>
+<span>        second: <i>'cup'</i>,</span>
+<span>        effects: [{ type: <i>'bounce'</i>, side: <i>'first'</i>, keep: 0.8 }],</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">A duck with a following</button>
+<div><p>The duck patrols and leaves tablets. A tablet gives you suds that circle you and scare grease away. It also launches fizz that finds its own target. Ducklings paddle after the duck in a line, and break off for a droplet.</p>
+<p class="look">Grab a tablet by the duck when there is a crowd.</p>
+<pre tabindex="0"><code><span class="old">statuses: [</span>
+<span>    {</span>
+<span>        id: <i>'sudsy'</i>,</span>
+<span>        duration: 60,</span>
+<span>        size: 1.25,</span>
+<span>        emitter: {</span>
+<span>            kind: <i>'bubble'</i>,</span>
+<span>            cooldown: 16,</span>
+<span>            aim: {</span>
+<span>                target: <i>'greasy'</i>,</span>
+<span>                range: 8,</span>
+<span>                speed: 0.9,</span>
+<span>                select: <i>'weakest'</i>,</span>
+<span>            },</span>
+<span>        },</span>
+<span>        carries: [{ kind: <i>'suds'</i>, count: 3 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'scared'</i>,</span>
+<span>        duration: 18,</span>
+<span>        reverses: true,</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'flee'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                range: 40,</span>
+<span>                speed: 0.2,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">kinds: [</span>
+<span>    {</span>
+<span>        id: <i>'suds'</i>,</span>
+<span>        radius: 0.7,</span>
+<span>        movement: [{ type: <i>'orbit'</i>, distance: 3.8, period: 30 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'duck'</i>,</span>
+<span>        radius: 0.9,</span>
+<span>        movement: [{ type: <i>'patrol'</i>, axis: <i>'x'</i>, speed: 0.12 }],</span>
+<span>        emitter: {</span>
+<span>            kind: <i>'tablet'</i>,</span>
+<span>            cooldown: 96,</span>
+<span>            velocity: { x: -0.05, y: 0 },</span>
+<span>            turns: true,</span>
+<span>            near: { target: <i>'sponge'</i>, range: 60, within: 170 },</span>
+<span>        },</span>
+<span>        turns: { most: 30, backs: { within: 20, ticks: 3 } },</span>
+<span>        carries: [{ kind: <i>'duckling'</i> }, { kind: <i>'wake'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'wake'</i>,</span>
+<span>        radius: 0.4,</span>
+<span>        movement: [{ type: <i>'mount'</i>, ahead: -1.5, aside: 0.2 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'duckling'</i>,</span>
+<span>        radius: 0.5,</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'droplet'</i>,</span>
+<span>                range: 5,</span>
+<span>                speed: 0.25,</span>
+<span>                around: <i>'owner'</i>,</span>
+<span>                select: <i>'furthest-along'</i>,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'sparkle'</i>,</span>
+<span>                range: 4,</span>
+<span>                speed: 0.25,</span>
+<span>                around: <i>'owner'</i>,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'follow'</i>,</span>
+<span>                distance: 1.7,</span>
+<span>                speed: 0.25,</span>
+<span>                trail: true,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    { id: <i>'stray'</i>, radius: 0.5 },</span>
+<span>    {</span>
+<span>        id: <i>'tablet'</i>,</span>
+<span>        radius: 0.6,</span>
+<span>        box: { width: 1.4, height: 1.2 },</span>
+<span>        lifetime: 120,</span>
+<span>        drops: [</span>
+<span>            {</span>
+<span>                on: <i>'remove'</i>,</span>
+<span>                kind: <i>'fizz'</i>,</span>
+<span>                velocity: { x: -0.5, y: -0.4 },</span>
+<span>            },</span>
+<span>            {</span>
+<span>                on: <i>'remove'</i>,</span>
+<span>                kind: <i>'fizz'</i>,</span>
+<span>                velocity: { x: 0, y: -0.65 },</span>
+<span>            },</span>
+<span>            {</span>
+<span>                on: <i>'remove'</i>,</span>
+<span>                kind: <i>'fizz'</i>,</span>
+<span>                velocity: { x: 0.5, y: -0.4 },</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'fizz'</i>,</span>
+<span>        radius: 0.4,</span>
+<span>        lifetime: 48,</span>
+<span>        gravity: { x: 0, y: 0.02 },</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'greasy'</i>,</span>
+<span>                range: 4,</span>
+<span>                speed: 0.6,</span>
+<span>                select: <i>'strongest'</i>,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'grease'</i>,</span>
+<span>                range: 7,</span>
+<span>                speed: 0.6,</span>
+<span>                select: <i>'first'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">spawns: [</span>
+<span>    { kind: <i>'duck'</i>, tick: 0, at: { x: 6, y: 24.6 } },</span>
+<span>    { kind: <i>'stray'</i>, tick: 0, at: { x: 13, y: 24.6 } },</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'duck'</i>,</span>
+<span>        second: <i>'stray'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'join'</i>, side: <i>'second'</i> },</span>
+<span>            {</span>
+<span>                type: <i>'become'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                kind: <i>'duckling'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'duckling'</i>,</span>
+<span>        second: <i>'droplet'</i>,</span>
+<span>        effects: [{ type: <i>'remove'</i>, side: <i>'second'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'tablet'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'sudsy'</i>,</span>
+<span>            },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 5 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'suds'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                status: <i>'scared'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'fizz'</i>,</span>
+<span>        second: <i>'grease'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 2 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'fizz'</i>,</span>
+<span>        second: <i>'pan'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 2 },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 2 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'fizz'</i>,</span>
+<span>        second: <i>'soda'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">A finale in four parts</button>
+<div><p>States give the game chapters: scrub, pull, clog and rinse. A transition leads from each to the next, and rules can belong to one of them. The plug gurgles before the boss comes out, because a boss needs an entrance. Two buttons spend points on help.</p>
+<p class="look">It takes about a minute to get to the clog.</p>
+<pre tabindex="0"><code><span>counters: { pulled: 0, rinsed: 0 },</span>
+<span>states: [<i>'pull'</i>, <i>'clog'</i>, <i>'rinse'</i>],</span>
+<span class="old">kinds: [</span>
+<span>    // Changed: fizz</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'fizz'</i>,</span>
+<span class="old">        radius: 0.4,</span>
+<span class="old">        lifetime: 48,</span>
+<span class="old">        gravity: { x: 0, y: 0.02 },</span>
+<span class="old">        movement: [</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'seek'</i>,</span>
+<span>                target: <i>'clog'</i>,</span>
+<span>                range: 40,</span>
+<span>                speed: 0.6,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span class="old">                target: <i>'greasy'</i>,</span>
+<span class="old">                range: 4,</span>
+<span class="old">                speed: 0.6,</span>
+<span class="old">                select: <i>'strongest'</i>,</span>
+<span class="old">            },</span>
+<span class="old">            {</span>
+<span class="old">                type: <i>'seek'</i>,</span>
+<span class="old">                target: <i>'grease'</i>,</span>
+<span class="old">                range: 7,</span>
+<span class="old">                speed: 0.6,</span>
+<span class="old">                select: <i>'first'</i>,</span>
+<span class="old">            },</span>
+<span class="old">        ],</span>
+<span class="old">    },</span>
+<span>    {</span>
+<span>        id: <i>'plug'</i>,</span>
+<span>        radius: 1.1,</span>
+<span>        drops: [</span>
+<span>            { on: <i>'remove'</i>, kind: <i>'gurgle'</i> },</span>
+<span>            {</span>
+<span>                on: <i>'remove'</i>,</span>
+<span>                kind: <i>'soap'</i>,</span>
+<span>                offset: { x: 0, y: 6 },</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'gurgle'</i>,</span>
+<span>        radius: 1.6,</span>
+<span>        lifetime: 30,</span>
+<span>        drops: [{ on: <i>'expire'</i>, kind: <i>'clog'</i> }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'clog'</i>,</span>
+<span>        radius: 1.9,</span>
+<span>        health: 30,</span>
+<span>        tags: [<i>'greasy'</i>],</span>
+<span>        movement: [</span>
+<span>            {</span>
+<span>                type: <i>'seek'</i>,</span>
+<span>                target: <i>'sponge'</i>,</span>
+<span>                range: 40,</span>
+<span>                speed: 0.1,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>        emitter: {</span>
+<span>            kind: <i>'spit'</i>,</span>
+<span>            cooldown: 34,</span>
+<span>            aim: { target: <i>'sponge'</i>, range: 40, speed: 0.34 },</span>
+<span>        },</span>
+<span>        drops: [</span>
+<span>            { on: <i>'defeat'</i>, kind: <i>'swirl'</i> },</span>
+<span>            {</span>
+<span>                on: <i>'defeat'</i>,</span>
+<span>                counter: <i>'score'</i>,</span>
+<span>                amount: 100,</span>
+<span>            },</span>
+<span>            {</span>
+<span>                on: <i>'defeat'</i>,</span>
+<span>                counter: <i>'score'</i>,</span>
+<span>                amount: 5,</span>
+<span>                times: <i>'streak'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>        carries: [{ kind: <i>'gunk'</i>, count: 2, return: 24 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'gunk'</i>,</span>
+<span>        radius: 0.6,</span>
+<span>        movement: [{ type: <i>'orbit'</i>, distance: 3, period: 48 }],</span>
+<span>    },</span>
+<span>    { id: <i>'spit'</i>, radius: 0.4, lifetime: 60 },</span>
+<span>    { id: <i>'swirl'</i>, radius: 1.4 },</span>
+<span class="old">],</span>
+<span class="old">spawns: [</span>
+<span>    { kind: <i>'plug'</i>, tick: 0, at: { x: 9, y: 14.5 } },</span>
+<span>    {</span>
+<span>        state: <i>'clog'</i>,</span>
+<span>        kind: <i>'soap'</i>,</span>
+<span>        tick: 24,</span>
+<span>        at: { x: 15.4, y: 18 },</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">commands: [</span>
+<span>    {</span>
+<span>        id: <i>'swap'</i>,</span>
+<span>        target: <i>'soap'</i>,</span>
+<span>        state: <i>'clog'</i>,</span>
+<span>        cost: { counter: <i>'score'</i>, amount: 100 },</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'become'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                kind: <i>'tablet'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        id: <i>'dodge'</i>,</span>
+<span>        target: <i>'sponge'</i>,</span>
+<span>        with: <i>'cork'</i>,</span>
+<span>        state: <i>'clog'</i>,</span>
+<span>        cost: { counter: <i>'score'</i>, amount: 20 },</span>
+<span>        effects: [{ type: <i>'swap'</i> }],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">contacts: [</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'spit'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'damage'</i>, side: <i>'first'</i>, amount: 1 },</span>
+<span>            { type: <i>'set'</i>, counter: <i>'streak'</i>, to: 0 },</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'greased'</i>,</span>
+<span>            },</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'plug'</i>,</span>
+<span>        state: <i>'pull'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'pulled'</i>, amount: 1 },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 50 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'sponge'</i>,</span>
+<span>        second: <i>'swirl'</i>,</span>
+<span>        state: <i>'rinse'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'clear'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'sudsy'</i>,</span>
+<span>            },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'rinsed'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'bubble'</i>,</span>
+<span>        second: <i>'gunk'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'remove'</i>, side: <i>'second'</i> },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'bubble'</i>,</span>
+<span>        second: <i>'clog'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 1 },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'fizz'</i>,</span>
+<span>        second: <i>'clog'</i>,</span>
+<span>        effects: [</span>
+<span>            { type: <i>'remove'</i>, side: <i>'first'</i> },</span>
+<span>            { type: <i>'damage'</i>, side: <i>'second'</i>, amount: 3 },</span>
+<span>            { type: <i>'add'</i>, counter: <i>'score'</i>, amount: 3 },</span>
+<span>            {</span>
+<span>                type: <i>'spawn'</i>,</span>
+<span>                side: <i>'second'</i>,</span>
+<span>                kind: <i>'sparkle'</i>,</span>
+<span>                speed: 0.3,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        first: <i>'splash'</i>,</span>
+<span>        second: <i>'clog'</i>,</span>
+<span>        effects: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 4 }],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">proximity: [</span>
+<span>    {</span>
+<span>        first: <i>'clog'</i>,</span>
+<span>        second: <i>'sponge'</i>,</span>
+<span>        range: 2.8,</span>
+<span>        enter: [{ type: <i>'damage'</i>, side: <i>'second'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">timers: [</span>
+<span>    {</span>
+<span>        at: 6,</span>
+<span>        state: <i>'clog'</i>,</span>
+<span>        target: <i>'sponge'</i>,</span>
+<span>        effects: [</span>
+<span>            {</span>
+<span>                type: <i>'apply'</i>,</span>
+<span>                side: <i>'first'</i>,</span>
+<span>                status: <i>'fresh'</i>,</span>
+<span>            },</span>
+<span>        ],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">transitions: [</span>
+<span>    {</span>
+<span>        from: <i>'scrub'</i>,</span>
+<span>        to: <i>'pull'</i>,</span>
+<span>        when: {</span>
+<span>            type: <i>'counter'</i>,</span>
+<span>            counter: <i>'spots'</i>,</span>
+<span>            comparison: <i>'at-most'</i>,</span>
+<span>            value: 0,</span>
+<span>        },</span>
+<span>    },</span>
+<span>    {</span>
+<span>        from: <i>'pull'</i>,</span>
+<span>        to: <i>'clog'</i>,</span>
+<span>        when: {</span>
+<span>            type: <i>'counter'</i>,</span>
+<span>            counter: <i>'pulled'</i>,</span>
+<span>            comparison: <i>'at-least'</i>,</span>
+<span>            value: 1,</span>
+<span>        },</span>
+<span>    },</span>
+<span>    {</span>
+<span>        from: <i>'clog'</i>,</span>
+<span>        to: <i>'rinse'</i>,</span>
+<span>        when: {</span>
+<span>            type: <i>'count'</i>,</span>
+<span>            of: <i>'swirl'</i>,</span>
+<span>            comparison: <i>'at-least'</i>,</span>
+<span>            value: 1,</span>
+<span>        },</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">outcomes: [</span>
+<span>    {</span>
+<span>        result: <i>'won'</i>,</span>
+<span>        when: {</span>
+<span>            type: <i>'counter'</i>,</span>
+<span>            counter: <i>'rinsed'</i>,</span>
+<span>            comparison: <i>'at-least'</i>,</span>
+<span>            value: 1,</span>
+<span>        },</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">A clock and a dinner rush</button>
+<div><p>One timer counts seconds. Another goes off once, half a minute in, as more grease walks in from the top. After three minutes the game is lost.</p>
+<p class="look">This is the whole game.</p>
+<pre tabindex="0"><code><span>counters: { seconds: 0, rush: 0 },</span>
+<span class="old">timers: [</span>
+<span>    {</span>
+<span>        at: 12,</span>
+<span>        every: 12,</span>
+<span>        effects: [{ type: <i>'add'</i>, counter: <i>'seconds'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span>    {</span>
+<span>        at: 360,</span>
+<span>        effects: [{ type: <i>'add'</i>, counter: <i>'rush'</i>, amount: 1 }],</span>
+<span>    },</span>
+<span class="old">],</span>
+<span class="old">outcomes: [</span>
+<span>    {</span>
+<span>        result: <i>'lost'</i>,</span>
+<span>        when: { type: <i>'tick'</i>, atLeast: 2160 },</span>
+<span>    },</span>
+<span class="old">],</span></code></pre></div></li>
+</ol>
+<h2 id="twists">Make it your own</h2>
+<p class="note">Each of these is one change to the finished game. Open one to play it.</p>
+<ol class="steps twists">
+<li><button type="button" aria-expanded="false">A row of sodas</button>
+<div><p>Six cans across the sink. One bubble sets them all off.</p>
+<pre tabindex="0"><code><span class="old">spawns: [</span>
+<span>    { kind: <i>'soda'</i>, tick: 0, at: { x: 3, y: 17 } },</span>
+<span>    { kind: <i>'soda'</i>, tick: 0, at: { x: 5, y: 17 } },</span>
+<span>    // and 4 more of soda</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">A bigger family</button>
+<div><p>The duck brings four ducklings, and they eat the droplets before you get there.</p>
+<pre tabindex="0"><code><span class="old">kinds: [</span>
+<span>    // Changed: duck</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'duck'</i>,</span>
+<span class="old">        radius: 0.9,</span>
+<span class="old">        movement: [{ type: <i>'patrol'</i>, axis: <i>'x'</i>, speed: 0.12 }],</span>
+<span class="old">        emitter: {</span>
+<span class="old">            kind: <i>'tablet'</i>,</span>
+<span class="old">            cooldown: 96,</span>
+<span class="old">            velocity: { x: -0.05, y: 0 },</span>
+<span class="old">            turns: true,</span>
+<span class="old">            near: { target: <i>'sponge'</i>, range: 60, within: 170 },</span>
+<span class="old">        },</span>
+<span class="old">        turns: { most: 30, backs: { within: 20, ticks: 3 } },</span>
+<span>        carries: [{ kind: <i>'duckling'</i>, count: 4 }, { kind: <i>'wake'</i> }],</span>
+<span class="old">    },</span>
+<span class="old">],</span></code></pre></div></li>
+<li><button type="button" aria-expanded="false">Sudsy for longer</button>
+<div><p>The suds from a tablet last fifteen seconds instead of five.</p>
+<pre tabindex="0"><code><span class="old">statuses: [</span>
+<span>    // Changed: sudsy</span>
+<span class="old">    {</span>
+<span class="old">        id: <i>'sudsy'</i>,</span>
+<span>        duration: 180,</span>
+<span class="old">        size: 1.25,</span>
+<span class="old">        emitter: {</span>
+<span class="old">            kind: <i>'bubble'</i>,</span>
+<span class="old">            cooldown: 16,</span>
+<span class="old">            aim: {</span>
+<span class="old">                target: <i>'greasy'</i>,</span>
+<span class="old">                range: 8,</span>
+<span class="old">                speed: 0.9,</span>
+<span class="old">                select: <i>'weakest'</i>,</span>
+<span class="old">            },</span>
+<span class="old">        },</span>
+<span class="old">        carries: [{ kind: <i>'suds'</i>, count: 3 }],</span>
+<span class="old">    },</span>
+<span class="old">],</span></code></pre></div></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section class="reasons">
+<div>
+<h3>The same idea in other games</h3>
+<ul class="plain">
+<li>A boss with an entrance, a guard and a second form</li>
+<li>A chain of things that set each other off</li>
+<li>A companion that collects things for you</li>
+</ul>
+</div>
+<div>
+<h3>What is in each file</h3>
+<ul class="plain">
+<li><a href="https://github.com/pmark/web-game-dsl/blob/main/demos/kitchen-sink/game.ts">game.ts</a>: All the rules, with a comment on most of them</li>
+<li><a href="https://github.com/pmark/web-game-dsl/blob/main/demos/kitchen-sink/features.ts">features.ts</a>: Every option, and where the game uses it</li>
+<li><a href="https://github.com/pmark/web-game-dsl/blob/main/demos/kitchen-sink/bot.ts">bot.ts</a>: Plays the same winning run each time</li>
+<li><a href="https://github.com/pmark/web-game-dsl/blob/main/demos/kitchen-sink/main.ts">main.ts</a>: The page, with a log of every rule that fires</li>
+<li><a href="https://github.com/pmark/web-game-dsl/blob/main/demos/kitchen-sink/kitchen-sink.test.ts">kitchen-sink.test.ts</a>: Fails when the engine has an option that isn’t used here</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Start your own</h2>
+<p class="note">Give this to your coding agent, with the game you want in place of ours. It reads <a href="../kitchen-sink.md">this lesson as plain text</a>.</p>
+<blockquote>Read https://pmark.github.io/web-game-dsl/llms.txt and follow it to set up Web Game DSL. Then read https://pmark.github.io/web-game-dsl/learn/kitchen-sink.md and use it to make a game where I tidy a workshop, with paint cans that burst and set each other off, and a robot vacuum that wakes up at the end.</blockquote>
+<p class="note">Its page is made by hand, so a new game can’t start from a copy of it. Start from Honey Hurry instead, and bring over the rules that you want. You need Git and Node.js 20 or newer.</p>
+<pre><code>git clone https://github.com/pmark/web-game-dsl.git
+cd web-game-dsl
+npm ci
+npm run new -- ../my-game --from honey-hurry
+cd ../my-game
+npm install
+npm run dev</code></pre>
+</section>
+<nav class="onwards"><a class="play" href="../../kitchen-sink/">Play Kitchen Sink</a><a class="play" href="../honey-hurry/">Next: Honey Hurry</a></nav>
+</main>
+<footer>Every option is in the <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-reference.md">reference</a>, and the <a href="https://github.com/pmark/web-game-dsl/blob/main/docs/gamespec-authoring.md">guide</a> explains how to put them together.</footer>
+<script>(()=>{var ht={version:1,seed:1,arena:{width:18,height:26},counters:{spots:15,score:0,streak:0,pulled:0,rinsed:0,fallen:0,seconds:0,rush:0},states:["scrub","pull","clog","rinse","worn"],limits:{entities:100,chain:48},paths:[{id:"trickle",points:[{x:9,y:11},{x:9,y:14.5}]}],statuses:[{id:"fizzy",duration:30,tags:["foaming"],damage:{amount:1,every:24},drops:[{on:"defeat",kind:"sparkle"}]},{id:"greased",duration:12,speed:.8},{id:"fresh",duration:24,clears:["greased"]},{id:"oily",duration:24,friction:.3},{id:"sudsy",duration:60,size:1.25,emitter:{kind:"bubble",cooldown:16,aim:{target:"greasy",range:8,speed:.9,select:"weakest"}},carries:[{kind:"suds",count:3}]},{id:"scared",duration:18,reverses:!0,movement:[{type:"flee",target:"sponge",range:40,speed:.2}]}],kinds:[{id:"sponge",radius:.9,health:8,movement:[{type:"pointer",speed:.55,route:!0}],emitter:{kind:"bubble",cooldown:7,aim:{target:"grease",range:8,speed:.9,select:"nearest"}},drops:[{on:"defeat",kind:"rag"},{on:"defeat",counter:"fallen",amount:1}]},{id:"bubble",radius:.35,lifetime:14},{id:"suds",radius:.7,movement:[{type:"orbit",distance:3.8,period:30}]},{id:"grease",radius:.9,health:2,tags:["greasy"],movement:[{type:"seek",target:"sponge",range:40,speed:.12}],drops:[{on:"defeat",kind:"droplet",offset:{x:-1,y:0}},{on:"defeat",kind:"sparkle",offset:{x:1,y:0},chance:.75}]},{id:"droplet",radius:.5,lifetime:108,movement:[{type:"flee",target:"sponge",range:3.5,speed:.3},{type:"path",path:"trickle",speed:.07},{type:"prowl",speed:.1,cell:1,walls:"cup",target:"sponge",ahead:2,beyond:9},{type:"patrol",axis:"y",speed:.1}],drops:[{on:"expire",kind:"grease"}]},{id:"sparkle",radius:.4,lifetime:96,movement:[{type:"seek",target:"sponge",range:4,speed:.5},{type:"march",speed:.03,drops:1,together:"sparkle",turns:"marble",hurry:2}]},{id:"tap",radius:.9,emitter:{kind:"grease",cooldown:96}},{id:"pan",radius:1.5,health:6,tags:["greasy"],emitter:{kind:"grease",cooldown:144},drops:[{on:"defeat",kind:"soap"}]},{id:"cup",radius:1,emitter:{kind:"sparkle",cooldown:120,chance:.4,place:"anywhere"}},{id:"marble",radius:.6},{id:"cork",radius:.6,edge:"bounce",friction:.02},{id:"soda",radius:.7,health:1,drops:[{on:"defeat",kind:"splash"}]},{id:"splash",radius:2.4,lifetime:2},{id:"soap",radius:.8},{id:"duck",radius:.9,movement:[{type:"patrol",axis:"x",speed:.12}],emitter:{kind:"tablet",cooldown:96,velocity:{x:-.05,y:0},turns:!0,near:{target:"sponge",range:60,within:170}},turns:{most:30,backs:{within:20,ticks:3}},carries:[{kind:"duckling"},{kind:"wake"}]},{id:"wake",radius:.4,movement:[{type:"mount",ahead:-1.5,aside:.2}]},{id:"duckling",radius:.5,movement:[{type:"seek",target:"droplet",range:5,speed:.25,around:"owner",select:"furthest-along"},{type:"seek",target:"sparkle",range:4,speed:.25,around:"owner"},{type:"follow",distance:1.7,speed:.25,trail:!0}]},{id:"stray",radius:.5},{id:"tablet",radius:.6,box:{width:1.4,height:1.2},lifetime:120,drops:[{on:"remove",kind:"fizz",velocity:{x:-.5,y:-.4}},{on:"remove",kind:"fizz",velocity:{x:0,y:-.65}},{on:"remove",kind:"fizz",velocity:{x:.5,y:-.4}}]},{id:"fizz",radius:.4,lifetime:48,gravity:{x:0,y:.02},movement:[{type:"seek",target:"clog",range:40,speed:.6},{type:"seek",target:"greasy",range:4,speed:.6,select:"strongest"},{type:"seek",target:"grease",range:7,speed:.6,select:"first"}]},{id:"plug",radius:1.1,drops:[{on:"remove",kind:"gurgle"},{on:"remove",kind:"soap",offset:{x:0,y:6}}]},{id:"gurgle",radius:1.6,lifetime:30,drops:[{on:"expire",kind:"clog"}]},{id:"clog",radius:1.9,health:30,tags:["greasy"],movement:[{type:"seek",target:"sponge",range:40,speed:.1}],emitter:{kind:"spit",cooldown:34,aim:{target:"sponge",range:40,speed:.34}},drops:[{on:"defeat",kind:"swirl"},{on:"defeat",counter:"score",amount:100},{on:"defeat",counter:"score",amount:5,times:"streak"}],carries:[{kind:"gunk",count:2,return:24}]},{id:"gunk",radius:.6,movement:[{type:"orbit",distance:3,period:48}]},{id:"spit",radius:.4,lifetime:60},{id:"swirl",radius:1.4},{id:"rag",radius:.9}],spawns:[{kind:"tap",tick:0,at:{x:9,y:1.6}},{kind:"pan",tick:0,at:{x:3,y:5.5}},{kind:"pan",tick:0,at:{x:15,y:5.5},health:4},{kind:"cup",tick:0,at:{x:1.2,y:11}},{kind:"cup",tick:0,at:{x:16.8,y:11}},{kind:"marble",tick:0,at:{x:5,y:11},velocity:{x:.35,y:0}},{kind:"cup",tick:0,at:{x:15.4,y:14}},{kind:"cup",tick:0,at:{x:15.4,y:22}},{kind:"marble",tick:0,at:{x:15.4,y:18},velocity:{x:0,y:.3}},{kind:"cork",tick:0,at:{x:5.5,y:18}},{kind:"cork",tick:0,at:{x:12.5,y:18}},{kind:"soda",tick:0,at:{x:6.2,y:7.4}},{kind:"soda",tick:0,at:{x:11.8,y:7.4}},{kind:"soda",tick:0,at:{x:9,y:7}},{kind:"soda",tick:0,at:{x:3,y:15.5}},{kind:"plug",tick:0,at:{x:9,y:14.5}},{kind:"soap",tick:0,at:{x:2.6,y:21}},{kind:"duck",tick:0,at:{x:6,y:24.6}},{kind:"stray",tick:0,at:{x:13,y:24.6}},{kind:"sponge",tick:0,at:{x:9,y:20}},{kind:"grease",tick:6,at:{x:6,y:13.5}},{kind:"grease",tick:48,at:{x:1.2,y:14}},{kind:"grease",tick:360,at:{x:1.2,y:1.2}},{kind:"grease",tick:360,at:{x:6,y:1.2}},{kind:"grease",tick:360,at:{x:12,y:1.2}},{kind:"grease",tick:360,at:{x:16.8,y:1.2}},{kind:"soda",tick:360,at:{x:9,y:9}},{kind:"soap",tick:360,at:{x:2.6,y:21}},{state:"clog",kind:"soap",tick:24,at:{x:15.4,y:18}}],commands:[{id:"swap",target:"soap",state:"clog",cost:{counter:"score",amount:100},effects:[{type:"become",side:"first",kind:"tablet"}]},{id:"dodge",target:"sponge",with:"cork",state:"clog",cost:{counter:"score",amount:20},effects:[{type:"swap"}]}],contacts:[{first:"duck",second:"stray",effects:[{type:"join",side:"second"},{type:"become",side:"second",kind:"duckling"}]},{first:"sponge",second:"droplet",state:"scrub",effects:[{type:"add",counter:"spots",amount:-1}]},{first:"duckling",second:"droplet",effects:[{type:"remove",side:"second"}]},{first:"sponge",second:"droplet",effects:[{type:"remove",side:"second"},{type:"add",counter:"streak",amount:1},{type:"add",counter:"score",amount:5,times:"streak"}]},{first:"sponge",second:"sparkle",effects:[{type:"remove",side:"second"},{type:"add",counter:"score",amount:5}]},{first:"sponge",second:"grease",effects:[{type:"damage",side:"first",amount:1},{type:"set",counter:"streak",to:0},{type:"apply",side:"first",status:"greased"},{type:"remove",side:"second"}]},{first:"sponge",second:"spit",effects:[{type:"damage",side:"first",amount:1},{type:"set",counter:"streak",to:0},{type:"apply",side:"first",status:"greased"},{type:"remove",side:"second"}]},{first:"sponge",second:"splash",effects:[{type:"damage",side:"first",amount:1},{type:"set",counter:"streak",to:0}]},{first:"sponge",second:"tablet",effects:[{type:"remove",side:"second"},{type:"apply",side:"first",status:"sudsy"},{type:"add",counter:"score",amount:5}]},{first:"sponge",second:"plug",state:"pull",effects:[{type:"remove",side:"second"},{type:"add",counter:"pulled",amount:1},{type:"add",counter:"score",amount:50}]},{first:"sponge",second:"swirl",state:"rinse",effects:[{type:"clear",side:"first",status:"sudsy"},{type:"add",counter:"rinsed",amount:1}]},{first:"suds",second:"grease",effects:[{type:"apply",side:"second",status:"scared"}]},{first:"bubble",second:"grease",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:1}]},{first:"bubble",second:"gunk",effects:[{type:"remove",side:"first"},{type:"remove",side:"second"}]},{first:"bubble",second:"pan",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:1},{type:"add",counter:"score",amount:1},{type:"add",counter:"score",amount:9,chance:.1}]},{first:"bubble",second:"soda",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:1}]},{first:"bubble",second:"clog",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:1},{type:"add",counter:"score",amount:1}]},{first:"fizz",second:"clog",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:3},{type:"add",counter:"score",amount:3},{type:"spawn",side:"second",kind:"sparkle",speed:.3}]},{first:"fizz",second:"grease",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:2}]},{first:"fizz",second:"pan",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:2},{type:"add",counter:"score",amount:2}]},{first:"fizz",second:"soda",effects:[{type:"remove",side:"first"},{type:"damage",side:"second",amount:1}]},{first:"splash",second:"greasy",effects:[{type:"apply",side:"second",status:"fizzy"}]},{first:"foaming",second:"greasy",effects:[{type:"apply",side:"second",status:"fizzy"}]},{first:"splash",second:"grease",effects:[{type:"damage",side:"second",amount:2}]},{first:"splash",second:"sponge",effects:[{type:"push",side:"second",share:0,distance:1.8}]},{first:"cup",second:"sponge",effects:[{type:"push",side:"second"}]},{first:"cup",second:"grease",effects:[{type:"push",side:"second"}]},{first:"splash",second:"soda",effects:[{type:"damage",side:"second",amount:1},{type:"push",side:"second",share:0,distance:.2,way:{x:0,y:1}}]},{first:"splash",second:"pan",effects:[{type:"damage",side:"second",amount:3}]},{first:"splash",second:"clog",effects:[{type:"damage",side:"second",amount:4}]},{first:"marble",second:"grease",effects:[{type:"damage",side:"second",amount:1}]},{first:"sponge",second:"cork",effects:[{type:"launch",side:"second",speed:.8}]},{first:"splash",second:"cork",effects:[{type:"launch",side:"second",speed:.5,adds:!0},{type:"launch",side:"second",speed:.1,adds:!0,around:!0},{type:"launch",side:"second",speed:.1,adds:!0,way:{x:0,y:1}}]},{first:"cork",second:"grease",speed:{above:.2},effects:[{type:"damage",side:"second",amount:1}]},{first:"cork",second:"grease",speed:{above:.2},when:{type:"counter",counter:"streak",comparison:"at-least",value:3},effects:[{type:"damage",side:"second",amount:1}]},{first:"cork",second:"grease",effects:[{type:"bounce",side:"first",keep:.6},{type:"apply",side:"first",status:"oily"}]},{first:"cork",second:"cork",effects:[{type:"bounce",side:"first",share:.5},{type:"bounce",side:"second",share:.5}]},{first:"cork",second:"cup",effects:[{type:"bounce",side:"first",keep:.8}]},{first:"marble",second:"cup",effects:[{type:"bounce",side:"first",axis:"x"},{type:"bounce",side:"first",axis:"y"}]},{first:"marble",second:"sponge",effects:[{type:"bounce",side:"first",axis:"x"},{type:"bounce",side:"first",axis:"y"}]}],proximity:[{first:"marble",second:"sponge",range:1.5,enter:[{type:"damage",side:"second",amount:1}]},{first:"clog",second:"sponge",range:2.8,enter:[{type:"damage",side:"second",amount:1}]},{first:"sponge",second:"soap",range:2,enter:[{type:"heal",side:"first",amount:3},{type:"apply",side:"first",status:"fresh"}],leave:[{type:"remove",side:"second"}]}],timers:[{at:12,every:12,effects:[{type:"add",counter:"seconds",amount:1}]},{at:360,effects:[{type:"add",counter:"rush",amount:1}]},{at:6,state:"clog",target:"sponge",effects:[{type:"apply",side:"first",status:"fresh"}]}],transitions:[{to:"worn",when:{type:"counter",counter:"fallen",comparison:"at-least",value:1}},{from:"scrub",to:"pull",when:{type:"counter",counter:"spots",comparison:"at-most",value:0}},{from:"pull",to:"clog",when:{type:"counter",counter:"pulled",comparison:"at-least",value:1}},{from:"clog",to:"rinse",when:{type:"count",of:"swirl",comparison:"at-least",value:1}}],outcomes:[{result:"lost",when:{type:"state",state:"worn"}},{result:"won",when:{type:"counter",counter:"rinsed",comparison:"at-least",value:1}},{result:"lost",when:{type:"tick",atLeast:2160}}]};var{width:kn,height:Mn}=ht.arena,cr={grease:3.2,marble:2.6,spit:2.4,clog:5,gurgle:5,soda:3.6},dr=ht.kinds.find(({id:e})=>e==="sponge")?.radius??0,Wt=1.6,$n=16,We=(e,n)=>Math.hypot(e.x-n.x,e.y-n.y);function Sn({entities:e}){let n=e.find(({kind:f})=>f==="sponge"),r=e.find(({kind:f})=>f==="clog");if(n&&r&&We(n.at,r.at)<4){let[f]=e.filter(({kind:p})=>p==="cork").sort((p,y)=>We(y.at,r.at)-We(p.at,r.at));if(f&&We(f.at,r.at)>6)return{command:"dodge",target:n.id,with:f.id}}let a=e.find(({kind:f})=>f==="soap"),u=e.some(({kind:f})=>f==="tablet");if(!(!a||u||(n?.health??0)<=4))return{command:"swap",target:a.id}}function En(e){let n=(...$)=>e.entities.filter(({kind:S})=>$.includes(S)),[r]=n("sponge"),a={x:kn/2,y:Mn*.7};if(!r)return a;let u=$=>$.sort((S,R)=>We(S.at,r.at)-We(R.at,r.at))[0]?.at,f=((r.health??0)<=3?u(n("soap")):void 0)??(e.state==="pull"?u(n("plug")):void 0)??(e.state==="rinse"?u(n("swirl")):void 0)??(e.state==="clog"?u(n("tablet")):void 0)??u(n("droplet","tablet"))??a,p=r.radius-dr,y=$=>{let S=We($,f);for(let{kind:R,at:T}of e.entities){let H=cr[R];H&&(S+=6*Math.max(0,H+p-We($,T))**2)}return S},b=We(r.at,f)<Wt?f:r.at;for(let $=0;$<$n;$++){let S=$/$n*Math.PI*2,R={x:Math.min(kn-r.radius,Math.max(r.radius,r.at.x+Math.cos(S)*Wt)),y:Math.min(Mn-r.radius,Math.max(r.radius,r.at.y+Math.sin(S)*Wt))};y(R)<y(b)&&(b=R)}return b}var ur={tap:1.75,pan:1.7,duck:1.35,duckling:1.35,stray:1.35,clog:1.3,cup:1.3},fr=1.22,vt="#22333b";function ae(e,n,r,a=0,u=0){e.beginPath(),e.arc(a,u,n,0,Math.PI*2),e.fillStyle=r,e.fill()}function he(e,n=.1,r=vt){e.lineWidth=n,e.strokeStyle=r,e.stroke()}function Ze(e,n,r,a){e.beginPath();for(let[u,f]of n)e.lineTo(u,f);e.lineCap="round",e.lineJoin="round",he(e,r,a)}function Pt(e,n,r,a=1){for(let u of[-1,1])ae(e,.2*a,"#fff",u*r,n),ae(e,.11*a,vt,u*r,n+.03)}function Xe(e,n,r,a){e.beginPath();for(let u=0;u<=72;u++){let f=u/72*Math.PI*2,p=1-r+r*Math.cos(f*n);e.lineTo(Math.cos(f)*p,Math.sin(f)*p)}e.closePath(),e.fillStyle=a,e.fill()}var Pn=e=>{e.beginPath(),e.roundRect(-.98,-.8,1.96,1.6,.32),e.fillStyle="#ffd23f",e.fill(),he(e),e.beginPath(),e.roundRect(-.93,.32,1.86,.43,[0,0,.26,.26]),e.fillStyle="#2f9e62",e.fill();for(let[n,r,a]of[[-.7,-.5,.1],[.68,-.52,.13],[.74,.1,.08],[-.72,.05,.12],[.02,-.6,.07]])ae(e,a,"#e0a91b",n,r);Pt(e,-.17,.3,1.15),e.beginPath(),e.arc(0,.02,.17,.15*Math.PI,.85*Math.PI),he(e,.08)},Vt=e=>{e.beginPath(),e.ellipse(-.1,.25,1.05,.7,0,0,Math.PI*2),e.fillStyle="#ffdf33",e.fill(),he(e),ae(e,.52,"#ffdf33",.42,-.5),he(e),e.beginPath(),e.ellipse(1,-.42,.28,.15,0,0,Math.PI*2),e.fillStyle="#ff7a1a",e.fill(),he(e,.07),ae(e,.1,vt,.55,-.62),e.beginPath(),e.ellipse(-.3,.2,.42,.26,.2,0,Math.PI),he(e,.08,"#c99a00")},lr={sponge:Pn,bubble(e){ae(e,1,"rgba(180, 235, 255, 0.55)"),he(e,.16,"#ffffff"),ae(e,.24,"#ffffff",-.35,-.35)},grease(e){Xe(e,7,.08,"#8a5a24"),he(e,.1,"#4d2f10"),ae(e,.18,"#c08a45",-.45,-.5),Pt(e,-.08,.3),Ze(e,[[-.5,-.42],[-.16,-.28]],.1,"#4d2f10"),Ze(e,[[.5,-.42],[.16,-.28]],.1,"#4d2f10"),e.beginPath(),e.arc(0,.58,.22,1.15*Math.PI,1.85*Math.PI),he(e,.1,"#4d2f10")},droplet(e){Xe(e,5,.06,"#f29b38"),he(e,.14,"#7a4310"),Pt(e,-.05,.34,1.5),ae(e,.13,"#7a4310",0,.45)},sparkle(e){e.beginPath();for(let n=0;n<8;n++){let r=n/8*Math.PI*2,a=n%2?.38:1.15;e.lineTo(Math.cos(r)*a,Math.sin(r)*a)}e.closePath(),e.fillStyle="#ffffff",e.fill(),he(e,.14,"#3aa6d0")},tap(e){e.beginPath(),e.roundRect(-.38,-1.7,.76,1.9,.2),e.fillStyle="#e4ebee",e.fill(),he(e),Ze(e,[[-.95,-.95],[.95,-.95]],.34,vt),Ze(e,[[-.95,-.95],[.95,-.95]],.18,"#e4483d"),e.beginPath(),e.ellipse(0,.2,.5,.26,0,0,Math.PI*2),e.fillStyle="#5b3a17",e.fill(),he(e)},pan(e){e.save(),e.rotate(-.5),e.beginPath(),e.roundRect(.8,-.16,.85,.32,.14),e.fillStyle="#8c3b2e",e.fill(),he(e,.07),e.restore(),ae(e,1,"#3a4750"),he(e,.08,"#1b252b"),ae(e,.78,"#54646e"),e.save(),e.scale(.55,.55),Xe(e,5,.12,"#a26a2b"),e.restore(),ae(e,.12,"#d49c56",-.18,-.16)},cup(e){e.beginPath(),e.arc(.82,0,.36,0,Math.PI*2),he(e,.24),he(e,.12,"#5b8def"),ae(e,1,"#5b8def"),he(e,.09),ae(e,.72,"#ffffff"),ae(e,.56,"#7a4a2b")},marble(e){ae(e,1,"#c03fb5"),he(e,.14,"#5f145a"),e.beginPath(),e.ellipse(.05,.05,.28,.8,.7,0,Math.PI*2),e.fillStyle="#ffd6fb",e.fill(),ae(e,.2,"#ffffff",-.42,-.42)},cork(e){ae(e,1,"#d9a866"),he(e,.14,"#7a4f1e"),ae(e,.68,"#e8bf85");for(let[n,r]of[[-.3,-.2],[.28,-.32],[.05,.3]])ae(e,.11,"#a87437",n,r)},soda(e){ae(e,1,"#c9d2d6"),he(e,.12),ae(e,.8,"#e4483d"),e.beginPath(),e.moveTo(.18,-.6),e.lineTo(-.34,.1),e.lineTo(0,.1),e.lineTo(-.18,.62),e.lineTo(.36,-.12),e.lineTo(.02,-.12),e.closePath(),e.fillStyle="#ffffff",e.fill()},splash(e){Xe(e,11,.12,"rgba(255, 255, 255, 0.85)"),he(e,.05,"#e4483d"),e.save(),e.scale(.62,.62),Xe(e,9,.14,"#ff8d80"),e.restore()},soap(e){e.beginPath(),e.roundRect(-1.1,-.72,2.2,1.44,.45),e.fillStyle="#ff9ec4",e.fill(),he(e,.1,"#a33d6b"),e.beginPath(),e.roundRect(-.22,-.46,.44,.92,.08),e.roundRect(-.46,-.22,.92,.44,.08),e.fillStyle="#ffffff",e.fill()},duck:Vt,duckling:Vt,stray:Vt,wake(e){ae(e,.5,"rgba(255, 255, 255, 0.8)",-.4,-.2),ae(e,.4,"rgba(255, 255, 255, 0.65)",.45,.1),ae(e,.3,"rgba(255, 255, 255, 0.5)",-.1,.6)},suds(e){ae(e,1,"rgba(255, 255, 255, 0.75)"),he(e,.12,"#5fb4d8"),ae(e,.25,"#ffffff",-.35,-.35)},gunk(e){Xe(e,6,.1,"#5f7a35"),he(e,.14,"#2f3d18"),ae(e,.2,"#9db56a",-.3,-.35)},tablet(e){ae(e,1,"#ffffff"),he(e,.14,"#1583b8");for(let[n,r]of[[-.4,-.3],[.35,-.42],[.1,.15],[-.35,.42],[.52,.32]])ae(e,.15,"#39b6ea",n,r)},fizz(e){ae(e,1,"#39b6ea"),he(e,.2,"#ffffff"),ae(e,.4,"#ffffff")},plug(e){ae(e,1,"#2c363c"),he(e,.1,"#0f1518"),ae(e,.72,"#47555d"),e.beginPath(),e.arc(0,0,.32,0,Math.PI*2),he(e,.14,"#dfe7ea")},gurgle(e){ae(e,1,"#1d2a30");for(let[n,r,a]of[[-.4,-.2,.26],[.35,-.35,.2],[.1,.35,.32]])ae(e,a,"#7f9a4c",n,r),he(e,.05,"#c5dd8b")},clog(e){for(let n=0;n<26;n++){let r=n/26*Math.PI*2,a=r+(n%2?.28:-.22);Ze(e,[[Math.cos(r)*.7,Math.sin(r)*.7],[Math.cos(r)*1,Math.sin(r)*1],[Math.cos(a)*1.22,Math.sin(a)*1.22]],.09,"#33240f")}Xe(e,9,.05,"#5c6b2f"),he(e,.07,"#33240f"),ae(e,.2,"#7f9a4c",-.5,.4),ae(e,.13,"#7f9a4c",.55,.3),Pt(e,-.2,.34,1.4),Ze(e,[[-.68,-.62],[-.14,-.42]],.12,"#33240f"),Ze(e,[[.68,-.62],[.14,-.42]],.12,"#33240f"),e.beginPath(),e.ellipse(0,.42,.36,.2,0,0,Math.PI*2),e.fillStyle="#22180a",e.fill()},spit(e){Xe(e,5,.12,"#a9d13d"),he(e,.16,"#4c6410")},swirl(e){ae(e,1,"#0f5f86");for(let n of[0,Math.PI]){e.beginPath();for(let r=0;r<=50;r++){let a=r/50*.95,u=n+a*5.5;e.lineTo(Math.cos(u)*a,Math.sin(u)*a)}e.lineCap="round",he(e,.13,"#a6e6ff")}ae(e,.17,"#08222f")},rag(e){e.globalAlpha=.75,e.scale(1.1,.55),Pn(e)}};function vn(e,n){let r=new Map;for(let[a,u]of Object.entries(lr)){let f=(e.get(a)??1)*n,p=document.createElement("canvas");p.width=Math.ceil(f*2*(ur[a]??fr)),p.height=p.width;let y=p.getContext("2d");y&&(y.translate(p.width/2,p.height/2),y.scale(f,f),u(y),r.set(a,p))}return r}function Rn(e,n,r,a){e.width=n,e.height=r;let u=e.getContext("2d");if(!u)return;let f=u.createLinearGradient(0,0,n,r);f.addColorStop(0,"#a9c3cc"),f.addColorStop(.5,"#c3d8de"),f.addColorStop(1,"#9cb8c2"),u.fillStyle=f,u.fillRect(0,0,n,r),u.lineCap="round";for(let p=1.5;p<n/a;p+=1.5)u.beginPath(),u.moveTo(p*a,1.2*a),u.lineTo(p*a,r-1.2*a),u.lineWidth=.12*a,u.strokeStyle="rgba(255, 255, 255, 0.22)",u.stroke();u.lineWidth=1.1*a,u.strokeStyle="rgba(60, 90, 102, 0.16)";for(let[p,y,b,$]of[[1.2,11,16.8,11],[15.4,14,15.4,22]])u.beginPath(),u.moveTo(p*a,y*a),u.lineTo(b*a,$*a),u.stroke()}var mr=["nearest","first","furthest-along","strongest","weakest"];function C(e,n,...r){let a=r.length?`, but ${pr(r[0])}`:"";throw new TypeError(`Invalid GameSpec at ${e}: expected ${n}${a}`)}function pr(e){return e===void 0?"it is missing":typeof e=="string"?`got ${JSON.stringify(Nn(e))}`:Array.isArray(e)?"got an array":e!==null&&typeof e=="object"?"got an object":typeof e=="function"?"got a function":typeof e=="bigint"?`got ${e}n`:`got ${String(e)}`}function Nn(e){return e.length>40?`${e.slice(0,40)}\u2026`:e}function et(e,n){let r=[...n].map(Nn);if(r.length===0)return`${e}, and none are declared`;let a=r.length>20?`, or ${r.length-20} more`:"";return`${e} (${a?r.slice(0,20).join(", ")+a:jn(r)})`}function jn(e){let[n,...r]=[...e].reverse();return r.length?`${r.reverse().join(", ")} or ${n}`:n}function Z(e,n,r){(e===null||typeof e!="object")&&C(n,"a plain object",e);let a=Object.getPrototypeOf(e);a!==Object.prototype&&a!==null&&C(n,"a plain object");for(let u of Reflect.ownKeys(e)){let f=Object.getOwnPropertyDescriptor(e,u);(typeof u!="string"||!f?.enumerable||!("value"in f))&&C(n,"plain data properties"),r&&!r.includes(u)&&C(`${n}.${u}`,et("a known field",r))}return Object.assign(Object.create(null),e)}function Ge(e,n,r){return(!Array.isArray(e)||Object.getPrototypeOf(e)!==Array.prototype)&&C(n,e===void 0?"a plain array, which may be empty":"a plain array",e),Reflect.ownKeys(e).length!==e.length+1&&C(n,"a dense array with only indexed entries"),Array.from({length:e.length},(a,u)=>{let f=`${n}[${u}]`,p=Object.getOwnPropertyDescriptor(e,u);return(!p?.enumerable||!("value"in p))&&C(f,"a plain data entry"),r(p.value,f)})}function De(e,n,r){return e===void 0?[]:Ge(e,n,r)}function ee(e,n,r=!1){return(typeof e!="number"||!Number.isFinite(e)||r&&e<=0)&&C(n,r?"a positive finite number":"a finite number",e),Math.abs(e)>Number.MAX_SAFE_INTEGER&&C(n,"a number within the safe integer range"),e}function Ne(e,n,r){return(typeof e!="number"||!Number.isSafeInteger(e)||e<r)&&C(n,`an integer >= ${r}`,e),e}function we(e,n){return(typeof e!="string"||e.trim()==="")&&C(n,"a nonempty name",e),e}function ze(e,n,r){return r.find(a=>a===e)??C(n,jn(r),e)}function Ve(e,n){let{x:r,y:a}=Z(e,n,["x","y"]);return{x:ee(r,`${n}.x`),y:ee(a,`${n}.y`)}}function Jt(e,n,r){let a=ee(e,n);return a===0&&C(n,r),a}function yr(e,n,r){let a={distance:ee(e,`${r}.distance`,!0),period:ee(n,`${r}.period`)};return a.distance>1e6&&C(`${r}.distance`,"at most 1000000"),Math.abs(a.period)<1&&C(`${r}.period`,"at least 1 tick, or at most -1"),a}function Tn(e,n,r){let a=ee(e,n,!0);return a>r&&C(n,`at most ${r} degrees`,e),a}function hr(e,n){let{most:r,backs:a}=Z(e,n,["most","backs"]),u={most:Tn(r,`${n}.most`,180)};if(a===void 0)return u;let{within:f,ticks:p}=Z(a,`${n}.backs`,["within","ticks"]);return{...u,backs:{within:Tn(f,`${n}.backs.within`,90),ticks:Ne(p,`${n}.backs.ticks`,1)}}}function Fn(e,n){return e===void 0?{}:{select:ze(e,n,mr)}}function In(e,n){return e!==void 0&&e!==!0&&C(`${n}.route`,"true, or nothing",e),e?{route:e}:{}}function Cn(e,n,r){return e===void 0?{}:(n&&C(`${r}.axis`,"nothing, next to route",e),{axis:ze(e,`${r}.axis`,["x","y"])})}function On(e,n){let{type:r}=Z(e,n);switch(r){case"pointer":{let{speed:a,route:u,axis:f}=Z(e,n,["type","speed","route","axis"]);return{type:r,speed:ee(a,`${n}.speed`,!0),...In(u,n),...Cn(f,u,n)}}case"patrol":{let{axis:a,speed:u}=Z(e,n,["type","axis","speed"]);return{type:r,axis:ze(a,`${n}.axis`,["x","y"]),speed:Jt(u,`${n}.speed`,"a nonzero speed")}}case"march":{let{speed:a,drops:u,together:f,turns:p,hurry:y}=Z(e,n,["type","speed","drops","together","turns","hurry"]);y!==void 0&&f===void 0&&C(`${n}.together`,"a tag, because hurry needs it");let b=y===void 0?1:ee(y,`${n}.hurry`,!0);return b<1&&C(`${n}.hurry`,"at least 1",y),{type:r,speed:Jt(a,`${n}.speed`,"a nonzero speed"),drops:ee(u,`${n}.drops`,!0),...f!==void 0&&{together:we(f,`${n}.together`)},...p!==void 0&&{turns:we(p,`${n}.turns`)},...y!==void 0&&{hurry:b}}}case"prowl":{let a=Z(e,n,["type","speed","cell","walls","target","ahead","mirror","beyond","corners"]),{target:u,ahead:f,mirror:p,beyond:y,corners:b}=a;if(u===void 0)for(let S of["ahead","mirror","beyond"])a[S]!==void 0&&C(`${n}.target`,`whom to chase, because ${S} needs it`);u!==void 0&&b!==void 0&&C(`${n}.corners`,"nothing, next to target",b);let $=b===void 0?void 0:Ge(b,`${n}.corners`,Ve);return $?.length===0&&C(`${n}.corners`,"at least one place"),f!==void 0&&!(Number.isInteger(f)&&Number(f)>=0)&&C(`${n}.ahead`,"a whole number from 0",f),{type:r,speed:ee(a.speed,`${n}.speed`,!0),cell:ee(a.cell,`${n}.cell`,!0),walls:we(a.walls,`${n}.walls`),...u!==void 0&&{target:we(u,`${n}.target`)},...f!==void 0&&{ahead:Number(f)},...p!==void 0&&{mirror:we(p,`${n}.mirror`)},...y!==void 0&&{beyond:ee(y,`${n}.beyond`,!0)},...$&&{corners:$}}}case"path":{let a=Z(e,n,["type","path","speed"]);return{type:r,path:we(a.path,`${n}.path`),speed:ee(a.speed,`${n}.speed`,!0)}}case"flee":case"seek":{let{target:a,range:u,speed:f,select:p,around:y,route:b,axis:$,rolls:S}=Z(e,n,["type","target","range","speed","select","around","axis",...r==="seek"?["route","rolls"]:[]]);return S!==void 0&&$!=="x"&&C(`${n}.axis`,"x, because rolls needs it",$),{type:r,target:we(a,`${n}.target`),range:ee(u,`${n}.range`,!0),speed:ee(f,`${n}.speed`,!0),...Fn(p,`${n}.select`),...y===void 0?{}:{around:ze(y,`${n}.around`,["owner"])},...In(b,n),...Cn($,b,n),...S!==void 0&&{rolls:ee(S,`${n}.rolls`,!0)}}}case"follow":{let{distance:a,speed:u,trail:f}=Z(e,n,["type","distance","speed","trail"]);return f!==void 0&&f!==!0&&C(`${n}.trail`,"true, or nothing",f),{type:r,distance:ee(a,`${n}.distance`,!0),speed:ee(u,`${n}.speed`,!0),...f&&{trail:f}}}case"orbit":{let{distance:a,period:u}=Z(e,n,["type","distance","period"]);return{type:r,...yr(a,u,n)}}case"mount":{let a=Z(e,n,["type","ahead","aside"]),u=f=>{if(a[f]===void 0)return{};let p=ee(a[f],`${n}.${f}`);return Math.abs(p)>1e6&&C(`${n}.${f}`,"at most 1000000 either way"),{[f]:p}};return{type:r,...u("ahead"),...u("aside")}}default:return C(`${n}.type`,"pointer, patrol, march, prowl, path, flee, seek, follow, orbit or mount",r)}}function Rt(e,n){if(e===void 0)return{};let r=ee(e,n);return(r<0||r>1)&&C(n,"a chance from 0 to 1"),{chance:r}}function An(e,n){let r=Object.hasOwn(Z(e,n),"counter"),{on:a,kind:u,offset:f,velocity:p,counter:y,amount:b,times:$,chance:S}=Z(e,n,r?["on","counter","amount","times","chance"]:["on","kind","offset","velocity","chance"]),R=ze(a,`${n}.on`,["defeat","expire","remove"]);return r?{on:R,counter:we(y,`${n}.counter`),amount:ee(b,`${n}.amount`),...$===void 0?{}:{times:we($,`${n}.times`)},...Rt(S,`${n}.chance`)}:{on:R,kind:we(u,`${n}.kind`),...f===void 0?{}:{offset:Ve(f,`${n}.offset`)},...p===void 0?{}:{velocity:Ve(p,`${n}.velocity`)},...Rt(S,`${n}.chance`)}}function Ln(e,n){let r=Z(e,n,["kind","count","return"]);return typeof r.count=="number"&&r.count>100&&C(`${n}.count`,"at most 100"),{kind:we(r.kind,`${n}.kind`),...r.count===void 0?{}:{count:Ne(r.count,`${n}.count`,1)},...r.return===void 0?{}:{return:Ne(r.return,`${n}.return`,1)}}}function gr(e,n){return e===void 0?{}:(e!==!0&&C(`${n}.turns`,"true, or nothing",e),{turns:!0})}function xr(e,n){let{target:r,range:a,within:u}=Z(e,n,["target","range","within"]);return{target:we(r,`${n}.target`),range:ee(a,`${n}.range`,!0),...Dn(u,n)}}function Dn(e,n){if(e===void 0)return{};let r=ee(e,`${n}.within`,!0);return r>180&&C(`${n}.within`,"at most 180, which is all around",r),{within:r}}function Gn(e,n){let{kind:r,cooldown:a,chance:u,place:f,velocity:p,turns:y,near:b,aim:$}=Z(e,n,["kind","cooldown","chance","place","velocity","turns","near","aim"]),S={kind:we(r,`${n}.kind`),cooldown:Ne(a,`${n}.cooldown`,1),...Rt(u,`${n}.chance`),...f===void 0?{}:{place:ze(f,`${n}.place`,["edge","anywhere"])},...p!==void 0&&{velocity:Ve(p,`${n}.velocity`)},...gr(y,n),...b!==void 0&&{near:xr(b,`${n}.near`)}};if(y&&p===void 0&&C(`${n}.velocity`,"a velocity, because turns needs one"),$===void 0)return S;p!==void 0&&C(`${n}.velocity`,"nothing, next to aim",p),b!==void 0&&C(`${n}.near`,"nothing, next to aim",b);let{target:R,range:T,speed:H,select:P,within:L}=Z($,`${n}.aim`,["target","range","speed","select","within"]);return{...S,aim:{target:we(R,`${n}.aim.target`),range:ee(T,`${n}.aim.range`,!0),speed:ee(H,`${n}.aim.speed`,!0),...Fn(P,`${n}.aim.select`),...Dn(L,`${n}.aim`)}}}var Tt="launched";function Ut(e,n){return e===Tt&&C(n,"a name other than launched, which the engine gives"),we(e,n)}function br(e,n,r){let a=u=>{if(e[u]===void 0)return{};e.axis!==void 0&&C(`${r}.${u}`,"a bounce without an axis");let f=ee(e[u],`${r}.${u}`);return(f<0||f>1)&&C(`${r}.${u}`,"from 0 to 1"),{[u]:f}};return{type:"bounce",side:n,...e.axis===void 0?{}:{axis:ze(e.axis,`${r}.axis`,["x","y"])},...a("share"),...a("keep")}}function wr({share:e=1,distance:n=0,way:r},a,u){let f={type:"push",side:a,share:ee(e,`${u}.share`),distance:ee(n,`${u}.distance`),...r===void 0?{}:{way:zn(r,`${u}.way`)}};return(f.share<0||f.share>1)&&C(`${u}.share`,"a share of the overlap from 0 to 1"),Math.abs(f.distance)>1e6&&C(`${u}.distance`,"at most 1000000 either way"),f.share===0&&f.distance===0&&C(u,"a push that moves something"),r!==void 0&&f.distance<=0&&C(`${u}.distance`,"above 0 for a push with a way",n),f}function kr(e,n){let r=Ve(e,n);return r.x===0&&r.y===0&&C(n,"a pull along at least one axis"),Math.max(Math.abs(r.x),Math.abs(r.y))>1e3&&C(n,"at most 1000 either way"),r}function zn(e,n){let{x:r,y:a}=Ve(e,n),u=Math.max(Math.abs(r),Math.abs(a));u===0&&C(n,"a direction along at least one axis");let f=Math.sqrt((r/u)**2+(a/u)**2);return{x:r/u/f,y:a/u/f}}function Mr(e,n,r){let{speed:a,adds:u,around:f,way:p}=e;f!==void 0&&f!==!0&&C(`${r}.around`,"true, or nothing",f),p!==void 0&&f&&C(`${r}.way`,"no way together with around");let y={...f?{around:!0}:{},...p===void 0?{}:{way:zn(p,`${r}.way`)}};return u===void 0?{type:"launch",side:n,speed:ee(a,`${r}.speed`,!0),...y}:(u!==!0&&C(`${r}.adds`,"true, or nothing",u),{type:"launch",side:n,speed:Jt(a,`${r}.speed`,"a nonzero speed"),adds:u,...y})}function $r(e,n){let r=Z(e,n,["above","atMost"]),a=p=>{if(r[p]===void 0)return;let y=ee(r[p],`${n}.${p}`);return y<0&&C(`${n}.${p}`,"a speed of 0 or more",y),y},u=a("above"),f=a("atMost");return u===void 0&&f===void 0&&C(n,"`above`, `atMost` or both"),u!==void 0&&f!==void 0&&u>=f&&C(`${n}.atMost`,"more than `above`",f),{...u!==void 0&&{above:u},...f!==void 0&&{atMost:f}}}function It(e){let n=Z(e,"spec",["version","seed","arena","counters","states","limits","statuses","paths","kinds","spawns","contacts","proximity","commands","timers","transitions","outcomes"]);n.version!==1&&C("version","1",n.version);let r=n.seed===void 0?{}:{seed:Ne(n.seed,"seed",0)},a=Z(n.arena,"arena",["width","height","loops","loopsY"]),u=ee(a.width,"arena.width",!0),f=ee(a.height,"arena.height",!0),p=a.loops===void 0?void 0:we(a.loops,"arena.loops");a.loopsY!==void 0&&a.loopsY!==!0&&C("arena.loopsY","true, or nothing",a.loopsY),a.loopsY&&p===void 0&&C("arena.loops","the kind of the player, because loopsY needs it");let y=Object.fromEntries(Object.entries(Z(n.counters,"counters")).map(([M,l])=>[we(M,"counters"),ee(l,`counters.${M}`)])),b=n.states===void 0?void 0:Ge(n.states,"states",(M,l)=>we(M,l));b?.length===0&&C("states","at least one state"),b?.forEach((M,l)=>{b.indexOf(M)!==l&&C(`states[${l}]`,"a unique state name")});let $=n.limits===void 0?void 0:Z(n.limits,"limits",["entities","chain"]),S={...$?.entities===void 0?{}:{entities:Ne($.entities,"limits.entities",1)},...$?.chain===void 0?{}:{chain:Ne($.chain,"limits.chain",1)}},R=new Set,T=De(n.statuses,"statuses",(M,l)=>{let h=Z(M,l,["id","duration","tags","speed","friction","size","damage","clears","drops","movement","reverses","emitter","carries"]);h.reverses!==void 0&&h.reverses!==!0&&C(`${l}.reverses`,"true, or nothing",h.reverses);let v=we(h.id,`${l}.id`);R.has(v)&&C(`${l}.id`,"a unique status name"),R.add(v);let I=h.speed===void 0?1:ee(h.speed,`${l}.speed`);(I<0||I>10)&&C(`${l}.speed`,"a multiplier from 0 to 10");let N=h.friction===void 0?void 0:ee(h.friction,`${l}.friction`,!0);N!==void 0&&(N<.01||N>100)&&C(`${l}.friction`,"a multiplier from 0.01 to 100");let se=h.size===void 0?void 0:ee(h.size,`${l}.size`,!0);se!==void 0&&(se<.1||se>10)&&C(`${l}.size`,"a multiplier from 0.1 to 10");let g=h.damage===void 0?void 0:Z(h.damage,`${l}.damage`,["amount","every"]);return{id:v,...h.reverses===!0&&{reverses:!0},...h.duration===void 0?{}:{duration:Ne(h.duration,`${l}.duration`,1)},tags:De(h.tags,`${l}.tags`,Ut),speed:I,...N!==void 0&&{friction:N},...se!==void 0&&{size:se},...g&&{damage:{amount:ee(g.amount,`${l}.damage.amount`,!0),every:Ne(g.every,`${l}.damage.every`,1)}},clears:De(h.clears,`${l}.clears`,we),drops:De(h.drops,`${l}.drops`,An),...h.movement===void 0?{}:{movement:Ge(h.movement,`${l}.movement`,On)},...h.emitter===void 0?{}:{emitter:Gn(h.emitter,`${l}.emitter`)},...h.carries===void 0?{}:{carries:Ge(h.carries,`${l}.carries`,Ln)}}});function H(M,l,h){let v=Z(M,l,["width","height"]),I=(N,se)=>{let g=ee(v[N],`${l}.${N}`,!0);return(g<2*h||g>=se)&&C(`${l}.${N}`,`from ${2*h}, twice the radius that rounds its corners, to less than the arena's ${se}`,g),g};return{width:I("width",u),height:I("height",f)}}let P=new Map,L=Ge(n.kinds,"kinds",(M,l)=>{let h=Z(M,l,["id","radius","box","tags","movement","lifetime","health","emitter","drops","carries","friction","edge","gravity","turns"]),v=Ut(h.id,`${l}.id`);P.has(v)&&C(`${l}.id`,"a unique kind name"),h.friction!==void 0&&h.edge===void 0&&C(`${l}.edge`,"an edge, because friction needs one");let I=ee(h.radius,`${l}.radius`,!0);I*2>=Math.min(u,f)&&C(`${l}.radius`,`less than ${Math.min(u,f)/2}, half the arena's shorter side (to act across a wider area, use a proximity range)`,I);let N=h.box===void 0?{}:{box:H(h.box,`${l}.box`,I)},se=De(h.movement,`${l}.movement`,On),g=h.lifetime===void 0?{}:{lifetime:Ne(h.lifetime,`${l}.lifetime`,1)},D=h.health===void 0?{}:{health:ee(h.health,`${l}.health`,!0)},Q=De(h.tags,`${l}.tags`,Ut),X={id:v,radius:I,...N,tags:Q,movement:se,...g,...D};return h.friction!==void 0&&(X={...X,friction:ee(h.friction,`${l}.friction`,!0)}),h.edge!==void 0&&(X={...X,edge:ze(h.edge,`${l}.edge`,["bounce"])}),h.gravity!==void 0&&(X={...X,gravity:kr(h.gravity,`${l}.gravity`)}),h.turns!==void 0&&(X={...X,turns:hr(h.turns,`${l}.turns`)}),h.emitter!==void 0&&(X={...X,emitter:Gn(h.emitter,`${l}.emitter`)}),h.drops!==void 0&&(X={...X,drops:Ge(h.drops,`${l}.drops`,An)}),h.carries!==void 0&&(X={...X,carries:Ge(h.carries,`${l}.carries`,Ln)}),P.set(v,X),X});function W(M,l){let h=we(M,l);return P.has(h)||C(l,et("a declared kind",P.keys()),h),h}let O=new Set(T.flatMap(({tags:M})=>M??[]));function ne(M,l){M?.forEach((h,v)=>{P.has(h)&&C(`${l}[${v}]`,"a tag that is not a kind name")})}function Y(M,l){let h=we(M,l),v=P.get(h);if(v)return[v];let I=O.has(h)||h===Tt?L:L.filter(({tags:N})=>N?.includes(h));if(I.length===0){let N=L.flatMap(({tags:g})=>g??[]),se=new Set([...P.keys(),...N,...O]);C(l,et("a declared kind or tag",se),h)}return I}function A(M,l){return Y(M,l),we(M,l)}function z(M,l){let h=we(M,l);return R.has(h)||C(l,et("a declared status",R),h),h}function J(M,l){"kind"in M?W(M.kind,`${l}.kind`):(F(M.counter,`${l}.counter`),M.times!==void 0&&F(M.times,`${l}.times`))}T.forEach((M,l)=>{let h=`statuses[${l}]`;ne(M.tags,`${h}.tags`),M.clears?.forEach((v,I)=>z(v,`${h}.clears[${I}]`)),M.drops?.forEach((v,I)=>J(v,`${h}.drops[${I}]`))});function F(M,l){let h=we(M,l);return Object.hasOwn(y,h)||C(l,et("a declared counter",Object.keys(y)),h),h}function B(M,l){let h=we(M,l);return b?.includes(h)||C(l,et("a declared state",b??[]),h),h}let oe=De(n.paths,"paths",(M,l)=>{let{id:h,points:v}=Z(M,l,["id","points"]),I=Ge(v,`${l}.points`,(N,se)=>{let g=Ve(N,se);return Math.max(Math.abs(g.x),Math.abs(g.y))>Number.MAX_SAFE_INTEGER&&C(se,"a point within the safe integer range"),g});return I.length===0&&C(`${l}.points`,"at least one point"),{id:we(h,`${l}.id`),points:I}}),V=new Set;oe.forEach(({id:M},l)=>{V.has(M)&&C(`paths[${l}].id`,"a unique ID",M),V.add(M)});let U=new Set([...L,...T].flatMap(({carries:M})=>M?.map(({kind:l})=>l)??[])),ge=new Set;function ye(M,l,h){if(h.includes(M)&&C(l,"a kind that does not carry itself"),!ge.has(M)){for(let{kind:v}of P.get(M)?.carries??[])ye(v,l,[...h,M]);ge.add(M)}}p!==void 0&&A(p,"arena.loops");function me({movement:M,emitter:l},h){M?.forEach((v,I)=>{if(p!==void 0&&"route"in v&&v.route&&C(`${h}.movement[${I}].route`,"no route in an arena that loops"),v.type==="march"){let N=`${h}.movement[${I}]`;p!==void 0&&C(N,"no march in an arena that loops",v.type),v.together!==void 0&&A(v.together,`${N}.together`),v.turns!==void 0&&A(v.turns,`${N}.turns`)}if(v.type==="prowl"){let N=`${h}.movement[${I}]`;p!==void 0&&C(N,"no prowl in an arena that loops",v.type),A(v.walls,`${N}.walls`),v.target!==void 0&&A(v.target,`${N}.target`),v.mirror!==void 0&&A(v.mirror,`${N}.mirror`)}p!==void 0&&v.type==="path"&&C(`${h}.movement[${I}].type`,"no path in an arena that loops"),v.type==="path"&&!V.has(v.path)&&C(`${h}.movement[${I}].path`,et("a declared path",V),v.path),(v.type==="seek"||v.type==="flee")&&A(v.target,`${h}.movement[${I}].target`)}),l&&(W(l.kind,`${h}.emitter.kind`),l.near&&A(l.near.target,`${h}.emitter.near.target`),l.aim&&A(l.aim.target,`${h}.emitter.aim.target`))}T.forEach((M,l)=>{me(M,`statuses[${l}]`),M.carries?.forEach(({kind:h},v)=>W(h,`statuses[${l}].carries[${v}].kind`))}),L.forEach((M,l)=>{M.carries?.forEach((h,v)=>{let I=`kinds[${l}].carries[${v}].kind`;W(h.kind,I),ye(h.kind,I,[M.id])}),ne(M.tags,`kinds[${l}].tags`),me(M,`kinds[${l}]`),M.drops?.forEach((h,v)=>{let I=`kinds[${l}].drops[${v}]`;J(h,I),h.on==="defeat"&&M.health===void 0&&C(`${I}.on`,`a cause other than defeat, unless ${M.id} gets \`health\``),h.on==="expire"&&M.lifetime===void 0&&C(`${I}.on`,`a cause other than expire, unless ${M.id} gets a \`lifetime\``)})});let xe=Ge(n.spawns,"spawns",(M,l)=>{let h=Z(M,l,["kind","tick","at","velocity","state","health"]),v=we(h.kind,`${l}.kind`),{radius:I,box:N,health:se}=P.get(W(v,`${l}.kind`))??C(`${l}.kind`,"a declared kind"),{x:g,y:D}=Ve(h.at,`${l}.at`),Q=N?N.width/2:I,X=N?N.height/2:I;(g<(p===void 0?Q:0)||g>(p===void 0?u-Q:u)||D<(a.loopsY?0:X)||D>(a.loopsY?f:f-X))&&C(`${l}.at`,`a whole ${N?"box":"circle"} inside the arena (x from ${Q} to ${u-Q}, y from ${X} to ${f-X})`);let pe=h.health===void 0?void 0:ee(h.health,`${l}.health`,!0);return pe!==void 0&&pe>(se??0)&&C(`${l}.health`,"at most the kind's own health"),{kind:v,tick:Ne(h.tick,`${l}.tick`,0),at:{x:g,y:D},...h.velocity===void 0?{}:{velocity:Ve(h.velocity,`${l}.velocity`)},...h.state===void 0?{}:{state:B(h.state,`${l}.state`)},...pe===void 0?{}:{health:pe}}});function ue(M,l){let h=Z(M,l).type==="set",{counter:v,amount:I,times:N,to:se}=Z(M,l,["type","counter",...h?["to"]:["amount","times"],"chance"]),g=F(v,`${l}.counter`);return h?{type:"set",counter:g,to:ee(se,`${l}.to`)}:{type:"add",counter:g,amount:ee(I,`${l}.amount`),...N===void 0?{}:{times:F(N,`${l}.times`)}}}let fe=new Set,ce=new Set;function ke(M,l,h=!1){let v=Se(M,l,h);return(I,N)=>{let{chance:se}=Z(I,N);return{...v(I,N),...Rt(se,`${N}.chance`)}}}function Se(M,l,h=!1){return(v,I)=>{let{type:N}=Z(v,I);if(N==="add"||N==="set")return ue(v,I);let se=["add","set","remove","damage","heal",...l===void 0?[]:["bounce"],...l===void 0&&!h?[]:["launch"],"apply","clear","spawn","become",...l===void 0?[]:["join","swap","push"]];if(M===void 0)return C(`${I}.type`,se.some(pe=>pe===N)?"add or set, or a `target` kind or tag on the timer for this effect to act on":"add or set",N);if(ze(N,`${I}.type`,se),N==="swap")return Z(v,I,["type","chance"]),{type:N};let g=["type","side"];(N==="damage"||N==="heal")&&g.push("amount"),N==="bounce"&&g.push("axis","share","keep"),N==="launch"&&g.push("speed","adds","around"),N==="launch"&&!h&&g.push("way"),(N==="apply"||N==="clear")&&g.push("status"),(N==="spawn"||N==="become")&&g.push("kind"),N==="spawn"&&(l!==void 0||h)&&g.push("speed"),N==="push"&&g.push("share","distance","way");let D=Z(v,I,[...g,"chance"]);l===void 0&&D.side!=="first"&&C(`${I}.side`,"first, the `target`",D.side);let Q=ze(D.side,`${I}.side`,["first","second"]),X=Q==="first"?M:l??M;switch(N){case"remove":return{type:N,side:Q};case"damage":case"heal":return Y(X,`${I}.side`).every(({health:pe})=>pe===void 0)&&C(`${I}.side`,`a kind with \`health\`, which ${X} doesn't have`),{type:N,side:Q,amount:ee(D.amount,`${I}.amount`,!0)};case"bounce":return br(D,Q,I);case"launch":return Mr(D,Q,I);case"apply":case"clear":return{type:N,side:Q,status:z(D.status,`${I}.status`)};case"spawn":return{type:N,side:Q,kind:W(D.kind,`${I}.kind`),...D.speed!==void 0&&{speed:ee(D.speed,`${I}.speed`,!0)}};case"become":{let pe=W(D.kind,`${I}.kind`);return fe.add(pe),{type:N,side:Q,kind:pe}}case"join":for(let{id:pe}of Y(X,`${I}.side`))ce.add(pe);return{type:N,side:Q};case"push":return wr(D,Q,I);default:return C(`${I}.type`,"add, remove, damage, heal, bounce, launch, apply, clear, spawn, become, join, swap or push")}}}let qe=Ge(n.contacts,"contacts",(M,l)=>{let h=Z(M,l,["first","second","state","speed","when","effects"]),v=A(h.first,`${l}.first`),I=A(h.second,`${l}.second`);return{first:v,second:I,...h.state===void 0?{}:{state:B(h.state,`${l}.state`)},...h.speed!==void 0&&{speed:$r(h.speed,`${l}.speed`)},...h.when!==void 0&&{when:Le(h.when,`${l}.when`)},effects:Ge(h.effects,`${l}.effects`,ke(v,I))}}),j=De(n.proximity,"proximity",(M,l)=>{"state"in Z(M,l)&&C(`${l}.state`,"no `state`, because proximity runs in every state");let h=Z(M,l,["first","second","range","enter","leave"]),v=A(h.first,`${l}.first`),I=A(h.second,`${l}.second`),N=ke(v,I);return{first:v,second:I,range:ee(h.range,`${l}.range`,!0),enter:De(h.enter,`${l}.enter`,N),leave:De(h.leave,`${l}.leave`,N)}}),de=new Set,Pe=De(n.commands,"commands",(M,l)=>{let h=Z(M,l,["id","target","with","state","cost","effects"]),v=we(h.id,`${l}.id`);de.has(v)&&C(`${l}.id`,"a unique command name"),de.add(v);let I=A(h.target,`${l}.target`),N=h.with===void 0?void 0:A(h.with,`${l}.with`),se=h.cost===void 0?void 0:Z(h.cost,`${l}.cost`,["counter","amount"]),g=Ge(h.effects,`${l}.effects`,ke(I,N,!0));return{id:v,target:I,...N!==void 0&&{with:N},...h.state===void 0?{}:{state:B(h.state,`${l}.state`)},...se&&{cost:{counter:F(se.counter,`${l}.cost.counter`),amount:ee(se.amount,`${l}.cost.amount`,!0)}},effects:g}}),Re=De(n.timers,"timers",(M,l)=>{let h=Z(M,l,["at","every","state","target","effects"]),v=h.target===void 0?void 0:A(h.target,`${l}.target`);return{at:Ne(h.at,`${l}.at`,1),...h.every===void 0?{}:{every:Ne(h.every,`${l}.every`,1)},...h.state===void 0?{}:{state:B(h.state,`${l}.state`)},...v===void 0?{}:{target:v},effects:Ge(h.effects,`${l}.effects`,ke(v))}});L.forEach(({id:M,movement:l},h)=>{l?.forEach((v,I)=>{let N=v.type==="follow"||v.type==="orbit"||v.type==="mount"||"around"in v&&v.around!==void 0,se=U.has(M)||ce.has(M)||U.size+ce.size>0&&fe.has(M);N&&!se&&C(`kinds[${h}].movement[${I}]`,"a rule without an owner, because nothing carries this kind or turns into it, and it never joins")})});function Te(M,l,h){let{type:v}=Z(M,l);if(v==="tick"){let{atLeast:I}=Z(M,l,["type","atLeast"]);return{type:v,atLeast:Ne(I,`${l}.atLeast`,1)}}if(v==="counter"){let{counter:I,comparison:N,value:se}=Z(M,l,["type","counter","comparison","value"]);return{type:v,counter:F(I,`${l}.counter`),comparison:ze(N,`${l}.comparison`,["at-least","at-most"]),value:ee(se,`${l}.value`)}}if(v==="count"){let I=Z(M,l,["type","of","comparison","value"]);return{type:v,of:A(I.of,`${l}.of`),comparison:ze(I.comparison,`${l}.comparison`,["at-least","at-most"]),value:Ne(I.value,`${l}.value`,0)}}if(v==="state"&&h){let{state:I}=Z(M,l,["type","state"]);return{type:v,state:B(I,`${l}.state`)}}return C(`${l}.type`,h?"tick, counter, count or state":"tick, counter or count",v)}function Le(M,l){let h=Te(M,l,!1);return h.type==="state"?C(l,"a condition"):h}let je=De(n.transitions,"transitions",(M,l)=>{let h=Z(M,l,["from","to","when"]),v=Le(h.when,`${l}.when`);return{...h.from===void 0?{}:{from:B(h.from,`${l}.from`)},to:B(h.to,`${l}.to`),when:v}}),Fe=Ge(n.outcomes,"outcomes",(M,l)=>{let h=Z(M,l,["result","when"]);return{result:ze(h.result,`${l}.result`,["won","lost"]),when:Te(h.when,`${l}.when`,!0)}});return{version:1,...r,arena:{width:u,height:f,...p!==void 0&&{loops:p},...a.loopsY===!0&&{loopsY:!0}},counters:y,...b?{states:b}:{},limits:S,statuses:T,paths:oe,kinds:L,spawns:xe,contacts:qe,proximity:j,commands:Pe,timers:Re,transitions:je,outcomes:Fe}}var Sr=new Set(["first","second","target","with","of","walls","mirror","together","loops","kind","counter","status","state","from","to","path","times","turns"]),_n=["paths","statuses","kinds","spawns","commands","contacts","proximity","timers","transitions","outcomes"],Er=e=>typeof e=="object"&&e!==null&&!Array.isArray(e),gt=(e,n)=>e[n]??[],Ct=e=>new Set([...["paths","statuses","kinds","commands"].flatMap(n=>gt(e,n).map(({id:r})=>String(r))),...Object.keys(e.counters),...e.states??[]]);function Pr(e,n,r){let a=Ct(e),u=[...gt(e,"kinds"),...gt(e,"statuses")],f=O=>O.flatMap(({tags:ne})=>ne??[]),p=new Set(f(u.filter(({id:O})=>n.has(`${O}`)))),y=new Set([...a,...f(u)]),b=O=>typeof O=="string"&&y.has(O)&&!n.has(O)&&!p.has(O);function $(O){if(Array.isArray(O)){let Y=O.filter(A=>!b(A)).map($).filter(A=>A!==void 0);return Y.length===0&&O.length>0?void 0:Y}if(!Er(O))return O;let ne={};for(let[Y,A]of Object.entries(O)){if(Y==="tags"||Y==="id"){ne[Y]=A;continue}if(Sr.has(Y)&&b(A))return;let z=$(A);if(z===void 0&&["aim","near","when"].includes(Y))return;z!==void 0&&(ne[Y]=z)}return ne}let S=_n.flatMap(O=>{let ne=gt(e,O).filter(Y=>!("id"in Y)||n.has(`${Y.id}`)).filter(Y=>r(O,Y)).map(Y=>$(Y)).filter(Y=>Y&&("effects"in Y||"enter"in Y||"leave"in Y||!["contacts","proximity","timers"].includes(O)));return ne.length>0||O in{kinds:1,spawns:1,contacts:1,outcomes:1}?[[O,ne]]:[]}),{arena:R,states:T,counters:H,...P}=e;for(let O of _n)delete P[O];let L=T?.filter(O=>n.has(O))??[],W={...P,arena:R,counters:Object.fromEntries(Object.entries(H).filter(([O])=>n.has(O))),...L.length>0&&{states:L},...Object.fromEntries(S)};return It(W),W}function Yn({spec:e,steps:n,waits:r}){let a=new Set,u=e;return n.map(({adds:f=[],from:p},y)=>{u=p??u;let b=Ct(u);for(let $ of f){if(!b.has($))throw new Error(`Step ${y+1} adds ${$}, which is gone`);a.add($)}return Pr(u,a,($,S)=>(r?.($,S)??0)<=y)})}var Xt=(e,n,r,a)=>{let u=gt(e,n);if(!u.some(f=>f.id===r))throw new Error(`There is no ${r} among the ${n}`);return{...e,[n]:u.map(f=>f.id===r?a(f):f)}};function Qt(e,n,r){let a=JSON.parse(JSON.stringify(e)),u=n.split("."),f=u.pop(),p=a;for(let y of u)if(p=p[y],p===void 0)throw new Error(`There is no ${n}`);return p[f]=r,a}function Bn(e){let n=e.getContext("2d");if(!n)throw new Error("No 2D canvas context");return n}var Hn=ht,vr=()=>(e,n,r)=>{let a=e.state==="clog"?Sn(e):void 0;return a&&r(a)&&n(a),En(e)},Kn={id:"kitchen-sink",game:"Kitchen Sink",shows:"Every option of the engine, working in one game",idea:"This is the biggest one, and the place to look something up. It uses every option there is, and a test fails if one is missing. Take it chapter by chapter, and copy the part you need.",ticksPerSecond:12,spec:Hn,steps:[{title:"A sponge that shoots bubbles",about:"The tap drips grease that comes for you. The sponge has an emitter that aims at the nearest grease. Grease hurts, and slows you with a status that lasts a second. A sponge that is worn out leaves a rag, a counter notices, and the game goes to a state that loses.",look:"Drag to move. You shoot by yourself.",adds:["sponge","bubble","grease","tap","greased","scrub","rag","fallen","worn"]},{title:"Pop it, then wipe it up",about:"Popped grease leaves one droplet, which runs away and grows back into grease if you let it. One for one, so a mess never gets out of hand. Each droplet you wipe is worth more than the last, until something hurts you.",look:"A droplet gives up when it is cornered.",adds:["droplet","trickle","sparkle","spots","score","streak"]},{title:"Things that hurt everybody",about:"Soda bursts into a splash. A splash hurts grease, you and other cans, so one bubble can set off a whole row. It also leaves greasy things foaming, and the foam spreads by touch. Marbles roll in their lanes, and cups are solid. Soap heals when you come near it.",look:"Wait until the grease is next to a can.",adds:["cup","marble","pan","soda","splash","fizzy","fresh","soap"]},{title:"Corks to kick",about:"A touch launches a cork. It slides, bounces and stops by itself. It only hurts grease when it is fast enough, which is one line: a speed limit on the contact. A cork that has hit grease is oily, and slides farther.",look:"Kick one into a crowd.",adds:["cork","oily"]},{title:"A duck with a following",about:"The duck patrols and leaves tablets. A tablet gives you suds that circle you and scare grease away. It also launches fizz that finds its own target. Ducklings paddle after the duck in a line, and break off for a droplet.",look:"Grab a tablet by the duck when there is a crowd.",adds:["duck","duckling","stray","wake","tablet","fizz","sudsy","suds","scared"]},{title:"A finale in four parts",about:"States give the game chapters: scrub, pull, clog and rinse. A transition leads from each to the next, and rules can belong to one of them. The plug gurgles before the boss comes out, because a boss needs an entrance. Two buttons spend points on help.",look:"It takes about a minute to get to the clog.",adds:["plug","gurgle","clog","gunk","spit","swirl","pull","rinse","pulled","rinsed","swap","dodge"]},{title:"A clock and a dinner rush",about:"One timer counts seconds. Another goes off once, half a minute in, as more grease walks in from the top. After three minutes the game is lost.",look:"This is the whole game.",adds:["seconds","rush"]}],waits:(e,n)=>e==="outcomes"&&JSON.stringify(n).includes('"tick"')?6:void 0,twists:[{title:"A row of sodas",about:"Six cans across the sink. One bubble sets them all off.",change:e=>({...e,spawns:[...e.spawns,...[3,5,7,9,11,13].map(n=>({kind:"soda",tick:0,at:{x:n,y:17}}))]})},{title:"A bigger family",about:"The duck brings four ducklings, and they eat the droplets before you get there.",change:e=>Xt(e,"kinds","duck",n=>Qt(n,"carries.0.count",4))},{title:"Sudsy for longer",about:"The suds from a tablet last fifteen seconds instead of five.",change:e=>Xt(e,"statuses","sudsy",n=>Qt(n,"duration",180))}],borrow:["A boss with an entrance, a guard and a second form","A chain of things that set each other off","A companion that collects things for you"],files:{"game.ts":"All the rules, with a comment on most of them","features.ts":"Every option, and where the game uses it","bot.ts":"Plays the same winning run each time","main.ts":"The page, with a log of every rule that fires","kitchen-sink.test.ts":"Fails when the engine has an option that isn\u2019t used here"},copy:"honey-hurry",ask:"a game where I tidy a workshop, with paint cans that burst and set each other off, and a robot vacuum that wakes up at the end",bot:vr,leads:"sponge",tools:[{command:"swap",label:"Tablet for 100"},{command:"dodge",label:"Dodge for 20"}],tally:[{label:"Spots",counter:"spots"},{label:"Score",counter:"score"}],painter(e,n){let r=Bn(e),a=new Map(Hn.kinds.map(({id:f,radius:p})=>[f,p])),u=new Map;return{load(){},resize(f){u=vn(a,f),Rn(n,e.width,e.height,f)},draw({entities:f,tick:p,unit:y}){r.clearRect(0,0,e.width,e.height);for(let{kind:b,at:$,radius:S,statuses:R}of[...f.filter(({kind:T})=>T!=="sponge"),...f.filter(({kind:T})=>T==="sponge")]){let T=u.get(b);if(!T)continue;let H=S/(a.get(b)??S);r.save(),r.translate($.x*y,$.y*y),b==="swirl"&&r.rotate(p*-.5),(b==="marble"||b==="cork")&&r.rotate(($.x+$.y)*1.4),r.scale(H,H),r.drawImage(T,-T.width/2,-T.height/2),r.restore();let P=R?.includes("fizzy")?"#ffffff":R?.includes("greased")?"#8a5a24":void 0;P&&(r.beginPath(),r.arc($.x*y,$.y*y,(S+.12)*y,0,Math.PI*2),r.lineWidth=.18*y,r.strokeStyle=P,r.stroke())}}}}};var Rr=`
+html {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+}
+img, a { -webkit-user-drag: none; }
+input, textarea, [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+@media (pointer: fine) {
+    pre { -webkit-user-select: text; user-select: text; }
+}`,Tr="a, button, input, label, select, textarea, [data-touch], [data-menu]";function xt(e){return e instanceof Element&&e.closest(Tr)!==null}function Ot(e){return e?.closest?.("input, select, textarea")!=null}function qn(e){let n=document.createElement("style");n.textContent=Rr,document.head.prepend(n),e.style.touchAction="none";let r=a=>a.preventDefault();e.addEventListener("touchstart",r,{passive:!1}),e.addEventListener("contextmenu",r),document.addEventListener("gesturestart",r,{passive:!1})}var Ir=52,Cr=10,Zt={arrowleft:{x:-1,y:0},a:{x:-1,y:0},arrowright:{x:1,y:0},d:{x:1,y:0},arrowup:{x:0,y:-1},w:{x:0,y:-1},arrowdown:{x:0,y:1},s:{x:0,y:1}};function At(e,{slide:n=Ir,keys:r,slack:a=0,steady:u,takes:f,playing:p}={}){let y,b=[],$=new Set,S=new Set,R=P=>Object.hasOwn(Zt,P)&&(!r||P.startsWith("arrow")===(r==="arrows")),T=P=>{let L=e.getBoundingClientRect();return{x:P.clientX-L.left,y:P.clientY-L.top}};e.addEventListener("pointerdown",P=>{if(P.button||f&&!f(P))return;P.pointerType==="touch"&&P.isPrimary&&(y=void 0,b=[]);let L=T(P),W={id:P.pointerId,from:L,to:L};b=[...b.filter(({id:O})=>O!==W.id),W],(!y||y.id===W.id)&&(y=W)}),e.addEventListener("pointermove",P=>{let L=b.find(({id:J})=>J===P.pointerId);if(!L)return;let{from:W}=L,O=T(P),ne=O.x-W.x,Y=O.y-W.y,A=Math.hypot(ne,Y),z=1-Math.min(1,n/Math.max(1,A));L.from={x:W.x+ne*z,y:W.y+Y*z},L.to=O,A>Cr&&b[b.length-1]===L&&(y=L)});for(let P of["pointerup","pointercancel","lostpointercapture"])e.addEventListener(P,L=>{b=b.filter(({id:W})=>W!==L.pointerId),L.pointerId===y?.id&&(y=b[b.length-1])});addEventListener("keydown",P=>{if(P.ctrlKey||P.metaKey||P.altKey||Ot(P.target))return;let L=P.key.toLowerCase();R(L)&&(L.startsWith("arrow")&&(p?.()??!0)&&P.preventDefault(),!(P.repeat&&S.has(L))&&(S.delete(L),$.add(L)))}),addEventListener("keyup",P=>{let L=P.key.toLowerCase();$.delete(L),S.delete(L)});let H=()=>{$.clear(),y=void 0,b=[]};return addEventListener("blur",H),{read(){if(y&&!(r==="wasd"&&$.size>0)){let{from:O,to:ne}=y,Y=(ne.x-O.x)/n,A=(ne.y-O.y)/n,z=Math.hypot(Y,A);if(z<a||z===0)return{x:0,y:0};let J=u?1:(z-a)/(1-a);return{x:Y/z*J,y:A/z*J}}if($.size===0)return;let P=0,L=0;for(let O of $)P+=Zt[O].x,L+=Zt[O].y;let W=Math.max(1,Math.hypot(P,L));return{x:P/W,y:L/W}},finger:()=>y,typing:()=>$.size>0,release:()=>H(),regrip(){for(let P of $)S.add(P);H()},draw(P,L){if(!y)return;let{from:W,to:O}=y;P.save(),P.setTransform(L,0,0,L,0,0),P.lineWidth=2,P.strokeStyle="#ffffff40",P.fillStyle="#ffffff30",P.beginPath(),P.arc(W.x,W.y,n,0,Math.PI*2),P.stroke(),P.beginPath(),P.arc(O.x,O.y,20,0,Math.PI*2),P.fill(),P.restore()}}}function Wn(e,n,r,a={width:Number.POSITIVE_INFINITY,height:Number.POSITIVE_INFINITY}){if(r>=1)return n.entities;let u=Math.max(0,r),f=new Map(e.entities.map(y=>[y.id,y])),p=n.entities.map(y=>{let b=f.get(y.id);if(f.delete(y.id),!b||Math.abs(y.at.x-b.at.x)>a.width/2||Math.abs(y.at.y-b.at.y)>a.height/2)return y;let $=b.at,S=(y.heading??0)-(b.heading??y.heading??0);return{...y,...y.heading!==void 0&&{heading:y.heading-Math.atan2(Math.sin(S),Math.cos(S))*(1-u)},radius:b.radius+(y.radius-b.radius)*u,at:{x:$.x+(y.at.x-$.x)*u,y:$.y+(y.at.y-$.y)*u}}});return[...f.values(),...p]}var Vn=64,Or=.08,Ar=.2,Lr=`
+[data-joystick] { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+[data-joystick]::before { content: ""; position: absolute; width: calc(2 * var(--slide)); height: calc(2 * var(--slide)); margin: calc(-2px - var(--slide)); border: 2px solid #ffffff50; border-radius: 50%; }
+[data-joystick] i { position: absolute; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #ffffff48; }`;var Un=20;function Gr(e,n={x:0,y:0}){if(!e)return;let[r,a]=Array.from(e.children),u=p=>`translate(${Math.round(n.x*p)}px, ${Math.round(n.y*p)}px)`,f=u(Un);a.style.transform!==f&&(a.style.transform=f,r.style.transform=u(Un/2))}function Nr(e,n,r,a){let u=document.createElement("style");u.textContent=Lr,document.head.prepend(u);let f=n.map(p=>{let y=document.createElement("div");y.dataset.joystick="",y.style.setProperty("--slide",`${r}px`);let b=document.createElement("i");return y.append(b),e.append(y),{stick:p,ring:y,knob:b}});return e.addEventListener("touchstart",p=>{a()&&!xt(p.target)&&p.preventDefault()},{passive:!1}),{draw(p=!1){let y=p||!a(),b=e.querySelectorAll("[data-part=joystick]");for(let[$,{stick:S,ring:R,knob:T}]of f.entries()){if(b[$]){Gr(b[$],y?void 0:S.read());continue}let H=y?void 0:S.finger();if(R.style.visibility=H?"visible":"hidden",!H)continue;let{from:P,to:L}=H;R.style.transform=`translate(${P.x}px, ${P.y}px)`,T.style.transform=`translate(${L.x-P.x}px, ${L.y-P.y}px)`}}}}function Jn({area:e=document.body,steady:n=!1,playing:r,keys:a=()=>1}){let u=At(e,{slide:Vn,steady:n,slack:n?Ar:Or,takes:({target:y})=>!xt(y),playing:r});function f(){let y=u.read();if(!y||u.finger())return y;let b=a();return{x:y.x*b,y:y.y*b}}let{draw:p}=Nr(e,[{finger:u.finger,read:f}],Vn,r);return{read:f,draw:y=>p(y),release(){u.release(),p()},regrip(){u.regrip(),p()}}}function Lt(e,n){return e&&{x:e.width/2-n,y:e.height/2-n}}function _e(e,n){return e?n?{x:e.x+n.x,y:e.y+n.y}:e:n}function Ye(e,n){let r=Math.sign(e.x)*Math.max(0,Math.abs(e.x)-n.x),a=Math.sign(e.y)*Math.max(0,Math.abs(e.y)-n.y),u=Math.sqrt(r*r+a*a);if(u>0)return{gap:u,x:r/u,y:a/u};let f=n.x-Math.abs(e.x),p=n.y-Math.abs(e.y);return f<=p?{gap:-f,x:e.x<0?-1:1,y:0}:{gap:-p,x:0,y:e.y<0?-1:1}}function Xn(e,n,r,a){let u=Number.NEGATIVE_INFINITY,f=Number.POSITIVE_INFINITY;for(let[p,y,b]of[[e.x,n.x,r],[e.y,n.y,a]]){if(y===0){if(Math.abs(p)>=b)return;continue}let $=(p-b)/y,S=(p+b)/y;u=Math.max(u,Math.min($,S)),f=Math.min(f,Math.max($,S))}return u<f&&f>0?u:void 0}function jr(e,n,r){let a=e.x*n.x+e.y*n.y,u=e.x*e.x+e.y*e.y-a*a;if(u>=r*r)return;let f=Math.sqrt(r*r-u);return a+f>0?a-f:void 0}function Ue(e,n,r,a){let u=[Xn(e,n,r.x+a,r.y),Xn(e,n,r.x,r.y+a),...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([f,p])=>jr({x:e.x+f*r.x,y:e.y+p*r.y},n,a))].filter(f=>f!==void 0);return u.length>0?Math.min(...u):void 0}function Gt(e,n){let r=Math.atan2(e.y,e.x)-n;return Math.atan2(Math.sin(r),Math.cos(r))}function Qn(e,n,r,a){let u=Math.sqrt(e.x*e.x+e.y*e.y);if(u<=r)return!0;let f=Math.asin(r/u);return Math.abs(Gt(e,n))-f<=a*Math.PI/180}var Fr=8,Zn={x:0,y:0};function eo(e,n,r,a,u,f){let p=e.map(({radius:R,core:T=Zn})=>({x:T.x+R,y:T.y+R})),y=(R,T,H)=>{let P=R==="x"?f.width:f.height;return e.reduce((L,{at:W},O)=>{let ne=W[R]+H,Y=p[O][R];return Math.min(L,T>0?P-Y-ne:ne-Y)},Number.POSITIVE_INFINITY)},b=R=>{let T=Number.POSITIVE_INFINITY;for(let{at:H,radius:P,core:L}of e)for(let W of n){let O={x:W.at.x-H.x-R.x,y:W.at.y-H.y-R.y};if(O.x*r.way<=0)continue;let ne=Ue(O,{x:r.way,y:0},_e(L,W.core)??Zn,P+W.radius);ne!==void 0&&(T=Math.min(T,ne))}return T},$={x:0,y:0},S=a;for(let R=0;S>0&&R<Fr;){if(r.sinks>0){let P=Math.min(S,r.sinks);$.y+=r.down*P,r.sinks-=P,S-=P;continue}let T=Math.max(0,Math.min(y("x",r.way,$.x),b($))),H=Math.min(S,T);$.x+=r.way*H,S-=H,!(H<T)&&(R++,r.way=r.way>0?-1:1,y("y",r.down,$.y)<u-1e-9&&(r.down=r.down>0?-1:1),r.sinks=Math.min(u,Math.max(0,y("y",r.down,$.y))))}return $}var bt=[{x:0,y:-1},{x:-1,y:0},{x:0,y:1},{x:1,y:0}],Nt=1e-6,Dr=16;function tt({x:e,y:n},r){return{x:Math.floor(e/r),y:Math.floor(n/r)}}function to(e,n,r){let a={x:Math.round(Math.cos(n)),y:Math.round(Math.sin(n))},u=a.y<0&&a.x===0;return{x:e.x+r*(u?-1:a.x),y:e.y+r*a.y}}function no(e,n,r,a,u){let f=bt.map(({x:b,y:$})=>!(n&&b===-n.x&&$===-n.y)&&r({x:e.x+b,y:e.y+$}));if(!f.includes(!0)){let b=n&&{x:0-n.x,y:0-n.y};return b&&r({x:e.x+b.x,y:e.y+b.y})?b:void 0}if(!a){let b=Math.floor(u()*bt.length);for(;!f[b];)b=(b+1)%bt.length;return bt[b]}let p,y=Number.POSITIVE_INFINITY;return bt.forEach((b,$)=>{if(!f[$])return;let S=e.x+b.x-a.x,R=e.y+b.y-a.y,T=S*S+R*R;T>=y||(y=T,p=b)}),p}function oo(e,n,r,a,u,f){let{x:p,y}=e,b=r;for(let $=0;b>Nt&&$<Dr;$++){let S=tt({x:p,y},a),R={x:(S.x+.5)*a,y:(S.y+.5)*a},T={x:R.x-p,y:R.y-y},H=Math.sqrt(T.x*T.x+T.y*T.y),{way:P}=n,L=P.x===0&&P.y===0,W=Math.abs(T.x*P.y)+Math.abs(T.y*P.x),O=T.x*P.x+T.y*P.y;if(H>Nt&&(L||W>Nt||O>0)){if(H>b)return{x:p+T.x/H*b,y:y+T.y/H*b};({x:p,y}=R),b-=H;continue}let ne=a-H;if(H<=Nt){let A=n.back?{x:0-P.x,y:0-P.y}:n.next;n.back=!1;let z={x:S.x+A.x,y:S.y+A.y},J=A.x===0&&A.y===0||!u(z)?f(S,L?void 0:P):A;if(!J)return n.way=n.next={x:0,y:0},R;n.way=J,n.next=f({x:S.x+J.x,y:S.y+J.y},J)??J,{x:p,y}=R,ne=a}let Y=Math.min(b,ne);p+=n.way.x*Y,y+=n.way.y*Y,b-=Y}return{x:p,y}}function en(e,...n){let r=2166136261;for(let p of[e,...n].join("/"))r=Math.imul(r^p.charCodeAt(0),16777619);function a(){r=r+1831565813|0;let p=Math.imul(r^r>>>15,r|1);return p^=p+Math.imul(p^p>>>7,p|61),((p^p>>>14)>>>0)/4294967296}let u=p=>p[Math.floor(a()*p.length)];function f(p,y){let b=[...p],$=[];for(;$.length<y&&b.length>0;)$.push(...b.splice(Math.floor(a()*b.length),1));return $}return{next:a,pick:u,some:f}}var ro=5e3,zr=14,nt=.999,_r=128,Yr=8,Br=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]],wt=(e,n)=>Math.sqrt((e.x-n.x)*(e.x-n.x)+(e.y-n.y)*(e.y-n.y));function tn(e,n,r,a){let u=n.x-e.x,f=n.y-e.y,p=u*u+f*f;if(p===0)return!0;for(let{at:y,radius:b,core:$}of a){if(y.x===n.x&&y.y===n.y)continue;if($){let H={x:y.x-e.x,y:y.y-e.y},P=Ye(H,$);if(P.x*u+P.y*f<=0)continue;let L=Math.sqrt(p),W={x:u/L,y:f/L},O=(r+b)*nt;if((Ue(H,W,$,O)??L)<L)return!1;continue}let S=(y.x-e.x)*u+(y.y-e.y)*f;if(S<=0)continue;let R=Math.min(1,S/p);if(wt(y,{x:e.x+u*R,y:e.y+f*R})<(r+b)*nt)return!1}return!0}function so(e,n){let r=e.push(n)-1;for(;r>0;){let a=r-1>>1;if(e[a].cost<=e[r].cost)return;[e[a],e[r]]=[e[r],e[a]],r=a}}function Hr(e){let n=e[0],r=e.pop();if(e.length===0||!r)return n;e[0]=r;for(let a=0;;){let u=2*a+1,f=u+1,p=a;if(u<e.length&&e[u].cost<e[p].cost&&(p=u),f<e.length&&e[f].cost<e[p].cost&&(p=f),p===a)return n;[e[p],e[a]]=[e[a],e[p]],a=p}}function io({width:e,height:n}){let r=1,a=A=>A<1?0:A/2,u=(A,z)=>Math.max(0,Math.floor((A-a(z))/z))+1,f=A=>u(e,A)*u(n,A);for(;f(r)>ro;)r*=2;for(;f(r/2)<=ro;)r/=2;let p=a(r),y=u(e,r),b=u(n,r),$=[],S=new WeakMap,R=A=>({x:p+A%y*r,y:p+Math.floor(A/y)*r}),T=(A,z)=>Math.max(0,Math.min(z,A)),H=({x:A,y:z})=>T(Math.round((z-p)/r),b-1)*y+T(Math.round((A-p)/r),y-1);function P(A,z){let J=new Uint8Array(y*b);for(let B=0;B<J.length;B++){let{x:oe,y:V}=R(B);(oe<z*nt||V<z*nt||oe>e-z*nt||V>n-z*nt)&&(J[B]=1)}for(let{at:B,radius:oe,core:V}of A){let U=(z+oe)*nt,ge=(xe,ue=0)=>Math.max(0,Math.ceil((xe-ue-U-p)/r)),ye=(xe,ue,fe=0)=>Math.min(ue,Math.floor((xe+fe+U-p)/r)),me=ye(B.y,b-1,V?.y);for(let xe=ge(B.y,V?.y);xe<=me;xe++)for(let ue=ge(B.x,V?.x);ue<=ye(B.x,y-1,V?.x);ue++){let fe=xe*y+ue,{x:ce,y:ke}=R(fe);(V?Ye({x:B.x-ce,y:B.y-ke},V).gap:wt({x:ce,y:ke},B))<U&&(J[fe]=1)}}let F=A.map(({at:B,radius:oe,core:V})=>({at:B,radius:oe,core:V}));return{radius:z,then:F,blocked:J,fields:new Map}}function L(A,z){let J=S.get(z);if(J)return J;let F=({radius:oe,then:V})=>oe===A&&V.length===z.length&&z.every((U,ge)=>U.at.x===V[ge].at.x&&U.at.y===V[ge].at.y&&U.radius===V[ge].radius&&U.core?.x===V[ge].core?.x&&U.core?.y===V[ge].core?.y),B=$.find(F);return B||(B=P(z,A),$=[...$.slice(1-Yr),B]),S.set(z,B),B}function W(A,z){if(!A[z])return[z];let J=z%y,F=Math.floor(z/y),B=Math.max(y,b);for(let oe=1;oe<B;oe++){let V=[];for(let U=F-oe;U<=F+oe;U++){if(U<0||U>=b)continue;let ge=U===F-oe||U===F+oe;for(let ye=J-oe;ye<=J+oe;ye+=ge?1:2*oe)ye>=0&&ye<y&&!A[U*y+ye]&&V.push(U*y+ye)}if(V.length>0){let U=V.map(ye=>wt(R(ye),R(z))),ge=Math.min(...U);return V.filter((ye,me)=>U[me]<=ge+r*.1)}}return[]}function O(A,z){let J=A.fields.get(z);if(J)return J;let F={cost:new Float32Array(y*b).fill(Number.POSITIVE_INFINITY),next:new Int32Array(y*b).fill(-1),done:new Uint8Array(y*b),open:[]};for(let B of W(A.blocked,z))F.cost[B]=0,so(F.open,{point:B,cost:0});if(A.fields.size>=_r)for(let[B]of A.fields){A.fields.delete(B);break}return A.fields.set(z,F),F}function ne(A,z,J){let{cost:F,next:B,done:oe,open:V}=A;for(;!oe[J]&&V.length>0;){let{point:U,cost:ge}=Hr(V);if(oe[U])continue;oe[U]=1;let ye=U%y,me=(U-ye)/y;for(let[xe,ue]of Br){let fe=ye+xe,ce=me+ue;if(fe<0||ce<0||fe>=y||ce>=b)continue;let ke=ce*y+fe;if(z[ke]||oe[ke]||xe!==0&&ue!==0&&(z[me*y+fe]||z[ce*y+ye]))continue;let Se=Math.fround(ge+(xe!==0&&ue!==0?Math.SQRT2:1));Se>=F[ke]||(F[ke]=Se,B[ke]=U,so(V,{point:ke,cost:Se}))}}return oe[J]===1}function Y(A,z,J,F){if(tn(A,z,J,F))return z;let B=L(J,F),{blocked:oe}=B,V=O(B,H(z)),U=-1,ge=Number.POSITIVE_INFINITY,ye=Math.floor((A.x-p)/r),me=Math.floor((A.y-p)/r);for(let ue=me-1;ue<=me+2;ue++)for(let fe=ye-1;fe<=ye+2;fe++){if(fe<0||ue<0||fe>=y||ue>=b)continue;let ce=ue*y+fe;if(oe[ce]||!ne(V,oe,ce))continue;let ke=R(ce),Se=V.cost[ce]*r+wt(A,ke)+(tn(A,ke,J,F)?0:4*r);Se>=ge||(ge=Se,U=ce)}if(U<0)return z;let xe=R(U);wt(A,xe)<r/2&&V.next[U]>=0&&(xe=R(V.next[U]));for(let ue=0,fe=U;ue<zr&&(fe=V.next[fe],!(fe<0));ue++){let ce=R(fe);tn(A,ce,J,F)&&(xe=ce)}return xe}return{toward:Y}}var Kr=.09,ao=4,co=8,uo=.98,qr=1e3,$e=1e-9;function Ee(e,n){let r=n.x-e.x,a=n.y-e.y;return Math.sqrt(r*r+a*a)}function ot(e,n,r){return Math.min(r,Math.max(n,e))}function fo(e,n,r){return{x:e.x+Math.cos(n)*r,y:e.y+Math.sin(n)*r}}function lo(e,n,{ahead:r=0,aside:a=0}){let u=Math.cos(n),f=Math.sin(n);return{x:e.x+u*r-f*a,y:e.y+f*r+u*a}}function mo({heading:e,backed:n,kind:r},a){if(Math.abs(a.x)<=$e&&Math.abs(a.y)<=$e)return{heading:e,backed:n};let{turns:u}=r;if(!u)return{heading:Math.atan2(a.y,a.x),backed:n};let f=Gt(a,e),{within:p,ticks:y}=u.backs??{within:0,ticks:0},b=Math.PI-Math.abs(f)<=p*Math.PI/180,$=b&&n<y,S=u.most*Math.PI/180,R=$?f-Math.sign(f)*Math.PI:f,T=e+Math.max(-S,Math.min(S,R));return{heading:Math.atan2(Math.sin(T),Math.cos(T)),backed:b?Math.min(y,n+1):0}}function jt(e,n,r){let a=Ee(e,n);return a<=r?n:{x:e.x+(n.x-e.x)/a*r,y:e.y+(n.y-e.y)/a*r}}var po=(e,n,r,a)=>e[r]+Math.max(-a,Math.min(a,n[r]-e[r]));function yo(e,n){let r=e.radius+n.radius;if(e.core||n.core)return Wr(e,n,r);let a=n.was.x-e.was.x,u=n.was.y-e.was.y,f=n.at.x-e.at.x-a,p=n.at.y-e.at.y-u,y=f*f+p*p,b=-(a*f+u*p),$=a*a+u*u-r*r;if(b<=0||$<-1e-6*r)return;let S=b*b-y*$;if(S<0)return;let R=(b-Math.sqrt(S))/y;if(!(R>1))return ot(R+$e/Math.sqrt(y),0,1)}function Wr(e,n,r){let a=_e(e.core,n.core)??{x:0,y:0},u=Ke(e.was,n.was),f=Ke(Ke(n.was,n.at),Ke(e.was,e.at)),p=Ee({x:0,y:0},f),{gap:y,x:b,y:$}=Ye(u,a);if(f.x*b+f.y*$<=0||y<r-1e-6)return;let R={x:f.x/p,y:f.y/p},T=Ue(u,R,a,r);if(!(T===void 0||T>p))return ot((T+$e)/p,0,1)}function Ke(e,n){return{x:n.x-e.x,y:n.y-e.y}}function Vr(e,n){let r=_e(e.core,n.core);return r?Ye(Ke(e.at,n.at),r).gap:Ee(e.at,n.at)}function Be({radius:e,core:n}){return n?{x:e+n.x,y:e+n.y}:{x:e,y:e}}function Ur(e,n){let r=e.radius+n.radius,a=n.at.x-n.was.x-(e.at.x-e.was.x),u=n.at.y-n.was.y-(e.at.y-e.was.y);if(!(a*a+u*u<=r*r))return yo(e,n)}function nn({was:e,at:n},r){return{x:e.x+(n.x-e.x)*r,y:e.y+(n.y-e.y)*r}}function on(e){let n=It(e),r=n.limits?.entities??qr,a=n.limits?.chain??Number.POSITIVE_INFINITY,u=Object.fromEntries(n.kinds.map(t=>[t.id,t])),f=Object.fromEntries(n.kinds.map(({id:t,box:o,radius:s})=>[t,Lt(o,s)])),p=new Map(n.statuses?.map(t=>[t.id,t])),y=new Map(n.kinds.map(t=>[t.id,new Set([t.id,...t.tags??[]])])),b=new Map(n.paths?.map(({id:t,points:o})=>{let s=o.map(()=>0);for(let i=o.length-2;i>=0;i--)s[i]=s[i+1]+Ee(o[i],o[i+1]);return[t,{points:o,left:s}]})),$=new Map([...y].map(([t,o])=>[t,new Set([...o,Tt])])),S=new Map(n.commands?.map(t=>[t.id,t])),R=new Map,T=new Map;for(let t of n.spawns){if(t.state!==void 0){let s=T.get(t.state);s?s.push(t):T.set(t.state,[t]);continue}let o=R.get(t.tick);o?o.push(t):R.set(t.tick,[t])}let H=new Map([...n.contacts.flatMap(({effects:t})=>t),...(n.proximity??[]).flatMap(({enter:t=[],leave:o=[]})=>[...t,...o]),...[...n.kinds,...n.statuses??[]].flatMap(({drops:t=[],emitter:o})=>[...t,...o?[o]:[]]),...(n.commands??[]).flatMap(({effects:t})=>t),...(n.timers??[]).flatMap(({effects:t})=>t)].filter(t=>"chance"in t||"place"in t).map((t,o)=>[t,o]));function P(t,o,...s){let i=H.get(o)??"none";return en(n.seed??0,t,i,O,...s)}function L(t,...o){let{chance:s=1}=t;return s===1||P("chance",t,...o).next()<s}let W=n.contacts.flatMap(({first:t,second:o,state:s,speed:i,effects:d})=>{if(i)return[];let c=w=>d.reduce((x,k)=>k.type==="push"&&k.side===w&&(k.chance??1)===1?x+(k.share??1):x,0),m={first:c("first"),second:c("second")};return m.first+m.second>=1?[{first:t,second:o,state:s,shares:m}]:[]}),O,ne,Y,A,z,J={x:0,y:0},F,B,oe,V,U,ge,ye,me,xe,ue,fe,ce,ke=new Map,Se=new Map,qe,j=io(n.arena),de=new Map;function Pe(t,o){let{at:s,traits:i}=t,{x:d,y:c}=Be(t),m=Math.max(d,c),w=`${m} ${[...i].join(" ")}`,x=de.get(w);return x||(x=F.filter(k=>k!==t&&$t(k,t)),de.set(w,x)),j.toward(s,o,m,x)}function Re(t){let{flight:o}=t,i=(o&&(o.x!==0||o.y!==0)?$:y).get(t.kind.id)??new Set([t.kind.id]);return t.statuses.size===0?i:new Set([...i,...[...t.statuses.values()].flatMap(({status:d})=>d.tags??[])])}function Te(t){let{kind:o,at:s,circling:i}=t;t.traits=Re(t);let d=1;for(let{status:ve}of t.statuses.values())d*=ve.size??1;let{width:c,height:m,loops:w,loopsY:x}=n.arena,k=Be({radius:o.radius,core:f[o.id]}),G=Math.min(c/k.x,m/k.y),_=o.box?o.radius*Math.max(1,.49*G):Math.max(o.radius,.49*Math.min(c,m)),E=Math.min(_,o.radius*d),te=E>t.radius;t.radius=E;let K=f[o.id],ie=E/o.radius;t.core=K&&{x:K.x*ie,y:K.y*ie};let re=(w!==void 0||s.x>=0&&s.x<=c)&&(x||s.y>=0&&s.y<=m);te&&re&&!i&&Le(t)}function Le(t){je(t,Ie(t.at,t))}function je(t,{x:o,y:s}){let i={x:o-t.at.x,y:s-t.at.y};if(i.x===0&&i.y===0)return;let d=c=>{c.at={x:c.at.x+i.x,y:c.at.y+i.y};for(let m of F)m.circling&&m.owner===c&&d(m)};d(t),t.at={x:o,y:s}}function Fe(t,o){let s=o&&Ee({x:0,y:0},o)>$e;t.flight=s?o:void 0,t.arrived=void 0,t.traits=Re(t)}function M(t,o,s,i=0,d){let c=u[t],m=f[t],w=d?o:Ie(o,{radius:c.radius,core:m}),x=d!==void 0&&c.movement?.[0]?.type==="mount",k={id:z++,kind:c,radius:c.radius,core:m,at:w,was:w,went:0,to:w,health:c.health,flight:s&&{...s},shooter:l(c.emitter),expiresAt:c.lifetime&&O+c.lifetime,generation:i,statuses:new Map,traits:new Set,owner:d?.owner,angle:d?.angle??0,circling:d!==void 0&&(c.movement??[]).some(({type:G})=>G==="orbit"||G==="mount"),fixed:x,steered:!1,facing:1,heading:c.turns&&s&&(s.x!==0||s.y!==0)?Math.atan2(s.y,s.x):x&&d?d.owner.heading:0,backed:0,roll:1,slots:[],corners:new Map,headings:new Map};return k.traits=Re(k),F.push(k),h(k,c.carries),k}function l(t){return t&&{emitter:t,due:O+t.cooldown}}function h(t,o=[],s){for(let i of o){let d=i.count??1;for(let c=0;c<d;c++){let m=c/d*2*Math.PI,w={carry:i,status:s,angle:m};t.slots.push(w),v(t,w)}}}function v(t,o){let s=t.slots.find(({carry:x,held:k})=>x===o.carry&&k!==void 0&&!k.removed&&k.kind.id===x.kind),i=o.angle+(s?.held?s.held.angle-s.angle:0),{id:d,movement:c,radius:m}=u[o.carry.kind],w=c?.find(({type:x})=>x==="orbit"||x==="mount");o.held=se(o.carry.kind,w?.type==="orbit"?fo(t.at,i,w.distance):w?.type==="mount"?lo(t.at,t.heading,w):Ie(t.at,{radius:m,core:f[d]}),void 0,t,t.generation,{owner:t,angle:i})}function I(){for(let t of F.slice())for(let o of t.slots){if(o.held&&!o.held.removed)continue;let s=o.carry.return??(o.held?void 0:0);s!==void 0&&(o.due??(o.due=O+s),!(o.due>O||N())&&(v(t,o),o.held&&!o.held.removed&&(o.due=void 0)))}}function N(){return F.length>=r&&F.filter(({removed:t})=>!t).length>=r}function se(t,o,s,i,d,c){if(d>a||N())return;let m=M(t,o,s,d,c);return m.corners=new Map(i.corners),m.path=i.path,m}function g(){for(let t of R.get(O)??[])Q(t);D()}function D(){for(let t of T.get(Y??"")??[])A+t.tick===O&&Q(t)}function Q({kind:t,at:o,velocity:s,health:i}){let d=M(t,o,s);i!==void 0&&(d.health=i)}function X(t){let o=0;for(let{traits:s}of F)s.has(t)&&o++;for(let s of n.spawns)(s.state===void 0?s.tick:A+s.tick)>O&&(s.state===void 0||s.state===Y)&&y.get(s.kind)?.has(t)&&o++;return o}function pe(t){let{id:o,kind:s,radius:i,core:d,at:c,health:m,statuses:w}=t,{x,y:k}=Be(t);return{id:o,kind:s.id,radius:i,...d&&{box:{width:2*x,height:2*k}},at:{...c},...s.turns&&{heading:t.heading},...m===void 0?{}:{health:m},...w.size===0?{}:{statuses:[...w.keys()]}}}function Oe(){return{tick:O,status:ne,...Y===void 0?{}:{state:Y},counters:{...B},entities:F.map(pe),...ye.length===0?{}:{left:ye.map(t=>({...pe(t),cause:t.removed??"remove"}))}}}function ut(){return O=0,ne="running",Y=n.states?.[0],A=0,z=1,J={x:n.arena.width/2,y:n.arena.height/2},F=[],B={...n.counters},oe=void 0,V=new Map(n.proximity?.map(t=>[t,new Map])),U=[],ge=[],ue=[],fe=[],ye=[],xe=[],me=[],ce=[],ke.clear(),zt.clear(),g(),rt(),Oe()}function rt(){let{width:t,height:o,loops:s,loopsY:i}=n.arena;if(s===void 0)return;let d=F.find(({traits:c})=>c.has(s));d&&(J=d.at);for(let c of F){let{at:m}=c,w=Math.round((J.x-m.x)/t)*t,x=i?Math.round((J.y-m.y)/o)*o:0;if(w===0&&x===0)continue;let k=({x:G,y:_})=>({x:G+w,y:_+x});c.at=k(c.at),c.was=k(c.was),c.to=k(c.to)}}function Ie(t,o){let{width:s,height:i,loops:d,loopsY:c}=n.arena,{x:m,y:w}=Be(o);return{x:d===void 0?ot(t.x,m,s-m):t.x,y:c?t.y:ot(t.y,w,i-w)}}function kt({at:t,path:o,corners:s}){let i=b.get(o??"");if(!i)return Number.MAX_VALUE;let d=s.get(o??"")??0;return d>=i.points.length?0:Ee(t,i.points[d])+i.left[d]}function ft(t,o){switch(o){case"furthest-along":return kt(t);case"strongest":return-(t.health??0);case"weakest":return t.health??Number.MAX_VALUE;default:return 0}}function Ft(t,o,s){let i=b.get(o)?.points??[],d=t.corners.get(o)??0;if(d>=i.length)return;let{at:c}=t,m=s;for(;d<i.length;){let w=Ee(c,i[d]);if(w>m){c=jt(c,i[d],m);break}c=i[d],m-=w,d++}return t.path=o,t.corners.set(o,d),c}function He(t,o,s,i="nearest",d=t.at,c){let m,w=Number.POSITIVE_INFINITY,x=Number.POSITIVE_INFINITY;for(let k of F){if(t===k||k.removed||!k.traits.has(o))continue;let G=Ee(d,k.at);if(G>s||c!==void 0&&!Mt(t,k,c))continue;if(i==="first")return k;let _=ft(k,i);_>w||_===w&&G>=x||(m=k,w=_,x=G)}return m}let lt=({at:t,heading:o},s)=>Gt(Ke(t,s),o);function Mt(t,o,s){let{x:i,y:d}=Be(o);return Qn(Ke(t.at,o.at),t.heading,Math.min(i,d),s)}function mt(t,o,s){let i=Ee(t,o);return i===0?{x:0,y:0}:{x:(o.x-t.x)/i*s,y:(o.y-t.y)/i*s}}function ko(){for(let t of F.slice())if(!t.removed){sn(t,t.shooter);for(let{shooter:o}of t.statuses.values())sn(t,o)}}function sn(t,o){if(!o||o.due>O||N())return;let{emitter:s}=o,{near:i}=s;if(i&&!He(t,i.target,i.range,void 0,void 0,i.within))return;let d=Mo(t,s),c;if(s.aim){let{aim:m}=s,w=He(t,m.target,m.range,m.select,void 0,m.within);if(!w)return;c=mt(d,w.at,m.speed);let x=(m.within??180)*Math.PI/180,k=lt(t,w.at);if(Math.abs(k)>x){let G=t.heading+Math.sign(k)*x;c={x:Math.cos(G)*m.speed,y:Math.sin(G)*m.speed}}}else if(s.velocity){let{x:m,y:w}=s.velocity;c={x:s.turns?m*t.facing:m,y:w}}o.due=O+s.cooldown,L(s,t.id)&&se(s.kind,d,c,t,t.generation)}function Mo({id:t,at:o},s){let{kind:i,place:d}=s;if(!d)return o;let{x:c,y:m}=Be({radius:u[i].radius,core:f[i]}),w=n.arena.width-2*c,x=n.arena.height-2*m,k=P("place",s,t);if(d==="anywhere")return{x:c+k.next()*w,y:m+k.next()*x};let G=k.next()*(w+x),_=k.next()<.5?0:1;return G<w?{x:c+G,y:m+_*x}:{x:c+_*w,y:m+G-w}}function pt({kind:t,statuses:o}){let s=t.movement??[];return o.size===0?s:[...[...o.values()].reverse().flatMap(({status:d})=>d.movement??[]),...s]}function st(t,o,s){let{at:i,flight:d,kind:c}=t;if(!c.gravity)return{...Ie(i,t),[o]:s};if(t.steered=!1,!d)return{...i,[o]:s};let m={...d,[o]:s-i[o]};t.flight=m;let w={x:i.x+m.x,y:i.y+m.y,[o]:s};return c.edge?Ie(w,t):w}function Dt({statuses:t}){let o=1;for(let{status:s}of t.values())o*=s.speed??1;return o}function $o(t,o,s){let{x:i,y:d}=Ke(s,t.at);if(O-(t.held??Number.NEGATIVE_INFINITY)<=3&&Math.abs(i)>$e){let m=1+o*d/Math.abs(i);t.roll+=(Math.max(.5,Math.min(2,m))-t.roll)*Kr}return t.roll}function So(t,o){let{together:s,turns:i,speed:d,drops:c,hurry:m=1}=o,w=()=>({way:d>0?1:-1,down:1,sinks:0,most:0}),x=(ie,re,ve)=>eo(ie,i===void 0?[]:F.filter(q=>q.traits.has(i)&&!ie.includes(q)),re,ve*Math.abs(d),c,n.arena);if(s===void 0)return t.march??(t.march=w()),x([t],t.march,Dt(t));let k=ke.get(s);if(k?.tick===O)return k.by;let G=k?.march??w(),_=F.filter(ie=>ie.traits.has(s)&&pt(ie).some(re=>re.type==="march"&&re.together===s));G.most=Math.max(G.most,_.length);let E=(G.most-_.length)/Math.max(1,G.most-1),te=_.reduce((ie,re)=>ie+Dt(re),0)/Math.max(1,_.length),K=x(_,G,te*(1+(m-1)*E));return ke.set(s,{tick:O,march:G,by:K}),K}let zt=new Map;function Eo(t,o,s){let{cell:i,walls:d,ahead:c=0,mirror:m,beyond:w,corners:x}=o,k=tt(t.at,i),G=o.target===void 0?void 0:He(t,o.target,Number.MAX_VALUE);if(o.target!==void 0&&!G)return;let _=t.prowl??{way:{x:0,y:0},next:{x:0,y:0}},E=G&&tt(G.at,i);if(E&&w!==void 0){let{way:le}=_,Me={x:k.x+le.x,y:k.y+le.y};if(Ee(Me,E)<w)return}t.prowl=_;let te=`${i}:${d}`,K=zt.get(te);if(K?.tick!==O){let le=F.filter(({traits:Me})=>Me.has(d));K={tick:O,filled:new Set(le.map(({at:Me})=>{let{x:Ae,y:ct}=tt(Me,i);return`${Ae},${ct}`}))},zt.set(te,K)}let{filled:ie}=K,{width:re,height:ve}=n.arena,q=({x:le,y:Me})=>le>=0&&Me>=0&&(le+1)*i<=re+$e&&(Me+1)*i<=ve+$e&&!ie.has(`${le},${Me}`),be=en(n.seed??0,"prowl",O,t.id),Ce=()=>{if(x)return tt(be.pick(x),i);if(!G||!E)return;let le=to(E,G.heading,c),Me=m&&He(t,m,Number.MAX_VALUE);if(!Me)return le;let Ae=tt(Me.at,i);return{x:2*le.x-Ae.x,y:2*le.y-Ae.y}};return oo(t.at,_,s,i,q,(le,Me)=>no(le,Me,q,Ce(),()=>be.next()))}function an(t,o){if(t.fixed&&t.owner)return an(t.owner,o);let s=o.get(t)??t.at;return mo(t,Ke(t.was,s)).heading}function Po(t,o){let{width:s,height:i,loops:d,loopsY:c}=n.arena;return d===void 0?t:{x:t.x+s*Math.round((o.x-t.x)/s),y:c?t.y+i*Math.round((o.y-t.y)/i):t.y}}function vo(t,o,s){let{at:i,kind:d,owner:c,fixed:m}=t;t.circling=!1,t.fixed=!1,t.steered=!0;let w=t.was;t.was=i;let x=Dt(t),k;for(let E of pt(t)){if(E.type==="pointer"){if(!oe)continue;let{axis:q}=E,be=E.speed*x;if("way"in oe){let{x:le,y:Me}=oe.way,Ae=Ie({x:i.x+le*be,y:i.y+Me*be},t);return q?st(t,q,Ae[q]):Ae}let Ce=Ie(oe,t);return q?st(t,q,po(i,Ce,q,be)):jt(i,E.route?Pe(t,Ce):Ce,be)}if(E.type==="patrol"&&(E.axis==="x"?n.arena.loops!==void 0:n.arena.loopsY))return st(t,E.axis,i[E.axis]+E.speed*x);if(E.type==="patrol"){let q=E.axis==="x"?n.arena.width:n.arena.height,be=Be(t)[E.axis],Ce=q-2*be,le=2*Ce,Me=Ie(i,t);t.was=Me;let Ae=Me[E.axis]-be,Je=(((t.headings.get(E)??Math.sign(E.speed))>0?Ae:le-Ae)+Math.abs(E.speed)*x%le)%le;return t.headings.set(E,Je<Ce?1:-1),st(t,E.axis,be+Math.min(Je,le-Je))}if(E.type==="march"){let q=So(t,E),be=Ie({x:i.x+q.x,y:i.y+q.y},t);return d.gravity?st(t,"x",be.x):be}if(E.type==="prowl"){let q=Eo(t,E,E.speed*x);if(!q)continue;return q}if(E.type==="path"){let q=Ft(t,E.path,E.speed*x);if(!q)continue;return q}if(E.type==="orbit"){if(!c)continue;return t.circling=!0,t.angle+=2*Math.PI/E.period*x,t.was=fo(o.get(c)??c.at,t.angle,E.distance),t.was}if(E.type==="mount"){if(!c)continue;t.circling=!0,t.fixed=!0;let q=lo(o.get(c)??c.at,an(c,o),E);return m?t.was=Po(i,q):t.was=q,q}if(E.type==="follow"){if(!c)continue;let q=c.at;E.trail&&(k??(k=s.get(c)??c),s.set(c,t),q=o.get(k)??k.at);let be=Ee(i,q)-E.distance;if(be<=0)continue;return Ie(jt(i,q,Math.min(E.speed*x,be)),t)}if(E.around&&!c)continue;let te=He(t,E.target,E.range,E.select,E.around&&c?.at);if(!te)continue;let{axis:K}=E;if(K){let q=E.type==="seek"?E.rolls:void 0,be=E.speed*x*(q?$o(t,q,w):1),Ce=Ie(i,t)[K],le=E.type==="seek"?po(i,Ie(te.at,t),K,be):Ce+(Ce<te.at[K]?-be:be);return st(t,K,Ie({x:le,y:le},t)[K])}let ie=Ee(i,te.at);if(E.type==="seek")return Ie(jt(i,E.route?Pe(t,te.at):te.at,E.speed*x),t);let re=ie===0?1:(i.x-te.at.x)/ie,ve=ie===0?0:(i.y-te.at.y)/ie;return Ie({x:i.x+re*E.speed*x,y:i.y+ve*E.speed*x},t)}t.steered=!1;let G=t.flight;if(!G)return i;let _={x:i.x+G.x,y:i.y+G.y};return d.edge?Ie(_,t):_}function Ro(t){let{at:o,flight:s,kind:i}=t;t.arrived=void 0;let d=t.steered?void 0:i.gravity;if(!d&&(!s||!i.edge))return;let{x:c,y:m}=s??{x:0,y:0},w=i.friction??0;for(let{status:K}of t.statuses.values())w*=K.friction??1;let x=Ee({x:0,y:0},{x:c,y:m}),k=x>w?1-w/x:0,G={x:c*k+(d?.x??0),y:m*k+(d?.y??0)},{x:_,y:E}=G;if(i.edge){let{width:K,height:ie,loops:re,loopsY:ve}=n.arena,q=Be(t);re===void 0&&(c<0?o.x<=q.x:o.x>=K-q.x)&&(_-=2*c*k),!ve&&(m<0?o.y<=q.y:o.y>=ie-q.y)&&(E-=2*m*k)}let te=d?1:x*k;s&&te>$e?t.flight={x:_,y:E}:Fe(t,te>$e?{x:_,y:E}:void 0),t.arrived=G}function To(t){let{was:o,flight:s,kind:i,expiresAt:d,shooter:c,slots:m,statuses:w}=t;if(!s||d!==void 0||c||m.length>0||w.size>0)return!1;let{width:x,height:k,loops:G,loopsY:_}=n.arena,E=G===void 0,te=!_,K=i.gravity??{x:0,y:0};return(E&&s.x<0&&K.x<=0&&o.x<-x||E&&s.x>0&&K.x>=0&&o.x>2*x||te&&s.y<0&&K.y<=0&&o.y<-k||te&&s.y>0&&K.y>=0&&o.y>2*k)&&!F.some(({owner:re})=>re===t)&&pt(t).every(re=>(re.type==="seek"||re.type==="flee")&&!He(t,re.target,re.range))}function _t(t){let o=Number.MAX_SAFE_INTEGER,s="to"in t?t.to:B[t.counter]+t.amount*(t.times===void 0?1:B[t.times]);B[t.counter]=Math.max(-o,Math.min(o,s))}function cn(t,o){t.health!==void 0&&(t.health-=o,t.health<=$e&&(t.removed="defeat"))}function it(t,o,s,{facing:i,aim:d}={}){let c=[],m=[];function w(x,k){if(d)return{x:d.x*k,y:d.y*k};let{x:G,y:_}=i??at(o,s),E=x==="first"?-k:k;return{x:G*E,y:_*E}}for(let x of t){if(!L(x,o.id,s.id))continue;if(x.type==="add"||x.type==="set"){_t(x);continue}if(x.type==="swap"){!o.removed&&!s.removed&&fe.push([o,s]);continue}let[k,G]=x.side==="first"?[o,s]:[s,o];if(!(k.removed&&x.type!=="spawn"))switch(x.type){case"remove":k.removed="remove";break;case"damage":cn(k,x.amount);break;case"apply":case"clear":U.push({type:x.type,entity:k,status:x.status});break;case"push":c.push(x);break;case"spawn":ge.push({kind:x.kind,from:k,...x.speed!==void 0&&{flight:w(x.side,x.speed)}});break;case"become":xe.push({entity:k,kind:x.kind});break;case"join":k.owner||ue.push({entity:k,to:G});break;case"heal":if(k.health===void 0)break;k.health=Math.min(k.kind.health??0,k.health+x.amount);break;case"launch":{if(k.circling)break;let{speed:_,side:E,adds:te,around:K,way:ie}=x,re=ie?{x:ie.x*_,y:ie.y*_}:w(E,_),ve=K?{x:-re.y,y:re.x}:re,q=te&&k.flight||{x:0,y:0};Fe(k,{x:q.x+ve.x,y:q.y+ve.y});break}case"bounce":{let{axis:_}=x;if(!_){m.push(x);break}let E=k.flight?.[_]??0,te=G.at[_]-k.at[_];k.flight&&E*te>0&&Fe(k,{...k.flight,[_]:-E});break}}}c.length>0&&ce.push(Oo(c,o,s)),m.length>0&&Co(m,o,s,i??Io(o,s))}function Io(t,o){let s=yo(t,o);return s===void 0?at(t,o):St(nn(t,s),nn(o,s),_e(t.core,o.core))}function dn(t){let{arrived:o,flight:s,was:i,to:d}=t;return un(t)?o??s??{x:0,y:0}:{x:d.x-i.x,y:d.y-i.y}}function un(t){return t.circling?!1:pt(t).length===0||t.kind.gravity!==void 0&&!t.steered}function Co(t,o,s,{x:i,y:d}){let c=dn(o),m=dn(s),w=(c.x-m.x)*i+(c.y-m.y)*d;if(w<=$e)return;let x=t.reduce((k,{share:G=1})=>k+G,0);for(let{side:k,share:G=1,keep:_=1}of t){let E=k==="first"?o:s;if(E.removed||!un(E))continue;let te=(1+_)*G*w/Math.max(1,x),K=k==="first"?-te:te,{x:ie,y:re}=k==="first"?c:m;Fe(E,{x:ie+i*K,y:re+d*K})}}function Oo(t,o,s){let i=t.reduce((c,{share:m=1})=>c+m,0),d=1-Math.sqrt(Math.sqrt(Math.max(0,1-i)));return{first:o,second:s,pushes:t,total:i,close:d}}function Ao(){if(ce.length===0)return;let t=new Map,o=(d,c,m)=>{let{at:w}=d;t.has(d)||t.set(d,w),d.at=Qe(d,{x:w.x+c,y:w.y+m})},s=new Map;for(let{first:d,second:c}of ce)for(let[m,w]of[[d,c],[c,d]])$t(w,m)&&s.set(m,[...s.get(m)??[],w]);let i=Go(ce);for(let d=0;d<ao;d++)for(let{first:c,second:m,pushes:w,total:x,close:k}of i){let{gap:G,x:_,y:E}=at(c,m),te=c.radius+m.radius-G;if(!(te<=0||x===0))for(let{side:K,share:ie=1}of w){let re=K==="first"?c:m;if(!ie||re.removed||re.circling)continue;let ve=te*k*ie/x,q=K==="first"?-ve:ve,be=K==="first"?m:c,Ce=s.get(re)??[],le=Ce.includes(be)?{x:_*q,y:E*q}:No(re,{x:_*q,y:E*q},Ce);o(re,le.x,le.y),le.y<0&&(re.held=O)}}Fo(o),ce=[];for(let d of F){let{owner:c,circling:m,at:w}=d,x=c&&t.get(c);!x||!m||(t.set(d,w),d.at={x:w.x+c.at.x-x.x,y:w.y+c.at.y-x.y})}}function Lo(){if(fe.length!==0){for(let[t,o]of fe){if(t===o||fn(t)||fn(o)||t.circling||o.circling)continue;let{at:s}=t;je(t,Qe(t,o.at)),je(o,Qe(o,s))}fe=[],rt()}}function fn(t){let o=t;for(;o&&!o.removed;)o=o.owner;return o!==void 0}function Go(t){let o=new Set(t.flatMap(({first:i,second:d,pushes:c})=>c.map(({side:m})=>m==="first"?i:d))),s=({first:i,second:d})=>!o.has(i)||!o.has(d);return[...t.filter(i=>!s(i)),...t.filter(s)]}function $t(t,o){return!t.flight&&pt(t).length===0&&Yt(o,t)===o.radius+t.radius}function No(t,o,s){let i=o;for(let c of s){let{gap:m,x:w,y:x}=at(t,c),k=i.x*w+i.y*x;k<=0||m>=t.radius+c.radius||(i={x:i.x-w*k,y:i.y-x*k})}let d=ln(t,i,s);return{x:i.x*d,y:i.y*d}}function at(t,o){return St(t.at,o.at,_e(t.core,o.core))}function St(t,o,s){if(s)return Ye(Ke(t,o),s);let i=Ee(t,o);return i===0?{gap:i,x:1,y:0}:{gap:i,x:(o.x-t.x)/i,y:(o.y-t.y)/i}}function jo(t){let o=new Map;for(let{first:s,second:i,pushes:d,facing:c}of t)for(let{side:m,distance:w=0,way:x}of d){let k=m==="first"?s:i;if(!w||k.removed||k.circling)continue;let{gap:G,x:_,y:E}=c??at(s,i),te=Math.max(Math.min(0,-G),w)*(m==="first"?-1:1),K=o.get(k)??{out:{x:0,y:0},in:{x:0,y:0},most:0},ie=w>0?"out":"in";K[ie]={x:K[ie].x+(x?x.x*w:_*te),y:K[ie].y+(x?x.y*w:E*te)},w<0&&(K.most=Math.max(K.most,G)),o.set(k,K)}return new Map([...o].map(([s,{out:i,in:d,most:c}])=>{let m=Math.sqrt(d.x*d.x+d.y*d.y),w=m>c?c/m:1;return[s,{x:i.x+d.x*w,y:i.y+d.y*w}]}))}function Yt(t,o){let{radius:s}=t,i=s+o.radius,d=0;for(let{first:c,second:m,state:w,shares:x}of W)if(!(w!==void 0&&w!==Y))for(let[k,G,_,E]of[["first","second",c,m],["second","first",m,c]]){if(!t.traits.has(_)||!o.traits.has(E))continue;let te=x[G]>0&&!o.circling,K=Math.min(s,o.radius)/2;if(te)d=Math.max(d,i-K);else if(x[k]>0)return i}return d}function Fo(t){let o=jo(ce);for(let s=0;s<ao&&o.size>0;s++)for(let[i,d]of o){let{part:c,edge:m}=Do(i,d),w={x:d.x*c,y:d.y*c},x=ln(i,w,F);t(i,w.x*x,w.y*x);let k=1-c*x,G={x:d.x*k,y:d.y*k};m&&x===1&&(G[m]=0),G.x===0&&G.y===0?o.delete(i):o.set(i,G)}}function Do(t,o){let{at:s}=t,i=Qe(t,{x:s.x+o.x,y:s.y+o.y}),d=1,c;for(let m of["x","y"]){if(i[m]===s[m]+o[m])continue;let w=(i[m]-s[m])/o[m];c&&w>=d||(d=w,c=m)}return{part:d,edge:c}}function zo(t,o){let s=t;for(;s?.circling;)if(s=s.owner,s===o)return!0;return!1}function ln(t,o,s){let i=Math.sqrt(o.x*o.x+o.y*o.y);if(i===0)return 1;let d=i;for(let c of s){if(c===t||c.removed||zo(c,t))continue;let m=c.at.x-t.at.x,w=c.at.y-t.at.y,x=(m*o.x+w*o.y)/i,k=t.radius+c.radius,G=_e(t.core,c.core);if(G){let te=Yt(t,c)-1e-9,K=Ye({x:m,y:w},G);if(te<=0||K.x*o.x+K.y*o.y<=0)continue;let ie={x:o.x/i,y:o.y/i},re=Ue({x:m,y:w},ie,G,te);re!==void 0&&(d=Math.min(d,re));continue}if(x<=0||x-k>=d)continue;let _=m*m+w*w-x*x;if(_>=k*k)continue;let E=Yt(t,c)-1e-9;E<=0||_>=E*E||(d=Math.min(d,x-Math.sqrt(E*E-_)))}return Math.max(0,d)/i}function Qe(t,o){let{width:s,height:i,loops:d,loopsY:c}=n.arena,{at:m}=t,w=Be(t);return{x:d===void 0?ot(o.x,Math.min(w.x,m.x),Math.max(s-w.x,m.x)):o.x,y:c?o.y:ot(o.y,Math.min(w.y,m.y),Math.max(i-w.y,m.y))}}function mn(t,o,s){let i=F.filter(({traits:d})=>d.has(o));for(let d of F)if(!(d.removed||!d.traits.has(t)))for(let c of i){if(d.removed)break;c.removed||d===c||t===o&&d.id>c.id||s(d,c)}}function _o(t){let{was:o,at:s,went:i}=t,{radius:d}=t,c=new Set;Se.set(t,c);let m=qe.filter(G=>pn(t,G)&&$t(G,t)),w=Yo(t,m,c);if(w&&Bo(t,w,m)){i>d&&(t.at=w);return}c.clear();let x=o,k={x:s.x-o.x,y:s.y-o.y};for(let G=0;G<co;G++){let _=Ee({x:0,y:0},k);if(_<$e)break;let E=_,te;for(let le of m){let Me=le.at.x-x.x,Ae=le.at.y-x.y,ct=_e(t.core,le.core);if(ct){let wn=Ye({x:Me,y:Ae},ct);if(wn.x*k.x+wn.y*k.y<=$e)continue;let qt=Ue({x:Me,y:Ae},{x:k.x/_,y:k.y/_},ct,d+le.radius-$e);if(qt===void 0||qt>=E)continue;E=Math.max(0,qt),te=le;continue}let yt=(Me*k.x+Ae*k.y)/_;if(yt<=$e)continue;let Je=d+le.radius-$e,xn=Me*Me+Ae*Ae-yt*yt;if(xn>=Je*Je)continue;let bn=Math.max(0,yt-Math.sqrt(Je*Je-xn));bn>=E||(E=bn,te=le)}let K=E/_;if(x={x:x.x+k.x*K,y:x.y+k.y*K},!te)break;c.add(te);let{gap:ie,x:re,y:ve}=St(x,te.at,_e(t.core,te.core));if(ie===0)break;let q={x:k.x*(1-K),y:k.y*(1-K)},be=q.x*re+q.y*ve,Ce=Qe(t,{x:x.x+q.x-re*be,y:x.y+q.y-ve*be});k={x:Ce.x-x.x,y:Ce.y-x.y}}c.size>0&&(t.at=x)}function Yo(t,o,s){let{radius:i}=t,d=t.at;for(let c=0;c<co;c++){let m=!1;for(let w of o){let x=i+w.radius,k=_e(t.core,w.core);if(k){let _=St(d,w.at,k),E=x-_.gap;if(E<=$e)continue;if(_.gap<=0)return;s.add(w),m=!0,d=Qe(t,{x:d.x-_.x*E,y:d.y-_.y*E});continue}let G=Ee(d,w.at);if(!(G>=x-$e)){if(G===0)return;s.add(w),m=!0,d=Qe(t,{x:w.at.x+(d.x-w.at.x)/G*x,y:w.at.y+(d.y-w.at.y)/G*x})}}if(!m)return d}}function Bo({was:t,radius:o,core:s},i,d){let c=i.x-t.x,m=i.y-t.y,w=c*c+m*m,x=new Set;for(let{at:k,radius:G,core:_}of d){let E=_e(s,_);if(E&&w>0){let re=Math.sqrt(w),ve={x:c/re,y:m/re},q={x:k.x-t.x,y:k.y-t.y},be=Ce=>(Ue(q,ve,E,Ce)??re)<re;if(be(G))return!1;be((o+G)*uo)&&x.add(Math.sign(c*q.y-m*q.x));continue}let te=(k.x-t.x)*c+(k.y-t.y)*m,K=w===0?0:ot(te/w,0,1),ie=Ee(k,{x:t.x+c*K,y:t.y+m*K});if(ie<=G)return!1;ie<(o+G)*uo&&x.add(Math.sign(c*(k.y-t.y)-m*(k.x-t.x)))}return x.size<2}function pn(t,o){let{was:s,went:i}=t,d=Be(t),c=Be(o);return!o.removed&&Math.abs(o.at.x-s.x)<=i+d.x+c.x&&Math.abs(o.at.y-s.y)<=i+d.y+c.y}function Ho(t,o){let s=t.went>0?t:o,i=s===t?o:t;if(!(s.went===0||i.went>0||!pn(s,i))&&$t(i,s))return Se.has(s)||_o(s),Se.get(s)?.has(i)}function Ko(t,o,s){let i=Ur(o,s);if(i===void 0)return!1;let d=[o,s].map(x=>{let{at:k,flight:G}=x;return{entity:x,at:k,flight:G,met:nn(x,i)}});for(let{entity:x,met:k}of d)x.at=k;let c=at(o,s),m=ce.length;it(t,o,s,{facing:c});let w=new Set;for(let x of ce.slice(m)){x.facing=c;for(let{side:k,share:G=1}of x.pushes)G&&w.add(k==="first"?o:s)}for(let{entity:x,at:k,flight:G}of d)!x.removed&&!w.has(x)&&x.flight===G&&(x.at=k);return!0}function qo(t,o){return Ee({x:t.to.x-t.was.x,y:t.to.y-t.was.y},{x:o.to.x-o.was.x,y:o.to.y-o.was.y})}function Wo(){Se.clear(),qe=F.filter(({went:o})=>o===0);let t=n.contacts.filter(o=>(o.state===void 0||o.state===Y)&&(o.when===void 0||Kt(o.when)));for(let o of t){let s=o.effects.some(({type:c})=>c==="push"),{above:i=-1,atMost:d=Number.POSITIVE_INFINITY}=o.speed??{};mn(o.first,o.second,(c,m)=>{if(o.speed){let G=qo(c,m);if(G<=i||G>d)return}let w=s?Ho(c,m):Se.get(c)?.has(m)||Se.get(m)?.has(c)||void 0,x=c.radius+m.radius;!(w===void 0&&c.went+m.went>x&&Ko(o.effects,c,m))&&(w||Vr(c,m)<=x)&&it(o.effects,c,m)})}}function Vo(){for(let[t,o]of V)mn(t.first,t.second,(s,i)=>{let d=Ee(s.at,i.at)<=t.range,c=o.get(s);d!==(c?.has(i)??!1)&&(d?(c?c.add(i):o.set(s,new Set([i])),it(t.enter??[],s,i)):(c?.delete(i),it(t.leave??[],s,i)))})}function Uo(){for(let[t,o]of V)for(let[s,i]of o){for(let d of i)(d.removed||!d.traits.has(t.second))&&i.delete(d);(s.removed||!s.traits.has(t.first)||i.size===0)&&o.delete(s)}}function Jo(){for(let t of F)for(let{status:o,since:s}of t.statuses.values()){if(t.removed)break;let{damage:i}=o;i&&(O-s)%i.every===0&&cn(t,i.amount)}}function Xo(){for(let{kind:t,from:o,flight:s}of ge)if(!(o.generation>=a)){if(N())break;se(t,o.at,s,o,o.generation+1)}ge=[],yn()}function yn(){for(let t of F)t.owner?.removed&&(t.removed??(t.removed="remove"));for(let t of F.slice()){let{at:o,kind:s,removed:i,generation:d}=t;if(!i)continue;ye.push(t);let c=[...t.statuses.values()].flatMap(({status:m})=>m.drops??[]);for(let m of[...s.drops??[],...c]){if(m.on!==i||!L(m,t.id))continue;if("counter"in m){_t(m);continue}let{x:w,y:x}=m.offset??{x:0,y:0};se(m.kind,{x:o.x+w,y:o.y+x},m.velocity,t,d+1)}}F=F.filter(t=>!t.removed)}function Et(t){if(!t)return;if(!Number.isFinite(t.x)||!Number.isFinite(t.y))throw new TypeError("An aim must be finite");let o=Math.max(1,Math.abs(t.x),Math.abs(t.y)),{x:s,y:i}={x:t.x/o,y:t.y/o},d=Ee({x:0,y:0},{x:s,y:i});if(!(d<=$e))return{x:s/Math.max(1,d),y:i/Math.max(1,d)}}function Bt(t){let o=S.get(t.command);if(!o)throw new TypeError(`Unknown command ${String(t.command)}`);let s=F.find(({id:d})=>d===t.target),i=o.with===void 0?s:F.find(({id:d})=>d===t.with);if(!(ne!=="running"||!s||s.removed||!s.traits.has(o.target)||!i||o.with!==void 0&&(i===s||i.removed||!i.traits.has(o.with))||o.effects.some(({type:d})=>d==="swap")&&(s.circling||i.circling)||o.state!==void 0&&o.state!==Y||o.cost&&B[o.cost.counter]<o.cost.amount-$e||o.effects.some(d=>d.type==="launch"&&((d.side==="first"?s:i).circling||!Et(t.aim)))||o.effects.some(d=>d.type==="spawn"&&d.speed!==void 0)&&!Et(t.aim)))return{command:o,target:s,other:i}}function Qo(t){return Bt(t)!==void 0}function Zo(){let t=new Set;for(let o of me){let s=Bt(o);if(!s||t.has(s.target)||t.has(s.other))continue;let{command:i,target:d,other:c}=s;t.add(d).add(c),i.cost&&(B[i.cost.counter]-=i.cost.amount),it(i.effects,d,c,{aim:Et(o.aim)})}me=[]}function er(t){Bt(t);let{command:o,target:s,with:i,aim:d}=t;Et(d),me.push({command:o,target:s,...i!==void 0&&{with:i},...d&&{aim:{...d}}})}function tr(){let t=new Map(xe.map(({entity:o,kind:s})=>[o,s]));for(let[o,s]of t){if(o.removed||o.kind.id===s)continue;let i=u[s];for(let m of o.kind.movement??[])o.headings.delete(m);let{health:d}=o,c=d===void 0?0:(o.kind.health??0)-d;o.kind=i,Te(o),o.owner||Le(o),o.health=i.health&&Math.min(i.health,Math.max(Math.min(1,d??1),i.health-c)),o.shooter=l(i.emitter),o.expiresAt=i.lifetime&&O+i.lifetime,hn(o,void 0),h(o,i.carries)}xe=[]}function nr(){for(let{entity:t,to:o}of ue){let s=or(o);if(t.removed||t.owner||s.removed||s===t)continue;t.owner=s,t.angle=Math.atan2(t.at.y-s.at.y,t.at.x-s.at.x),Fe(t,void 0);let i=new Set(F.filter(d=>rr(d,t)));F=[...F.filter(d=>!i.has(d)),...i]}ue=[]}function or(t){let o=t;for(;o.owner;)o=o.owner;return o}function rr(t,o){let s=t;for(;s&&s!==o;)s=s.owner;return s===o}function hn(t,o){for(let{status:s,held:i}of t.slots)s===o&&i&&gn(i);t.slots=t.slots.filter(({status:s})=>s!==o)}function gn(t){t.removed??(t.removed="remove");for(let{held:o}of t.slots)o&&gn(o)}function Ht(t,o){for(let s of p.get(o)?.movement??[])t.headings.delete(s);t.statuses.delete(o),hn(t,o)}function sr(){let t=new Set;for(let{type:o,entity:s,status:i}of U){let d=p.get(i);if(!d||s.removed)continue;if(o==="clear"){Ht(s,i),t.add(s);continue}for(let m of d.clears??[])Ht(s,m);let c=s.statuses.get(i);s.statuses.set(i,{status:d,since:c?.since??O,until:d.duration&&O+d.duration,shooter:c?c.shooter:l(d.emitter)}),c||h(s,d.carries,i),!c&&d.reverses&&s.prowl&&(s.prowl.back=!0),t.add(s)}U=[];for(let o of F)for(let[s,{until:i}]of o.statuses)i===void 0||i>O||(Ht(o,s),t.add(o));for(let o of t)Te(o)}function ir(){for(let t of n.timers??[]){if(t.state!==void 0&&t.state!==Y)continue;let o=t.state===void 0?0:A,s=O-o-t.at;if(!(s===0||t.every!==void 0&&s>0&&s%t.every===0))continue;let{target:d,effects:c}=t;if(d===void 0){for(let m of c)(m.type==="add"||m.type==="set")&&L(m)&&_t(m);continue}for(let m of F)!m.removed&&m.traits.has(d)&&it(c,m,m)}}function Kt(t){if(t.type==="tick")return O>=t.atLeast;if(t.type==="state")return Y===t.state;let o=t.type==="count"?X(t.of):B[t.counter];return t.comparison==="at-least"?o>=t.value-$e:o<=t.value+$e}function ar(t){if(ne!=="running")return Oe();if(t===null)oe=void 0;else if(t!==void 0){let{x:c,y:m}="way"in t?t.way:t;if(!Number.isFinite(c)||!Number.isFinite(m))throw new TypeError("Pointer coordinates must be finite");let w=Math.max(1,Math.sqrt(c*c+m*m));oe="way"in t?{way:{x:c/w,y:m/w}}:{x:c,y:m}}O++,ye=[],g();let o=new Map,s=new Map;de.clear();for(let c of F)o.set(c,vo(c,o,s));for(let[c,m]of o){c.at=m,c.went=Ee(c.was,m),c.to=m;let w=m.x-c.was.x;Math.abs(w)>$e&&(c.facing=w>0?1:-1);let x=m.y-c.was.y;c.fixed&&c.owner?c.heading=c.owner.heading:Object.assign(c,mo(c,{x:w,y:x}))}for(let c of F)Ro(c);rt();for(let c of F)(c.expiresAt===O||To(c))&&(c.removed="expire");ko(),Zo(),Wo(),Vo(),Jo(),ir(),Ao(),Lo(),tr(),nr(),Xo(),sr(),yn(),I(),Uo();let i=n.transitions?.find(({from:c,to:m,when:w})=>(c===void 0||c===Y)&&m!==Y&&Kt(w));i&&(Y=i.to,A=O,D());let d=n.outcomes.find(({when:c})=>Kt(c));return d&&(ne=d.result),Oe()}return ut(),{step:ar,reset:ut,snapshot:Oe,order:er,can:Qo}}var Jr=250,Xr=75e4,Qr=1.5,ho=1e3,go=.1,rn={ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1}};function xo(e,n){let{canvas:r,player:a,bot:u,flick:f}=n,p=1e3/n.ticksPerSecond,y=e,b=e.arena,$=on(e),S=$.snapshot(),R=S,T="ready",H,P=!1,L,W,O=[],ne,Y=0,A=0,z=0,J=0,F,B=r.getBoundingClientRect(),oe=new Set,V=new Set,U=n.joystick&&Jn({steady:n.joystick==="steady",playing:()=>T==="playing",keys:()=>n.softKeys?.[S.state??""]??1}),{turn:ge}=n,ye=U?()=>{let g=U.read();return g&&ge?ge(g):g}:n.stick;function me(){for(let g of[...V])g()}function xe(g){T=g,g==="over"&&(L=void 0,O=[]),g==="paused"&&U&&U.release(),n.changed?.(g),me(),j()}function ue(g){if(!F)return;let D=F;try{return g(D)}catch(Q){console.warn("No backdrop:",Q),F=void 0;try{D.hide()}catch{}return}}function fe(g){if(g&&(P=!0),!!P)return{way:!L&&g||{x:0,y:0}}}function ce(){n.regrips!==void 0&&S.state===n.regrips&&U?.regrip()}function ke(){R=S;let g=O.shift();g&&$.order(g.order),S=$.step(u?.(S)??(ye?fe(ye()):g?.at??H)),g?.at||(H=void 0),R.state!==S.state&&ce(),n.ticked?.(R,S),ue(D=>D.ticked(R,S)),S.status!=="running"?xe("over"):me()}function Se(g){let D=T==="over"?1:Y/p,Q=Math.min(1,D),X={entities:Wn(R,S,D,b.loops===void 0?void 0:b),...S.state!==void 0&&{state:S.state},tick:R.tick+(S.tick-R.tick)*Q,unit:J,seconds:g,...L&&{flick:{target:L.target,aim:L.aim}}},pe=ue(Oe=>Oe.draw(X,T==="playing"));return U&&U.draw(L!==void 0),n.draw(X)===!0||pe===!0}function qe(g){z=0;let D=Math.max(0,Math.min(g-A,Jr));for(A=g,T==="playing"&&(Y+=D);T==="playing"&&Y>=p;)Y-=p,ke();let Q=J>0&&Se(D/1e3);(T==="playing"||Q)&&!z&&(z=requestAnimationFrame(qe))}function j(){z||(A=performance.now(),z=requestAnimationFrame(qe))}function de(g){if(g){let{width:D,height:Q}=b;$=on(g),y=g,b=g.arena,(b.width!==D||b.height!==Q)&&(J=0)}S=$.reset(),R=S,H=void 0,P=!1,L=void 0,O=[],Y=0,ue(D=>D.load(y,r,j)),g&&Le(),xe("ready")}function Pe(g){(g||S.tick>0)&&de(g),ce(),xe("playing")}function Re(){T==="playing"?xe("paused"):T==="paused"&&xe("playing")}function Te(){T==="paused"&&(ke(),Y=p,j())}function Le(){B=r.getBoundingClientRect();let g=n.view??b,D=r.clientWidth,Q=D*D*g.height/g.width,X=Math.max(Qr,Math.sqrt(Xr/Q)),pe=Math.min(devicePixelRatio||1,2,X),Oe=Math.round(D*pe);!Oe||J>0&&Oe===r.width||(J=Oe/g.width,r.width=Oe,r.height=Math.round(g.height*J),n.resize?.(J),Se(0)&&j())}function je(g){let D=(g.clientX-B.left)/B.width,Q=(g.clientY-B.top)/B.height;return n.view?.place(D,Q)??{x:D*b.width,y:Q*b.height}}function Fe({x:g,y:D}){if(!f||T!=="playing")return;let Q=({at:pe})=>(pe.x-g)**2+(pe.y-D)**2,{command:X}=f;return S.entities.filter(({id:pe})=>$.can({command:X,target:pe,aim:{x:1,y:0}})).sort((pe,Oe)=>Q(pe)-Q(Oe))[0]}function M(g){let D=T==="playing"?n.tap?.():void 0;if(!D)return;let{command:Q,reach:X=Number.POSITIVE_INFINITY,holds:pe}=D,Oe,ut=Number.POSITIVE_INFINITY;for(let{id:Ie,at:kt,radius:ft,box:Ft}of S.entities){let He=kt.x-g.x,lt=kt.y-g.y,Mt=Lt(Ft,ft),mt=Mt?Ye({x:He,y:lt},Mt).gap-ft:Math.sqrt(He*He+lt*lt)-ft;mt>X||mt>=ut||$.can({command:Q,target:Ie})&&(Oe=Ie,ut=mt)}if(Oe===void 0)return;let rt={command:Q,target:Oe};return O.push({order:rt,...!pe&&{at:g}}),n.tapped?.(rt),D}function l(g){if(!L||!f)return;let{x:D,y:Q}=je(g),X={x:L.from.x-D,y:L.from.y-Q},pe=Math.max(f.reach,Math.sqrt(X.x*X.x+X.y*X.y));L.aim={x:X.x/pe,y:X.y/pe}}function h(){let{target:g,aim:D}=L??{};L=void 0,!(!f||g===void 0||!D||T!=="playing")&&(D.x*D.x+D.y*D.y<go*go||$.order({command:f.command,target:g,aim:D}))}function v(){let g=S.entities.find(({kind:X})=>X===a);if(!g)return;let{x:D,y:Q}=g.at;for(let X of oe)D+=rn[X].x*ho,Q+=rn[X].y*ho;H={x:D,y:Q}}qn(r);let I=!U&&n.surface||r,N=({target:g})=>I===r||g===r||T==="playing"&&g instanceof Element&&!xt(g);I!==r&&I.addEventListener("touchstart",g=>N(g)&&g.preventDefault(),{passive:!1}),I.addEventListener("pointerdown",g=>{if(!N(g))return;let D=I===r||g.target===r;if(L&&g.pointerId!==W)return;L=void 0,r.setPointerCapture(g.pointerId),B=r.getBoundingClientRect();let Q=je(g),X=g.button?void 0:Fe(Q);if(X){L={target:X.id,from:Q,aim:{x:0,y:0}},W=g.pointerId;return}let pe=g.button||!D?void 0:M(Q);pe?.holds?ne=g.pointerId:pe||(H=Q)}),I.addEventListener("pointermove",g=>{N(g)&&(ne!==void 0&&g.pointerId===ne||(L?g.pointerId===W&&l(g):(g.buttons>0||g.pointerType==="mouse"&&(I===r||g.target===r))&&(H=je(g))))}),I.addEventListener("pointerup",g=>{g.pointerId===ne&&(ne=void 0),!(!L||g.pointerId!==W)&&(l(g),h())});for(let g of["pointercancel","lostpointercapture"])r.addEventListener(g,D=>{D.pointerId===W&&(L=void 0),D.pointerId===ne&&(ne=void 0)});let se=()=>{B=r.getBoundingClientRect()};return I.addEventListener("pointerenter",se),addEventListener("scroll",se,{passive:!0}),addEventListener("keydown",g=>{g.ctrlKey||g.metaKey||g.altKey||(a&&rn[g.key]&&T==="playing"&&(g.preventDefault(),oe.add(g.key),v()),g.key===" "&&T==="playing"&&n.tap?.()?.holds&&(g.preventDefault(),g.repeat||M(n.view?.place(.5,.5)??{x:b.width/2,y:b.height/2})),!g.repeat&&!g.defaultPrevented&&!Ot(g.target)&&g.key.toLowerCase()==="p"&&(g.preventDefault(),Re()))}),addEventListener("keyup",g=>{g.key===" "&&T==="playing"&&n.tap?.()?.holds&&g.preventDefault(),oe.delete(g.key)&&v()}),addEventListener("blur",()=>{oe.size!==0&&(oe.clear(),v())}),document.addEventListener("visibilitychange",()=>{document.hidden&&T==="playing"&&Re()}),Promise.resolve(n.backdrop).then(g=>{g&&(F=g,ue(D=>{D.load(y,r,j),D.ticked(R,S)}),j())}).catch(g=>console.warn("No backdrop:",g)),new ResizeObserver(Le).observe(r),{load:de,start:Pe,togglePause:Re,stepOnce:Te,wake:j,order:g=>$.order(g),can:g=>$.can(g),snapshot:()=>S,phase:()=>T,subscribe(g){return V.add(g),()=>{V.delete(g)}}}}function Zr(e,{entities:n},r){let a=new Set(e.kinds.filter(({id:f,tags:p})=>f===r||p?.includes(r)).map(({id:f})=>f)),u=new Set(e.statuses?.filter(({tags:f})=>f?.includes(r)).map(({id:f})=>f));return n.filter(({kind:f,statuses:p})=>a.has(f)||p?.some(y=>u.has(y))).length}function bo(e,n,r,a=12){return n.map(({label:u,of:f,counter:p,until:y,goal:b,low:$,high:S})=>{let R;f!==void 0?R=Zr(e,r,f):p!==void 0?R=r.counters[p]:R=Math.ceil(Math.max(0,(y??0)-r.tick)/a);let T=`${Math.floor(R/60)}:${String(R%60).padStart(2,"0")}`,H=y===void 0?String(Math.round(R*10)/10):T;return{label:u,value:R,text:b===void 0?H:`${H} / ${typeof b=="string"?r.counters[b]:b}`,warns:$!==void 0&&R<=$||S!==void 0&&R>=S}})}var es=1600,ts=6e3;function dt(e){let n=document.querySelector(e);if(!n)throw new Error(`The page has no ${e}`);return n}function wo(e){let n=dt("#game"),r=dt("#floor"),a=dt("output"),u=dt("#pause"),f=dt("#tools"),p=[...document.querySelectorAll(".steps button")],y=[...Yn(e),...e.twists.map(({change:j})=>j?j(e.spec):e.spec)];if(p.length!==y.length)throw new Error("A step has no button");let{width:b,height:$}=y[0].arena,S=dt(".stage-frame");S.style.aspectRatio=`${b} / ${$}`,S.style.setProperty("--shape",`${b/$}`);let R=0,T,H=0,P,L=Number.NEGATIVE_INFINITY,W=!1,O=()=>W||performance.now()-L<ts,ne=()=>{L=performance.now()},Y=matchMedia("(prefers-reduced-motion: reduce)"),A=Y.matches,z=!1,J=!1,F,{tools:B=[],tally:oe=[]}=e,V,U=j=>y[R].commands?.some(({id:de})=>de===j)??!1;addEventListener("keydown",j=>{document.activeElement===n?ne():j.key.startsWith("Arrow")&&j.stopPropagation()},{capture:!0}),addEventListener("gesturestart",j=>{j.target!==n&&j.stopPropagation()},{capture:!0});let ge=e.stick&&At(n),ye=()=>{T?.close?.(),T=e.painter(n,r,R,()=>me.wake()),T.load(y[R]),H&&T.resize(H)},me=xo(y[0],{canvas:n,ticksPerSecond:e.ticksPerSecond,player:ge?void 0:e.leads,flick:e.flick,...ge&&{stick(){let j=ge.read();return j&&T.steer?T.steer(j):j}},tap:()=>V?.tap?{...V.tap,command:V.command}:void 0,bot(j){if(!O())return P?.(j,me.order,me.can)},resize(j){H=j,T?.resize(j)},draw:j=>T?.draw(j),ticked(j,de){T.ticked?.(j,de),ue()},changed(j){j==="over"?F=setTimeout(fe,es):!J&&!document.hidden&&j!=="ready"&&(A=j==="paused",queueMicrotask(ce))}});function xe(j){let de=y[R],Pe=new Set([...Ct(de),...de.kinds.flatMap(({tags:Te=[]})=>Te)]),Re=oe.filter(({of:Te,counter:Le,until:je})=>je===void 0?Pe.has(Te??Le??""):de.outcomes.some(({when:Fe})=>Fe.type==="tick"));return bo(de,Re,j,e.ticksPerSecond).map(({label:Te,text:Le})=>`${Te} ${Le}`).join(" \xB7 ")}function ue(){let j=me.snapshot(),de={won:"You win!",lost:"Game over",running:""};a.textContent=de[j.status]||xe(j);let Pe=me.phase()==="playing"?"Pause":"Play";u.textContent!==Pe&&(u.textContent=Pe)}me.subscribe(ue);function fe(){clearTimeout(F),P=e.bot?.(),T.load(y[R]),me.load(y[R]),ce()}function ce(){let j=z&&!document.hidden&&!A,de=me.phase();J=!0,j&&de==="ready"?me.start():(j?de==="paused":de==="playing")&&me.togglePause(),J=!1,ue()}n.addEventListener("pointerdown",()=>{W=!0,ne()}),n.addEventListener("pointermove",j=>{(W||j.pointerType!=="mouse")&&ne()});for(let j of["pointerup","pointercancel","lostpointercapture"])n.addEventListener(j,()=>{W=!1});u.addEventListener("click",()=>{A=me.phase()==="playing",me.phase()==="over"?fe():ce()}),document.addEventListener("visibilitychange",ce),new IntersectionObserver(([j])=>{z=j.isIntersecting,ce()}).observe(n);let ke=B.map(j=>{let de=document.createElement("button");return de.type="button",de.textContent=j.label,de.addEventListener("click",()=>{if(ne(),j.tap){V=V===j?void 0:j,Se();return}let{entities:Pe}=me.snapshot(),Re=y[R].commands?.find(({id:M})=>M===j.command),Te=Pe.find(({kind:M})=>M===e.leads),Le=({at:M})=>Te?Math.hypot(M.x-Te.at.x,M.y-Te.at.y):0,je=Pe.filter(({kind:M})=>M===Re?.with).sort((M,l)=>Le(l)-Le(M))[0],Fe=Pe.find(({kind:M})=>M===Re?.target);Fe&&me.order({command:j.command,target:Fe.id,...je&&{with:je.id}})}),f.append(de),de});function Se(){B.forEach((j,de)=>{ke[de].hidden=!U(j.command),j.tap&&ke[de].setAttribute("aria-pressed",String(V===j))}),f.hidden=!B.some(({command:j})=>U(j))}function qe(j){R=j;let de=e.steps.length;p.forEach((Pe,Re)=>{Pe.setAttribute("aria-expanded",String(Re===j));let Te=Re<de?Re<=j:Re===j;Pe.closest("li")?.classList.toggle("in",Te)}),V=void 0,A=Y.matches,L=Number.NEGATIVE_INFINITY,Se(),ye(),fe()}p.forEach((j,de)=>{j.addEventListener("click",()=>{let{top:Pe}=j.getBoundingClientRect();qe(de),scrollBy({top:j.getBoundingClientRect().top-Pe,behavior:"instant"})})}),Se(),ye(),fe()}wo(Kn);})();
+</script>
+</body>
+</html>

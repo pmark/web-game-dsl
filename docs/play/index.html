@@ -3,15 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play the games: Web Game DSL</title>
-<meta name="description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Play the games: Web Game DSL">
-<meta property="og:description" content="Small games for phones and the web. Each one is mostly a short list of rules.">
-<meta property="og:url" content="https://pmark.github.io/web-game-dsl/play/">
-<meta property="og:image" content="https://pmark.github.io/web-game-dsl/fathom/picture.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23211a35'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23ffc83d'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=../#games">
+<title>The games are on the homepage: Web Game DSL</title>
 <style>
 /* Shared by every page of the site. The build puts it inside each page. */
 :root { --page: #ffc83d; --ink: #211a35; color-scheme: light; }
@@ -32,28 +26,18 @@ img { display: block; width: 100%; object-fit: cover; background: var(--ink); bo
 :focus-visible { outline: 4px solid #fff; outline-offset: 4px; border-radius: 22px; }
 header { display: flex; justify-content: space-between; gap: 16px; font-weight: 800; }
 nav { display: flex; gap: 20px; }
-.featured { display: grid; gap: 48px 26px; margin: 22px 0 56px; }
-.first { display: grid; gap: 22px; align-content: start; text-decoration: none; }
-.first img { aspect-ratio: 1; }
-.first h1 { font-size: clamp(54px, 7vw, 84px); }
-.first p { margin: 12px 0 20px; max-width: 32ch; font-size: clamp(18px, 2.2vw, 23px); }
+main > h1 { margin-top: 22px; max-width: 16ch; font-size: clamp(40px, 6.4vw, 76px); }
+.moved { margin-top: 60px; }
+.moved p { margin: 20px 0 28px; max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
 .play { display: inline-block; padding: 13px 36px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 21px; font-weight: 800; }
-.first:hover .play, a.play:hover { background: #fff; color: #211a35; }
+a.play:hover { background: #fff; color: #211a35; }
 .play { text-decoration: none; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); }
-li a { display: block; text-decoration: none; }
-li img { aspect-ratio: 4 / 5; transition: translate .15s; }
-li a:hover img { translate: 0 -5px; }
-li :is(h2, h3) { margin: 12px 0 5px; font-size: 22px; }
-li p { font-size: 15px; }
 .bricks { display: block; width: min(100%, 620px); margin: 34px 0 26px; }
 .about { max-width: 34ch; font-size: clamp(18px, 2.2vw, 23px); }
-.about + * { margin-top: 44px; }
-.empty p { margin-bottom: 20px; max-width: 34ch; }
 .credit { margin-top: 6px; font-weight: 800; }
-#player { min-height: 48px; margin: 18px 0 0; }
 footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); font-size: 15px; }
-/* The announcement. Its first 1200 by 630 pixels are also the picture that people share. */
+/* The homepage. Its first 1200 by 630 pixels are also the picture that people share. */
 .arcade { max-width: none; padding: 0 0 clamp(18px, 4vw, 44px); }
 .arcade > :not(.wall) { width: min(100% - 2 * clamp(18px, 4vw, 44px), 1092px); margin-inline: auto; }
 .wall { display: grid; grid-template: 44vh / repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 0; gap: 0 6px; overflow: hidden; }
@@ -64,18 +48,10 @@ footer { margin-top: 56px; padding-top: 18px; border-top: 4px solid var(--ink); 
 .opening .bricks { width: 100%; margin: 0; }
 .opening p { margin-bottom: 18px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .note { max-width: 58ch; font-size: clamp(18px, 2.2vw, 23px); }
-.year { margin-top: 64px; }
-.year > h2 { margin-bottom: 18px; font-size: clamp(54px, 9vw, 104px); color: #ff7c56; }
-.more { margin-top: 84px; }
-.more h2 { font-size: clamp(32px, 5vw, 52px); }
-.more p { margin: 14px 0 22px; max-width: 58ch; }
 @media (min-width: 760px) {
-    .wall { grid-template: 350px / repeat(auto-fill, minmax(max(140px, 7.6vw), 1fr)); }
+    .wall { grid-template: 350px / repeat(5, 1fr); }
     .opening { grid-template-columns: 1fr 270px; gap: 48px; align-items: center; }
     .opening p { font-size: 25px; }
-    .year { display: grid; grid-template-columns: 270px 1fr; gap: 26px; }
-    .year ul { grid-template-columns: repeat(3, 1fr); }
-    .featured { grid-template-columns: 1fr 1fr; }
     ul { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 26px; }
 }
 /* The homepage of the library. People read and copy here, so only its game treats touches as an app does. */
@@ -105,11 +81,26 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .steps button + div { display: none; padding-bottom: 24px; }
 .steps [aria-expanded=true] + div { display: grid; gap: 16px; }
 .steps div > * { min-width: 0; }
-.home .rules { grid-template-columns: 1fr; gap: 44px; }
-.rules li { display: grid; gap: 18px; align-content: start; }
-.rules li > * { min-width: 0; }
-.rules img { aspect-ratio: 3 / 2; }
-.rules h3 { margin: 0 0 8px; font-size: 24px; }
+.home .games { grid-template-columns: 1fr; gap: 48px 32px; }
+.games li { display: grid; gap: 16px; align-content: start; }
+.games img { aspect-ratio: 3 / 2; }
+.games h3 { font-size: 30px; }
+.shows { color: #ff9b80; font-size: clamp(20px, 2.4vw, 24px); font-weight: 800; line-height: 1.2; }
+.games .shows { margin: 6px 0 8px; }
+.games .play { margin-right: 14px; font-size: 18px; padding: 11px 24px; }
+.lesson h1 { margin: 34px 0 10px; max-width: none; }
+.lesson #twists { margin: 64px 0 0; font-size: clamp(30px, 4.6vw, 48px); color: #ff7c56; }
+.stage-frame { position: relative; width: min(100%, 44vh * var(--shape, 1)); margin: 4px auto 0; overflow: hidden; border-radius: 22px; background: #150f24; box-shadow: 0 0 0 4px #4a3f66; }
+.screen .stage-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; background: none; touch-action: none; }
+.stage-frame:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; }
+.screen #tools { justify-content: center; gap: 12px; }
+.screen [hidden] { display: none; }
+.screen button[aria-pressed=true] { background: #ff7c56; color: #211a35; }
+.look { color: #ff9b80; font-weight: 700; }
+.from { font-size: 14px; color: #a99cc7; }
+.steps pre { max-height: 68vh; overflow: auto; }
+.old { opacity: .5; }
+.onwards { flex-wrap: wrap; margin-top: 64px; }
 .reasons { display: grid; gap: 34px 48px; }
 .reasons > * { min-width: 0; }
 .reasons p { margin: 8px 0 0; max-width: 58ch; }
@@ -145,182 +136,19 @@ section > h2 + .reasons { margin-top: 28px; }
     .steps button, .steps pre { scroll-margin-top: 0; }
     .screen { order: 2; top: 24px; padding: 0; }
     .screen canvas, .screen p { width: min(100%, 78vh); }
-    .home .rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-    .rules li { grid-template-rows: subgrid; grid-row: span 3; }
-    .rules img { aspect-ratio: 1; }
+    .stage-frame { width: min(100%, 72vh * var(--shape, 1)); }
+    .home .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px 40px; }
     .reasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { li img { transition: none; } .home { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .home { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<header><a href="../">Web Game DSL</a><nav><a href="../retro/">Retro games</a><a href="https://github.com/pmark/web-game-dsl">Source</a></nav></header>
-<main>
-<div id="player"></div>
-<div class="featured">
-<a class="first" href="../fathom/">
-<img src="../fathom/picture.jpg" alt="">
-<div>
-<h1>Fathom</h1>
-<p>Dive through ten floors dug from a single number. Take every pearl, and race the ghosts of the AI and of your own best run.</p>
-<span class="play">Play</span>
-</div>
-</a>
-<a class="first" href="../honey-hurry/">
-<img src="../honey-hurry/picture.jpg" alt="">
-<div>
-<h1>Honey Hurry</h1>
-<p>Every flower turns out another bee. Steer the swarm around stones, bears and wasps, and bring one big load home before the rain. A hundred levels.</p>
-<span class="play">Play</span>
-</div>
-</a>
-</div>
-<ul>
-<li><a href="../cinder-keep/">
-<img src="../cinder-keep/picture.jpg" alt="" loading="lazy">
-<h2>Cinder Keep</h2>
-<p>A short roguelite. Clear five rooms, choose an upgrade after each and beat the boss.</p>
-</a></li>
-<li><a href="../peel/">
-<img src="../peel/picture.jpg" alt="" loading="lazy">
-<h2>Peel</h2>
-<p>Pull the skin off an orange. A slow pull lifts a wide sheet, a hasty one tears, and the cracked spots split first.</p>
-</a></li>
-<li><a href="../undertow/">
-<img src="../undertow/picture.jpg" alt="" loading="lazy">
-<h2>Undertow</h2>
-<p>A toy with no goal. Drop wells, whirls and magnets into tens of thousands of drifting grains, and stir.</p>
-</a></li>
-<li><a href="../ember-road/">
-<img src="../ember-road/picture.jpg" alt="" loading="lazy">
-<h2>Ember Road</h2>
-<p>Build four kinds of tower beside a road and hold it for ten waves. Oil, fire and frost change each other.</p>
-</a></li>
-<li><a href="../corner-coach/">
-<img src="../corner-coach/picture.jpg" alt="" loading="lazy">
-<h2>Corner Coach</h2>
-<p>You don’t fight. Tell an agent how to, in your own words, and call one timeout when the plan falls apart.</p>
-</a></li>
-<li><a href="../pond/">
-<img src="../pond/picture.jpg" alt="" loading="lazy">
-<h2>Pond</h2>
-<p>A fish tank that runs itself into the ground. Keep algae, minnows and pike alive together for three minutes.</p>
-</a></li>
-<li><a href="../sheepdog/">
-<img src="../sheepdog/picture.jpg" alt="" loading="lazy">
-<h2>Sheepdog</h2>
-<p>Get behind twelve sheep, squeeze them through the gate and keep the wolves off the stragglers.</p>
-</a></li>
-<li><a href="../paint-tag/">
-<img src="../paint-tag/picture.jpg" alt="" loading="lazy">
-<h2>Paint Tag</h2>
-<p>Everyone chases you. Lead them to a paint can, step on it when the crowd is there, and splash them all onto your side.</p>
-</a></li>
-<li><a href="../tinderbox/">
-<img src="../tinderbox/picture.jpg" alt="" loading="lazy">
-<h2>Tinderbox</h2>
-<p>Pick any of seven powers, see how they combine and defeat 45 enemies in 90 seconds.</p>
-</a></li>
-<li><a href="../pocket-comet/">
-<img src="../pocket-comet/picture.jpg" alt="" loading="lazy">
-<h2>Pocket Comet</h2>
-<p>Pull back, let go and knock every moon into a black hole, on four tables with sand, ice and giants. Sink several in one flick to score more.</p>
-</a></li>
-<li><a href="../star-tug/">
-<img src="../star-tug/picture.jpg" alt="" loading="lazy">
-<h2>Star Tug</h2>
-<p>Flick a tug, tow drifting crates home in one long line, and keep the line clear of the saws.</p>
-</a></li>
-<li><a href="../ducks-in-a-row/">
-<img src="../ducks-in-a-row/picture.jpg" alt="" loading="lazy">
-<h2>Ducks in a Row</h2>
-<p>Lead lost ducklings to the pond in one long row. Foxes sneak in to steal them, so quack, and the whole row quacks with you.</p>
-</a></li>
-<li><a href="../huddle/">
-<img src="../huddle/picture.jpg" alt="" loading="lazy">
-<h2>Huddle</h2>
-<p>Shovel shivering puffs together on a frozen pond. Each pair makes a bigger one, and big huddles thaw the ice. A hundred levels.</p>
-</a></li>
-<li><a href="../ring-out/">
-<img src="../ring-out/picture.jpg" alt="" loading="lazy">
-<h2>Ring Out</h2>
-<p>Bump your rivals off the ice. Everybody slides, so knock one into the next.</p>
-</a></li>
-<li><a href="../kitchen-sink/">
-<img src="../kitchen-sink/picture.jpg" alt="" loading="lazy">
-<h2>Kitchen Sink</h2>
-<p>You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.</p>
-</a></li>
-<li><a href="../chain-reaction/">
-<img src="../chain-reaction/picture.jpg" alt="" loading="lazy">
-<h2>Chain Reaction</h2>
-<p>You have one match. Wait for a crowd of drifting kegs, then set off one long chain, on a hundred levels.</p>
-</a></li>
-<li><a href="../ghost-lure/">
-<img src="../ghost-lure/picture.jpg" alt="" loading="lazy">
-<h2>Ghost Lure</h2>
-<p>Ghosts can't resist your lantern. Lead them over the traps, which pull them into another dimension, and don't let one touch you.</p>
-</a></li>
-<li><a href="../beacon-campaign/">
-<img src="../beacon-campaign/picture.jpg" alt="" loading="lazy">
-<h2>Beacon Defense</h2>
-<p>Escort a lamp barge that never stops, down winding sea canyons. Break the wrecks ahead, and be back before the drifters are.</p>
-</a></li>
-<li><a href="../beacon-3d/">
-<img src="../beacon-3d/picture.jpg" alt="" loading="lazy">
-<h2>Beacon Defense 3D</h2>
-<p>The same escort in 3D. The camera turns with the canyon, by the very rules of the flat game.</p>
-</a></li>
-<li><a href="../stunt-jet/">
-<img src="../stunt-jet/picture.jpg" alt="" loading="lazy">
-<h2>Stunt Jet</h2>
-<p>A toy jet for small hands. Take off from an airstrip, fly through hoops around an island, and land again.</p>
-</a></li>
-<li><a href="../stunt-jet-rescue/">
-<img src="../stunt-jet-rescue/picture.jpg" alt="" loading="lazy">
-<h2>Stunt Jet Rescue</h2>
-<p>Dive into the sea, leap out again, then hover to lift people out of the water and bring them home to a cheering village.</p>
-</a></li>
-<li><a href="../three-loop-roguelite/">
-<img src="../three-loop-roguelite/picture.jpg" alt="" loading="lazy">
-<h2>Core Salvage</h2>
-<p>Steer a salvage ship to both gold cores before the window closes.</p>
-</a></li>
-<li><a href="../map-sketch/">
-<img src="../map-sketch/picture.jpg" alt="" loading="lazy">
-<h2>Map Sketch</h2>
-<p>A map drawn in letters. Change a letter and the game changes with it.</p>
-</a></li>
-<li><a href="../courier/">
-<img src="../courier/picture.jpg" alt="" loading="lazy">
-<h2>Courier Run</h2>
-<p>Watch the street, make a plan, then dash home in five seconds. The streets never run out, and a bot has crossed each one first.</p>
-</a></li>
-</ul>
+<header><a href="../">Web Game DSL</a></header>
+<main class="moved">
+<h1>The games are on the homepage</h1>
+<p>You should be there in a moment.</p>
+<a class="play" href="../#games">Go to the games</a>
 </main>
-<footer>Every game here is mostly a short list of rules. <a href="../#start">See how to write one</a>.</footer>
-<script>"use strict";(()=>{var k={fox:"\u{1F98A}",panda:"\u{1F43C}",frog:"\u{1F438}",lion:"\u{1F981}",octopus:"\u{1F419}",unicorn:"\u{1F984}",turtle:"\u{1F422}",bee:"\u{1F41D}",penguin:"\u{1F427}",dinosaur:"\u{1F996}",rabbit:"\u{1F430}",whale:"\u{1F433}"},w={yellow:"#ffd23f",orange:"#ff9a4d",red:"#ff7b7b",pink:"#ffa6d3",purple:"#c3a2ff",blue:"#7cb8ff",teal:"#5fdcc8",green:"#9be072"},v={none:"",crown:"\u{1F451}",bow:"\u{1F380}",hat:"\u{1F3A9}",flower:"\u{1F338}",star:"\u2B50",heart:"\u{1F49C}",lightning:"\u26A1"},h="gamespec-players",S={id:"first",look:{animal:"fox",color:"yellow",extra:"none"}},b=new Map,m;function K(t){let{animal:e="",color:o="",extra:n=""}=t??{};return{animal:Object.hasOwn(k,e)?e:"fox",color:Object.hasOwn(w,o)?o:"yellow",extra:Object.hasOwn(v,n)?n:"none"}}function x(){try{let t=b.get(h)??localStorage.getItem(h),{players:e,now:o}=JSON.parse(t??""),n=e.filter(l=>typeof l?.id=="string"&&/^\w+$/.test(l.id)).map(({id:l,look:u})=>({id:l,look:K(u)}));if(n.length>0)return{players:n,now:n.some(({id:l})=>l===o)?o:n[0].id}}catch{}return{players:[S],now:S.id}}function X(t,e){try{localStorage.setItem(t,e),b.delete(t)}catch{b.set(t,e)}}function O(){return m??(m=x().now),m}var H=(t,e)=>`gamespec-${t===S.id?"":`player-${t}-`}${e}-`;function P(t,e){X(h,JSON.stringify({v:1,players:t,now:e}))}function g(){let{players:t,now:e}=x(),o=O(),n=l=>t.find(u=>u.id===l);return{players:t,now:n(o)??n(e)??t[0]}}function R(t){let{players:e}=x();e.some(o=>o.id===t)&&(m=t,P(e,t))}function E(t,e){return t.animal===e.animal&&t.color===e.color&&t.extra===e.extra}function I(t){let{players:e}=x();if(e.some(n=>E(n.look,t)))return;let o=Math.random().toString(36).slice(2,10);m=o,P([...e,{id:o,look:t}],o)}function $(t){let{players:e,now:o}=x(),n=e.filter(p=>p.id!==t);if(n.length===0||n.length===e.length)return;let l=o===t?n[0].id:o;m===t&&(m=l),P(n,l);let u=["best","ghost","record"].map(p=>H(t,p)),y=p=>u.some(L=>p.startsWith(L));for(let p of[...b.keys()])y(p)&&b.delete(p);try{for(let p of Object.keys(localStorage))y(p)&&localStorage.removeItem(p)}catch{}}function T(t=!1){let e=()=>{x().now!==O()&&location.reload()};addEventListener("pageshow",({persisted:o})=>{o&&e()}),t&&addEventListener("storage",e)}function z(){try{return localStorage.setItem(`${h}-try`,"1"),localStorage.removeItem(`${h}-try`),!0}catch{return!1}}var J=`
-[data-player] { display: inline-flex; align-items: center; gap: .5em; min-height: 48px; box-sizing: border-box; margin: 0; padding: 4px 18px 4px 10px; border: 3px solid #211a35; border-radius: 99px; background: #fff; color: #211a35; font: 800 18px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-[data-player][hidden] { display: none; }
-[data-face] { position: relative; display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; line-height: 1; }
-[data-face] i { position: absolute; top: -.35em; right: -.3em; font-size: .55em; font-style: normal; }
-[data-player] [data-face] { font-size: 25px; }
-[data-menu] [data-player] { align-self: center; flex: none; margin-top: 10px; }
-[data-players] { box-sizing: border-box; width: min(100% - 20px, 30rem); max-width: none; max-height: calc(100dvh - 20px); margin: auto; padding: 16px; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 26px; background: #fff; color: #211a35; font: 700 16px/1.3 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-[data-players]::backdrop { background: #080c14cc; }
-[data-players] h2 { outline: 0; margin: 0 48px 12px; font-size: 24px; line-height: 1.1; }
-[data-players] p { margin: 0 0 14px; }
-[data-players] button { margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-[data-players] button:focus-visible, [data-player]:focus-visible { outline: 4px solid #2f7cf6; outline-offset: 2px; }
-[data-players] [data-close] { position: absolute; top: 8px; right: 8px; width: 48px; height: 48px; border-radius: 50%; background: none; font-size: 24px; }
-[data-faces] { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-[data-faces] button { display: grid; place-items: center; min-height: 80px; padding: 4px; border-radius: 20px; background: none; }
-[data-players] [data-face] { font-size: 42px; }
-[data-faces] [aria-current] { background: #211a35; }
-[data-players] [data-more] { font-size: 44px; line-height: 1; background: #f0ecf7; }
-[data-players] [data-wide] { min-height: 48px; margin: 14px 4px 0; padding: 0 22px; border-radius: 99px; background: #f0ecf7; }
-[data-players] [data-wide=danger] { background: #b3261e; color: #fff; }
-@media (max-height: 420px) { [data-players] { width: min(100% - 20px, 34rem); padding: 10px; } [data-players] h2 { margin-bottom: 6px; } [data-faces] button { min-height: 70px; } [data-players] [data-face] { font-size: 36px; } [data-players] [data-wide] { margin-top: 8px; } }`,A=t=>Object.keys(t),M=t=>t[0].toUpperCase()+t.slice(1),j=({animal:t})=>M(t),B=({animal:t,color:e,extra:o})=>`${M(e)} ${t}${o==="none"?"":` with ${o}`}`;function C(t){N();let e=document.createElement("span");e.dataset.face="",e.setAttribute("aria-hidden","true"),e.style.background=w[t.color];let o=document.createElement("i");return o.textContent=v[t.extra],e.append(k[t.animal],o),e}function N(){if(document.querySelector("style[data-players-style]"))return;let t=document.createElement("style");t.dataset.playersStyle="",t.textContent=J,document.head.append(t)}function q(t){N();let e=document.createElement("button");e.type="button",e.dataset.player="",e.hidden=!z();function o(){let{look:n}=g().now;e.replaceChildren(C(n),j(n)),e.setAttribute("aria-label",`${B(n)} is playing. Change player`)}return o(),e.addEventListener("click",()=>{let n=g().now.id;W(()=>{o(),e.focus({preventScroll:!0}),g().now.id!==n&&t()})}),e}function W(t){let e=document.createElement("dialog");e.dataset.players="";for(let a of["keydown","keyup","pointerdown","touchstart"])e.addEventListener(a,r=>r.stopPropagation());e.addEventListener("click",({target:a,clientX:r,clientY:s})=>{let{left:i,right:c,top:d,bottom:f}=e.getBoundingClientRect(),F=r>=i&&r<=c&&s>=d&&s<=f;a===e&&!F&&e.close()}),e.addEventListener("close",()=>{e.remove(),t()});function o(a,r,s=e){let i=document.createElement("button");return i.type="button",i.textContent=a,i.addEventListener("click",r),s.append(i),i}function n(a){let r=document.createElement("h2");r.textContent=a,r.tabIndex=-1,e.setAttribute("aria-label",a),e.replaceChildren(r);let s=o("\u2715",()=>e.close());s.dataset.close="",s.setAttribute("aria-label","Close"),r.focus()}function l(){let a=document.createElement("div");return a.dataset.faces="",e.append(a),(r,s,i="")=>{let c=o(i,s,a);return c.setAttribute("aria-label",B(r)),c.prepend(C(r)),c}}function u(){n("Who\u2019s playing?");let{players:a,now:r}=g(),s=l();for(let{id:c,look:d}of a){let f=()=>{R(c),e.close()};c===r.id?s(d,f).setAttribute("aria-current","true"):s(d,f)}let i=o("+",()=>y());i.dataset.more="",i.setAttribute("aria-label","New player"),e.querySelector("[data-faces]")?.append(i),a.length>1&&(o("Remove a player",p).dataset.wide="")}function y(a={}){let{players:r}=g(),s=c=>!r.some(d=>E(d.look,c)),i={animal:"fox",color:"yellow",extra:"none",...a};if(a.animal)if(a.color){n("Pick an extra");let c=l();for(let d of A(v)){let f={...i,extra:d};s(f)&&c(f,()=>{I(f),e.close()})}}else{n("Pick a color");let c=l();for(let d of A(w))c({...i,color:d},()=>y({...a,color:d}))}else{n("Pick an animal");let c=l();for(let d of A(k))c({...i,animal:d},()=>y({animal:d}))}}function p(){n("Remove who?");let a=l();for(let r of g().players)a(r.look,()=>L(r));o("Back",u).dataset.wide=""}function L({id:a,look:r}){let s=j(r);n(`Remove ${s}?`);let i=document.createElement("p");i.textContent=`Everything ${s} won in every game goes too. It can\u2019t be brought back.`,e.append(C(r),i),o(`Keep ${s}`,u).dataset.wide="",o("Remove",()=>{$(a),u()}).dataset.wide="danger"}u(),document.body.append(e),e.showModal()}T(!0);document.querySelector("#player")?.append(q(()=>{}));})();
-</script>
 </body>
 </html>

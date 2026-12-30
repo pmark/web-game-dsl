@@ -50,22 +50,20 @@ Save, and tell them to watch the sky. About ten seconds into a game the rain com
 
 If they already said what they want, start now, and let them play the bee game meanwhile. If not, ask, and offer three short ideas that suit what you know of them.
 
-1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones to copy:
-   - `honey-hurry`: a swarm that grows and flows around things, a load worth risking, and a hundred levels that a bot sorted by how hard they are
-   - `hen-weather`: a small arcade game with levels and a best score
-   - `chain-reaction`: a hundred levels where one tap sets off a chain of explosions, with pictures and sounds as data
-   - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
-   - `pond`: populations that rise and crash, with buttons and taps
-   - `star-tug`: flicks, like a slingshot
-   - `rose-window`: bricks, a ball and a paddle
-   - `moth-hour`: a maze with four hunters
-   - `wrong-foot`: two thumbs, one to move and one to aim
-   - `far-orchard`: flying over a world larger than the screen
-   - `huddle`: pushing things that glide, merging two into one, and a hundred levels that bots judged
-   - `lantern-dragon`: a line that grows, where each piece has a power
+1. Make a folder for it with a name that fits. In the clone, run `npm run new -- ../firefly-jar --from sheepdog`, with the closest example. Leave out `--from` for a tiny starter of colored discs. `node bin/web-game-dsl.mjs examples` lists every example, and these are good ones. Read the lesson of the closest: it builds that game step by step, with the rules of each step and changes to try.
+   - [`honey-hurry`](https://pmark.github.io/web-game-dsl/learn/honey-hurry.md): a swarm that grows and flows around things, a load worth risking, and danger you can see coming
+   - [`tinderbox`](https://pmark.github.io/web-game-dsl/learn/tinderbox.md): powers, statuses and tags that combine without a rule for each pair (to read, not to copy)
+   - [`pond`](https://pmark.github.io/web-game-dsl/learn/pond.md): populations that rise and crash, with buttons and taps
+   - [`sheepdog`](https://pmark.github.io/web-game-dsl/learn/sheepdog.md): a crowd that runs from you, and has to be herded through a gate
+   - [`sheepdog-3d`](https://pmark.github.io/web-game-dsl/learn/sheepdog-3d.md): how to draw a flat game in 3D: models, a camera and a place
+   - [`star-tug`](https://pmark.github.io/web-game-dsl/learn/star-tug.md): pull back, let go and watch, with a line of things in tow
+   - [`map-sketch`](https://pmark.github.io/web-game-dsl/learn/map-sketch.md): levels typed as text, and how to check one that you can't see (to read, not to copy)
+   - [`kitchen-sink`](https://pmark.github.io/web-game-dsl/learn/kitchen-sink.md): every option in one game: phases, a boss, chain reactions, companions. Search it (to read, not to copy)
+
+   For mazes, bricks, a second thumb, worlds larger than the screen and much more, the authoring guide's table "Examples to copy" links to the code of other games.
 2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
-4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `lantern-dragon` or `hen-weather` shows how to draw a background.
+4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `honey-hurry` shows how to draw a background.
 5. Give it a `bot`, so that it plays itself like the bee game does.
 6. Run `npm run check` before you call it done. It checks the types and the rules, plays the game with your bots and refuses it if it is broken, and measures the frame rate in Chrome.
 
@@ -81,6 +79,6 @@ Then tell them how to share it: `npm run build` makes `dist/index.html`, one fil
 
 - [Engine README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/src/gamespec/README.md): the order in which things happen in a tick
 - [README](https://raw.githubusercontent.com/pmark/web-game-dsl/main/README.md): a whole game in one listing, then three things added to it
-- [Play the games](https://pmark.github.io/web-game-dsl/play/): what the examples look like when they are done
+- [The games](https://pmark.github.io/web-game-dsl/#games): each one can be played, and has its lesson as a page for people
 - [Game crew](https://raw.githubusercontent.com/pmark/web-game-dsl/main/crew/README.md): a lead, a maker, a playtester and an investigator, for agents that can start other agents. Add it only if the person wants it
 - [Source and issues](https://github.com/pmark/web-game-dsl)
