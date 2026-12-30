@@ -65,6 +65,18 @@ export const gather =
                 x: bear.x + 3 * Math.cos(now.tick / 9),
                 y: bear.y + 3 * Math.sin(now.tick / 9),
             };
+        // Only the bigger swarm wants to meet the other, and one bee fewer is not enough.
+        const rival = nearest('rival');
+        const drones = entities.filter(({ kind }) => kind === 'drone').length;
+        if (careful && rival && far(rival) < 9) {
+            if (workers >= drones + 4 && pollen < 6)
+                return past(now, bee.at, rival);
+            if (workers < drones + 2 && far(rival) < 5)
+                return {
+                    x: Math.min(22, Math.max(2, 2 * bee.at.x - rival.x)),
+                    y: Math.min(22, Math.max(2, 2 * bee.at.y - rival.y)),
+                };
+        }
         // It only knows about the rain once it can see it coming.
         const dry = careful ? nearest('toadstool') : undefined;
         const near = Math.min(far(home), dry ? far(dry) : 99);

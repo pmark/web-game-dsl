@@ -39,6 +39,14 @@ test('something new comes along every ten levels, alone', () => {
     });
 });
 
+test('the rival queen is the boss of every tenth level, and of no other', () => {
+    for (const level of levels)
+        expect([level, !!meadowFor(level).rival]).toEqual([
+            level,
+            level % 10 === 0,
+        ]);
+});
+
 test('they get harder', () => {
     const ease = (from: number) =>
         picks.slice(from, from + 20).reduce((sum, one) => sum + one.ease, 0) /
