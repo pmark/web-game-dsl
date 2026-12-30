@@ -250,13 +250,46 @@ export function stagesOf({ spec, steps, waits }: Lesson): GameSpec[] {
 /** A line of code, and whether it is new. */
 export type Line = Readonly<{ text: string; fresh: boolean }>;
 
-/** What tells one rule of a part from another. */
-const keyOf = (entry: Data) =>
-    'id' in entry
-        ? `${entry.id}`
-        : ['first', 'second', 'state', 'result', 'from', 'to']
-              .map((name) => entry[name])
-              .join();
+/** What tells one rule of a part from another, in words. */
+export function nameOf(entry: Data): string {
+    const { id, first, second, at, every, from, to, result } = entry;
+    const during = entry.state ? ` in ${entry.state}` : '';
+    if (id) return `${id}`;
+    if (first)
+        return `${first} and ${second}${
+            entry.speed ? ', with a speed' : ''
+        }${during}`;
+    if (result) return `${result}: ${JSON.stringify(entry.when)}`;
+    if (to) return `from ${from ?? 'any state'} to ${to}`;
+    return `at ${at}${every ? `, every ${every}` : ''}${during}`;
+}
+
+/** One rule that is new, or that takes the place of another. */
+type Change = Readonly<{ part: Part; entry: Data; old?: Data }>;
+
+/** Which rules are new or different. Nothing ever goes away. */
+export function difference(
+    before: GameSpec | undefined,
+    after: GameSpec,
+): Change[] {
+    return PARTS.flatMap((part) => {
+        const left = before ? [...listOf(before, part)] : [];
+        const fresh = listOf(after, part).filter((entry) => {
+            const text = JSON.stringify(entry);
+            const at = left.findIndex((one) => JSON.stringify(one) === text);
+            if (at >= 0) left.splice(at, 1);
+            return at < 0;
+        });
+        return fresh.map((entry) => {
+            const at =
+                part === 'spawns'
+                    ? -1
+                    : left.findIndex((one) => nameOf(one) === nameOf(entry));
+            const [old] = at < 0 ? [] : left.splice(at, 1);
+            return { part, entry, ...(old && { old }) };
+        });
+    });
+}
 
 /** The lines of `after`, and which of them `before` doesn't have. */
 function compare(before: readonly string[], after: readonly string[]): Line[] {
@@ -313,41 +346,30 @@ export function changes(before: GameSpec | undefined, after: GameSpec): Line[] {
     if (JSON.stringify(before?.limits) !== JSON.stringify(after.limits))
         say(`limits: ${print(after.limits)},`);
 
+    const all = difference(before, after);
     for (const part of PARTS) {
-        const left = before
-            ? listOf(before, part).map((entry) => JSON.stringify(entry))
-            : [];
-        /** Those that aren't the same as one from before. */
-        const fresh = listOf(after, part).filter((entry) => {
-            const at = left.indexOf(JSON.stringify(entry));
-            if (at >= 0) left.splice(at, 1);
-            return at < 0;
-        });
+        const fresh = all.filter((one) => one.part === part);
         if (fresh.length === 0) continue;
-        const olds = left.map((text) => JSON.parse(text) as Data);
         say(`${part}: [`, false);
-        const counts = new Map<string, number>();
-        const kindOf = ({ kind }: Data) => `${kind}`;
-        for (const entry of fresh) {
+        const counts = new Map<unknown, number>();
+        for (const { entry, old } of fresh) {
             if (part === 'spawns') {
-                const so = (counts.get(kindOf(entry)) ?? 0) + 1;
-                counts.set(kindOf(entry), so);
-                const all = fresh.filter(
-                    (one) => kindOf(one) === kindOf(entry),
-                ).length;
-                if (all > MANY && so === 3)
-                    say(`    // and ${all - 2} more of ${kindOf(entry)}`);
-                if (all > MANY && so > 2) continue;
+                const { kind } = entry;
+                const so = (counts.get(kind) ?? 0) + 1;
+                counts.set(kind, so);
+                const many = fresh.filter((one) => one.entry.kind === kind);
+                if (many.length > MANY && so === 3)
+                    say(`    // and ${many.length - 2} more of ${kind}`);
+                if (many.length > MANY && so > 2) continue;
             }
-            const at = olds.findIndex((one) => keyOf(one) === keyOf(entry));
-            const [was] = at < 0 || part === 'spawns' ? [] : olds.splice(at, 1);
             const write = (one: Data) =>
                 `    ${print(
                     JSON.parse(JSON.stringify(one, short)),
                     58,
                     '    ',
                 )},`.split('\n');
-            lines.push(...compare(was ? write(was) : [], write(entry)));
+            if (old) say(`    // Changed: ${nameOf(old)}`);
+            lines.push(...compare(old ? write(old) : [], write(entry)));
         }
         say('],', false);
     }

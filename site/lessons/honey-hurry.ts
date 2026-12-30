@@ -93,7 +93,8 @@ export const lesson: Lesson = {
     ],
     waits(part, entry) {
         // Winning and the end of the day come with the rain.
-        return part === 'outcomes' ? 4 : undefined;
+        const rains = part === 'timers' && (entry as { at: number }).at > 100;
+        return part === 'outcomes' || rains ? 4 : undefined;
     },
     twists: [
         {

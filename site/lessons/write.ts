@@ -141,6 +141,7 @@ export function pageParts(lesson: Lesson, read: Read) {
         GAME: escapeHtml(lesson.game),
         ID: lesson.id,
         SHOWS: escapeHtml(lesson.shows),
+        KEYS: lesson.leads ? ', or use the arrow keys' : '',
         IDEA: words(lesson.idea),
         STEPS: items(steps, true),
         TWISTS: items(twists, false),
@@ -191,9 +192,15 @@ export function plainText(lesson: Lesson, read: Read): string {
 - Source: ${REPOSITORY}/tree/main/demos/${lesson.id}
 - It runs at ${lesson.ticksPerSecond} ticks a second. Speeds are arena units per tick, and durations are ticks.
 
-Each step runs by itself. The code is taken from the finished game. An entry replaces the one with the same \`id\`, or a contact between the same two, and everything else is new. After the last step you have ${
-        lesson.borrowed ? 'the whole game' : 'all of its rules'
-    }.
+${
+    lesson.borrowed
+        ? 'Each step runs by itself. After the last one you have the whole game.'
+        : `Each step runs by itself. The code is taken from the finished game, and after the last step you have all of its rules.
+
+- An entry under \`// Changed: …\` takes the place of the one that it names. Every other entry is new.
+- Counters and states are added to the ones that are there.
+- Long lists of spawns are cut short. The files below have them all, and the order of the rules.`
+}
 
 ## Build it step by step
 

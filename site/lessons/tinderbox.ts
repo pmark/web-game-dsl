@@ -59,7 +59,7 @@ export const lesson: Lesson = {
         },
         {
             title: 'Power-ups that anyone can take',
-            about: 'A power-up applies a status to whoever touches it, and the status carries fireballs or shoots. The rules say creature and not hero, so a beetle can take the flame. The blast and the iceball wait here for powers that aren’t switched on.',
+            about: 'A power-up applies a status to whoever touches it, and the status carries fireballs or shoots. The rules say creature and not hero, so a beetle can take the flame. The blast waits here for a power that isn’t switched on.',
             look: 'This is the whole game, with the powers it opens with.',
             from: room(FIRST),
             adds: [

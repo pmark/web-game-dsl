@@ -50,8 +50,9 @@ export function show(lesson: Lesson) {
     const touch = () => {
         touchedAt = performance.now();
     };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
     /** Paused by the button, so scrolling back doesn't start it again. */
-    let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stopped = calm.matches;
     let visible = false;
     /** This page pauses or resumes now, and not somebody with the P key. */
     let settling = false;
@@ -248,7 +249,8 @@ export function show(lesson: Lesson) {
             button.closest('li')?.classList.toggle('in', built);
         });
         chosen = undefined;
-        stopped = false;
+        // Who asked for less motion presses Play.
+        stopped = calm.matches;
         touchedAt = Number.NEGATIVE_INFINITY;
         arrange();
         paint();

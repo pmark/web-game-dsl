@@ -35,7 +35,7 @@ export const lesson: Lesson = {
         {
             title: 'Hunger and young',
             about: 'A timer takes a little health from every fish, so a hungry one that finds nothing starves. Only full minnows have an emitter for young. Together these say that food decides how many fish there are.',
-            look: 'The minnows boom while there is plenty, and then most of them starve.',
+            look: 'The minnows boom while there is plenty, and then many of them starve.',
             adds: ['fry'],
         },
         {

@@ -24,23 +24,25 @@ export const lesson: Lesson = {
     steps: [
         {
             title: 'A sponge that shoots bubbles',
-            about: 'The tap drips grease that comes for you. The sponge has an emitter that aims at the nearest grease. Grease slows you with a status that lasts a second.',
+            about: 'The tap drips grease that comes for you. The sponge has an emitter that aims at the nearest grease. Grease hurts, and slows you with a status that lasts a second. A sponge that is worn out leaves a rag, a counter notices, and the game goes to a state that loses.',
             look: 'Drag to move. You shoot by yourself.',
-            adds: ['sponge', 'bubble', 'grease', 'tap', 'greased'],
+            adds: [
+                'sponge',
+                'bubble',
+                'grease',
+                'tap',
+                'greased',
+                'scrub',
+                'rag',
+                'fallen',
+                'worn',
+            ],
         },
         {
             title: 'Pop it, then wipe it up',
             about: 'Popped grease leaves one droplet, which runs away and grows back into grease if you let it. One for one, so a mess never gets out of hand. Each droplet you wipe is worth more than the last, until something hurts you.',
             look: 'A droplet gives up when it is cornered.',
-            adds: [
-                'droplet',
-                'trickle',
-                'sparkle',
-                'scrub',
-                'spots',
-                'score',
-                'streak',
-            ],
+            adds: ['droplet', 'trickle', 'sparkle', 'spots', 'score', 'streak'],
         },
         {
             title: 'Things that hurt everybody',
@@ -99,10 +101,10 @@ export const lesson: Lesson = {
             ],
         },
         {
-            title: 'A way to lose',
-            about: 'The sponge drops a rag when it is worn out, and a counter that ends the game. One more timer announces the dinner rush.',
+            title: 'A clock and a dinner rush',
+            about: 'One timer counts seconds. Another goes off once, half a minute in, as more grease walks in from the top. After three minutes the game is lost.',
             look: 'This is the whole game.',
-            adds: ['rag', 'fallen', 'worn', 'seconds', 'rush'],
+            adds: ['seconds', 'rush'],
         },
     ],
     waits: (part, entry) =>
@@ -112,7 +114,7 @@ export const lesson: Lesson = {
     twists: [
         {
             title: 'A row of sodas',
-            about: 'Seven cans across the sink. One bubble sets them all off.',
+            about: 'Six cans across the sink. One bubble sets them all off.',
             change: (rules) => ({
                 ...rules,
                 spawns: [

@@ -107,6 +107,11 @@ export const lesson: Lesson = {
                 },
                 {
                     file: 'demos/map-sketch/game.ts',
+                    from: 'export const rows',
+                    to: '];',
+                },
+                {
+                    file: 'demos/map-sketch/game.ts',
                     from: 'const { arena, spawns, at }',
                     to: 'const { arena, spawns, at }',
                 },
@@ -165,7 +170,7 @@ export const lesson: Lesson = {
         },
         {
             title: 'Fire that is catching',
-            about: 'Burning things are hot, and hot things light any walker. Don’t let a burning beetle touch you.',
+            about: 'Whatever burns is hot, and sets fire to any walker that it touches. One burning beetle can light the next.',
             change: (spec) => ({
                 ...edit(spec, 'statuses', 'burning', (status) => ({
                     ...status,

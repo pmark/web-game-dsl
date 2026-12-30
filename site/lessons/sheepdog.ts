@@ -93,7 +93,7 @@ export const lesson: Lesson = {
             about: 'Wolves only run once the dog is almost on them.',
             change: (spec) =>
                 edit(spec, 'kinds', 'wolf', (kind) =>
-                    set(kind, 'movement.1.range', 1.4),
+                    set(kind, 'movement.1.range', 1.9),
                 ),
         },
         {

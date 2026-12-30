@@ -83,6 +83,7 @@ pre b { font-weight: 500; color: #ff9b80; white-space: pre-wrap; }
 .lesson #twists { margin: 64px 0 0; font-size: clamp(30px, 4.6vw, 48px); color: #ff7c56; }
 .stage-frame { position: relative; width: min(100%, 44vh * var(--shape, 1)); margin: 4px auto 0; overflow: hidden; border-radius: 22px; background: #150f24; box-shadow: 0 0 0 4px #4a3f66; }
 .screen .stage-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0; background: none; touch-action: none; }
+.stage-frame:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 4px; }
 .screen #tools { justify-content: center; gap: 12px; }
 .screen [hidden] { display: none; }
 .screen button[aria-pressed=true] { background: #ff7c56; color: #211a35; }

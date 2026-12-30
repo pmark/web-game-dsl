@@ -5,7 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { lessons } from '../../site/lessons/all';
-import { type Lesson, changes, stagesOf } from '../../site/lessons/lesson';
+import {
+    type Lesson,
+    changes,
+    difference,
+    nameOf,
+    stagesOf,
+} from '../../site/lessons/lesson';
 import { pageParts, plainText } from '../../site/lessons/write';
 import { type GameSpec, parseGameSpec } from '../gamespec/spec';
 import { playOut } from '../gamespec/trials';
@@ -13,6 +19,18 @@ import { playOut } from '../gamespec/trials';
 const root = resolve(__dirname, '../..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
 const each = lessons.map((lesson) => [lesson.id, lesson] as const);
+const PARTS = [
+    'paths',
+    'statuses',
+    'kinds',
+    'spawns',
+    'commands',
+    'contacts',
+    'proximity',
+    'timers',
+    'transitions',
+    'outcomes',
+] as const;
 /** Half a minute. */
 const plays = (lesson: Lesson, spec: GameSpec) =>
     playOut(
@@ -39,6 +57,48 @@ describe.each(each)('the lesson for %s', (id, lesson) => {
         for (const stage of stages) plays(lesson, stage);
         for (const { change } of lesson.twists)
             if (change) plays(lesson, change(lesson.spec));
+    });
+
+    test('has steps and twists that lead to the rules they say', () => {
+        const texts = (list: readonly object[] = []) =>
+            list.map((entry) => JSON.stringify(entry)).sort();
+        const pairs: [GameSpec, GameSpec][] = [
+            ...stages.slice(1).map((after, i) => [stages[i], after] as const),
+            ...lesson.twists.flatMap(({ change }) =>
+                change ? [[lesson.spec, change(lesson.spec)] as const] : [],
+            ),
+        ].map(([before, after]) => [before, after]);
+        for (const [before, after] of pairs) {
+            const all = difference(before, after);
+            for (const part of PARTS) {
+                const list = [...((before[part] ?? []) as readonly object[])];
+                for (const { entry, old } of all.filter(
+                    (one) => one.part === part,
+                )) {
+                    if (!old) list.push(entry);
+                    else {
+                        // The name in the text has to mean only one rule.
+                        const named = list.filter(
+                            (one) => nameOf({ ...one }) === nameOf(old),
+                        );
+                        expect(named).toEqual([old]);
+                        list.splice(list.indexOf(named[0]), 1, entry);
+                    }
+                }
+                // Another map or another set of powers may leave things out.
+                if (part !== 'spawns' || stages.includes(after))
+                    expect(texts(list)).toEqual(
+                        texts(after[part] as readonly object[]),
+                    );
+            }
+        }
+    });
+
+    test('has a bot that does something', () => {
+        const idle = { ...lesson, bot: undefined };
+        expect(plays(lesson, lesson.spec).end).not.toEqual(
+            plays(idle, lesson.spec).end,
+        );
     });
 
     test('shows something new in every step and every twist', () => {
