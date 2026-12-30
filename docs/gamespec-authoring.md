@@ -1233,6 +1233,11 @@ nothing more:
 - **The panel has what the hands need**: the joystick, if the game is steered with one, the
   buttons in `tools` and a small Pause button. The joystick leans with the thumb, which may
   slide anywhere on the page.
+- **On a wide screen everything stays next to the game.** The score, the joystick and the buttons
+  never go farther than 280 pixels from it, so nothing hides in a corner of a laptop.
+- **Keys work too.** Escape and P pause. The space bar presses the button of a game that has just
+  one in `tools`. Where there is a mouse, the title and Pause menus say what steers, and buttons
+  beside the game name their keys.
 - **All other words are in menus**: the title and how to play, Pause, and how a run went. The
   words are on the cabinet's screen and the buttons on its panel.
 
@@ -1251,10 +1256,10 @@ cabinet: {
 ```
 
 A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
-Its parts are children of `body`:
+Its parts are children of `body`. It also sets the page's viewport, so a phone never zooms:
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <body>
     <div id="status"><div data-row><span id="wave"></span><span id="gold"></span></div></div>
     <div id="stage">
@@ -1275,6 +1280,7 @@ const screen = createScreen({
     stage: find('stage'),
     shape: spec.arena.width / spec.arena.height,
     status: find('status'),
+    keys: 'On a keyboard, 1 to 4 choose a tower.', // For the menus, where there is a mouse.
     togglePause: game.togglePause,
     startOver: begin,
     paused: () => ({ text: 'Tap a pad to build.' }),
