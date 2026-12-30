@@ -709,9 +709,7 @@ renderer limited to snapshot drawing and input.
 
 ## Choose the controls
 
-New games use these controls, so a player who knows one game can play the next. One older
-demo with a loop of its own doesn't yet: don't copy the controls of Core Salvage.
-Ask what
+New games use these controls, so a player who knows one game can play the next. Ask what
 the player does, and take the first row that fits:
 
 | The player | Control | How to get it | Examples |
