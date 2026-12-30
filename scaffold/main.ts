@@ -947,7 +947,8 @@ if (lone) {
 function keysOf() {
     if (game.gun) return undefined;
     // An arrow key could also move what a tap goes to, but nobody plays like that.
-    const steers = stick || (steer && !game.tap) ? 'the arrow keys steer' : '';
+    const taps = game.tap || tools.some(({ tap }) => tap);
+    const steers = stick || (steer && !taps) ? 'the arrow keys steer' : '';
     const presses = lone ? `the space bar presses ${lone.label}` : '';
     const does = [steers, presses].filter(Boolean).join(' and ');
     return does && `On a keyboard, ${does}.`;
