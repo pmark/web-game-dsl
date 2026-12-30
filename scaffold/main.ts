@@ -923,7 +923,13 @@ function beginAgain(from = first) {
     }
 }
 /** On a keyboard the only button of a game is the space bar. With more, none is the obvious one. */
-const lone = tools.length === 1 && !tools[0].tap ? tools[0] : undefined;
+const lone =
+    tools.length === 1 &&
+    !tools[0].tap &&
+    // There the space bar taps, which should do the same.
+    (!game.tap?.holds || game.tap.command === tools[0].command)
+        ? tools[0]
+        : undefined;
 if (lone) {
     buttons[0].dataset.key = 'Space';
     buttons[0].setAttribute('aria-keyshortcuts', 'Space');

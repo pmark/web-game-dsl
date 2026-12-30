@@ -1,6 +1,7 @@
 /** Flying with one thumb: a stick that appears where a finger lands, and a pilot that keeps its speed. */
 import type { GameSnapshot, Order } from './simulation.js';
 import type { Point } from './spec.js';
+import { isTyping } from './touch.js';
 
 /**
  * How something flies. The rules need a command with a `launch` that `adds`, or
@@ -195,10 +196,6 @@ export function createPilot({
     };
 }
 
-const isField = (target: EventTarget | null) =>
-    (target as Partial<Element> | null)?.closest?.('input, select, textarea') !=
-    null;
-
 /** How far a finger slides for full speed, in CSS pixels. */
 const SLIDE = 52;
 /** How far a second finger slides before it has the stick. A tap slides less. */
@@ -307,7 +304,7 @@ export function createStick(
     addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         // Letters that are typed into a field don't steer.
-        if (isField(event.target)) return;
+        if (isTyping(event.target)) return;
         const key = event.key.toLowerCase();
         if (!mine(key)) return;
         if (key.startsWith('arrow') && (playing?.() ?? true))

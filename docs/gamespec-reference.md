@@ -298,6 +298,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | joystick on screen | [createCabinet](#createcabinet) |
 | joystick or directional pad for the hero | [Stick](#stick) |
 | juice | [Burst](#burst) |
+| keys beside a text field | [isTyping](#istyping) |
 | knockback | [Push](#push) |
 | lake | [Water](#water) |
 | lake | [RippleOptions](#rippleoptions) |
@@ -643,6 +644,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
 | type a name or a seed | [isControl](#iscontrol) |
+| type a name or a seed | [isTyping](#istyping) |
 | type a seed | [createDice](#createdice) |
 | unlock levels | [WorldMap](#worldmap) |
 | unlocks that stay | [openRecord](#openrecord) |
@@ -1936,7 +1938,7 @@ How much of the screen a cabinet's parts take, in CSS pixels.
 createCabinet(host: HTMLElement, title: string, { look = {}, sticks }: Readonly<{ look?: Cabinet; sticks: number }>)
 ```
 
-Puts the parts of a cabinet around a game: the lit sign, the black frame of the screen, and the control panel with its joysticks. `createScreen` calls it and lays everything out, so use that instead. Any button with a `data-push` attribute in it is an arcade push button. Set its color with `--push`, and add `data-small` for the size of a start button. Where there is a mouse, `data-key` names the key that presses it.
+Puts the parts of a cabinet around a game: the lit sign, the black frame of the screen, and the control panel with its joysticks. `createScreen` calls it and lays everything out, so use that instead. Any button with a `data-push` attribute in it is an arcade push button. Set its color with `--push`, and add `data-small` for the size of a start button. Where there is a mouse, `data-key` names the key that presses it, if the panel is beside the game.
 
 - `push: (button: HTMLButtonElement, at?: number) => void` Makes a button an arcade push button in the panel's next color.
 - `place: (stage: HTMLElement) => void` Tells the menus where the screen and the free part of the panel are.
@@ -3850,7 +3852,7 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 | `shape` | `number \| (() => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. |
 | `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
 | `tools` | `HTMLElement` | no | Buttons that are needed while playing. They become arcade push buttons on the control panel. |
-| `keys` | `string` | no | What the keys do, such as `On a keyboard, the arrow keys steer.` The menus where play starts or goes on say it under their text, on a device with a mouse. |
+| `keys` | `string` | no | What the keys do, such as `On a keyboard, the arrow keys steer.` The Pause menu, and one whose title is the game's, say it under their text on a device with a mouse. |
 | `togglePause` | `() => void` | yes | Pauses the game, or goes on with it. |
 | `startOver` | `() => void` | yes | Ends the run and starts a new one. Do what Play again does: go back to the first level with a score of 0, stop any timer that would start the next level, and keep best scores and unlocks. |
 | `sounds` | `object` | no | Adds a switch for the sound to the menus. |
@@ -3882,9 +3884,9 @@ Where the game goes, and how large it is there. It goes between its score and th
 createScreen(options: ScreenOptions)
 ```
 
-Makes a page feel like an app that is an arcade cabinet: a lit sign with the game's name, the score and the game on a black screen, and a control panel with a joystick and push buttons where the hands are. The game is as large as the device allows, and nothing scrolls. A Pause button, Escape or P opens a menu with Resume, Start over and the sound. All other words belong in menus, which show their words on the screen and their buttons on the panel. The parts must be children of the page's `body`. Call `changed` when the game's phase changes and `show` for the menus before and after a run. The joystick leans by itself. The page's viewport tag should have `viewport-fit=cover`. The scaffold does all of this already.
+Makes a page feel like an app that is an arcade cabinet: a lit sign with the game's name, the score and the game on a black screen, and a control panel with a joystick and push buttons where the hands are. The game is as large as the device allows, and nothing scrolls. A Pause button, Escape or P opens a menu with Resume, Start over and the sound. All other words belong in menus, which show their words on the screen and their buttons on the panel. The parts must be children of the page's `body`. Call `changed` when the game's phase changes and `show` for the menus before and after a run. The joystick leans by itself. It sets the page's viewport tag, so that a phone never zooms and the game reaches past the notch. The scaffold does all of this already.
 
-- `show: (menuShown: Menu) => void` Shows a menu. One that doesn't end anything also has the switch for the sound.
+- `show: (shown: Menu) => void` Shows a menu of the page's own. One that doesn't end anything also has the switch for the sound.
 - `hide: () => void` Hides the menu that is open.
 - `changed: (to: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
 - `fit: () => void` Lays the screen out again, after `shape` changed.
@@ -4541,6 +4543,14 @@ isControl(target: EventTarget | null): boolean
 ```
 
 Whether a touch or a key there is for a button, a field or a menu, and not for the game.
+
+### isTyping
+
+```ts
+isTyping(target: EventTarget | null): boolean
+```
+
+Whether a key there is typed into a field, and so isn't for the game.
 
 ### touchLikeApp
 

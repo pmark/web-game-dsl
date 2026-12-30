@@ -7,7 +7,7 @@ import {
     createSimulation,
 } from './simulation.js';
 import type { GameSpec, Point } from './spec.js';
-import { isControl, touchLikeApp } from './touch.js';
+import { isControl, isTyping, touchLikeApp } from './touch.js';
 
 /**
  * Where a run is: `ready` before it starts, `playing`, `paused`, or `over`
@@ -591,6 +591,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         if (
             !event.repeat &&
             !event.defaultPrevented &&
+            !isTyping(event.target) &&
             event.key.toLowerCase() === 'p'
         ) {
             // Or the page's screen, which hears it too, would go on at once.

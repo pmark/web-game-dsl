@@ -1236,7 +1236,8 @@ nothing more:
 - **On a wide screen everything stays next to the game.** The score, the joystick and the buttons
   never go farther than 280 pixels from it, so nothing hides in a corner of a laptop.
 - **Keys work too.** Escape and P pause. The space bar presses the button of a game that has just
-  one in `tools`. Where there is a mouse, the buttons name their keys and the menus say what steers.
+  one in `tools`. Where there is a mouse, the title and Pause menus say what steers, and buttons
+  beside the game name their keys.
 - **All other words are in menus**: the title and how to play, Pause, and how a run went. The
   words are on the cabinet's screen and the buttons on its panel.
 
@@ -1255,7 +1256,7 @@ cabinet: {
 ```
 
 A page of your own gets the same from [createScreen](gamespec-reference.md#createscreen).
-Its parts are children of `body`:
+Its parts are children of `body`. It also sets the page's viewport, so a phone never zooms:
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">

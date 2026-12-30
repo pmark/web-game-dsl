@@ -138,6 +138,12 @@ describe('createScreen', () => {
             hit(key);
             expect([phase, menu().hidden]).toEqual(['playing', true]);
         }
+        // From a menu that Pause led to, Escape never goes on with the run.
+        hit('Escape');
+        screen.show({ title: 'Combos', actions: [] });
+        hit('Escape');
+        expect(phase).toBe('paused');
+        go('playing');
         const field = document.body.appendChild(
             document.createElement('input'),
         );
@@ -147,17 +153,43 @@ describe('createScreen', () => {
         expect([hit('Escape'), phase]).toEqual([false, 'over']);
     });
 
+    test('P pauses once on a page where `play` has heard it first', () => {
+        go('playing');
+        const heard = (event: KeyboardEvent) => {
+            event.preventDefault();
+            go('paused');
+        };
+        // On the way down, so before the screen.
+        addEventListener('keydown', heard, true);
+        document.body.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'p',
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+        removeEventListener('keydown', heard, true);
+        expect(phase).toBe('paused');
+    });
+
+    test('no phone can zoom the page', () => {
+        const tags = document.querySelectorAll('meta[name=viewport]');
+        expect(tags).toHaveLength(1);
+        expect(tags[0].getAttribute('content')).toContain('user-scalable=no');
+    });
+
     test('its menus say what the keys do where there is a mouse', () => {
         const actions = [{ label: 'Play', press: () => undefined }];
-        const said = (mouse: boolean, ends = false) => {
+        const said = (mouse: boolean, ends = false, title = 'Sheepdog') => {
             Object.assign(globalThis, {
                 matchMedia: () => ({ matches: mouse }),
             });
-            screen.show({ title: 'A game', text: 'Herd.', actions, ends });
+            screen.show({ title, text: 'Herd.', actions, ends });
             return menu().querySelector('p')?.textContent;
         };
         expect(said(true)).toBe('Herd.\n\nThe arrow keys steer.');
         expect(said(true, true)).toBe('Herd.');
+        expect(said(true, false, 'Start afresh?')).toBe('Herd.');
         expect(said(false)).toBe('Herd.');
         Reflect.deleteProperty(globalThis, 'matchMedia');
     });

@@ -144,7 +144,7 @@ const STYLE = `
 [data-cabinet][data-screen=beside] > [data-part=pause][data-push][data-push] { --tall: 46px; --lower: 8px; grid-area: 1/4/3/5; }
 [data-cabinet][data-screen=beside] > [data-part=tools] { --tall: var(--size, 68px); grid-area: 1/4/4/5; align-self: end; flex-wrap: wrap; padding: 84px 0 12px; gap: 8px 2px; }
 /* On a phone the thumbs are low. Any taller, and the buttons are level with the joystick. */
-@media (min-height: 600px) { [data-cabinet][data-screen=beside] > [data-part=tools][data-part] { grid-row: 3; align-self: center; padding-block: 0; } }
+@media (min-height: 600px) { [data-cabinet][data-screen=beside]:not([data-sticks="2"]) > [data-part=tools][data-part] { grid-row: 3; align-self: center; padding-block: 0; } }
 @media (hover: hover) and (pointer: fine) { [data-cabinet][data-screen=beside] [data-push][data-key]::after { content: attr(data-key); margin-top: -5px; font-weight: 600; font-size: .86em; } }
 [data-cabinet][data-screen=beside] > [data-part=status]:empty { display: none; }
 [data-cabinet] [data-tally] { justify-content: space-between; }
@@ -178,7 +178,7 @@ const STYLE = `
  *
  * Any button with a `data-push` attribute in it is an arcade push button. Set
  * its color with `--push`, and add `data-small` for the size of a start button.
- * Where there is a mouse, `data-key` names the key that presses it.
+ * Where there is a mouse, `data-key` names the key that presses it, if the panel is beside the game.
  *
  * @ideas arcade cabinet; arcade push button; joystick on screen
  */
@@ -241,7 +241,15 @@ export function createCabinet(
             : balls[0]?.getBoundingClientRect().right ?? all.left;
         const places = {
             screen,
-            frame,
+            // A menu with much to say takes the whole height, also where the frame doesn't.
+            frame: beside
+                ? {
+                      x: frame.left,
+                      y: all.top,
+                      width: frame.width,
+                      height: all.height,
+                  }
+                : frame,
             panel: {
                 x: left,
                 y: all.top,
