@@ -4,7 +4,7 @@
  * `arcade` is the arcade's address, with a slash at its end. Leave it empty while the
  * arcade isn't open yet. The pages then say so, and lead nowhere else.
  */
-export const arcade = '';
+export const arcade = 'https://arcade.martianrover.com/';
 
 /** Each old address, and the game's address in the arcade. */
 export const moved = {
