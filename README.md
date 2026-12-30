@@ -253,8 +253,9 @@ to show one thing.
 | [Pond](demos/pond/README.md) | A world that runs itself |
 | [Sheepdog](demos/sheepdog/README.md) | Animals with minds of their own |
 | [Sheepdog 3D](demos/sheepdog-3d/README.md) | The same rules, drawn in 3D |
-
-[Kitchen Sink](demos/kitchen-sink/README.md) uses every option once. It is a reference and a test, not a case study.
+| [Star Tug](demos/star-tug/README.md) | A whole game played with one gesture |
+| [Map Sketch](demos/map-sketch/README.md) | A map typed as text, that anyone can change |
+| [Kitchen Sink](demos/kitchen-sink/README.md) | Every option of the engine, working in one game |
 
 Copy one into its own folder to start from it: `npm run new -- ../my-game --from sheepdog`.
 `node bin/web-game-dsl.mjs examples` lists those that can be copied.

@@ -56,7 +56,7 @@ test('the fox carries fire to a slime, though no rule names the two', () => {
 });
 
 test('the rules shown from games are still in those games', () => {
-    expect(caseStudies()).toHaveLength(4);
+    expect(caseStudies()).toHaveLength(7);
 });
 
 test('the engine names what does exist', () => {

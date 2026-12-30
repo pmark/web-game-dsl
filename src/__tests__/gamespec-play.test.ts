@@ -482,6 +482,7 @@ function gamePages() {
     expect(pages).toEqual([
         'scaffold/main.ts',
         'demos/kitchen-sink/main.ts',
+        'demos/map-sketch/main.ts',
         'demos/tinderbox/main.ts',
     ]);
     return pages;

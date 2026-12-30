@@ -22,6 +22,8 @@ export default {
   testMatch: [
     "<rootDir>/src/__tests__/**/*.test.ts",
     "<rootDir>/demos/kitchen-sink/*.test.ts",
+    "<rootDir>/demos/map-sketch/*.test.ts",
+    "<rootDir>/demos/star-tug/*.test.ts",
     "<rootDir>/scripts/courier-benchmark/*.test.ts",
     "<rootDir>/demos/tinderbox/*.test.ts",
     "<rootDir>/demos/pond/*.test.ts",

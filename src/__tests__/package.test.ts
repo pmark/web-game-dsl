@@ -97,7 +97,7 @@ describe('llms.txt', () => {
         const offered = [...text.matchAll(/^ {3}- `([\w-]+)`:/gm)].map(
             ([, id]) => id,
         );
-        expect(offered).toHaveLength(4);
+        expect(offered).toHaveLength(5);
         expect(offered.filter((id) => !examples.includes(id))).toEqual([]);
     });
 });

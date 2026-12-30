@@ -35,7 +35,6 @@ export const moved = {
             'polar-eddy',
             'ring-out',
             'rose-window',
-            'star-tug',
             'undertow',
             'wrong-foot',
             'yeti-airlift',
@@ -49,6 +48,5 @@ export const moved = {
     arcade: 'retro/',
     retro: 'retro/',
     // Not in the arcade.
-    'map-sketch': '',
     'three-loop-roguelite': '',
 };

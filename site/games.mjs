@@ -2,8 +2,8 @@
  * The case studies, in the order the site shows them.
  *
  * Every directory under demos/ is published. Each is here to show one thing that the
- * library is good at, which `shows` says. One that is missing here, such as Kitchen
- * Sink, still gets its page, but nothing on the site leads to it.
+ * library is good at, which `shows` says. One that is missing here
+ * still gets its page, but nothing on the site leads to it.
  *
  * `picture` says how to reach a good moment for the game's picture:
  *   open     added to the address, such as `?autoplay` to let a bot play
@@ -41,5 +41,22 @@ export const games = [
         about: 'The rules, sounds, bots and buttons are the flat game’s. Only the pictures are new.',
         // The build has no graphics processor, so it has to ask for the 3D picture.
         picture: { open: '?autoplay&3d', seconds: 9 },
+    },
+    {
+        id: 'star-tug',
+        shows: 'A whole game played with one gesture',
+        about: 'Flick a tug, tow drifting crates home in one long line, and keep the line clear of the saws.',
+    },
+    {
+        id: 'map-sketch',
+        shows: 'A map typed as text, that anyone can change',
+        about: 'The letters under the game are its map. Change one, and the game changes with it.',
+        picture: { press: 'text=Play', seconds: 1 },
+    },
+    {
+        id: 'kitchen-sink',
+        shows: 'Every option of the engine, working in one game',
+        about: 'You are a sponge in a greasy sink. Pop the grease, wipe it up and pull the plug.',
+        picture: { open: '?autoplay', seconds: 9 },
     },
 ];

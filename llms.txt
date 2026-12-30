@@ -55,8 +55,9 @@ If they already said what they want, start now, and let them play the bee game m
    - `pond`: populations that rise and crash, with buttons and taps
    - `sheepdog`: a crowd that runs from you, and has to be herded through a gate
    - `sheepdog-3d`: the same game drawn in 3D
+   - `star-tug`: pull back, let go and watch, with a line of things in tow
 
-   For flicks, mazes, bricks, a second thumb, worlds larger than the screen and much more, the authoring guide's table "Examples to copy" links to the code of other games.
+   For mazes, bricks, a second thumb, worlds larger than the screen and much more, the authoring guide's table "Examples to copy" links to the code of other games.
 2. In the new folder, run `npm install` and follow its `AGENTS.md`. It says which guides to read, how to check the game and what to report. Don't follow the `AGENTS.md` in the clone, which is for people who change the library itself.
 3. Run `npm run dev` there as soon as one thing works, so that they can watch the game grow. Say when there is something new to try.
 4. Give it a look of its own early: a background, a few colors that belong together, and something that moves from the first second. `scene` in the `game.ts` of `honey-hurry` shows how to draw a background.

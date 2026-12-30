@@ -1,5 +1,8 @@
 # Kitchen Sink
 
+**A case study in how the options fit together.** It is the longest game here, because nothing is
+left out. Look an option up in it rather than reading it from the top.
+
 You are a sponge in a greasy sink. The game uses every GameSpec option, so it is
 both the sample to copy from and the place to try an engine change.
 

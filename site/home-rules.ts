@@ -3,8 +3,11 @@
  * and the README shows the same ones, so neither can say something untrue.
  */
 import { rules as honeyHurry, meadowFor } from '../demos/honey-hurry/spec';
+import { kitchenSink } from '../demos/kitchen-sink/game';
+import { rows } from '../demos/map-sketch/game';
 import { pond } from '../demos/pond/spec';
 import { sheepdog } from '../demos/sheepdog/spec';
+import { tug } from '../demos/star-tug/game';
 import { room } from '../demos/tinderbox/game';
 import {
     type Contact,
@@ -238,6 +241,8 @@ function contactIn(spec: GameSpec, one: string, other: string): Contact {
 export function caseStudies() {
     const sheep = sheepdog.kinds.find(({ id }) => id === 'sheep');
     if (!sheep?.movement) throw new Error('Sheepdog has no sheep any more');
+    const soda = kitchenSink.kinds.find(({ id }) => id === 'soda');
+    if (!soda) throw new Error('Kitchen Sink has no soda any more');
     return [
         {
             id: 'honey-hurry',
@@ -262,6 +267,24 @@ export function caseStudies() {
             title: 'Animals with minds of their own',
             about: 'This is all a sheep knows. The jams at the gate, the splits and the stragglers come from it. The same rules also play in 3D.',
             rule: { id: sheep.id, movement: sheep.movement },
+        },
+        {
+            id: 'star-tug',
+            title: 'A whole game in one gesture',
+            about: 'Pull back, let go and watch. The dock counts each crate in a line and pays ten times the count, so a long, risky line is worth much more.',
+            rule: contactIn(tug, 'dock', 'towed'),
+        },
+        {
+            id: 'map-sketch',
+            title: 'A map you can type',
+            about: 'Each letter is a thing: # is a wall, ~ a bog, g a gem and b a beetle. The rules never mention a place, so they work on any map you type.',
+            rule: rows.slice(0, 12),
+        },
+        {
+            id: 'kitchen-sink',
+            title: 'Every option in one game',
+            about: 'The place to look up how an option is used. A soda can that is hit leaves a splash, and the splash hits other cans, so one bubble can set off a row.',
+            rule: soda,
         },
     ];
 }

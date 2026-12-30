@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <title>Map Sketch</title>
+        <style>
+            body { font-family: system-ui, sans-serif; background: #17332c; color: #f3ead3; }
+            #score { font-weight: 700; font-size: 17px; white-space: pre-wrap; }
+            #sketch textarea, #sketch pre { box-sizing: border-box; width: 100%; margin: 12px 0 0; padding: 10px; border: 0; border-radius: 12px; text-align: left; }
+            /* Smaller text than this makes an iPhone zoom in on the box. */
+            #sketch textarea { background: #f3ead3; color: #1c2b26; font: 16px/1.1 ui-monospace, Menlo, monospace; letter-spacing: 2px; resize: none; }
+            #sketch pre { background: #102620; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+            #sketch pre.bad { background: #6d2230; }
+        </style>
+    </head>
+    <body>
+        <div id="status"><span id="score"></span></div>
+        <div id="stage">
+            <canvas id="ground" aria-hidden="true"></canvas>
+            <canvas id="arena"></canvas>
+        </div>
+        <script type="module" src="./main.ts"></script>
+    </body>
+</html>

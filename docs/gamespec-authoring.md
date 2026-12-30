@@ -87,7 +87,7 @@ handles drawing, input and frame rate.
 
 ## Examples to copy
 
-The library comes with four case studies, each here to show one thing well:
+The library comes with seven case studies, each here to show one thing well:
 
 | Case study | What it shows |
 | --- | --- |
@@ -95,8 +95,11 @@ The library comes with four case studies, each here to show one thing well:
 | [Tinderbox](../demos/tinderbox/README.md) | Powers that combine in ways nobody wrote down |
 | [Pond](../demos/pond/README.md) | A world that runs itself |
 | [Sheepdog](../demos/sheepdog/README.md), and [in 3D](../demos/sheepdog-3d/README.md) | Animals with minds of their own, and that the rules don't care how a game is drawn |
+| [Star Tug](../demos/star-tug/README.md) | A whole game played with one gesture |
+| [Map Sketch](../demos/map-sketch/README.md) | A map typed as text, that anyone can change |
+| [Kitchen Sink](../demos/kitchen-sink/README.md) | Every option of the engine, working in one game |
 
-`npm run new -- ../my-game --from pond` copies one into a folder of its own, except Tinderbox, which has a page of its own to read. For anything
+`npm run new -- ../my-game --from pond` copies one into a folder of its own, except Tinderbox, Map Sketch and Kitchen Sink, which have pages of their own to read. For anything
 narrower, look here. Games with a link to GitHub used to be in this repository and have moved to
 an arcade. Their code is as it was then, so read them for the idea and check each option in
 [the reference](gamespec-reference.md).
@@ -120,7 +123,7 @@ an arcade. Their code is as it was then, so read them for the idea and check eac
 | A next level after a win, a little harder each time | [Sheepdog](../demos/sheepdog/README.md) |
 | A swarm that grows and flows around obstacles, a load worth risking, and danger you can see coming | [Honey Hurry](../demos/honey-hurry/README.md) |
 | A leader that stands out from its swarm | [Honey Hurry](#a-leader-that-stands-out-from-its-swarm) |
-| Maps drawn as text | [Map Sketch](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/map-sketch/README.md) |
+| Maps drawn as text | [Map Sketch](../demos/map-sketch/README.md) |
 | Repeatable luck: loot, critical hits, random places | [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) |
 | Followers that join and walk in a line | [Ducks in a Row](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/ducks-in-a-row/README.md) |
 | Merging two into one | [Huddle](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/huddle/README.md) |
@@ -143,7 +146,7 @@ an arcade. Their code is as it was then, so read them for the idea and check eac
 | A world that goes on in every direction, whirlpools, and things that split | [Polar Eddy](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/polar-eddy/README.md) |
 | Tap to jump, driving over smooth hills that change your speed, two guns, and bombs that change the road | [Crater Post](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/crater-post/README.md) |
 | Enemies that learn how you move, and a second thumb that aims | [Wrong Foot](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/wrong-foot/README.md) |
-| Flicks in a game that the scaffold draws | [Star Tug](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/star-tug/README.md) |
+| Flicks in a game that the scaffold draws | [Star Tug](../demos/star-tug/README.md) |
 | Escorting something that never stops, down a winding canyon with wind that bends shots, and a map of places to choose from | [Beacon Defense](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/beacon-campaign/README.md) |
 | A 3D scene behind the game, with a camera that directs itself | [3D background](#3d-background) |
 | A whole game in 3D, with a camera that follows from behind | [Sheepdog 3D](../demos/sheepdog-3d/README.md) |
@@ -567,7 +570,7 @@ const spec: GameSpec = { version: 1, arena, spawns, counters: { gems: at.g.lengt
 
 `seek` and `pointer` walk straight and get stuck behind walls, unless you give them
 [`route: true`](../src/gamespec/README.md#17-ways-around-walls-route).
-[Map Sketch](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/map-sketch/README.md) is a game with a map you can edit
+[Map Sketch](../demos/map-sketch/README.md) is a game with a map you can edit
 while it runs.
 
 ## Rules that combine
@@ -770,7 +773,7 @@ For a game of [flicks](../src/gamespec/README.md#15-flicks-launch-bounce-frictio
 add `flick: { command: 'flick', reach: 7 }` to the definition. It names a command
 with a `launch` effect and how far to pull back for full strength. The page then
 turns a press, a pull and a release into that command and draws the aim.
-[Star Tug](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/star-tug/README.md) does this.
+[Star Tug](../demos/star-tug/README.md) does this.
 
 For buttons, a live count and a bot, add any of these to the definition.
 [Pond](../demos/pond/game.ts) uses them all:
