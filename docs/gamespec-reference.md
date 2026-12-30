@@ -3282,7 +3282,7 @@ Source: [`src/gamespec/playerPicker.ts`](../src/gamespec/playerPicker.ts)
 createFace(look: Look): HTMLElement
 ```
 
-Draws a player: the animal on its color, with its extra. Its size follows the font's.
+Draws a player: the animal on its color, with its sticker. Its size follows the font's.
 
 ### createPlayerButton
 
@@ -3290,7 +3290,7 @@ Draws a player: the animal on its color, with its extra. Its size follows the fo
 createPlayerButton(changed: () => void): HTMLButtonElement
 ```
 
-A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, and the plus makes a new one in three taps, from an animal, a color and a little extra. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
+A button that shows who plays, and opens the choice of players when it is pressed: a tap on a player changes who plays, the brush beside one changes how they look, and the plus makes a new one in three taps, from an animal, a color and a sticker. The arcade's page of games has one. The scaffold shows one on the title of a game once a device has more than one player, or always with `players`. It is hidden where the page may not store anything. Put it where nothing is being played. Every game saves for the player who was chosen, so neither the button nor a game needs to know about the other.
 
 ## players.ts
 
@@ -3304,7 +3304,7 @@ A picture from `ANIMALS`, which is also the player's name: `fox`, `panda`, `frog
 type Animal = | 'fox' | 'panda' | 'frog' | 'lion' | 'octopus' | 'unicorn' | 'turtle' | 'bee' | 'penguin' | 'dinosaur' | 'rabbit' | 'whale'
 ```
 
-- `ANIMALS`: The animals that players choose from. A player is an animal on a color, with a little extra if they like, so nobody has to type or read.
+- `ANIMALS`: The animals that players choose from. A player is an animal on a color, with a sticker, so nobody has to type or read.
 ### Color
 
 A color from `COLORS`: `yellow`, `orange`, `red`, `pink`, `purple`, `blue`, `teal`, `green`.
@@ -3316,13 +3316,13 @@ type Color = | 'yellow' | 'orange' | 'red' | 'pink' | 'purple' | 'blue' | 'teal'
 - `COLORS`: The colors behind a player's animal.
 ### Extra
 
-A little thing to wear from `EXTRAS`: `none`, `crown`, `bow`, `hat`, `flower`, `star`, `heart`, `lightning`.
+A sticker from `EXTRAS`: `crown`, `bow`, `hat`, `flower`, `star`, `heart`, `lightning`. Nobody chooses `none`: a player saved with it gets a sticker when the list is read.
 
 ```ts
 type Extra = | 'none' | 'crown' | 'bow' | 'hat' | 'flower' | 'star' | 'heart' | 'lightning'
 ```
 
-- `EXTRAS`: The little extras that a player's animal can wear.
+- `EXTRAS`: The stickers that players choose from.
 ### Look
 
 How a player looks. No two players on a device look the same.
@@ -3331,7 +3331,7 @@ How a player looks. No two players on a device look the same.
 | --- | --- | --- | --- |
 | `animal` | `Animal` | yes | Also the player's name. |
 | `color` | `Color` | yes | What is behind the animal. |
-| `extra` | `Extra` | yes | What the animal wears. |
+| `extra` | `Extra` | yes | The player's sticker. |
 
 ### Player
 
@@ -3383,6 +3383,15 @@ addPlayer(look: Look)
 ```
 
 Adds a player who has saved nothing yet, and lets them play. Does nothing if someone looks like that.
+
+
+### changeLook
+
+```ts
+changeLook(id: string, look: Look)
+```
+
+Gives a player another look. What they saved stays theirs. Does nothing if someone else looks like that.
 
 
 ### removePlayer

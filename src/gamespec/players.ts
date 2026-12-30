@@ -23,8 +23,8 @@ export type Animal =
     | 'whale';
 
 /**
- * The animals that players choose from. A player is an animal on a color, with a little
- * extra if they like, so nobody has to type or read.
+ * The animals that players choose from. A player is an animal on a color, with a
+ * sticker, so nobody has to type or read.
  *
  * @ideas avatars; pick your animal
  */
@@ -70,8 +70,9 @@ export const COLORS = {
 } satisfies Record<Color, string>;
 
 /**
- * A little thing to wear from `EXTRAS`: `none`, `crown`, `bow`, `hat`, `flower`,
- * `star`, `heart`, `lightning`.
+ * A sticker from `EXTRAS`: `crown`, `bow`, `hat`, `flower`, `star`, `heart`,
+ * `lightning`. Nobody chooses `none`: a player saved with it gets a sticker when the
+ * list is read.
  */
 export type Extra =
     | 'none'
@@ -83,7 +84,7 @@ export type Extra =
     | 'heart'
     | 'lightning';
 
-/** The little extras that a player's animal can wear. */
+/** The stickers that players choose from. */
 export const EXTRAS = {
     none: '',
     crown: '👑',
@@ -105,7 +106,7 @@ export type Look = Readonly<{
     animal: Animal;
     /** What is behind the animal. */
     color: Color;
-    /** What the animal wears. */
+    /** The player's sticker. */
     extra: Extra;
 }>;
 
@@ -164,6 +165,26 @@ function lookOf(look: Partial<Look> | undefined): Look {
     };
 }
 
+/**
+ * Gives a sticker to everyone who was made before each player had one, without making
+ * two players look the same. It is stored with the next change to the list.
+ */
+function withStickers(players: readonly Player[]): Player[] {
+    const all = [...players];
+    all.forEach(({ id, look }, at) => {
+        if (look.extra !== 'none') return;
+        const extra = (Object.keys(EXTRAS) as Extra[]).find(
+            (one) =>
+                one !== 'none' &&
+                !all.some((other) =>
+                    isSameLook(other.look, { ...look, extra: one }),
+                ),
+        );
+        if (extra) all[at] = { id, look: { ...look, extra } };
+    });
+    return all;
+}
+
 /** The list as it is stored, also by another page. A damaged one counts as none. */
 function stored(): { players: Player[]; now: string } {
     try {
@@ -177,13 +198,13 @@ function stored(): { players: Player[]; now: string } {
             .map(({ id, look }) => ({ id, look: lookOf(look) }));
         if (known.length > 0)
             return {
-                players: known,
+                players: withStickers(known),
                 now: known.some(({ id }) => id === now) ? now : known[0].id,
             };
     } catch {
         // Nothing yet, or a page that may not store anything.
     }
-    return { players: [FIRST], now: FIRST.id };
+    return { players: withStickers([FIRST]), now: FIRST.id };
 }
 
 function put(key: string, text: string) {
@@ -245,6 +266,20 @@ export function addPlayer(look: Look) {
     const id = Math.random().toString(36).slice(2, 10);
     playing = id;
     write([...players, { id, look }], id);
+}
+
+/**
+ * Gives a player another look. What they saved stays theirs. Does nothing if someone
+ * else looks like that.
+ */
+export function changeLook(id: string, look: Look) {
+    const { players, now } = stored();
+    if (players.some((one) => one.id !== id && isSameLook(one.look, look)))
+        return;
+    write(
+        players.map((one) => (one.id === id ? { id, look } : one)),
+        now,
+    );
 }
 
 /** Removes a player and everything they saved, for good. The last one always stays. */
