@@ -865,6 +865,8 @@ const run = play(game.spec, {
     },
     changed(now) {
         phase = now;
+        // Whatever Listen was saying stops when play goes on.
+        if (game.howTo && phase === 'playing') sayAloud('');
         document.body.classList.toggle('playing', phase !== 'ready');
         if (phase === 'ready') {
             tally.clear();
@@ -918,23 +920,37 @@ function explains(): {
     actions: MenuAction[];
 } {
     const { howTo, instructions } = game;
-    if (!howTo || !game.sprites)
-        return { menu: { text: instructions }, actions: [] };
-    const how = createHowTo(howTo, game.sprites.pictures, {
-        floor: game.floor,
-        words: instructions,
-    });
+    const words = { menu: { text: instructions }, actions: [] };
+    if (!howTo || !game.sprites) return words;
+    let how: ReturnType<typeof createHowTo>;
+    try {
+        how = createHowTo(howTo, game.sprites.pictures, {
+            floor: game.floor,
+            words: instructions,
+        });
+    } catch (error) {
+        // A misspelled picture must not keep anyone from playing.
+        console.error(error);
+        return words;
+    }
     let reads = false;
     return {
         menu: { content: how.element },
         actions: [
-            {
-                label: 'Listen',
-                icon: 'listen',
-                small: true,
-                stays: true,
-                press: () => sayAloud(howTo.say),
-            },
+            // Only where the device has a voice.
+            ...('speechSynthesis' in globalThis
+                ? [
+                      {
+                          label: 'Listen',
+                          icon: 'listen' as const,
+                          small: true,
+                          stays: true,
+                          press: () => {
+                              sayAloud(howTo.say);
+                          },
+                      },
+                  ]
+                : []),
             {
                 label: () => (reads ? 'Pictures' : 'Words'),
                 icon: 'words',
@@ -942,14 +958,20 @@ function explains(): {
                 stays: true,
                 press: () => {
                     reads = how.more();
+                    // The menu fits its words again.
+                    dispatchEvent(new Event('resize'));
                 },
             },
         ],
     };
 }
+let taught = false;
 /** Shows a new player the hand on the real control, until they touch something. */
 function teach() {
-    if (!game.howTo || autoplay) return;
+    // Once in a visit, and never under a menu, such as a map of places.
+    if (!game.howTo || !game.sprites || autoplay || taught) return;
+    if (document.querySelector('[data-menu]:not([hidden])')) return;
+    taught = true;
     const { hand } = game.howTo;
     showHand(
         hand,

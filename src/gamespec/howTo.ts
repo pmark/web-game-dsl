@@ -134,15 +134,15 @@ const STYLE = `
 @keyframes how-to-slide { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
 @keyframes how-to-up { from { transform: translateY(14px); } to { transform: translateY(-14px); } }
 @keyframes how-to-pull { from { transform: translate(8px, -6px); } to { transform: translate(-6px, 4px); } }
-/* A phone on its side has little height, so the words go beside the pictures. */
+/* A phone on its side has little height, which then sets the size. */
 @media (orientation: landscape) and (max-height: 500px) {
-[data-how-to] { gap: 6px; }
-[data-how-to] li { --pic: min(10.5cqw, 14dvh); }
-[data-how-to] li { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 5px 10px; }
-[data-how-to] [data-row] { justify-content: flex-start; padding: 0; }
-[data-how-to] b { font-size: 1.05em; text-align: left; padding-right: calc(var(--pic) * .6); }
-[data-how-to] [data-mark] { top: 50%; translate: 0 -50%; }
+[data-how-to] { gap: 5px; }
+[data-how-to] li { --pic: min(15cqw, 11dvh); gap: 2px; padding: 5px 8px; }
+[data-how-to] b { font-size: 1em; }
 }
+/* A browser without container units gets a size that fits a small phone. */
+@supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } }
+[data-how-to-read] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves] { animation: none; } }`;
 
 const fail = (what: string): never => {
@@ -287,13 +287,19 @@ export function createHowTo(
     words.dataset.howToMore = '';
     words.textContent = options.words ?? '';
     words.hidden = true;
-    element.append(style, list, words);
+    // Whoever hears the page gets every word, because the pictures say nothing aloud.
+    const read = document.createElement('p');
+    read.dataset.howToRead = '';
+    read.textContent = options.words || howTo.say;
+    list.setAttribute('aria-hidden', 'true');
+    element.append(style, read, list, words);
     return {
         element,
         /** Shows the words in place of the pictures, or the pictures again. */
         more() {
             words.hidden = !words.hidden;
             list.hidden = !words.hidden;
+            read.hidden = !words.hidden;
             return !words.hidden;
         },
     };
@@ -301,7 +307,9 @@ export function createHowTo(
 
 /**
  * Reads a sentence aloud in the voice of the device, where it has one. Call it
- * from a press, because phones allow no sound before one. Returns whether it could.
+ * from a press, because phones allow no sound before one. Returns whether it could,
+ * so a page can leave the button out where nothing would be heard. An empty text
+ * stops what is being said.
  *
  * @ideas read instructions aloud; spoken instructions; voice for players who can't read
  */
@@ -309,6 +317,8 @@ export function sayAloud(text: string): boolean {
     const voice = globalThis.speechSynthesis;
     if (!voice || typeof SpeechSynthesisUtterance === 'undefined') return false;
     voice.cancel();
+    // Nothing to say stops what is being said, as when play begins.
+    if (!text) return true;
     const said = new SpeechSynthesisUtterance(text);
     said.rate = 0.9;
     voice.speak(said);
@@ -323,32 +333,41 @@ export function sayAloud(text: string): boolean {
  * @ideas show the gesture on the real control; first seconds tutorial; ghost hand; coach mark
  */
 export function showHand(hand: Hand, over: Element): () => void {
-    const box = over.getBoundingClientRect();
-    const size = Math.max(84, Math.min(150, Math.min(box.width, box.height)));
     const holder = document.createElement('div');
     holder.dataset.howTo = '';
-    holder.style.cssText = `container-type: normal; position: fixed; z-index: 9; display: block; pointer-events: none; left: ${
-        box.left + box.width / 2 - size / 2
-    }px; top: ${
-        box.top + box.height / 2 - size / 2
-    }px; width: ${size}px; height: ${size}px; max-height: none;`;
     const style = document.createElement('style');
     style.textContent = STYLE;
     // The stick is already there, so only the finger is drawn over it.
     const drawn = hand === 'stick' ? finger(62, 40, 0.9) : HANDS[hand];
-    holder.append(
-        style,
-        markup(
-            `<svg viewBox="0 0 100 100" width="${size}" height="${size}" data-hand="${hand}" aria-hidden="true">${drawn}</svg>`,
-        ),
+    const picture = markup(
+        `<svg viewBox="0 0 100 100" data-hand="${hand}" aria-hidden="true">${drawn}</svg>`,
     );
+    holder.append(style, picture);
+    /** Puts it over the control, also after the phone is turned. */
+    const place = () => {
+        const box = over.getBoundingClientRect();
+        const size = Math.max(
+            84,
+            Math.min(150, Math.min(box.width, box.height)),
+        );
+        holder.style.cssText = `container-type: normal; position: fixed; z-index: 9; display: block; pointer-events: none; left: ${
+            box.left + box.width / 2 - size / 2
+        }px; top: ${
+            box.top + box.height / 2 - size / 2
+        }px; width: ${size}px; height: ${size}px;`;
+        picture.setAttribute('width', String(size));
+        picture.setAttribute('height', String(size));
+    };
+    place();
     document.body.append(holder);
     const done = () => {
         holder.remove();
         removeEventListener('pointerdown', done, true);
         removeEventListener('keydown', done, true);
+        removeEventListener('resize', place);
     };
     addEventListener('pointerdown', done, true);
     addEventListener('keydown', done, true);
+    addEventListener('resize', place);
     return done;
 }

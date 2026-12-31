@@ -646,7 +646,8 @@ game, and a `WARN` is for you to look into.
 | `hidden-danger` | A timer takes what the player earned, or health, and nothing appears, changes or sounds in the three seconds before. A counter on the page that a timer drains in steps of at most a quarter of its start is fine | `FAIL` |
 | `sudden-loss` | More than one loss in ten came with nothing moving near the player, no sound or burst before it, and no clock or counter on the page that runs out in small steps | `FAIL`, or `WARN` for a time limit while a counter goes up |
 | `silent-loss` | Losing makes no sound or burst | `WARN` |
-| `words-only` | The game has no [`howTo`](#say-how-to-play-in-pictures), so only someone who reads can learn it from the title screen | `WARN` |
+| `words-only` | The game has pictures but no [`howTo`](#say-how-to-play-in-pictures), so only someone who reads can learn it from the title screen | `WARN` |
+| `how-to` | Its `howTo` names a picture that is missing, says too much, or the game has no `sprites` to draw it with. The page then shows the words | `FAIL` |
 | `unused-rules`, `useless-rules` | Rules that never acted, or that change nothing when they are taken out | `WARN`, or `FAIL` for more than a quarter of the rules |
 
 Bots only find what they run into, so a rule in `unused-rules` may only need a
@@ -795,11 +796,12 @@ howTo: {
 - **Three words or fewer under a picture,** for whoever sits beside the child. More than
   four are refused.
 - **`say` is read aloud** by the Listen button, in the voice of the device. Keep it to one
-  or two short sentences.
+  or two short sentences. A device without a voice has no Listen button.
 - **`instructions` stay.** The Words button shows them, for a grown-up.
 
-Play's button gets a triangle, so nobody has to read its name. `npm run check:game` warns
-about a game without a `howTo`. A page of your own gets the same pictures from
+Play and Resume get a triangle, so nobody has to read their names. Someone who hears the
+page with a screen reader gets the words of `instructions`. `npm run check:game` warns
+about a game with pictures and no `howTo`, and refuses a `howTo` that can't be drawn. A page of your own gets the same pictures from
 [createHowTo](gamespec-reference.md#createhowto), as a menu's `content`.
 
 ## Change the game

@@ -1,5 +1,6 @@
 /** Plays a game with bots and looks for what makes a game broken, however good it looks. */
 import { createLevels } from '../src/gamespec/arcade.js';
+import { checkHowTo } from '../src/gamespec/howTo.js';
 import { type Moment, readMoments } from '../src/gamespec/moments.js';
 import { createPilot } from '../src/gamespec/pilot.js';
 import { randomFrom } from '../src/gamespec/random.js';
@@ -625,7 +626,18 @@ export function checkGame(
         );
     }
 
-    if (!game.howTo)
+    if (game.howTo) {
+        try {
+            if (!game.sprites)
+                throw new Error(
+                    'howTo: it draws the pictures of `sprites`, and the game has none',
+                );
+            checkHowTo(game.howTo, game.sprites.pictures);
+            report('how-to', 'pass', 'Its three pictures can be drawn.');
+        } catch (error) {
+            report('how-to', 'fail', (error as Error).message);
+        }
+    } else if (game.sprites)
         report(
             'words-only',
             'warn',

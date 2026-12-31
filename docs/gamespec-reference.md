@@ -2653,7 +2653,7 @@ Draws a how-to as three pictures, to put in a menu as its `content`. `floor` is 
 sayAloud(text: string): boolean
 ```
 
-Reads a sentence aloud in the voice of the device, where it has one. Call it from a press, because phones allow no sound before one. Returns whether it could.
+Reads a sentence aloud in the voice of the device, where it has one. Call it from a press, because phones allow no sound before one. Returns whether it could, so a page can leave the button out where nothing would be heard. An empty text stops what is being said.
 
 ### showHand
 

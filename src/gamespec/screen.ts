@@ -322,7 +322,11 @@ export function createScreen(options: ScreenOptions) {
                 title: 'Paused',
                 ...more,
                 actions: [
-                    { label: 'Resume', press: options.togglePause },
+                    {
+                        label: 'Resume',
+                        icon: 'play',
+                        press: options.togglePause,
+                    },
                     ...actions,
                     {
                         label: 'Start over',

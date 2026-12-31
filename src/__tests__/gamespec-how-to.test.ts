@@ -52,13 +52,41 @@ describe('how to play in three pictures', () => {
     it('swaps the pictures for the words and back', () => {
         const how = createHowTo(howTo, pictures, { words: 'All the rules.' });
         const list = how.element.querySelector('ol') as HTMLElement;
-        const words = how.element.querySelector('p') as HTMLElement;
+        const words = how.element.querySelector(
+            '[data-how-to-more]',
+        ) as HTMLElement;
         expect([list.hidden, words.hidden]).toEqual([false, true]);
         expect(how.more()).toBe(true);
         expect([list.hidden, words.hidden]).toEqual([true, false]);
         expect(words.textContent).toBe('All the rules.');
         expect(how.more()).toBe(false);
         expect([list.hidden, words.hidden]).toEqual([false, true]);
+    });
+
+    it('gives whoever hears the page every word, and the hand follows its control', () => {
+        const how = createHowTo(howTo, pictures, { words: 'All the rules.' });
+        const read = how.element.querySelector('[data-how-to-read]');
+        expect(read?.textContent).toBe('All the rules.');
+        expect(
+            how.element.querySelector('ol')?.getAttribute('aria-hidden'),
+        ).toBe('true');
+        // While the words show, they are not read twice.
+        how.more();
+        expect((read as HTMLElement).hidden).toBe(true);
+
+        const control = document.createElement('div');
+        let left = 100;
+        control.getBoundingClientRect = () =>
+            ({ left, top: 0, width: 100, height: 100 }) as DOMRect;
+        document.body.append(control);
+        const done = showHand('stick', control);
+        const hand = document.querySelector('[data-hand]')
+            ?.parentElement as HTMLElement;
+        expect(hand.style.left).toBe('100px');
+        left = 300;
+        dispatchEvent(new Event('resize'));
+        expect(hand.style.left).toBe('300px');
+        done();
     });
 
     it('refuses a picture that is missing, and too many words', () => {
