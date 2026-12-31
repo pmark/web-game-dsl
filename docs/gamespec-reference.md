@@ -3069,13 +3069,16 @@ One piece of a model. Lengths are in arena units and go forward, to the left and
 | `arc` | `number` | no | How much of a `ring` or a `disc` there is, from 0 to 1. Defaults to all of it. |
 | `glows` | `true` | no | Shines by itself instead of being lit. |
 | `clear` | `number` | no | See-through, from 0 for not there to 1 for solid. It always `glows`. |
-| `hinge` | `Triple` | no | Where it hangs, for `spins`, `swings`, `folds` and `flung`: forward, left and up. Defaults to its own middle. |
+| `hinge` | `Triple` | no | Where it hangs, for `spins`, `swings`, `strides`, `folds` and `flung`: forward, left and up. Defaults to its own middle. |
 | `folds` | `Triple` | no | Turns by this many degrees around the forward, left and up lines of its `hinge` when it folds in, as a flight's `wheels` say. |
 | `spins` | `number` | no | Turns round and round, at this many full turns a second. Negative goes the other way. |
 | `swings` | `object` | no | Swings around its hinge `far` degrees to both sides, once `every` so many seconds: like a wing if it `rolls`, or else like a tail. |
 | `swings.far` | `number` | yes | Degrees to each side. |
 | `swings.every` | `number` | yes | Seconds for one swing there and back. |
 | `swings.rolls` | `true` | no | Swings up and down, like a wing. |
+| `strides` | `object` | no | Swings around its hinge `far` degrees forward and back, like a leg, and only as the model goes: once there and back `every` so many arena units. It stands straight when the model stands still. Give the other legs a negative `far`. It does nothing in a `flight` or on a prop. |
+| `strides.far` | `number` | yes | Degrees to each side. Negative starts the other way. |
+| `strides.every` | `number` | yes | Arena units that the model goes in one swing there and back. |
 | `slides` | `object` | no | Slides this far, forward, left and up, `every` so many seconds, and starts again. It grows and shrinks at the ends. |
 | `slides.far` | `Triple` | yes | How far, from its start to its end. |
 | `slides.every` | `number` | yes | Seconds that it takes. |
@@ -3094,7 +3097,7 @@ Parts that look and move alike, joined into one shape.
 | `geometry` | `BufferGeometry` | yes | All of its parts in one, with their colors. |
 | `glows` | `boolean` | yes | Whether it shines by itself. |
 | `clear` | `number` | yes | How see-through it is, where 1 is solid. |
-| `motion` | `( into: Matrix4, seconds: number, fold?: number, age?: number, ) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, and `age` how many seconds there has been one of its kind. |
+| `motion` | `( into: Matrix4, seconds: number, fold?: number, age?: number, gone?: number, pace?: number, ) => Matrix4` | no | Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, `age` how many seconds there has been one of its kind, `gone` how many arena units it has walked, and `pace` how much it strides, from 0 when it stands to 1. |
 | `settles` | `number` | yes | Seconds until it lies still, if it is `flung`. |
 
 ### moldParts

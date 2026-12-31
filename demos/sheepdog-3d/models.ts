@@ -2,7 +2,7 @@
 import type { Part, Triple } from '../../src/gamespec/models';
 import type { Model } from '../../src/gamespec/scene3d';
 
-/** Four legs that step in turn, for a body this long, wide and high off the ground. */
+/** Four legs that step in turn, once `every` so many arena units, for a body this long, wide and high off the ground. */
 const legs = (
     color: string,
     [long, wide, high]: Triple,
@@ -20,7 +20,7 @@ const legs = (
         at: [(front * long) / 2, (side * wide) / 2, high / 2],
         size: [thick, thick, high],
         hinge: [(front * long) / 2, (side * wide) / 2, high],
-        swings: { far: 24 * front * side, every },
+        strides: { far: 34 * front * side, every },
     }));
 
 /** The coat of a sheep, which is the same one whether it is penned or not. */
@@ -28,7 +28,7 @@ const sheep: Model = {
     heads: true,
     shadow: 1.7,
     parts: [
-        ...legs('#33302e', [0.7, 0.5, 0.45], 0.16, 0.5),
+        ...legs('#33302e', [0.7, 0.5, 0.45], 0.16, 1.2),
         {
             shape: 'ball',
             color: '#fbf7ec',
@@ -72,7 +72,7 @@ const hound = (
     heads: true,
     shadow,
     parts: [
-        ...legs(mark, [0.95, 0.36, 0.55], 0.17, 0.32),
+        ...legs(mark, [0.95, 0.36, 0.55], 0.17, 1.8),
         {
             shape: 'ball',
             color: coat,

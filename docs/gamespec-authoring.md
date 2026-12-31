@@ -948,7 +948,7 @@ export const game: GameDefinition = {
 
 - **`models` replace `sprites`.** Build each kind from [parts](gamespec-reference.md#part):
   plain shapes with a place, a size and a color, forward, left and up. Parts can spin,
-  swing like a wing or slide like a gust. Keep them at the size of the kind's `radius`.
+  swing like a wing, stride like a leg or slide like a gust. Keep them at the size of the kind's `radius`.
 - **`setting` is the world of a level.** `land` is a function for the height of the
   ground, `water` fills what is under 0, and `props` are trees, rocks and houses. The
   land only shows. Cliffs that stop someone need a solid kind in the rules, from the
