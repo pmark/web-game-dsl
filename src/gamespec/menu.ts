@@ -54,6 +54,8 @@ export type MenuAction = Readonly<{
     stays?: boolean;
     /** Shares a row with another small one. */
     small?: boolean;
+    /** A sign on a cabinet's push button, for a player who can't read its name: `play` is a triangle, `listen` a loudspeaker and `words` an open book. */
+    icon?: 'play' | 'listen' | 'words';
 }>;
 
 /**
@@ -194,11 +196,12 @@ export function createMenu(
         if (content) said.append(content);
         let shownAt = 0;
         const buttons = (menu.actions ?? []).map((action) => {
-            const { label, press, stays, small } = action;
+            const { label, press, stays, small, icon } = action;
             const read = () => (typeof label === 'string' ? label : label());
             const button = add('button', read(), row) as HTMLButtonElement;
             button.type = 'button';
             if (small) button.dataset.small = '';
+            if (icon) button.dataset.icon = icon;
             button.addEventListener('click', () => {
                 if (ends && performance.now() - shownAt < TOO_SOON_MS) return;
                 if (!stays) hide();

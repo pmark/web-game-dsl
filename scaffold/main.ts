@@ -9,6 +9,7 @@ import {
 import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
 import { createGauge } from '../src/gamespec/gauge.js';
+import { createHowTo, sayAloud, showHand } from '../src/gamespec/howTo.js';
 import { showSticks } from '../src/gamespec/joystick.js';
 import { createLevelGrid } from '../src/gamespec/levelGrid.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
@@ -886,6 +887,8 @@ const run = play(game.spec, {
     },
     changed(now) {
         phase = now;
+        // Whatever Listen was saying stops when play goes on.
+        if (game.howTo && phase === 'playing') sayAloud('');
         document.body.classList.toggle('playing', phase !== 'ready');
         if (phase === 'ready') {
             tally.clear();
@@ -969,19 +972,101 @@ function goOn() {
     enterLevel();
 }
 
+/**
+ * How to play, for a menu: the three pictures of `howTo` with buttons to hear
+ * them and to read the words, or only the words.
+ */
+function explains(): {
+    menu: Pick<Menu, 'text' | 'content'>;
+    actions: MenuAction[];
+} {
+    const { howTo, instructions } = game;
+    const words = { menu: { text: instructions }, actions: [] };
+    if (!howTo || !game.sprites) return words;
+    let how: ReturnType<typeof createHowTo>;
+    try {
+        how = createHowTo(howTo, game.sprites.pictures, {
+            floor: game.floor,
+            words: instructions,
+            button: game.cabinet?.buttons?.[0],
+        });
+    } catch (error) {
+        // A misspelled picture must not keep anyone from playing.
+        console.error(error);
+        return words;
+    }
+    let reads = false;
+    return {
+        menu: { content: how.element },
+        actions: [
+            // Only where the device has a voice.
+            ...('speechSynthesis' in globalThis
+                ? [
+                      {
+                          label: 'Listen',
+                          icon: 'listen' as const,
+                          small: true,
+                          stays: true,
+                          press: () => {
+                              sayAloud(howTo.say);
+                          },
+                      },
+                  ]
+                : []),
+            {
+                label: () => (reads ? 'Pictures' : 'Words'),
+                icon: 'words',
+                small: true,
+                stays: true,
+                press: () => {
+                    reads = how.more();
+                    // The menu fits its words again.
+                    dispatchEvent(new Event('resize'));
+                },
+            },
+        ],
+    };
+}
+let taught = false;
+/** Shows a new player the hand on the real control, until they touch something. */
+function teach() {
+    // Once in a visit, and never under a menu, such as a map of places.
+    if (!game.howTo || !game.sprites || autoplay || taught) return;
+    if (document.querySelector('[data-menu]:not([hidden])')) return;
+    taught = true;
+    const { hand } = game.howTo;
+    showHand(
+        hand,
+        (hand === 'stick' && document.querySelector('[data-part=joystick]')) ||
+            stage,
+    );
+}
 /** The ways to start a game: go on where the last one was, start a new one or choose a level. */
 function starts(afresh = 'Play'): MenuAction[] {
     const far = farthest();
+    /** A game from its beginning, where a new player sees the hand. */
+    const fresh: MenuAction = {
+        label: afresh,
+        icon: 'play',
+        press: () => {
+            beginAgain();
+            teach();
+        },
+    };
     if (!game.levels)
         return far > 1
             ? [
-                  { label: 'Continue', press: () => beginAgain(far) },
+                  {
+                      label: 'Continue',
+                      icon: 'play',
+                      press: () => beginAgain(far),
+                  },
                   ...choices(),
               ]
-            : [{ label: afresh, press: () => beginAgain() }];
+            : [fresh];
     if (isKept() && saved?.read())
         return [
-            { label: 'Continue', press: goOn },
+            { label: 'Continue', icon: 'play', press: goOn },
             { label: 'New game', press: () => beginAgain(1), small: true },
             ...choices(),
         ];
@@ -989,8 +1074,12 @@ function starts(afresh = 'Play'): MenuAction[] {
         game.levels.camps && isKept() ? campOf(game.levels.camps, far) : 1;
     return [
         camp > 1
-            ? { label: `Level ${camp}`, press: () => beginAgain(camp) }
-            : { label: afresh, press: () => beginAgain() },
+            ? {
+                  label: `Level ${camp}`,
+                  icon: 'play',
+                  press: () => beginAgain(camp),
+              }
+            : fresh,
         ...choices(),
     ];
 }
@@ -1067,12 +1156,18 @@ const screen = createScreen({
         else beginAgain();
     },
     sounds,
-    paused: () => ({
-        text: game.instructions,
-        actions: places?.snapshot().won.length
-            ? [{ label: 'Map', press: showMap, small: true }]
-            : choices(),
-    }),
+    paused: () => {
+        const how = explains();
+        return {
+            ...how.menu,
+            actions: [
+                ...(places?.snapshot().won.length
+                    ? [{ label: 'Map', press: showMap, small: true }]
+                    : choices()),
+                ...how.actions,
+            ],
+        };
+    },
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
@@ -1103,20 +1198,34 @@ if (autoplay) beginAgain();
 else {
     const record = score === undefined || game.places ? 0 : bestHere().read();
     const there = saved?.read()?.level ?? (game.levels ? 1 : farthest());
+    const how = explains();
+    const picker =
+        game.players || readPlayers().players.length > 1
+            ? createPlayerButton(() => location.reload())
+            : undefined;
+    const content = document.createElement('div');
+    content.style.display = 'contents';
+    if (how.menu.content) content.append(how.menu.content);
+    if (picker) content.append(picker);
     offer({
         title: game.title,
-        text: game.instructions,
+        text: how.menu.text,
         lines: [
             ...(there > 1 ? [['Level', String(there)] as const] : []),
             ...(record ? [['Best', String(record)] as const] : []),
         ],
-        content:
-            game.players || readPlayers().players.length > 1
-                ? createPlayerButton(() => location.reload())
-                : undefined,
-        actions:
-            askedLevel > 1
-                ? [{ label: 'Play', press: () => beginAgain() }]
-                : starts(),
+        content: content.childElementCount ? content : undefined,
+        actions: [
+            ...(askedLevel > 1
+                ? [
+                      {
+                          label: 'Play',
+                          icon: 'play' as const,
+                          press: () => beginAgain(),
+                      },
+                  ]
+                : starts()),
+            ...how.actions,
+        ],
     });
 }

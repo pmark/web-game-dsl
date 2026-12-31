@@ -182,6 +182,14 @@ export const game: GameDefinition = {
         buttons: ['#e5582a', '#ffc91f'],
     },
     instructions: `Pull back anywhere and let go to flick the tug. Crates it touches line up behind it. Tow them to the green dock: the longer the line, the more each one is worth. Saws cut the line but not the tug. Get ${GOAL} points with ${FUEL} flicks.`,
+    howTo: {
+        hand: 'flick',
+        hero: 'tug',
+        do: 'Pull back, let go',
+        get: { pictures: ['crate', 'dock'], words: 'Tow crates home' },
+        avoid: { pictures: ['saw'], words: 'Watch out for saws' },
+        say: 'Pull back and let go. Tow the crates home.',
+    },
     flick: { command: 'flick', reach: REACH },
     gauge: {
         counter: 'fuel',

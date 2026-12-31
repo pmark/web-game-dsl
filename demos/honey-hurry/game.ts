@@ -121,6 +121,14 @@ export const game: GameDefinition = {
     title: 'Honey Hurry',
     instructions:
         'Slide your thumb to fly the queen, and her swarm follows. Only she can bring the honey home, so get back before the rain. Slow down for brambles: they daze fast bees.',
+    howTo: {
+        hand: 'stick',
+        hero: 'queen',
+        do: 'Push the stick',
+        get: { pictures: ['flower', 'openHive'], words: 'Flowers, then home' },
+        avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' },
+        say: 'Fly to the flowers. Then bring everyone home.',
+    },
     ticksPerSecond: 20,
     cabinet: {
         panel: '#f2a72a',
