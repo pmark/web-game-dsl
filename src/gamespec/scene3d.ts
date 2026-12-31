@@ -215,6 +215,8 @@ const MOST_PUFFS = 220;
 /** Pieces fall this much faster each second, unless their burst says how much. */
 const FALLS = 14;
 const DRAG = 0.3;
+/** Slower than this, in arena units a second, is standing still. */
+const WALKS = 0.15;
 const UP = new Vector3(0, 0, 1);
 const NO_PLOT: Plot = { arena: { width: 0, height: 0 } };
 
@@ -324,6 +326,8 @@ function createCrowd(
                 id: number;
                 fold?: number;
                 age?: number;
+                gone?: number;
+                pace?: number;
             }>[],
             seconds: number,
         ) {
@@ -343,6 +347,8 @@ function createCrowd(
                             seconds + copy.id * 0.37,
                             copy.fold,
                             copy.age,
+                            copy.gone,
+                            copy.pace,
                         );
                         matrix.multiplyMatrices(copy.matrix, inner);
                         mesh.setMatrixAt(i, matrix);
@@ -887,7 +893,10 @@ export function createScene3D(
     let old: World | undefined;
     let view: ChaseView | undefined;
     /** What is known of each entity that is drawn. */
-    let seen = new Map<number, Point & { way: number; age: number }>();
+    let seen = new Map<
+        number,
+        Point & { way: number; age: number; gone: number; pace: number }
+    >();
     /** Since when each entity has been of its kind, in seconds of the game. */
     let turned = new Map<number, { kind: string; since: number }>();
     let words: { at: Vector3; text: string; color: string; left: number }[] =
@@ -1065,7 +1074,13 @@ export function createScene3D(
         const known: typeof seen = new Map();
         const copies = new Map<
             string,
-            { matrix: Matrix4; id: number; age: number }[]
+            {
+                matrix: Matrix4;
+                id: number;
+                age: number;
+                gone: number;
+                pace: number;
+            }[]
         >();
         const under: { matrix: Matrix4; id: number }[] = [];
         for (const { id, kind, at, statuses = [] } of entities) {
@@ -1087,7 +1102,14 @@ export function createScene3D(
             }
             // It stays new until it has moved, so that a shot never flies sideways.
             const age = (was?.age ?? 0) + (was ? passed : 0);
-            known.set(id, { ...at, way, age });
+            // Legs go as far as it does, and come to rest when it stops.
+            const gone = (was?.gone ?? 0) + far;
+            const walks = !calm && passed > 0 && far / passed > WALKS;
+            const pace =
+                (was?.pace ?? 0) +
+                ((walks ? 1 : 0) - (was?.pace ?? 0)) *
+                    (1 - Math.exp(-10 * passed));
+            known.set(id, { ...at, way, age, gone, pace });
             const place = new Vector3(across(spec, at.x), along(spec, at.y), 0);
             const floor = ground(at);
             const grown = calm ? 1 : Math.min(1, 0.35 + age * 4);
@@ -1120,6 +1142,8 @@ export function createScene3D(
                 list.push({
                     id,
                     age: ageOf({ id, kind }),
+                    gone,
+                    pace,
                     matrix: new Matrix4().compose(
                         place,
                         turn,

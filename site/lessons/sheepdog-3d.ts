@@ -58,7 +58,7 @@ export const lesson: Lesson = {
         },
         {
             title: 'A model for each kind',
-            about: 'A model is a list of plain shapes: balls, pillars and boxes, with a color, a place and a size. Forward comes first, then left, then up. Legs swing from a hinge. There are no files to load, so an agent can write one.',
+            about: 'A model is a list of plain shapes: balls, pillars and boxes, with a color, a place and a size. Forward comes first, then left, then up. Legs stride from a hinge as it walks. There are no files to load, so an agent can write one.',
             look: 'The dog and the wolf are one shape in two coats.',
             source: [{ file: MODELS, from: 'const sheep: Model', to: '};' }],
         },

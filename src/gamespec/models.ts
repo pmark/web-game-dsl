@@ -66,7 +66,7 @@ export type Part = Readonly<{
     glows?: true;
     /** See-through, from 0 for not there to 1 for solid. It always `glows`. */
     clear?: number;
-    /** Where it hangs, for `spins`, `swings`, `folds` and `flung`: forward, left and up. Defaults to its own middle. */
+    /** Where it hangs, for `spins`, `swings`, `strides`, `folds` and `flung`: forward, left and up. Defaults to its own middle. */
     hinge?: Triple;
     /** Turns by this many degrees around the forward, left and up lines of its `hinge` when it folds in, as a flight's `wheels` say. */
     folds?: Triple;
@@ -80,6 +80,13 @@ export type Part = Readonly<{
         every: number;
         /** Swings up and down, like a wing. */
         rolls?: true;
+    }>;
+    /** Swings around its hinge `far` degrees forward and back, like a leg, and only as the model goes: once there and back `every` so many arena units. It stands straight when the model stands still. Give the other legs a negative `far`. It does nothing in a `flight` or on a prop. */
+    strides?: Readonly<{
+        /** Degrees to each side. Negative starts the other way. */
+        far: number;
+        /** Arena units that the model goes in one swing there and back. */
+        every: number;
     }>;
     /** Slides this far, forward, left and up, `every` so many seconds, and starts again. It grows and shrinks at the ends. */
     slides?: Readonly<{
@@ -113,12 +120,14 @@ export type Cluster = Readonly<{
     glows: boolean;
     /** How see-through it is, where 1 is solid. */
     clear: number;
-    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, and `age` how many seconds there has been one of its kind. */
+    /** Where it is `seconds` into the game, inside its model. Nothing if it stands still. `fold` is how far it is folded in, from 0 to 1, `age` how many seconds there has been one of its kind, `gone` how many arena units it has walked, and `pace` how much it strides, from 0 when it stands to 1. */
     motion?: (
         into: Matrix4,
         seconds: number,
         fold?: number,
         age?: number,
+        gone?: number,
+        pace?: number,
     ) => Matrix4;
     /** Seconds until it lies still, if it is `flung`. */
     settles: number;
@@ -218,6 +227,7 @@ function shapeOf({ shape, top = 1, thick = 0.05, arc = 1 }: Part) {
 
 const UP = new Vector3(0, 0, 1);
 const FORWARD = new Vector3(1, 0, 0);
+const LEFT = new Vector3(0, 1, 0);
 const three = (value: Part['size']): Triple =>
     typeof value === 'number' ? [value, value, value] : value;
 const degrees = Math.PI / 180;
@@ -254,15 +264,23 @@ function flight(
 }
 
 function motionOf(part: Part): Cluster['motion'] {
-    const { spins, swings, slides, folds, flung } = part;
-    if (!spins && !swings && !slides && !folds && !flung) return undefined;
+    const { spins, swings, strides, slides, folds, flung } = part;
+    if (!spins && !swings && !strides && !slides && !folds && !flung)
+        return undefined;
     const hinge = new Vector3(...(part.hinge ?? part.at ?? [0, 0, 0]));
     const back = new Matrix4().makeTranslation(hinge.clone().negate());
     const turn = new Quaternion();
     const place = new Vector3();
     const size = new Vector3(1, 1, 1);
     const folded = new Quaternion();
-    return (into, seconds, fold = 0, age = Number.POSITIVE_INFINITY) => {
+    return (
+        into,
+        seconds,
+        fold = 0,
+        age = Number.POSITIVE_INFINITY,
+        gone = 0,
+        pace = 0,
+    ) => {
         place.copy(hinge);
         if (swings)
             turn.setFromAxisAngle(
@@ -272,6 +290,16 @@ function motionOf(part: Part): Cluster['motion'] {
                     degrees,
             );
         else turn.setFromAxisAngle(UP, (spins ?? 0) * seconds * Math.PI * 2);
+        if (strides)
+            turn.multiply(
+                folded.setFromAxisAngle(
+                    LEFT,
+                    Math.sin((gone / strides.every) * Math.PI * 2) *
+                        strides.far *
+                        pace *
+                        degrees,
+                ),
+            );
         if (folds) {
             const [x, y, z] = folds.map((far) => far * fold * degrees);
             turn.multiply(folded.setFromEuler(new Euler(x, y, z)));
@@ -339,14 +367,23 @@ function join(parts: readonly Part[]) {
 export function moldParts(parts: readonly Part[]): Cluster[] {
     const groups = new Map<string, Part[]>();
     for (const part of parts) {
-        const { spins, swings, slides, folds, flung, clear = 1 } = part;
-        const moves = spins || swings || slides || folds || flung;
+        const {
+            spins,
+            swings,
+            strides,
+            slides,
+            folds,
+            flung,
+            clear = 1,
+        } = part;
+        const moves = spins || swings || strides || slides || folds || flung;
         const key = JSON.stringify([
             clear < 1 ? clear : part.glows ?? false,
             moves
                 ? [
                       spins,
                       swings,
+                      strides,
                       slides,
                       folds,
                       flung,

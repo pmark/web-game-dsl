@@ -172,6 +172,40 @@ describe('models', () => {
     });
 });
 
+describe('legs', () => {
+    const hinge = [0.5, 0.2, 1] as const;
+    const [{ motion }] = moldParts([
+        {
+            shape: 'pillar',
+            color: '#fff',
+            at: [0.5, 0.2, 0.5],
+            size: [0.2, 0.2, 1],
+            hinge,
+            strides: { far: 30, every: 2 },
+        },
+    ]);
+    /** Where the foot is after this far, at this pace. */
+    const foot = (gone: number, pace: number, seconds = 0) => {
+        const matrix = new Matrix4();
+        motion?.(matrix, seconds, 0, 0, gone, pace);
+        return new Vector3(0.5, 0.2, 0).applyMatrix4(matrix);
+    };
+
+    it('swing forward and back as far as the model goes', () => {
+        const [one, other] = [foot(0.5, 1), foot(1.5, 1)];
+        expect(Math.abs(one.x - 0.5)).toBeCloseTo(0.5);
+        expect(other.x - 0.5).toBeCloseTo(0.5 - one.x);
+        // Not to the side, which is what a tail does.
+        for (const { y } of [one, other]) expect(y).toBeCloseTo(0.2);
+        expect(foot(2, 1).x).toBeCloseTo(0.5);
+    });
+
+    it('stand straight while the model stands, however long', () => {
+        for (const seconds of [0, 0.4, 7])
+            expect(foot(0.5, 0, seconds).x).toBeCloseTo(0.5);
+    });
+});
+
 describe('map size', () => {
     it('goes from side to side, or in the right corner', () => {
         const whole = radarBox(400, { height: 9 }, 10);
