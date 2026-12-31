@@ -585,6 +585,7 @@ A `prowl` keeps to the middle of the lanes between `walls`, one `cell` wide, and
 - With `corners` it heads for one of those places, drawn anew at each cell. With neither it takes random turns.
 - A few hunters that differ only in these close in from all sides, though none knows of another's plan. They can also be fooled, which is the fun. For one that always finds the way, use `seek` with `route`.
 - A status with a `prowl` of its own sends hunters home or scares them. With `reverses`, it also turns them back in the middle of their next cell, so a player sees the change.
+- `apart` names others that it never overlaps, usually by the tag they share. Each fills the cell it is in, and on its way between two it fills both. One that wants a full cell waits while the other is leaving. When two meet head-on, both turn back, and one that can't takes another way or stays. Two that are born closer than a cell aren't moved apart, so give them room.
 - An arena that `loops` refuses a prowl. Nothing has to push it off the walls.
 
 [`gamespec-prowl.test.ts`](../__tests__/gamespec-prowl.test.ts) covers this family, and [Moth Hour](https://github.com/pmark/web-game-dsl/blob/819baaf/demos/moth-hour/README.md) is a game built on it.
