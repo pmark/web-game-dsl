@@ -139,7 +139,7 @@ export type Movement =
           beyond?: number;
           /** Places to head for in place of a target. It draws one of several at each cell. */
           corners?: readonly Point[];
-          /** Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Two that are born closer than that aren't moved apart. */
+          /** Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits a while for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Let them be born in the middle of cells, and not two in one, because nothing moves them apart afterwards. */
           apart?: Selector;
       }>
     /**

@@ -316,10 +316,10 @@ describe('apart', () => {
         expect(Math.max(...left.slice(after))).toBeGreaterThan(10.9);
     });
 
-    test('a faster one behind waits, and does not turn', () => {
+    test('a somewhat faster one behind waits, and does not turn', () => {
         const spec = pack(RING, [
-            { x: 3, y: 1, rule: { speed: 0.1, corners: [{ x: 11, y: 3 }] } },
-            { x: 1, y: 1, rule: { speed: 0.3, corners: [{ x: 9, y: 3 }] } },
+            { x: 3, y: 1, rule: { speed: 0.12, corners: [{ x: 11, y: 3 }] } },
+            { x: 1, y: 1, rule: { speed: 0.2, corners: [{ x: 9, y: 3 }] } },
         ]);
         const states = watch(spec, 2, 200);
         expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
@@ -372,6 +372,46 @@ describe('apart', () => {
                         .map((all) => all[i].x + 100 * all[i].y);
                     expect(new Set(xs).size).toBeGreaterThan(20);
                 }
+        }
+    });
+
+    test('in a dead end nobody blocks the others for good', () => {
+        const rows = [
+            '#######',
+            '#.....#',
+            '#.###.#',
+            '#.#...#',
+            '#...#.#',
+            '#######',
+        ];
+        const open = rows.flatMap((row, y) =>
+            [...row].flatMap((letter, x) => (letter === '.' ? [{ x, y }] : [])),
+        );
+        for (let seed = 0; seed < 12; seed++) {
+            const spec = pack(
+                rows,
+                [0, 1, 2].map((i) => ({
+                    ...open[(seed + 5 * i) % open.length],
+                    rule: {
+                        speed: 0.11 + 0.06 * i,
+                        ...(i === 0 && { corners: [{ x: 7, y: 9 }] }),
+                    },
+                })),
+                { seed },
+            );
+            const states = watch(spec, 3, 2000);
+            expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
+            for (let i = 0; i < 3; i++) {
+                let still = 0;
+                let most = 0;
+                states.slice(1).forEach((all, t) => {
+                    const was = states[t][i];
+                    const moved = was.x !== all[i].x || was.y !== all[i].y;
+                    still = moved ? 0 : still + 1;
+                    most = Math.max(most, still);
+                });
+                expect(most).toBeLessThan(150);
+            }
         }
     });
 

@@ -13,6 +13,8 @@ export type Prowl = {
     next: Point;
     /** Whether it turns back in the middle of the next cell. */
     back?: boolean;
+    /** How far it could have gone while it waited for room. */
+    waited?: number;
 };
 
 /** The ways to go, in the order that wins when two are as good. */
@@ -23,6 +25,8 @@ const WAYS: readonly Point[] = [
     { x: 1, y: 0 },
 ];
 const NEAR = 1e-6;
+/** After it could have gone this many cells, it no longer waits for one that is leaving. */
+const PATIENCE = 2;
 /** More cells than this in one tick is no longer a walk. */
 const MOST_CELLS = 16;
 
@@ -132,7 +136,8 @@ export function roomIn(
 /**
  * Where it is after going `pace` along its lane. It changes `prowl`. `choose`
  * says which way it goes on from a cell. With `room`, it never enters a cell
- * that isn't free: it waits, turns back, or takes another way if it can't.
+ * that isn't free: it waits for a while, turns back, or takes another way if it
+ * can't. One that has nowhere to go sends back whoever is behind it.
  */
 export function prowled(
     from: Point,
@@ -185,25 +190,30 @@ export function prowled(
                 return middle;
             }
             const to = { x: here.x + goes.x, y: here.y + goes.y };
-            const found = room?.(here, to, true);
-            if (room && found === 'turn') {
-                const hasRoom = (one: Point) =>
-                    isOpen(one) && room(here, one) === 'free';
-                const back = { x: 0 - way.x, y: 0 - way.y };
-                const other =
-                    !still &&
-                    hasRoom({ x: here.x + back.x, y: here.y + back.y })
-                        ? back
-                        : choose(here, still ? undefined : way, hasRoom);
+            const found = room?.(here, to) ?? 'free';
+            if (room && found !== 'free') {
+                const waited = (prowl.waited ?? 0) + left;
+                prowl.waited = waited;
+                let other: Point | undefined;
+                if (found === 'turn' || waited > PATIENCE * cell) {
+                    const hasRoom = (one: Point) =>
+                        isOpen(one) && room(here, one) === 'free';
+                    const back = { x: 0 - way.x, y: 0 - way.y };
+                    const behind = { x: here.x + back.x, y: here.y + back.y };
+                    other =
+                        !still && hasRoom(behind)
+                            ? back
+                            : choose(here, still ? undefined : way, hasRoom);
+                    // Both turn back, or if it can't, the one behind has to.
+                    room(here, other || still ? to : behind, true);
+                }
                 if (!other) {
                     prowl.next = goes;
                     return middle;
                 }
                 goes = other;
-            } else if (found === 'wait') {
-                prowl.next = goes;
-                return middle;
             }
+            prowl.waited = 0;
             prowl.way = goes;
             prowl.next =
                 choose(

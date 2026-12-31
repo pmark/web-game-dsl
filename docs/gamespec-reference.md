@@ -795,7 +795,7 @@ Keeps to the lanes of a maze, and never turns back by itself. One cell early, it
 | `mirror` | `Selector` | no | Heads for the other side of that place, as far from it as the nearest of these is. |
 | `beyond` | `number` | no | Only applies while the target is at least this many cells away, above 0. |
 | `corners` | `readonly Point[]` | no | Places to head for in place of a target. It draws one of several at each cell. |
-| `apart` | `Selector` | no | Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Two that are born closer than that aren't moved apart. |
+| `apart` | `Selector` | no | Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits a while for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Let them be born in the middle of cells, and not two in one, because nothing moves them apart afterwards. |
 
 #### Movement: path
 
@@ -3486,6 +3486,7 @@ Where a prowler is headed. It decides a cell early, as in the arcade.
 | `way` | `Point` | yes | Which way it goes, one cell long. |
 | `next` | `Point` | yes | Which way it goes from the next cell. |
 | `back` | `boolean` | no | Whether it turns back in the middle of the next cell. |
+| `waited` | `number` | no | How far it could have gone while it waited for room. |
 
 ### cellAt
 
@@ -3533,7 +3534,7 @@ Whether there is room in the cell `to` for one that stands in the middle of `her
 prowled(from: Point, prowl: Prowl, pace: number, cell: number, isOpen: (cell: Point) => boolean, choose: ( from: Point, way: Point | undefined, isOpen: (cell: Point) => boolean, ) => Point | undefined, room?: (here: Point, to: Point, tells?: boolean) => Room): Point
 ```
 
-Where it is after going `pace` along its lane. It changes `prowl`. `choose` says which way it goes on from a cell. With `room`, it never enters a cell that isn't free: it waits, turns back, or takes another way if it can't.
+Where it is after going `pace` along its lane. It changes `prowl`. `choose` says which way it goes on from a cell. With `room`, it never enters a cell that isn't free: it waits for a while, turns back, or takes another way if it can't. One that has nowhere to go sends back whoever is behind it.
 
 ## radar.ts
 
