@@ -210,7 +210,7 @@ const saved =
         read: (stored) => game.levels && readLevelStart(game.levels, stored),
         far: (start: LevelStart) => start.level,
     });
-/** Saves the game as its next level begins. */
+/** Saves the game once a level is won, as its next one will begin. */
 function saveGame(now: LevelStart) {
     // Before a level was won, there is nothing to lose.
     if (!isKept() || now.level <= first) return;
@@ -332,9 +332,7 @@ function begin(made: LevelStart, rules: GameDefinition['spec']) {
 
 /** Starts the level that `levels` has reached. */
 function enterLevel() {
-    if (!levels) return;
-    saveGame(levels.start());
-    begin(levels.start(), levels.spec());
+    if (levels) begin(levels.start(), levels.spec());
 }
 
 /** Starts that level, or another one that `next` made. */
@@ -548,6 +546,9 @@ function finishLevel() {
     clearTimeout(next);
     news.textContent = '';
     if (levels?.finish(run.snapshot())) {
+        // At once, because they may leave before the next level begins.
+        saveGame(levels.start());
+        if (isKept()) reached.offer(levels.level());
         news.textContent = 'Level clear!';
         next = setTimeout(() => {
             if (!document.hidden) enterLevel();
@@ -984,7 +985,8 @@ function starts(afresh = 'Play'): MenuAction[] {
             { label: 'New game', press: () => beginAgain(1), small: true },
             ...choices(),
         ];
-    const camp = game.levels.camps ? campOf(game.levels.camps, far) : 1;
+    const camp =
+        game.levels.camps && isKept() ? campOf(game.levels.camps, far) : 1;
     return [
         camp > 1
             ? { label: `Level ${camp}`, press: () => beginAgain(camp) }

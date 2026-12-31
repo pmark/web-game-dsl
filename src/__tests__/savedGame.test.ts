@@ -48,3 +48,20 @@ test('a game that goes on is saved again, and ends for good', () => {
     later.end();
     expect(later.read()).toBeUndefined();
 });
+
+test('a tab that was left open never undoes what another one did', () => {
+    const far = { level: 12, score: 120 };
+    for (const ends of [false, true]) {
+        const name = `tabs ${ends}`;
+        const old = open(name);
+        old.begin();
+        old.keep({ level: 3, score: 30 });
+        const later = open(name);
+        later.begin(true);
+        later.keep(far);
+
+        if (ends) old.end();
+        else old.keep({ level: 4, score: 40 });
+        expect(open(name).read()).toEqual(far);
+    }
+});

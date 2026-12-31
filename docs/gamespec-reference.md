@@ -3660,7 +3660,7 @@ How a game is saved.
 createSavedGame<Game>(name: string, { read, far }: SavedGameOptions<Game>)
 ```
 
-Saves one game for each [player](#readplayers), from the start of a level, a room or a trip's next place. Call `begin` with every game, `keep` as each new part of it starts and `end` when it is won or lost. Don't `keep` the first part, where there is nothing to lose yet. The scaffold does this for a game with `levels`, so only a page of your own needs it.
+Saves one game for each [player](#readplayers), from the start of a level, a room or a trip's next place. Call `begin` with every game, `keep` as soon as each new part of it is reached and `end` when it is won or lost. Don't `keep` the first part, where there is nothing to lose yet. The scaffold does this for a game with `levels`, so only a page of your own needs it.
 
 - `read: () => Game | undefined` The game to go on with, if there is one.
 - `begin: (goesOn?: boolean) => void` A game begins: a new one, or the saved one if it `goesOn`. A new one leaves the saved one alone for now.
