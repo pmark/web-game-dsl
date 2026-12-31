@@ -132,6 +132,7 @@ function randomSpec(seed: number): GameSpec {
                     }),
                     ...(!hunts &&
                         chance(0.6) && { corners: [velocity(), velocity()] }),
+                    ...(chance(0.4) && { apart: pick(selectors) }),
                 };
             }
             case 'path':
@@ -792,6 +793,7 @@ function problemsIn(spec: GameSpec, frames: readonly GameSnapshot[]) {
 
 /** Every field of a spec that takes a `Selector`, wherever it is. */
 const selectorFields = [
+    'apart',
     'first',
     'loops',
     'mirror',

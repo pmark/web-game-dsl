@@ -87,8 +87,52 @@ export function wayOn(
 }
 
 /**
+ * Whether it can enter a cell: `free`, `wait` for one that is on its way out, or
+ * `turn` from one that comes the other way or stands there.
+ *
+ * @plain
+ */
+export type Room = 'free' | 'wait' | 'turn';
+
+/** The most that a place is off a cell's middle, along either axis. One this near fills the cell, and on its way between two it fills both. */
+const offMiddle = (at: Point, to: Point, cell: number) =>
+    Math.max(
+        Math.abs(at.x - (to.x + 0.5) * cell),
+        Math.abs(at.y - (to.y + 0.5) * cell),
+    );
+
+/**
+ * Whether there is room in the cell `to` for one that stands in the middle of
+ * `here`. With `tells`, those that come the other way turn back too.
+ */
+export function roomIn(
+    here: Point,
+    to: Point,
+    cell: number,
+    others: Iterable<Readonly<{ at: Point; prowl?: Prowl }>>,
+    tells = false,
+): Room {
+    const way = { x: to.x - here.x, y: to.y - here.y };
+    const isBack = (one: Point) => one.x === -way.x && one.y === -way.y;
+    let room: Room = 'free';
+    for (const { at, prowl } of others) {
+        const off = offMiddle(at, to, cell);
+        if (off >= cell - NEAR) continue;
+        const moves = prowl && (prowl.way.x !== 0 || prowl.way.y !== 0);
+        // One in the middle of the cell may be waiting to come this way.
+        const comes =
+            moves && (off <= NEAR ? isBack(prowl.next) : isBack(prowl.way));
+        if (comes && tells) prowl.back = true;
+        if (comes || !moves) room = 'turn';
+        else if (room === 'free') room = 'wait';
+    }
+    return room;
+}
+
+/**
  * Where it is after going `pace` along its lane. It changes `prowl`. `choose`
- * says which way it goes on from a cell.
+ * says which way it goes on from a cell. With `room`, it never enters a cell
+ * that isn't free: it waits, turns back, or takes another way if it can't.
  */
 export function prowled(
     from: Point,
@@ -96,7 +140,12 @@ export function prowled(
     pace: number,
     cell: number,
     isOpen: (cell: Point) => boolean,
-    choose: (from: Point, way?: Point) => Point | undefined,
+    choose: (
+        from: Point,
+        way: Point | undefined,
+        isOpen: (cell: Point) => boolean,
+    ) => Point | undefined,
+    room?: (here: Point, to: Point, tells?: boolean) => Room,
 ): Point {
     let { x, y } = from;
     let left = pace;
@@ -127,18 +176,41 @@ export function prowled(
                 : prowl.next;
             prowl.back = false;
             const next = { x: here.x + turned.x, y: here.y + turned.y };
-            const goes =
+            let goes =
                 (turned.x === 0 && turned.y === 0) || !isOpen(next)
-                    ? choose(here, still ? undefined : way)
+                    ? choose(here, still ? undefined : way, isOpen)
                     : turned;
             if (!goes) {
                 prowl.way = prowl.next = { x: 0, y: 0 };
                 return middle;
             }
+            const to = { x: here.x + goes.x, y: here.y + goes.y };
+            const found = room?.(here, to, true);
+            if (room && found === 'turn') {
+                const hasRoom = (one: Point) =>
+                    isOpen(one) && room(here, one) === 'free';
+                const back = { x: 0 - way.x, y: 0 - way.y };
+                const other =
+                    !still &&
+                    hasRoom({ x: here.x + back.x, y: here.y + back.y })
+                        ? back
+                        : choose(here, still ? undefined : way, hasRoom);
+                if (!other) {
+                    prowl.next = goes;
+                    return middle;
+                }
+                goes = other;
+            } else if (found === 'wait') {
+                prowl.next = goes;
+                return middle;
+            }
             prowl.way = goes;
             prowl.next =
-                choose({ x: here.x + goes.x, y: here.y + goes.y }, goes) ??
-                goes;
+                choose(
+                    { x: here.x + goes.x, y: here.y + goes.y },
+                    goes,
+                    isOpen,
+                ) ?? goes;
             ({ x, y } = middle);
             long = cell;
         }

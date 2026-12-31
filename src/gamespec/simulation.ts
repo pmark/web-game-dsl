@@ -1,5 +1,12 @@
 import { type March, marched } from './march.js';
-import { type Prowl, aheadOf, cellAt, prowled, wayOn } from './prowl.js';
+import {
+    type Prowl,
+    aheadOf,
+    cellAt,
+    prowled,
+    roomIn,
+    wayOn,
+} from './prowl.js';
 import { randomFrom } from './random.js';
 import { createRoutes } from './route.js';
 import {
@@ -1208,8 +1215,10 @@ export function createSimulation(data: unknown) {
         entity: Entity,
         rule: ProwlRule,
         pace: number,
+        moved: ReadonlyMap<Entity, Point>,
     ): Point | undefined {
         const { cell, walls, ahead = 0, mirror, beyond, corners } = rule;
+        const { apart: keptFrom } = rule;
         const here = cellAt(entity.at, cell);
         const target =
             rule.target === undefined
@@ -1261,8 +1270,30 @@ export function createSimulation(data: unknown) {
             const from = cellAt(other.at, cell);
             return { x: 2 * place.x - from.x, y: 2 * place.y - from.y };
         };
-        return prowled(entity.at, prowl, pace, cell, isOpen, (from, way) =>
-            wayOn(from, way, isOpen, goal(), () => random.next()),
+        const others =
+            keptFrom === undefined
+                ? undefined
+                : entities
+                      .filter(
+                          (other) =>
+                              other !== entity &&
+                              !other.removed &&
+                              other.traits.has(keptFrom),
+                      )
+                      .map((other) => ({
+                          at: moved.get(other) ?? other.at,
+                          prowl: other.prowl,
+                      }));
+        return prowled(
+            entity.at,
+            prowl,
+            pace,
+            cell,
+            isOpen,
+            (from, way, open) =>
+                wayOn(from, way, open, goal(), () => random.next()),
+            others &&
+                ((from, to, tells) => roomIn(from, to, cell, others, tells)),
         );
     }
 
@@ -1366,7 +1397,7 @@ export function createSimulation(data: unknown) {
                 return kind.gravity ? slide(entity, 'x', to.x) : to;
             }
             if (rule.type === 'prowl') {
-                const to = prowlOf(entity, rule, rule.speed * pace);
+                const to = prowlOf(entity, rule, rule.speed * pace, moved);
                 if (!to) continue;
                 return to;
             }

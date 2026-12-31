@@ -115,9 +115,10 @@ export type Movement =
      * crow flies. So it can be fooled, unlike a `seek` with `route`. With a
      * `target` it wants to be there, with `corners` at one of those, and with
      * neither it turns at random. Several with a different `ahead`, `mirror` or
-     * `beyond` close in from all sides without knowing of each other.
+     * `beyond` close in from all sides without knowing of each other. With
+     * `apart` they also never overlap.
      *
-     * @ideas maze ghosts; one that chases, one that cuts you off, one that flanks and one that is shy; guards in corridors; frightened enemies that run about; patrol that circles a corner
+     * @ideas maze ghosts; ghosts that never overlap; enemies that turn back when they meet; one that chases, one that cuts you off, one that flanks and one that is shy; guards in corridors; frightened enemies that run about; patrol that circles a corner
      * @example { type: 'prowl', speed: 0.15, cell: 2, walls: 'hedge', target: 'moth', ahead: 2 }
      */
     | Readonly<{
@@ -138,6 +139,8 @@ export type Movement =
           beyond?: number;
           /** Places to head for in place of a target. It draws one of several at each cell. */
           corners?: readonly Point[];
+          /** Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Two that are born closer than that aren't moved apart. */
+          apart?: Selector;
       }>
     /**
      * Walks a path from wherever it is to the next corner and on to the last,
@@ -1363,8 +1366,9 @@ function readMovement(value: unknown, path: string): Movement {
                 'mirror',
                 'beyond',
                 'corners',
+                'apart',
             ]);
-            const { target, ahead, mirror, beyond, corners } = fields;
+            const { target, ahead, mirror, beyond, corners, apart } = fields;
             if (target === undefined)
                 for (const key of ['ahead', 'mirror', 'beyond'])
                     if (fields[key] !== undefined)
@@ -1401,6 +1405,9 @@ function readMovement(value: unknown, path: string): Movement {
                     beyond: number(beyond, `${path}.beyond`, true),
                 }),
                 ...(places && { corners: places }),
+                ...(apart !== undefined && {
+                    apart: name(apart, `${path}.apart`),
+                }),
             };
         }
         case 'path': {
@@ -2220,6 +2227,8 @@ export function parseGameSpec(value: unknown): GameSpec {
                     knownSelector(rule.target, `${at}.target`);
                 if (rule.mirror !== undefined)
                     knownSelector(rule.mirror, `${at}.mirror`);
+                if (rule.apart !== undefined)
+                    knownSelector(rule.apart, `${at}.apart`);
             }
             if (loops !== undefined && rule.type === 'path')
                 invalid(
