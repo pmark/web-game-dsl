@@ -646,6 +646,7 @@ game, and a `WARN` is for you to look into.
 | `hidden-danger` | A timer takes what the player earned, or health, and nothing appears, changes or sounds in the three seconds before. A counter on the page that a timer drains in steps of at most a quarter of its start is fine | `FAIL` |
 | `sudden-loss` | More than one loss in ten came with nothing moving near the player, no sound or burst before it, and no clock or counter on the page that runs out in small steps | `FAIL`, or `WARN` for a time limit while a counter goes up |
 | `silent-loss` | Losing makes no sound or burst | `WARN` |
+| `words-only` | The game has no [`howTo`](#say-how-to-play-in-pictures), so only someone who reads can learn it from the title screen | `WARN` |
 | `unused-rules`, `useless-rules` | Rules that never acted, or that change nothing when they are taken out | `WARN`, or `FAIL` for more than a quarter of the rules |
 
 Bots only find what they run into, so a rule in `unused-rules` may only need a
@@ -765,6 +766,41 @@ whoever has the joystick.
 A page of your own gets the same joystick from `joystick: 'gradual'` in
 [play](gamespec-reference.md#play). It is one file, [joystick.ts](../src/gamespec/joystick.ts), so a
 change there reaches every game.
+
+## Say how to play in pictures
+
+Many players can't read yet, and the rest don't want to. Give the game a `howTo`, and its
+title and Pause menus show three pictures in place of the words: what to do, what to get,
+and what to keep away from.
+
+```ts
+howTo: {
+    hand: 'stick',
+    hero: 'queen',
+    do: 'Push the stick',
+    get: { pictures: ['flower', 'openHive'], words: 'Flowers, then home' },
+    avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' },
+    say: 'Fly to the flowers. Then bring everyone home.',
+},
+```
+
+- **The pictures are the game's own,** named as in `sprites.pictures`, so the bee on the
+  card is the bee on the screen.
+- **`hand` is what the thumb does:** `stick`, `tap`, `slide`, `slideUp`, `flick` or
+  `thumbs`. It is the same drawn hand in every game. When a new player presses Play, it
+  shows once more on the real control, until they touch something.
+- **One idea for each picture.** Name the one thing to reach and the one danger. What else
+  the game has can wait until the player meets it. Honey Hurry leaves out the swarm, the
+  bell and golden flowers.
+- **Three words or fewer under a picture,** for whoever sits beside the child. More than
+  four are refused.
+- **`say` is read aloud** by the Listen button, in the voice of the device. Keep it to one
+  or two short sentences.
+- **`instructions` stay.** The Words button shows them, for a grown-up.
+
+Play's button gets a triangle, so nobody has to read its name. `npm run check:game` warns
+about a game without a `howTo`. A page of your own gets the same pictures from
+[createHowTo](gamespec-reference.md#createhowto), as a menu's `content`.
 
 ## Change the game
 

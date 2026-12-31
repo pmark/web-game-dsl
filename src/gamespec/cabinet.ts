@@ -55,6 +55,13 @@ export const SLIM = {
  */
 const REACH = 280;
 
+/** Signs for push buttons, each drawn on a page of 34 by 34 around its middle. */
+const ICONS = {
+    play: '<path d="M-7-12 13 0-7 12Z" fill="#fff" stroke="#1b1b1f" stroke-width="3" stroke-linejoin="round"/>',
+    listen: '<path d="M-12-5h6l8-7v24l-8-7h-6Z" fill="#1b1b1f"/><path d="M7-6a8 8 0 0 1 0 12m4-17a14 14 0 0 1 0 22" fill="none" stroke="#1b1b1f" stroke-width="3" stroke-linecap="round"/>',
+    words: '<path d="M0-8c-5-3-9-3-13-2v17c4-1 8-1 13 2 5-3 9-3 13-2v-17c-4-1-8-1-13 2Zm0 0v17" fill="none" stroke="#1b1b1f" stroke-width="3" stroke-linejoin="round"/>',
+} satisfies Record<string, string>;
+
 /** An arcade push button is any button with `data-push`, or one in a cabinet's menu. */
 const PUSH = ':is([data-push], [data-menu] [data-actions] button)';
 /**
@@ -72,7 +79,16 @@ const STYLE = `
 [data-cabinet][data-screen] { background: var(--case); color: #fff; }
 [data-cabinet] ${PUSH}${PUSH} { display: flex; flex: 0 1 auto; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; width: var(--least, 76px); min-width: 0; min-height: 0; margin: var(--lower, 0) 0 0; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--case); font: 800 var(--words, 14px)/1.1 ui-rounded, system-ui, sans-serif; overflow-wrap: anywhere; opacity: 1; cursor: pointer; touch-action: manipulation; }
 /* The ring that is screwed to the panel, and the plunger in it. */
-[data-cabinet] ${PUSH}${PUSH}::before { content: ""; display: block; flex: none; box-sizing: border-box; width: min(var(--size, 68px), 100%); aspect-ratio: 1; margin: calc((var(--tall) - min(var(--size, 68px), 100%)) / 2) 0 0; border: calc(var(--size, 68px) * .11) solid var(--push, var(--start)); border-radius: 50%; background: radial-gradient(circle at 50% 118%, #ffffff59, #fff0 56%), radial-gradient(circle at 50% 0, #0000004d, #0000 62%), var(--push, var(--start)); box-shadow: inset 0 0 0 2px #00000059, inset 0 5px 7px #0000004d, 0 0 0 2px #0000004d, 0 4px 0 1px #00000073, 0 8px 10px #0006; }
+[data-cabinet] ${PUSH}${PUSH}::before { content: ""; display: block; flex: none; box-sizing: border-box; width: min(var(--size, 68px), 100%); aspect-ratio: 1; margin: calc((var(--tall) - min(var(--size, 68px), 100%)) / 2) 0 0; border: calc(var(--size, 68px) * .11) solid var(--push, var(--start)); border-radius: 50%; background: var(--icon, none) center / 52% no-repeat, radial-gradient(circle at 50% 118%, #ffffff59, #fff0 56%), radial-gradient(circle at 50% 0, #0000004d, #0000 62%), var(--push, var(--start)); box-shadow: inset 0 0 0 2px #00000059, inset 0 5px 7px #0000004d, 0 0 0 2px #0000004d, 0 4px 0 1px #00000073, 0 8px 10px #0006; }
+/* A sign on the plunger, for a player who can't read the name under it. */
+${Object.entries(ICONS)
+    .map(
+        ([name, art]) =>
+            `[data-cabinet] [data-icon=${name}] { --icon: url("data:image/svg+xml,${encodeURIComponent(
+                `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-17 -17 34 34">${art}</svg>`,
+            )}"); }`,
+    )
+    .join('\n')}
 [data-cabinet] ${PUSH}${PUSH}:active { transform: none; }
 [data-cabinet] ${PUSH}${PUSH}:active::before { transform: translateY(3px) scale(.985); filter: brightness(.86); box-shadow: inset 0 0 0 2px #00000073, inset 0 9px 10px #00000080, 0 0 0 2px #0000004d, 0 1px 0 1px #00000073; }
 [data-cabinet] ${PUSH}${PUSH}:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

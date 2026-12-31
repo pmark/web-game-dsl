@@ -24,6 +24,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | a world that differs from level to level | [Setting](#setting) |
 | a wreck that flies apart | [Part](#part) |
 | ability that has to be found first | [Contact](#contact) |
+| accessible instructions | [HowTo](#howto) |
 | AI rival that studies you | [ForesightOptions](#foresightoptions) |
 | aim where the player will be | [ForesightOptions](#foresightoptions) |
 | aim with a second thumb | [ContactEffect: spawn](#contacteffect-spawn) |
@@ -114,6 +115,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | clearing | [Cove](#cove) |
 | clock | [Timer](#timer) |
 | clouds | [Layer](#layer) |
+| coach mark | [showHand](#showhand) |
 | coin chime | [Tone](#tone) |
 | coin chime | [Cue: counter](#cue-counter) |
 | coins | [ContactEffect: add](#contacteffect-add) |
@@ -218,6 +220,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | find the way home | [RadarOptions](#radaroptions) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
 | fire that spreads | [Status](#status) |
+| first seconds tutorial | [showHand](#showhand) |
 | fit the phone | [createScreen](#createscreen) |
 | flames on a burning enemy | [Look](#look) |
 | flapping wings | [Part](#part) |
@@ -245,6 +248,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
 | generated levels | [MapSpec](#mapspec) |
 | geyser | [Spray](#spray) |
+| ghost hand | [showHand](#showhand) |
 | ghost racing | [ghostAt](#ghostat) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
 | giant or tiny hero | [Status](#status) |
@@ -287,9 +291,13 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | houses | [Prop](#prop) |
 | hovercraft | [PilotOptions](#pilotoptions) |
 | how many are left on each side | [TallyItem](#tallyitem) |
+| how to play in a custom menu | [createHowTo](#createhowto) |
+| how to play in pictures | [HowTo](#howto) |
 | HUD | [mountOverlay](#mountoverlay) |
 | hunger or poison that hurts on a beat | [Timer](#timer) |
+| icon instructions | [HowTo](#howto) |
 | income from each building | [Timer](#timer) |
+| instructions without words | [HowTo](#howto) |
 | islands | [Land](#land) |
 | islands by day | [Setting](#setting) |
 | jetpack | [Launch](#launch) |
@@ -358,6 +366,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | no scrolling | [createScreen](#createscreen) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
+| onboarding for players who can't read | [HowTo](#howto) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
 | one that chases, one that cuts you off, one that flanks and one that is shy | [Movement: prowl](#movement-prowl) |
@@ -391,6 +400,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | pickup magnet | [Movement: flee and seek](#movement-flee-and-seek) |
 | pickup sound | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
 | pickups that hover and spin | [Model](#model) |
+| picture instructions on a page of its own | [createHowTo](#createhowto) |
 | pillars | [Scenery](#scenery) |
 | pinball | [Bounce](#bounce) |
 | pinball bumper | [Launch](#launch) |
@@ -446,6 +456,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | range of a tower | [RingPicture](#ringpicture) |
 | ranks of invaders | [Movement: march](#movement-march) |
 | reach a score | [Condition: counter](#condition-counter) |
+| read instructions aloud | [sayAloud](#sayaloud) |
 | recolored art | [svgPicture](#svgpicture) |
 | recolored enemy | [PixelPicture](#pixelpicture) |
 | recorded sound effect | [SoundFile](#soundfile) |
@@ -520,6 +531,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | shoving | [Push](#push) |
 | show a floating joystick | [showSticks](#showsticks) |
 | show how long a run took | [clock](#clock) |
+| show the gesture on the real control | [showHand](#showhand) |
 | show what a shot costs | [Gauge](#gauge) |
 | show who is playing | [createFace](#createface) |
 | shuffle cups | [ContactEffect: swap](#contacteffect-swap) |
@@ -563,6 +575,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | splash | [Burst](#burst) |
 | splash | [SparkStyle](#sparkstyle) |
 | splash where a shot lands | [BurstCue](#burstcue) |
+| spoken instructions | [sayAloud](#sayaloud) |
 | spring | [Launch](#launch) |
 | sprite sheet | [ImagePicture](#imagepicture) |
 | sprite without a file | [PixelPicture](#pixelpicture) |
@@ -640,6 +653,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | tune the difficulty | [runTrials](#runtrials) |
 | tunnel run | [RailPlan](#railplan) |
 | turret | [Emitter](#emitter) |
+| tutorial for small children | [HowTo](#howto) |
 | twin of arrow keys | [createStick](#createstick) |
 | twin-stick shooter | [ContactEffect: spawn](#contacteffect-spawn) |
 | twin-stick shooter | [createSticks](#createsticks) |
@@ -658,6 +672,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | victory jingle | [Cue: won and lost](#cue-won-and-lost) |
 | victory screen | [createMenu](#createmenu) |
 | virtual joystick | [createJoystick](#createjoystick) |
+| voice for players who can't read | [sayAloud](#sayaloud) |
 | voice line | [SoundFile](#soundfile) |
 | walk cycle | [Look](#look) |
 | walk faster the farther a thumb slides | [Stick](#stick) |
@@ -2574,6 +2589,80 @@ Keeps the quickest ghost of each level for whoever plays, under a name that no o
 - `read: (level: number) => Ghost | undefined` The quickest run of a level so far.
 - `offer: (level: number, ghost: Ghost) => boolean` Keeps the ghost of a run that was won if it is the quickest, and returns whether it was.
 
+## howTo.ts
+
+Source: [`src/gamespec/howTo.ts`](../src/gamespec/howTo.ts)
+
+### Hand
+
+What the thumb does: `stick`, `tap`, `slide`, `slideUp`, `flick` or `thumbs`. One hand is drawn for each, the same in every game.
+
+```ts
+type Hand = | 'stick' /** One touch on the game. */ | 'tap' /** Drags something from side to side. */ | 'slide' /** Slides up, as for a take-off. */ | 'slideUp' /** Pulls back and lets go. */ | 'flick' /** Two thumbs, one to walk and one to aim. */ | 'thumbs'
+```
+
+### HowToStep
+
+One of the three pictures.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `pictures` | `readonly string[]` | yes | Names of the game's own pictures, in the order they are met. Two at most to get, three to keep away from. |
+| `words` | `string` | yes | Three words or fewer, for whoever sits beside the child. |
+
+### HowTo
+
+How to play, told in three pictures made of the game's own art: what to do, what to get and what to keep away from. Keep each to one idea. Whatever else the game has can wait until the player meets it. The scaffold shows it on the title and Pause menus in place of the words of `instructions`, which stay behind a button for a grown-up.
+
+```ts
+{ hand: 'stick', hero: 'queen', do: 'Push the stick', get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' }, avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' }, say: 'Fly to the flowers. Then bring everyone home.' }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `hand` | `Hand` | yes | What the thumb does. |
+| `hero` | `string` | yes | The picture of what the player moves. |
+| `do` | `string` | yes | Three words or fewer for the first picture, such as `Push the stick`. |
+| `get` | `HowToStep` | yes | What to reach or collect. Drawn after the hero, with arrows between and a green tick. |
+| `avoid` | `HowToStep` | yes | What ends the fun. Drawn with a red cross. |
+| `say` | `string` | yes | One or two short sentences that a Listen button reads aloud. |
+
+### checkHowTo
+
+```ts
+checkHowTo(howTo: HowTo, pictures: Readonly<Record<string, Picture>>)
+```
+
+Throws if a how-to names a picture that the game doesn't have, or says more than a child's helper can read at a glance.
+
+
+### createHowTo
+
+```ts
+createHowTo(howTo: HowTo, pictures: Readonly<Record<string, Picture>>, options: Readonly<{ floor?: string; words?: string }> = {})
+```
+
+Draws a how-to as three pictures, to put in a menu as its `content`. `floor` is the color behind them, usually the game's own floor, so the pictures look as they do in play. `more` shows `words` under the pictures, or hides them again, and returns whether they show. It is for the button that a grown-up presses.
+
+- `element: HTMLDivElement` The pictures, and under them the words while they show.
+- `more: () => boolean` Shows the words in place of the pictures, or the pictures again.
+
+### sayAloud
+
+```ts
+sayAloud(text: string): boolean
+```
+
+Reads a sentence aloud in the voice of the device, where it has one. Call it from a press, because phones allow no sound before one. Returns whether it could.
+
+### showHand
+
+```ts
+showHand(hand: Hand, over: Element): () => void
+```
+
+Shows the hand over a control of the real game, until the player touches the screen or presses a key. `over` is the control, such as the joystick or the stage. Returns a function that takes the hand away.
+
 ## interpolate.ts
 
 Source: [`src/gamespec/interpolate.ts`](../src/gamespec/interpolate.ts)
@@ -2876,6 +2965,7 @@ A button in a menu.
 | `press` | `() => void` | yes | Runs when it is pressed, after the menu is gone. |
 | `stays` | `boolean` | no | The menu stays open, as for a setting. |
 | `small` | `boolean` | no | Shares a row with another small one. |
+| `icon` | `'play' \| 'listen' \| 'words'` | no | A sign on a cabinet's push button, for a player who can't read its name: `play` is a triangle, `listen` a loudspeaker and `words` an open book. |
 
 ### Menu
 

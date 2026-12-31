@@ -625,6 +625,13 @@ export function checkGame(
         );
     }
 
+    if (!game.howTo)
+        report(
+            'words-only',
+            'warn',
+            'The game says how to play only in words, which a child who can\u2019t read yet has no use for. Give it a `howTo` of three pictures.',
+        );
+
     /** How often each rule acted, and a run in which it did. */
     const acted = new Map<string, { times: number; in: [Run, Part][] }>();
     const seen = new Set<string>();

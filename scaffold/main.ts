@@ -8,6 +8,7 @@ import {
 import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
 import { createGauge } from '../src/gamespec/gauge.js';
+import { createHowTo, sayAloud, showHand } from '../src/gamespec/howTo.js';
 import { showSticks } from '../src/gamespec/joystick.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
@@ -892,11 +893,69 @@ const run = play(game.spec, {
 /** The ways to start a game: where the last one got to, or at level 1. */
 function starts(): MenuAction[] {
     const far = farthest();
-    if (far < 2) return [{ label: 'Play', press: () => beginAgain() }];
+    if (far < 2)
+        return [
+            {
+                label: 'Play',
+                icon: 'play',
+                press: () => {
+                    beginAgain();
+                    teach();
+                },
+            },
+        ];
     return [
-        { label: `Level ${far}`, press: () => beginAgain(far) },
+        { label: `Level ${far}`, icon: 'play', press: () => beginAgain(far) },
         { label: 'Level 1', press: () => beginAgain(1), small: true },
     ];
+}
+/**
+ * How to play, for a menu: the three pictures of `howTo` with buttons to hear
+ * them and to read the words, or only the words.
+ */
+function explains(): {
+    menu: Pick<Menu, 'text' | 'content'>;
+    actions: MenuAction[];
+} {
+    const { howTo, instructions } = game;
+    if (!howTo || !game.sprites)
+        return { menu: { text: instructions }, actions: [] };
+    const how = createHowTo(howTo, game.sprites.pictures, {
+        floor: game.floor,
+        words: instructions,
+    });
+    let reads = false;
+    return {
+        menu: { content: how.element },
+        actions: [
+            {
+                label: 'Listen',
+                icon: 'listen',
+                small: true,
+                stays: true,
+                press: () => sayAloud(howTo.say),
+            },
+            {
+                label: () => (reads ? 'Pictures' : 'Words'),
+                icon: 'words',
+                small: true,
+                stays: true,
+                press: () => {
+                    reads = how.more();
+                },
+            },
+        ],
+    };
+}
+/** Shows a new player the hand on the real control, until they touch something. */
+function teach() {
+    if (!game.howTo || autoplay) return;
+    const { hand } = game.howTo;
+    showHand(
+        hand,
+        (hand === 'stick' && document.querySelector('[data-part=joystick]')) ||
+            stage,
+    );
 }
 /** Starts a new game from its beginning, or from another level that may be a start. */
 function beginAgain(from = first) {
@@ -970,12 +1029,18 @@ const screen = createScreen({
         else beginAgain();
     },
     sounds,
-    paused: () => ({
-        text: game.instructions,
-        actions: places?.snapshot().won.length
-            ? [{ label: 'Map', press: showMap, small: true }]
-            : [],
-    }),
+    paused: () => {
+        const how = explains();
+        return {
+            ...how.menu,
+            actions: [
+                ...(places?.snapshot().won.length
+                    ? [{ label: 'Map', press: showMap, small: true }]
+                    : []),
+                ...how.actions,
+            ],
+        };
+    },
 });
 /** Hands the game from the bot to whoever touched it. */
 function takeOver() {
@@ -1005,17 +1070,31 @@ document.addEventListener('visibilitychange', () => {
 if (autoplay) beginAgain();
 else {
     const record = score === undefined || game.places ? 0 : bestHere().read();
+    const how = explains();
+    const picker =
+        game.players || readPlayers().players.length > 1
+            ? createPlayerButton(() => location.reload())
+            : undefined;
+    const content = document.createElement('div');
+    content.style.display = 'contents';
+    if (how.menu.content) content.append(how.menu.content);
+    if (picker) content.append(picker);
     screen.show({
         title: game.title,
-        text: game.instructions,
+        text: how.menu.text,
         lines: record ? [['Best', String(record)]] : [],
-        content:
-            game.players || readPlayers().players.length > 1
-                ? createPlayerButton(() => location.reload())
-                : undefined,
-        actions:
-            askedLevel > 1
-                ? [{ label: 'Play', press: () => beginAgain() }]
-                : starts(),
+        content: content.childElementCount ? content : undefined,
+        actions: [
+            ...(askedLevel > 1
+                ? [
+                      {
+                          label: 'Play',
+                          icon: 'play' as const,
+                          press: () => beginAgain(),
+                      },
+                  ]
+                : starts()),
+            ...how.actions,
+        ],
     });
 }

@@ -4,6 +4,7 @@ import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
 import type { Scene3D } from '../src/gamespec/chase.js';
 import type { Gauge } from '../src/gamespec/gauge.js';
+import type { HowTo } from '../src/gamespec/howTo.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
@@ -79,6 +80,12 @@ export type GameDefinition = Readonly<{
     title: string;
     /** How to play, in two or three short sentences. It is on the title and Pause menus. */
     instructions: string;
+    /**
+     * The same in three pictures, for a player who can't read yet. The title and Pause
+     * menus then show the pictures, with buttons that read `say` aloud and that show
+     * the words of `instructions`. It names pictures of `sprites`.
+     */
+    howTo?: HowTo;
     /** The rules. With `levels`, its first level, such as `levels.spec({ level: 1, seed, carried: {} })`. */
     spec: GameSpec;
     /** Makes it an arcade game: levels that go on until one is lost, and a best score. */
