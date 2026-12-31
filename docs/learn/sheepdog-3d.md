@@ -29,7 +29,7 @@ Look: Get to know the rules here. They stay the same to the end.
 
 ### 2. A model for each kind
 
-A model is a list of plain shapes: balls, pillars and boxes, with a color, a place and a size. Forward comes first, then left, then up. Legs swing from a hinge. There are no files to load, so an agent can write one.
+A model is a list of plain shapes: balls, pillars and boxes, with a color, a place and a size. Forward comes first, then left, then up. Legs stride from a hinge as it walks. There are no files to load, so an agent can write one.
 
 From demos/sheepdog-3d/models.ts:
 
@@ -38,7 +38,7 @@ const sheep: Model = {
     heads: true,
     shadow: 1.7,
     parts: [
-        ...legs('#33302e', [0.7, 0.5, 0.45], 0.16, 0.5),
+        ...legs('#33302e', [0.7, 0.5, 0.45], 0.16, 1.2),
         {
             shape: 'ball',
             color: '#fbf7ec',
