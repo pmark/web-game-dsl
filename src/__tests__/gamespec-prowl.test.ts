@@ -235,3 +235,189 @@ test.each([
 ])('it refuses %j', (rule, where) => {
     expect(() => parseGameSpec(world(ROOM, rule))).toThrow(where);
 });
+
+describe('apart', () => {
+    const LANE = ['########', '#......#', '########'];
+    const RING = ['######', '#....#', '#.##.#', '#....#', '######'];
+    /** Some that prowl, with the tag `pack` that keeps them apart. */
+    const pack = (
+        rows: readonly string[],
+        all: readonly { x: number; y: number; rule?: Partial<Prowl> }[],
+        more: Partial<GameSpec> = {},
+    ) => {
+        const base = world(rows, {});
+        return {
+            ...base,
+            kinds: [
+                ...base.kinds,
+                ...all.map(({ rule }, i) => ({
+                    id: `p${i}`,
+                    radius: 0.5,
+                    tags: ['pack'],
+                    movement: [
+                        {
+                            type: 'prowl',
+                            speed: 0.2,
+                            cell: 2,
+                            walls: 'wall',
+                            apart: 'pack',
+                            ...rule,
+                        } as Prowl,
+                    ],
+                })),
+            ],
+            spawns: [
+                ...base.spawns,
+                ...all.map(({ x, y }, i) => ({
+                    kind: `p${i}`,
+                    tick: 0,
+                    at: { x: 2 * x + 1, y: 2 * y + 1 },
+                })),
+            ],
+            ...more,
+        };
+    };
+    /** Where each is on every tick. */
+    const watch = (spec: GameSpec, count: number, ticks: number) => {
+        const sim = createSimulation(spec);
+        return Array.from({ length: ticks }, () => {
+            const { entities } = sim.step();
+            return Array.from({ length: count }, (_, i) => {
+                const one = entities.find(({ kind }) => kind === `p${i}`);
+                return one?.at ?? { x: -99, y: -99 };
+            });
+        });
+    };
+    const nearest = (states: readonly (readonly Point[])[]) =>
+        Math.min(
+            ...states.flatMap((all) =>
+                all.flatMap((a, i) =>
+                    all
+                        .slice(i + 1)
+                        .map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+                ),
+            ),
+        );
+
+    test('two that meet head-on both turn back', () => {
+        const spec = pack(LANE, [
+            { x: 1, y: 1, rule: { corners: [{ x: 13, y: 3 }] } },
+            { x: 6, y: 1, rule: { corners: [{ x: 3, y: 3 }] } },
+        ]);
+        const states = watch(spec, 2, 60);
+        expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
+        const right = states.map(([a]) => a.x);
+        const left = states.map(([, b]) => b.x);
+        // Each has gone toward the other, and is back where it began.
+        expect(Math.max(...right)).toBeGreaterThan(4.9);
+        expect(Math.min(...left)).toBeLessThan(9.1);
+        const after = right.indexOf(Math.max(...right));
+        expect(Math.min(...right.slice(after))).toBeLessThan(3.2);
+        expect(Math.max(...left.slice(after))).toBeGreaterThan(10.9);
+    });
+
+    test('a somewhat faster one behind waits, and does not turn', () => {
+        const spec = pack(RING, [
+            { x: 3, y: 1, rule: { speed: 0.12, corners: [{ x: 11, y: 3 }] } },
+            { x: 1, y: 1, rule: { speed: 0.2, corners: [{ x: 9, y: 3 }] } },
+        ]);
+        const states = watch(spec, 2, 200);
+        expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
+        const turn = ({ x, y }: Point) => Math.atan2(y - 5, x - 6);
+        const goes = states.slice(1).map(([, b], i) => {
+            const by = turn(b) - turn(states[i][1]);
+            return Math.atan2(Math.sin(by), Math.cos(by));
+        });
+        expect(Math.min(...goes)).toBeGreaterThan(-1e-6);
+        expect(goes.reduce((sum, by) => sum + by, 0)).toBeGreaterThan(3);
+    });
+
+    test('a crowd in a maze never overlaps, and nobody is stuck', () => {
+        const rows = [
+            '#########',
+            '#.......#',
+            '#.#.#.#.#',
+            '#...#...#',
+            '#.#.#.#.#',
+            '#.......#',
+            '#########',
+        ];
+        const starts = [
+            [1, 1],
+            [7, 1],
+            [1, 5],
+            [7, 5],
+            [3, 3],
+        ];
+        for (let seed = 0; seed < 8; seed++) {
+            const spec = pack(
+                rows,
+                starts.map(([x, y], i) => ({
+                    x,
+                    y,
+                    // Two go for the same place, and the others wander.
+                    rule: {
+                        speed: 0.13 + 0.05 * i,
+                        ...(i < 2 && { corners: [{ x: 9, y: 11 }] }),
+                    },
+                })),
+                { seed },
+            );
+            const states = watch(spec, 5, 1500);
+            expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
+            for (let i = 0; i < 5; i++)
+                for (let from = 0; from < 1500; from += 250) {
+                    const xs = states
+                        .slice(from, from + 250)
+                        .map((all) => all[i].x + 100 * all[i].y);
+                    expect(new Set(xs).size).toBeGreaterThan(20);
+                }
+        }
+    });
+
+    test('in a dead end nobody blocks the others for good', () => {
+        const rows = [
+            '#######',
+            '#.....#',
+            '#.###.#',
+            '#.#...#',
+            '#...#.#',
+            '#######',
+        ];
+        const open = rows.flatMap((row, y) =>
+            [...row].flatMap((letter, x) => (letter === '.' ? [{ x, y }] : [])),
+        );
+        for (let seed = 0; seed < 12; seed++) {
+            const spec = pack(
+                rows,
+                [0, 1, 2].map((i) => ({
+                    ...open[(seed + 5 * i) % open.length],
+                    rule: {
+                        speed: 0.11 + 0.06 * i,
+                        ...(i === 0 && { corners: [{ x: 7, y: 9 }] }),
+                    },
+                })),
+                { seed },
+            );
+            const states = watch(spec, 3, 2000);
+            expect(nearest(states)).toBeGreaterThan(2 - 1e-6);
+            for (let i = 0; i < 3; i++) {
+                let still = 0;
+                let most = 0;
+                states.slice(1).forEach((all, t) => {
+                    const was = states[t][i];
+                    const moved = was.x !== all[i].x || was.y !== all[i].y;
+                    still = moved ? 0 : still + 1;
+                    most = Math.max(most, still);
+                });
+                expect(most).toBeLessThan(150);
+            }
+        }
+    });
+
+    test('it has to name something there is', () => {
+        expect(() => parseGameSpec(world(LANE, { apart: 'nobody' }))).toThrow(
+            'apart',
+        );
+    });
+});

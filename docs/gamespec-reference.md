@@ -187,6 +187,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | endless runner in 3D | [FlightOptions](#flightoptions) |
 | endless spawning | [Emitter](#emitter) |
 | enemies that learn your habits | [ForesightOptions](#foresightoptions) |
+| enemies that turn back when they meet | [Movement: prowl](#movement-prowl) |
 | enemy | [EntityKind](#entitykind) |
 | enemy nest | [Emitter](#emitter) |
 | enemy that chases | [Movement: flee and seek](#movement-flee-and-seek) |
@@ -254,6 +255,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | ghost hand | [showHand](#showhand) |
 | ghost racing | [ghostAt](#ghostat) |
 | ghost that knows your next step | [ForesightOptions](#foresightoptions) |
+| ghosts that never overlap | [Movement: prowl](#movement-prowl) |
 | giant or tiny hero | [Status](#status) |
 | glass tube | [Gauge](#gauge) |
 | glowing hero | [Look](#look) |
@@ -792,7 +794,7 @@ Walks along a row, and at its end goes down to the next one and walks back. With
 
 #### Movement: prowl
 
-Keeps to the lanes of a maze, and never turns back by itself. One cell early, it picks the way that ends nearest to where it wants to be, as the crow flies. So it can be fooled, unlike a `seek` with `route`. With a `target` it wants to be there, with `corners` at one of those, and with neither it turns at random. Several with a different `ahead`, `mirror` or `beyond` close in from all sides without knowing of each other.
+Keeps to the lanes of a maze, and never turns back by itself. One cell early, it picks the way that ends nearest to where it wants to be, as the crow flies. So it can be fooled, unlike a `seek` with `route`. With a `target` it wants to be there, with `corners` at one of those, and with neither it turns at random. Several with a different `ahead`, `mirror` or `beyond` close in from all sides without knowing of each other. With `apart` they also never overlap.
 
 ```ts
 { type: 'prowl', speed: 0.15, cell: 2, walls: 'hedge', target: 'moth', ahead: 2 }
@@ -808,6 +810,7 @@ Keeps to the lanes of a maze, and never turns back by itself. One cell early, it
 | `mirror` | `Selector` | no | Heads for the other side of that place, as far from it as the nearest of these is. |
 | `beyond` | `number` | no | Only applies while the target is at least this many cells away, above 0. |
 | `corners` | `readonly Point[]` | no | Places to head for in place of a target. It draws one of several at each cell. |
+| `apart` | `Selector` | no | Others that it never overlaps, such as its own tag. It stays at least a cell from each: it waits a while for one that is leaving the next cell, and where two meet head-on, both turn back. Give all of them the same `cell` and `apart`. Let them be born in the middle of cells, and not two in one, because nothing moves them apart afterwards. |
 
 #### Movement: path
 
@@ -3575,6 +3578,7 @@ Where a prowler is headed. It decides a cell early, as in the arcade.
 | `way` | `Point` | yes | Which way it goes, one cell long. |
 | `next` | `Point` | yes | Which way it goes from the next cell. |
 | `back` | `boolean` | no | Whether it turns back in the middle of the next cell. |
+| `waited` | `number` | no | How far it could have gone while it waited for room. |
 
 ### cellAt
 
@@ -3600,13 +3604,29 @@ wayOn(from: Point, way: Point | undefined, isOpen: (cell: Point) => boolean, goa
 
 The way on from a cell that it enters going `way`: the open one that ends nearest to `goal` as the crow flies, or by `luck` from 0 to 1 without one. It never turns back, except where nothing else is open.
 
+### Room
+
+Whether it can enter a cell: `free`, `wait` for one that is on its way out, or `turn` from one that comes the other way or stands there.
+
+```ts
+type Room = 'free' | 'wait' | 'turn'
+```
+
+### roomIn
+
+```ts
+roomIn(here: Point, to: Point, cell: number, others: Iterable<Readonly<{ at: Point; prowl?: Prowl }>>, tells = false): Room
+```
+
+Whether there is room in the cell `to` for one that stands in the middle of `here`. With `tells`, those that come the other way turn back too.
+
 ### prowled
 
 ```ts
-prowled(from: Point, prowl: Prowl, pace: number, cell: number, isOpen: (cell: Point) => boolean, choose: (from: Point, way?: Point) => Point | undefined): Point
+prowled(from: Point, prowl: Prowl, pace: number, cell: number, isOpen: (cell: Point) => boolean, choose: ( from: Point, way: Point | undefined, isOpen: (cell: Point) => boolean, ) => Point | undefined, room?: (here: Point, to: Point, tells?: boolean) => Room): Point
 ```
 
-Where it is after going `pace` along its lane. It changes `prowl`. `choose` says which way it goes on from a cell.
+Where it is after going `pace` along its lane. It changes `prowl`. `choose` says which way it goes on from a cell. With `room`, it never enters a cell that isn't free: it waits for a while, turns back, or takes another way if it can't. One that has nowhere to go sends back whoever is behind it.
 
 ## radar.ts
 
