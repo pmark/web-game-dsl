@@ -46,8 +46,8 @@ export type Levels = Readonly<{
 
 /**
  * Levels where a new game can start once they were reached, so that nobody has to play a
- * hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page keeps
- * the farthest one on this device, and offers it beside level 1.
+ * hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page offers
+ * the farthest one that was reached. Any other level that was reached can be chosen too, and starts with `carried`.
  *
  * @ideas continue where you left off; checkpoints; a hundred levels
  * @example { every: 10, carried: (level) => ({ score: 0, lives: 3 }) }
@@ -55,7 +55,7 @@ export type Levels = Readonly<{
 export type Camps = Readonly<{
     /** From one camp to the next, a whole number from 1. */
     every: number;
-    /** The counters named in `carries`, for a game that starts at a camp. */
+    /** The counters named in `carries`, for a game that starts at a camp or at any other level but the first. */
     carried: (level: number) => Readonly<Record<string, number>>;
 }>;
 
@@ -73,10 +73,12 @@ export function createLevels(
     seed: number,
     /** The level to start at, such as a camp. */
     from = 1,
+    /** What it starts with, for a game that goes on from a [saved one](#readlevelstart). */
+    kept?: Readonly<Record<string, number>>,
 ) {
     let level = from;
     let carried: Readonly<Record<string, number>> =
-        from > 1 ? levels.camps?.carried(from) ?? {} : {};
+        kept ?? (from > 1 ? levels.camps?.carried(from) ?? {} : {});
     const make = () => levels.spec({ level, seed: seed + level - 1, carried });
     let spec = make();
     return {
@@ -96,6 +98,31 @@ export function createLevels(
             spec = make();
             return true;
         },
+    };
+}
+
+/**
+ * Reads the `start()` of a level that [createSavedGame](#createsavedgame) kept. `undefined` means
+ * that there is none, or one that these levels can't go on from. To go on from a `start`, use
+ * `createLevels(levels, start.seed - start.level + 1, start.level, start.carried)`.
+ *
+ * The scaffold does all of this for a game with `levels`.
+ *
+ * @ideas continue a saved game; resume later with the same score and lives
+ */
+export function readLevelStart(
+    { carries }: Pick<Levels, 'carries'>,
+    record: unknown,
+): LevelStart | undefined {
+    const { level, seed, carried } = (record ?? {}) as Partial<LevelStart>;
+    if (!Number.isInteger(level) || !Number.isInteger(seed)) return undefined;
+    const start = { level: Number(level), seed: Number(seed) };
+    const all = carries.map((name) => [name, carried?.[name]] as const);
+    if (start.level < 1 || !all.every(([, value]) => Number.isFinite(value)))
+        return undefined;
+    return {
+        ...start,
+        carried: Object.fromEntries(all) as Record<string, number>,
     };
 }
 

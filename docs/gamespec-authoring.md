@@ -327,9 +327,14 @@ let a bot win each one by the real rules before anybody sees it.
   writes them to `picks.ts` beside that file, which has to export `maker` and `LEVELS`.
   Start with a `picks.ts` that says `export const picks = [];`. Give them as `picks`, and expect `maker.stale()` to be empty in a test. The levels are then the same for everyone.
 
-**5. Let players go on where they were.** Nobody plays a hundred levels in one go. With `levels`, `camps` lets a new game start
-at the farthest of every tenth level. With `next`, the page offers the farthest level by itself,
-and `called` gives each level its name.
+**5. Let players go on where they were.** Nobody plays a hundred levels in one go, so the page does this by itself, for each player:
+
+- **Continue** goes on from the start of the last level. With `levels` that is a saved game, with the score and lives it had, until it is lost.
+- **Levels** shows a tile for every level that was reached, on the title, in the Pause menu and after a game.
+  With `levels`, a chosen level starts with the counters that `spec` gives when `carried` is empty, or with those of `camps`. So check that
+  every level can be started that way.
+
+With `levels`, `camps` also lets a new game start at the farthest of every tenth level. `called`, or `name` in `levels`, gives each level its name.
 
 Then look at them. `?level=37` in the page's address starts there, and keeps no scores. Print the ease of all of them too: a level that
 stays much too easy needs one more part, and one with hardly any winnable drafts needs one less.

@@ -108,6 +108,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | check that a game can be won | [runTrials](#runtrials) |
 | checkpoint | [Proximity](#proximity) |
 | checkpoints | [Camps](#camps) |
+| choose a level | [createLevelGrid](#createlevelgrid) |
 | choose a profile | [createPlayerButton](#createplayerbutton) |
 | choose the next level | [WorldMap](#worldmap) |
 | choose where to go | [createAreaMap](#createareamap) |
@@ -130,6 +131,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | companion or pet that stays close | [Movement: follow](#movement-follow) |
 | compare strategies | [runTrials](#runtrials) |
 | confetti | [Burst](#burst) |
+| continue a saved game | [readLevelStart](#readlevelstart) |
+| continue a saved game | [createSavedGame](#createsavedgame) |
 | continue where you left off | [Camps](#camps) |
 | continue where you left off | [openRecord](#openrecord) |
 | conveyor | [Path](#path) |
@@ -321,10 +324,12 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | lava caves | [Look](#look) |
 | layered sound effect | [Tones](#tones) |
 | leader that stands out from its swarm | [Look](#look) |
+| leave and come back | [createSavedGame](#createsavedgame) |
 | level clear | [createMenu](#createmenu) |
 | level completion screen | [createMenu](#createmenu) |
 | level select | [AreaMap](#areamap) |
 | level select | [createAreaMap](#createareamap) |
+| level select | [createLevelGrid](#createlevelgrid) |
 | levels | [MapSpec](#mapspec) |
 | levels that get faster | [Levels](#levels) |
 | lighthouses | [Part](#part) |
@@ -414,6 +419,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | plant that grows | [ContactEffect: become](#contacteffect-become) |
 | platform | [Box](#box) |
 | platforms over a drop | [Ground](#ground) |
+| play an old level again | [createLevelGrid](#createlevelgrid) |
 | play the same run again | [createDice](#createdice) |
 | player | [EntityKind](#entitykind) |
 | player follows a finger or mouse | [Movement: pointer](#movement-pointer) |
@@ -468,6 +474,8 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | reset a combo | [ContactEffect: set](#contacteffect-set) |
 | restart button | [createScreen](#createscreen) |
 | results | [createMenu](#createmenu) |
+| resume a run later | [createSavedGame](#createsavedgame) |
+| resume later with the same score and lives | [readLevelStart](#readlevelstart) |
 | retro arcade look | [Cabinet](#cabinet) |
 | richer explosion | [Tones](#tones) |
 | ricochet | [Bounce](#bounce) |
@@ -1565,7 +1573,7 @@ A game of levels that go on until one is lost. `spec` makes each level, so a lev
 
 ### Camps
 
-Levels where a new game can start once they were reached, so that nobody has to play a hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page keeps the farthest one on this device, and offers it beside level 1.
+Levels where a new game can start once they were reached, so that nobody has to play a hundred levels in one go. With 10 for `every` they are 1, 11, 21 and so on. The page offers the farthest one that was reached. Any other level that was reached can be chosen too, and starts with `carried`.
 
 ```ts
 { every: 10, carried: (level) => ({ score: 0, lives: 3 }) }
@@ -1574,7 +1582,7 @@ Levels where a new game can start once they were reached, so that nobody has to 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `every` | `number` | yes | From one camp to the next, a whole number from 1. |
-| `carried` | `(level: number) => Readonly<Record<string, number>>` | yes | The counters named in `carries`, for a game that starts at a camp. |
+| `carried` | `(level: number) => Readonly<Record<string, number>>` | yes | The counters named in `carries`, for a game that starts at a camp or at any other level but the first. |
 
 ### campOf
 
@@ -1587,7 +1595,7 @@ The farthest camp up to a level.
 ### createLevels
 
 ```ts
-createLevels(levels: Levels, seed: number, from = 1)
+createLevels(levels: Levels, seed: number, from = 1, kept?: Readonly<Record<string, number>>)
 ```
 
 Keeps track of one game through its levels. It draws nothing and reads no clock, so a page, a bot and a test can all use it.
@@ -1596,6 +1604,14 @@ Keeps track of one game through its levels. It draws nothing and reads no clock,
 - `start: () => LevelStart` What it was made from, for land or scenery that has to match.
 - `level: () => number` Its number, from 1.
 - `finish: ({ status, counters }: GameSnapshot) => boolean` Takes the last snapshot of a level. Returns whether there is a next one, which `spec` then gives.
+
+### readLevelStart
+
+```ts
+readLevelStart({ carries }: Pick<Levels, 'carries'>, record: unknown): LevelStart | undefined
+```
+
+Reads the `start()` of a level that [createSavedGame](#createsavedgame) kept. `undefined` means that there is none, or one that these levels can't go on from. To go on from a `start`, use `createLevels(levels, start.seed - start.level + 1, start.level, start.carried)`. The scaffold does all of this for a game with `levels`.
 
 ### Played
 
@@ -2719,6 +2735,20 @@ The joystick for a kind with `pointer` movement. A thumb may land anywhere on th
 - `release: () => void` Lets go, such as when the game pauses.
 - `regrip: () => void` Lets go, and waits until whoever still holds it presses again.
 
+## levelGrid.ts
+
+Source: [`src/gamespec/levelGrid.ts`](../src/gamespec/levelGrid.ts)
+
+### createLevelGrid
+
+```ts
+createLevelGrid(pick: (level: number) => void, called?: (level: number) => string | undefined)
+```
+
+Makes the tiles for the `cover` of a menu, one for every level that was reached, with twenty on a page. The scaffold shows them for a game with `levels` or `next`, so only a page of your own needs this.
+
+- `show: (reached: number, now?: number) => Element` The tiles from level 1 to `reached`, on the page that has `now`, which is lit.
+
 ## levelMaker.ts
 
 Source: [`src/gamespec/levelMaker.ts`](../src/gamespec/levelMaker.ts)
@@ -3700,6 +3730,32 @@ createRoutes({ width, height, }: Readonly<{ width: number; height: number }>)
 Finds ways around walls for movement rules with `route`. `createSimulation` uses it, so a game never has to. What it answers depends only on the walls and the two places, never on what was asked before, so runs still repeat.
 
 - `toward: (from: Point, to: Point, radius: number, walls: readonly Wall[]) => Point` Where to head now to get from one place to another: the place itself when nothing is in the way or there is no way at all. Pass the same list of walls again only while none of them has changed.
+
+## savedGame.ts
+
+Source: [`src/gamespec/savedGame.ts`](../src/gamespec/savedGame.ts)
+
+### SavedGameOptions
+
+How a game is saved.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `read` | `(stored: unknown) => Game \| undefined` | yes | Checks what was stored, which an older version may have written. `undefined` if nobody can go on from it. |
+| `far` | `(game: Game) => number` | yes | How far it got, such as its level. A new game never replaces one that got as far. |
+
+### createSavedGame
+
+```ts
+createSavedGame<Game>(name: string, { read, far }: SavedGameOptions<Game>)
+```
+
+Saves one game for each [player](#readplayers), from the start of a level, a room or a trip's next place. Call `begin` with every game, `keep` as soon as each new part of it is reached and `end` when it is won or lost. Don't `keep` the first part, where there is nothing to lose yet. The scaffold does this for a game with `levels`, so only a page of your own needs it.
+
+- `read: () => Game | undefined` The game to go on with, if there is one.
+- `begin: (goesOn?: boolean) => void` A game begins: a new one, or the saved one if it `goesOn`. A new one leaves the saved one alone for now.
+- `keep: (game: Game) => Game | undefined` Saves the game that is being played. Returns another one that it replaced, whose score may still count.
+- `end: () => void` The game that is being played is over, so nobody can go on with it.
 
 ## scanner.ts
 
