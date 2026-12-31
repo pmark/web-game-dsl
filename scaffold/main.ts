@@ -4,11 +4,13 @@ import {
     campOf,
     createBest,
     createLevels,
+    readLevelStart,
 } from '../src/gamespec/arcade.js';
 import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
 import { createGauge } from '../src/gamespec/gauge.js';
 import { showSticks } from '../src/gamespec/joystick.js';
+import { createLevelGrid } from '../src/gamespec/levelGrid.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
     createPilot,
@@ -20,6 +22,7 @@ import { createPlayerButton } from '../src/gamespec/playerPicker.js';
 import { readPlayers } from '../src/gamespec/players.js';
 import { drawRadar, radarBox } from '../src/gamespec/radar.js';
 import { openRecord } from '../src/gamespec/record.js';
+import { createSavedGame } from '../src/gamespec/savedGame.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
@@ -179,15 +182,12 @@ const best = createBest(game.title);
 const news = find('#news');
 /** The farthest level that anybody reached here, for a game that can go on from there. */
 const reached = createBest(`${game.title} reached`);
-/** Where a new game may start, other than at level 1. */
+/** The farthest level that can be chosen. */
 function farthest() {
-    const level = reached.read();
-    if (autoplay || level < 2) return 1;
-    if (game.levels)
-        return game.levels.camps ? campOf(game.levels.camps, level) : 1;
+    const now = levels?.level() ?? level;
+    let there = autoplay ? now : Math.max(now, reached.read());
     // The game may have fewer levels than it once had.
-    let there = level;
-    while (there > 1 && !game.next?.(there)) there--;
+    if (!game.levels) while (there > 1 && !game.next?.(there)) there--;
     return there;
 }
 /** `?level=37` starts there, to try it out. */
@@ -200,6 +200,24 @@ const newGame = () =>
     game.levels &&
     createLevels(game.levels, autoplay ? 1 : Date.now() % 1_000_000, first);
 let levels = newGame();
+/** The level of a game without `levels`. */
+let level = 1;
+
+/** A game with `levels` that was left before it was lost, as it was when its last level began. */
+const saved =
+    game.levels &&
+    createSavedGame(game.title, {
+        read: (stored) => game.levels && readLevelStart(game.levels, stored),
+        far: (start: LevelStart) => start.level,
+    });
+/** Saves the game once a level is won, as its next one will begin. */
+function saveGame(now: LevelStart) {
+    // Before a level was won, there is nothing to lose.
+    if (!isKept() || now.level <= first) return;
+    const other = saved?.keep(now);
+    // Nobody can finish that one any more, but its score was earned.
+    if (other && score !== undefined) best.offer(other.carried[score]);
+}
 let next: ReturnType<typeof setTimeout> | undefined;
 
 let sceneSpec = game.spec;
@@ -317,8 +335,6 @@ function enterLevel() {
     if (levels) begin(levels.start(), levels.spec());
 }
 
-/** The level of a game without `levels`. */
-let level = 1;
 /** Starts that level, or another one that `next` made. */
 function playLevel(spec: GameDefinition['spec'], number = level) {
     // An opponent remembers from level to level, but not from one try to the next.
@@ -501,22 +517,23 @@ function showEnding() {
     const won = end.status === 'won';
     const rules = sceneSpec;
     const after = won ? game.next?.(level + 1) : undefined;
-    const actions: MenuAction[] = [
-        {
-            label: won || levels ? 'Play again' : 'Try again',
-            press: () => (levels ? beginAgain() : playLevel(rules)),
-        },
-    ];
-    if (levels && farthest() > 1) actions.splice(0, 1, ...starts());
+    if (after && isKept()) reached.offer(level + 1);
+    const actions: MenuAction[] = levels
+        ? starts('Play again')
+        : [
+              {
+                  label: won ? 'Play again' : 'Try again',
+                  press: () => playLevel(rules),
+              },
+              ...choices(),
+          ];
     if (after)
         actions.unshift({
             label: 'Next level',
             press: () => playLevel(after, level + 1),
         });
-    if (level > 1)
-        actions.push({ label: 'Back to level 1', press: () => beginAgain(1) });
     const clear = game.next ? `Level ${level} clear!` : 'You won!';
-    screen.show({
+    offer({
         title: won ? clear : 'Game over',
         ...results(end),
         actions: watching ? [] : actions,
@@ -529,6 +546,9 @@ function finishLevel() {
     clearTimeout(next);
     news.textContent = '';
     if (levels?.finish(run.snapshot())) {
+        // At once, because they may leave before the next level begins.
+        saveGame(levels.start());
+        if (isKept()) reached.offer(levels.level());
         news.textContent = 'Level clear!';
         next = setTimeout(() => {
             if (!document.hidden) enterLevel();
@@ -541,6 +561,8 @@ function finishLevel() {
         }, BETWEEN_MS);
         return;
     }
+    // A lost game is over for good, though its levels can still be chosen.
+    saved?.end();
     showEnding();
 }
 
@@ -889,18 +911,93 @@ const run = play(game.spec, {
         if (phase !== 'ready') showStatus();
     },
 });
-/** The ways to start a game: where the last one got to, or at level 1. */
-function starts(): MenuAction[] {
+/** The menu before or after a game, to come back to from the levels. */
+let before: Menu | undefined;
+function offer(menu: Menu) {
+    before = menu;
+    screen.show(menu);
+}
+
+const grid =
+    (game.levels || game.next) &&
+    createLevelGrid((chosen) => {
+        screen.hide();
+        // One that was paused for a look at the levels is given up.
+        if (phase === 'paused') keepScore();
+        beginAgain(chosen);
+    }, game.levels?.name ?? game.called);
+/** Shows every level that was reached, to play any of them. */
+function showLevels() {
+    if (!grid) return;
     const far = farthest();
-    if (far < 2) return [{ label: 'Play', press: () => beginAgain() }];
+    const now = levels?.level() ?? level;
+    screen.show({
+        title: 'Levels',
+        cover: grid.show(far, phase === 'ready' ? far : now),
+        actions: [
+            phase === 'paused'
+                ? { label: 'Resume', press: run.togglePause }
+                : {
+                      label: 'Back',
+                      // It was seen already, so it needn't wait.
+                      press: () =>
+                          before && screen.show({ ...before, ends: false }),
+                  },
+        ],
+    });
+}
+/** The button for the levels, once there is more than one to choose from. */
+const choices = (): MenuAction[] =>
+    grid && farthest() > 1
+        ? [{ label: 'Levels', press: showLevels, small: true }]
+        : [];
+
+/** Goes on with the game that was left, from the start of its last level. */
+function goOn() {
+    const start = isKept() ? saved?.read() : undefined;
+    if (!game.levels || !start) return beginAgain(1);
+    first = 1;
+    saved?.begin(true);
+    mind = game.mind?.();
+    thumbs?.forget();
+    levels = createLevels(
+        game.levels,
+        start.seed - start.level + 1,
+        start.level,
+        start.carried,
+    );
+    enterLevel();
+}
+
+/** The ways to start a game: go on where the last one was, start a new one or choose a level. */
+function starts(afresh = 'Play'): MenuAction[] {
+    const far = farthest();
+    if (!game.levels)
+        return far > 1
+            ? [
+                  { label: 'Continue', press: () => beginAgain(far) },
+                  ...choices(),
+              ]
+            : [{ label: afresh, press: () => beginAgain() }];
+    if (isKept() && saved?.read())
+        return [
+            { label: 'Continue', press: goOn },
+            { label: 'New game', press: () => beginAgain(1), small: true },
+            ...choices(),
+        ];
+    const camp =
+        game.levels.camps && isKept() ? campOf(game.levels.camps, far) : 1;
     return [
-        { label: `Level ${far}`, press: () => beginAgain(far) },
-        { label: 'Level 1', press: () => beginAgain(1), small: true },
+        camp > 1
+            ? { label: `Level ${camp}`, press: () => beginAgain(camp) }
+            : { label: afresh, press: () => beginAgain() },
+        ...choices(),
     ];
 }
-/** Starts a new game from its beginning, or from another level that may be a start. */
+
 function beginAgain(from = first) {
     first = from;
+    saved?.begin();
     mind = game.mind?.();
     if (game.levels) {
         levels = newGame();
@@ -974,7 +1071,7 @@ const screen = createScreen({
         text: game.instructions,
         actions: places?.snapshot().won.length
             ? [{ label: 'Map', press: showMap, small: true }]
-            : [],
+            : choices(),
     }),
 });
 /** Hands the game from the bot to whoever touched it. */
@@ -1005,10 +1102,14 @@ document.addEventListener('visibilitychange', () => {
 if (autoplay) beginAgain();
 else {
     const record = score === undefined || game.places ? 0 : bestHere().read();
-    screen.show({
+    const there = saved?.read()?.level ?? (game.levels ? 1 : farthest());
+    offer({
         title: game.title,
         text: game.instructions,
-        lines: record ? [['Best', String(record)]] : [],
+        lines: [
+            ...(there > 1 ? [['Level', String(there)] as const] : []),
+            ...(record ? [['Best', String(record)] as const] : []),
+        ],
         content:
             game.players || readPlayers().players.length > 1
                 ? createPlayerButton(() => location.reload())

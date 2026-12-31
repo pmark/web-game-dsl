@@ -2,6 +2,7 @@ import {
     type Levels,
     createBest,
     createLevels,
+    readLevelStart,
     playLevels,
 } from '../gamespec/arcade';
 import {
@@ -70,6 +71,39 @@ describe('levels', () => {
             seed: 8,
             counters: { score: 3, spare: 5 },
         });
+    });
+
+    test('go on from a saved game as if it was never left', () => {
+        const game = createLevels(levels, 7);
+        const sim = createSimulation(game.spec());
+        while (sim.step().status === 'running');
+        game.finish(sim.snapshot());
+
+        const kept = JSON.parse(JSON.stringify(game.start()));
+        const start = readLevelStart(levels, kept);
+        if (!start) throw new Error('It was not read');
+        const { level, seed, carried } = start;
+        const again = createLevels(levels, seed - level + 1, level, carried);
+        expect(again.start()).toEqual(game.start());
+        expect(again.spec()).toEqual(game.spec());
+    });
+
+    test('ignore a saved game that they cannot go on from', () => {
+        const good = { level: 2, seed: 8, carried: { score: 3 } };
+        expect(readLevelStart(levels, { ...good, more: 1 })).toEqual(good);
+        for (const bad of [
+            undefined,
+            null,
+            'x',
+            {},
+            { ...good, level: 0 },
+            { ...good, level: 1.5 },
+            { ...good, seed: '8' },
+            { ...good, carried: undefined },
+            { ...good, carried: { spare: 5 } },
+            { ...good, carried: { score: null } },
+        ])
+            expect(readLevelStart(levels, bad)).toBeUndefined();
     });
 
     test('stop at a loss', () => {
