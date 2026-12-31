@@ -49,6 +49,57 @@ describe('how to play in three pictures', () => {
         expect(steps[0].querySelector('[data-mark]')).toBeNull();
     });
 
+    it('draws a stopwatch beside what to get, with the seconds on it', () => {
+        const { element } = createHowTo({ ...howTo, seconds: 5 }, pictures);
+        const steps = [...element.querySelectorAll('li')];
+        expect(steps[1].querySelector('[data-clock] text')?.textContent).toBe(
+            '5',
+        );
+        expect(steps[1].dataset.timed).toBe('');
+        expect(steps[0].dataset.timed).toBeUndefined();
+        expect(() => checkHowTo({ ...howTo, seconds: 0 }, pictures)).toThrow(
+            /seconds/,
+        );
+        expect(() => checkHowTo({ ...howTo, seconds: 2.5 }, pictures)).toThrow(
+            /seconds/,
+        );
+    });
+
+    it('draws a button and what it does as a fourth picture, before the danger', () => {
+        const press = {
+            pictures: ['bee', 'thorn'],
+            words: 'Buzz scares thorns',
+        };
+        const { element } = createHowTo({ ...howTo, press }, pictures, {
+            button: '#f07818',
+        });
+        const list = element.querySelector('ol') as HTMLElement;
+        const steps = [...element.querySelectorAll('li')];
+        expect(list.dataset.steps).toBe('4');
+        expect(list.style.getPropertyValue('--how-to-button')).toBe('#f07818');
+        expect(
+            steps.map((step) => step.querySelector('b')?.textContent),
+        ).toEqual([
+            'Push the stick',
+            'Flowers, then home',
+            'Buzz scares thorns',
+            'Watch out',
+        ]);
+        expect(steps[2].querySelector('[data-press]')).not.toBeNull();
+        expect(steps[2].querySelectorAll('[data-next]')).toHaveLength(2);
+        expect(steps[2].querySelector('[data-mark] circle')).not.toBeNull();
+        expect(
+            createHowTo(howTo, pictures).element.querySelector('ol')?.dataset
+                .steps,
+        ).toBe('3');
+        expect(() =>
+            checkHowTo(
+                { ...howTo, press: { pictures: ['nobody'], words: 'Buzz' } },
+                pictures,
+            ),
+        ).toThrow(/press names the picture nobody/);
+    });
+
     it('swaps the pictures for the words and back', () => {
         const how = createHowTo(howTo, pictures, { words: 'All the rules.' });
         const list = how.element.querySelector('ol') as HTMLElement;

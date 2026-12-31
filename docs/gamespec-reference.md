@@ -2640,6 +2640,8 @@ How to play, told in three pictures made of the game's own art: what to do, what
 | `hero` | `string` | yes | The picture of what the player moves. |
 | `do` | `string` | yes | Three words or fewer for the first picture, such as `Push the stick`. |
 | `get` | `HowToStep` | yes | What to reach or collect. Drawn after the hero, with arrows between and a green tick. |
+| `seconds` | `number` | no | How many seconds there are, when the clock is what the game is about. Drawn as a stopwatch with the number, beside what to get. |
+| `press` | `HowToStep` | no | One button worth knowing from the start, and what pressing it does, such as a quack and the fox it scares. Drawn as a push button under a finger, then the pictures, with a green tick. Leave it out unless the game is unfair without it, because four pictures are harder than three. |
 | `avoid` | `HowToStep` | yes | What ends the fun. Drawn with a red cross. |
 | `say` | `string` | yes | One or two short sentences that a Listen button reads aloud. |
 
@@ -2655,10 +2657,10 @@ Throws if a how-to names a picture that the game doesn't have, or says more than
 ### createHowTo
 
 ```ts
-createHowTo(howTo: HowTo, pictures: Readonly<Record<string, Picture>>, options: Readonly<{ floor?: string; words?: string }> = {})
+createHowTo(howTo: HowTo, pictures: Readonly<Record<string, Picture>>, options: Readonly<{ floor?: string; words?: string; button?: string }> = {})
 ```
 
-Draws a how-to as three pictures, to put in a menu as its `content`. `floor` is the color behind them, usually the game's own floor, so the pictures look as they do in play. `more` shows `words` under the pictures, or hides them again, and returns whether they show. It is for the button that a grown-up presses.
+Draws a how-to as three pictures, to put in a menu as its `content`. `floor` is the color behind them, usually the game's own floor, so the pictures look as they do in play. `button` is the color of the push button of `press`. `more` shows `words` under the pictures, or hides them again, and returns whether they show. It is for the button that a grown-up presses.
 
 - `element: HTMLDivElement` The pictures, and under them the words while they show.
 - `more: () => boolean` Shows the words in place of the pictures, or the pictures again.

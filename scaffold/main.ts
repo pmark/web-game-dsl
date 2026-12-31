@@ -988,6 +988,7 @@ function explains(): {
         how = createHowTo(howTo, game.sprites.pictures, {
             floor: game.floor,
             words: instructions,
+            button: game.cabinet?.buttons?.[0],
         });
     } catch (error) {
         // A misspelled picture must not keep anyone from playing.

@@ -800,6 +800,13 @@ howTo: {
   bell and golden flowers.
 - **Three words or fewer under a picture,** for whoever sits beside the child. More than
   four are refused.
+- **`seconds` is for a game about its clock.** `seconds: 5` draws a stopwatch with a 5
+  beside what to get. Leave it out when time is only one of several pressures.
+- **`press` is a fourth picture, for one button** that the game is unfair without:
+  `press: { pictures: ['flap', 'fox'], words: 'Quack scares foxes' }` draws a push button
+  under a finger, then those pictures and a green tick. Four pictures are harder than
+  three, so most games do without.
+- **Say it as a child would hear it.** "Watch out for saws", not "Mind the saws".
 - **`say` is read aloud** by the Listen button, in the voice of the device. Keep it to one
   or two short sentences. A device without a voice has no Listen button.
 - **`instructions` stay.** The Words button shows them, for a grown-up.

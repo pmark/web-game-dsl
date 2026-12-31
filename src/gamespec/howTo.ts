@@ -53,6 +53,18 @@ export type HowTo = Readonly<{
     do: string;
     /** What to reach or collect. Drawn after the hero, with arrows between and a green tick. */
     get: HowToStep;
+    /**
+     * How many seconds there are, when the clock is what the game is about.
+     * Drawn as a stopwatch with the number, beside what to get.
+     */
+    seconds?: number;
+    /**
+     * One button worth knowing from the start, and what pressing it does, such
+     * as a quack and the fox it scares. Drawn as a push button under a finger,
+     * then the pictures, with a green tick. Leave it out unless the game is
+     * unfair without it, because four pictures are harder than three.
+     */
+    press?: HowToStep;
     /** What ends the fun. Drawn with a red cross. */
     avoid: HowToStep;
     /** One or two short sentences that a Listen button reads aloud. */
@@ -102,6 +114,14 @@ const HANDS: Readonly<Record<Hand, string>> = {
 };
 const TICK = `<svg viewBox="-25 -25 50 50" data-mark aria-hidden="true"><circle r="22" fill="#1e9a4c" ${LINE}/><path d="M-10 1l7 8 13-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CROSS = `<svg viewBox="-25 -25 50 50" data-mark aria-hidden="true"><rect x="-21" y="-21" width="42" height="42" rx="8" fill="#c62f25" ${LINE}/><path d="M-9-9l18 18M9-9L-9 9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>`;
+/** A push button of the cabinet, under a finger. */
+const BUTTON = `<ellipse cx="50" cy="72" rx="36" ry="14" fill="${INK}"/><ellipse cx="50" cy="68" rx="30" ry="11" fill="#c9c9d1"/><path d="M26 60a24 10 0 0 0 48 0v-8h-48z" style="fill: var(--how-to-button, #e5281f)" ${LINE}/><ellipse cx="50" cy="52" rx="24" ry="10" style="fill: var(--how-to-button, #e5281f)" ${LINE}/><ellipse cx="46" cy="50" rx="12" ry="4" fill="#fff" opacity=".45"/>${finger(
+    64,
+    54,
+    0.58,
+)}`;
+/** A stopwatch on a page of 100 by 100, with room for the number. */
+const CLOCK = `<path d="M43 6h14M50 6v10M76 22l7-7" fill="none" ${LINE} stroke-width="7"/><circle cx="50" cy="56" r="38" fill="#fff" ${LINE} stroke-width="5"/><path data-sweep d="M50 56V24" fill="none" stroke="#c62f25" stroke-width="5" stroke-linecap="round"/>`;
 const NEXT = `<svg viewBox="0 0 36 24" data-next aria-hidden="true">${arrow(
     4,
     12,
@@ -115,9 +135,16 @@ const STYLE = `
 /* The cabinet's sign has the name already, and the pictures need the room. */
 [data-said]:has(ol[data-how-to]:not([hidden])) > h2 { display: none; }
 [data-how-to] li { --pic: min(15cqw, 8.5dvh, 72px); position: relative; overflow: hidden; display: grid; gap: 4px; padding: 8px 10px; border-radius: 16px; background: var(--how-to-floor, #22304f); box-shadow: inset 0 0 0 2px #ffffff26; }
+/* Four pictures, or a clock in the row, need each to be smaller. */
+[data-how-to][data-steps="4"] li { --pic: min(15cqw, 6.2dvh, 72px); }
+[data-how-to] li[data-timed] { --pic: min(12.5cqw, 8.5dvh, 72px); }
+[data-how-to][data-steps="4"] li[data-timed] { --pic: min(12.5cqw, 6.2dvh, 72px); }
 [data-how-to] [data-row] { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: calc(var(--pic) / 8); padding: 0 calc(var(--pic) * .62); }
 [data-how-to] [data-row] > * { flex: none; width: var(--pic); height: var(--pic); object-fit: contain; }
 [data-how-to] [data-row] > [data-hand] { width: calc(var(--pic) * 1.25); height: calc(var(--pic) * 1.25); margin: calc(var(--pic) * -.125) 0; }
+[data-how-to] [data-row] > [data-clock] { width: calc(var(--pic) * 1.15); height: calc(var(--pic) * 1.15); margin: calc(var(--pic) * -.075) 0 calc(var(--pic) * -.075) calc(var(--pic) / 8); }
+[data-how-to] [data-clock] text { font: 900 46px system-ui, sans-serif; fill: #1b1b1f; paint-order: stroke; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
+[data-how-to] [data-sweep] { transform-origin: 50px 56px; animation: how-to-sweep 4s linear infinite; }
 [data-how-to] [data-row] > [data-next] { width: calc(var(--pic) * .42); height: calc(var(--pic) * .28); }
 [data-how-to] [data-disc] { box-sizing: border-box; border-radius: 50%; width: calc(var(--pic) * .8); height: calc(var(--pic) * .8); }
 [data-how-to] [data-pixels] { image-rendering: pixelated; }
@@ -133,17 +160,21 @@ const STYLE = `
 @keyframes how-to-tap { 0%, 55% { transform: none; } 100% { transform: translateY(-10px); } }
 @keyframes how-to-slide { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
 @keyframes how-to-up { from { transform: translateY(14px); } to { transform: translateY(-14px); } }
+@keyframes how-to-sweep { to { transform: rotate(360deg); } }
 @keyframes how-to-pull { from { transform: translate(8px, -6px); } to { transform: translate(-6px, 4px); } }
 /* A phone on its side has little height, which then sets the size. */
 @media (orientation: landscape) and (max-height: 500px) {
 [data-how-to] { gap: 5px; }
 [data-how-to] li { --pic: min(15cqw, 11dvh); gap: 2px; padding: 5px 8px; }
+[data-how-to][data-steps="4"] li { --pic: min(15cqw, 7.5dvh); padding: 3px 8px; }
+[data-how-to] li[data-timed] { --pic: min(12.5cqw, 11dvh); }
+[data-how-to][data-steps="4"] li[data-timed] { --pic: min(12.5cqw, 7.5dvh); }
 [data-how-to] b { font-size: 1em; }
 }
 /* A browser without container units gets a size that fits a small phone. */
 @supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } }
 [data-how-to-read] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves] { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves], [data-how-to] [data-sweep] { animation: none; } }`;
 
 const fail = (what: string): never => {
     throw new Error(`howTo: ${what}`);
@@ -158,16 +189,22 @@ export function checkHowTo(
     howTo: HowTo,
     pictures: Readonly<Record<string, Picture>>,
 ) {
-    const { hand, hero, get, avoid, say } = howTo;
+    const { hand, hero, get, avoid, say, press, seconds } = howTo;
     if (!(hand in HANDS))
         fail(`hand must be one of ${Object.keys(HANDS).join(', ')}`);
     const steps = [
         { name: 'do', pictures: [hero], words: howTo.do },
         { name: 'get', ...get },
+        ...(press ? [{ name: 'press', ...press }] : []),
         { name: 'avoid', ...avoid },
     ];
+    if (
+        seconds !== undefined &&
+        !(Number.isInteger(seconds) && seconds > 0 && seconds < 1000)
+    )
+        fail('seconds must be a whole number from 1 to 999');
     for (const { name, pictures: names, words } of steps) {
-        const most = name === 'get' ? 2 : 3;
+        const most = name === 'get' || name === 'press' ? 2 : 3;
         if (!Array.isArray(names) || names.length < 1 || names.length > most)
             fail(`${name} needs one to ${most} pictures`);
         for (const picture of names)
@@ -233,7 +270,7 @@ function markup(html: string): Element {
 /**
  * Draws a how-to as three pictures, to put in a menu as its `content`. `floor`
  * is the color behind them, usually the game's own floor, so the pictures look
- * as they do in play.
+ * as they do in play. `button` is the color of the push button of `press`.
  *
  * `more` shows `words` under the pictures, or hides them again, and returns
  * whether they show. It is for the button that a grown-up presses.
@@ -243,7 +280,7 @@ function markup(html: string): Element {
 export function createHowTo(
     howTo: HowTo,
     pictures: Readonly<Record<string, Picture>>,
-    options: Readonly<{ floor?: string; words?: string }> = {},
+    options: Readonly<{ floor?: string; words?: string; button?: string }> = {},
 ) {
     checkHowTo(howTo, pictures);
     /** The pictures, and under them the words while they show. */
@@ -254,8 +291,12 @@ export function createHowTo(
     const list = document.createElement('ol');
     list.dataset.howTo = '';
     if (options.floor) list.style.setProperty('--how-to-floor', options.floor);
+    if (options.button)
+        list.style.setProperty('--how-to-button', options.button);
     const add = (parts: readonly Element[], words: string, mark?: string) => {
         const item = document.createElement('li');
+        if (parts.some((part) => part.hasAttribute('data-clock')))
+            item.dataset.timed = '';
         const row = document.createElement('div');
         row.dataset.row = '';
         row.append(...parts);
@@ -277,7 +318,29 @@ export function createHowTo(
         }" aria-hidden="true">${HANDS[howTo.hand]}</svg>`,
     );
     add([hand, markup(NEXT), show(pictures[howTo.hero])], howTo.do);
-    add(chain([howTo.hero, ...howTo.get.pictures]), howTo.get.words, TICK);
+    const reached = chain([howTo.hero, ...howTo.get.pictures]);
+    if (howTo.seconds !== undefined)
+        reached.push(
+            markup(
+                `<svg viewBox="0 0 100 100" data-clock aria-hidden="true">${CLOCK}<text x="50" y="73" text-anchor="middle">${howTo.seconds}</text></svg>`,
+            ),
+        );
+    add(reached, howTo.get.words, TICK);
+    if (howTo.press)
+        add(
+            [
+                markup(
+                    `<svg viewBox="0 0 100 100" data-hand="tap" data-press aria-hidden="true">${BUTTON}</svg>`,
+                ),
+                ...howTo.press.pictures.flatMap((name) => [
+                    markup(NEXT),
+                    show(pictures[name]),
+                ]),
+            ],
+            howTo.press.words,
+            TICK,
+        );
+    list.dataset.steps = howTo.press ? '4' : '3';
     add(
         howTo.avoid.pictures.map((name) => show(pictures[name])),
         howTo.avoid.words,

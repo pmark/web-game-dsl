@@ -187,7 +187,7 @@ export const game: GameDefinition = {
         hero: 'tug',
         do: 'Pull back, let go',
         get: { pictures: ['crate', 'dock'], words: 'Tow crates home' },
-        avoid: { pictures: ['saw'], words: 'Mind the saws' },
+        avoid: { pictures: ['saw'], words: 'Watch out for saws' },
         say: 'Pull back and let go. Tow the crates home.',
     },
     flick: { command: 'flick', reach: REACH },
