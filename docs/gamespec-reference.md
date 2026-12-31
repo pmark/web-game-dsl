@@ -2644,7 +2644,7 @@ How to play, told in three pictures made of the game's own art: what to do, what
 | `do` | `string` | yes | Three words or fewer for the first picture, such as `Push the stick`. |
 | `get` | `HowToStep` | yes | What to reach or collect. Drawn after the hero, with arrows between and a green tick. |
 | `seconds` | `number` | no | How many seconds there are, when the clock is what the game is about. Drawn as a stopwatch with the number, beside what to get. |
-| `press` | `HowToStep` | no | One button worth knowing from the start, and what pressing it does, such as a quack and the fox it scares. Drawn as a push button under a finger, then the pictures, with a green tick. Leave it out unless the game is unfair without it, because four pictures are harder than three. |
+| `press` | `HowToStep` | no | One button worth knowing from the start, and what pressing it does, such as a quack and the fox it scares. Drawn as a push button under a finger, then the pictures, with a green tick. The button has the color of the game's first one. Leave it out unless the game is unfair without it, because four pictures are harder than three. |
 | `avoid` | `HowToStep` | yes | What ends the fun. Drawn with a red cross. |
 | `say` | `string` | yes | One or two short sentences that a Listen button reads aloud. |
 

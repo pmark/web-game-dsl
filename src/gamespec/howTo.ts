@@ -1,4 +1,4 @@
-/** How to play, in three pictures, for someone who can't read yet. */
+/** How to play, in three pictures or four, for someone who can't read yet. */
 import type { Picture } from './sprites.js';
 
 /**
@@ -61,7 +61,8 @@ export type HowTo = Readonly<{
     /**
      * One button worth knowing from the start, and what pressing it does, such
      * as a quack and the fox it scares. Drawn as a push button under a finger,
-     * then the pictures, with a green tick. Leave it out unless the game is
+     * then the pictures, with a green tick. The button has the color of the
+     * game's first one. Leave it out unless the game is
      * unfair without it, because four pictures are harder than three.
      */
     press?: HowToStep;
@@ -121,7 +122,7 @@ const BUTTON = `<ellipse cx="50" cy="72" rx="36" ry="14" fill="${INK}"/><ellipse
     0.58,
 )}`;
 /** A stopwatch on a page of 100 by 100, with room for the number. */
-const CLOCK = `<path d="M43 6h14M50 6v10M76 22l7-7" fill="none" ${LINE} stroke-width="7"/><circle cx="50" cy="56" r="38" fill="#fff" ${LINE} stroke-width="5"/><path data-sweep d="M50 56V24" fill="none" stroke="#c62f25" stroke-width="5" stroke-linecap="round"/>`;
+const CLOCK = `<path d="M43 6h14M50 6v10M76 22l7-7" fill="none" ${LINE} stroke-width="7"/><circle cx="50" cy="56" r="38" fill="#fff" ${LINE} stroke-width="5"/><g transform="translate(50 56)"><path data-sweep d="M0 0V-32" fill="none" stroke="#c62f25" stroke-width="5" stroke-linecap="round"/></g>`;
 const NEXT = `<svg viewBox="0 0 36 24" data-next aria-hidden="true">${arrow(
     4,
     12,
@@ -144,7 +145,7 @@ const STYLE = `
 [data-how-to] [data-row] > [data-hand] { width: calc(var(--pic) * 1.25); height: calc(var(--pic) * 1.25); margin: calc(var(--pic) * -.125) 0; }
 [data-how-to] [data-row] > [data-clock] { width: calc(var(--pic) * 1.15); height: calc(var(--pic) * 1.15); margin: calc(var(--pic) * -.075) 0 calc(var(--pic) * -.075) calc(var(--pic) / 8); }
 [data-how-to] [data-clock] text { font: 900 46px system-ui, sans-serif; fill: #1b1b1f; paint-order: stroke; stroke: #fff; stroke-width: 9px; stroke-linejoin: round; }
-[data-how-to] [data-sweep] { transform-origin: 50px 56px; animation: how-to-sweep 4s linear infinite; }
+[data-how-to] [data-sweep] { animation: how-to-sweep 4s linear infinite; }
 [data-how-to] [data-row] > [data-next] { width: calc(var(--pic) * .42); height: calc(var(--pic) * .28); }
 [data-how-to] [data-disc] { box-sizing: border-box; border-radius: 50%; width: calc(var(--pic) * .8); height: calc(var(--pic) * .8); }
 [data-how-to] [data-pixels] { image-rendering: pixelated; }
@@ -172,7 +173,7 @@ const STYLE = `
 [data-how-to] b { font-size: 1em; }
 }
 /* A browser without container units gets a size that fits a small phone. */
-@supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } }
+@supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } [data-how-to] li[data-timed] { --pic: 36px; } [data-how-to][data-steps="4"] li { --pic: 32px; } }
 [data-how-to-read] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves], [data-how-to] [data-sweep] { animation: none; } }`;
 
@@ -200,9 +201,9 @@ export function checkHowTo(
     ];
     if (
         seconds !== undefined &&
-        !(Number.isInteger(seconds) && seconds > 0 && seconds < 1000)
+        !(Number.isInteger(seconds) && seconds > 0 && seconds < 100)
     )
-        fail('seconds must be a whole number from 1 to 999');
+        fail('seconds must be a whole number from 1 to 99');
     for (const { name, pictures: names, words } of steps) {
         const most = name === 'get' || name === 'press' ? 2 : 3;
         if (!Array.isArray(names) || names.length < 1 || names.length > most)

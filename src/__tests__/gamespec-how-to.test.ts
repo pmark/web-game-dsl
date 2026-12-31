@@ -60,6 +60,9 @@ describe('how to play in three pictures', () => {
         expect(() => checkHowTo({ ...howTo, seconds: 0 }, pictures)).toThrow(
             /seconds/,
         );
+        expect(() => checkHowTo({ ...howTo, seconds: 100 }, pictures)).toThrow(
+            /seconds/,
+        );
         expect(() => checkHowTo({ ...howTo, seconds: 2.5 }, pictures)).toThrow(
             /seconds/,
         );

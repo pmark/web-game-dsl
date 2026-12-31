@@ -800,7 +800,7 @@ howTo: {
   bell and golden flowers.
 - **Three words or fewer under a picture,** for whoever sits beside the child. More than
   four are refused.
-- **`seconds` is for a game about its clock.** `seconds: 5` draws a stopwatch with a 5
+- **`seconds` is for a game about its clock.** `seconds: 5`, 99 at most, draws a stopwatch with a 5
   beside what to get. Leave it out when time is only one of several pressures.
 - **`press` is a fourth picture, for one button** that the game is unfair without:
   `press: { pictures: ['flap', 'fox'], words: 'Quack scares foxes' }` draws a push button
