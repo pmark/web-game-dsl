@@ -116,8 +116,9 @@ export function showSticks(
         const knob = document.createElement('i');
         ring.append(knob);
         area.append(ring);
-        /** Whether the thumb that is down landed on the panel's own stick, which then is enough to see. */
-        return { stick, ring, knob, held: undefined as boolean | undefined };
+        /** The thumb that was down last, and whether it landed on the panel's own stick, which then is enough to see. */
+        const held: { id?: number; onPanel: boolean } = { onPanel: false };
+        return { stick, ring, knob, held };
     });
     const sticksOnPanel = () => area.querySelectorAll('[data-part=joystick]');
     /** Whether a place on `area` is on one of the panel's sticks. */
@@ -138,11 +139,12 @@ export function showSticks(
     let taken: (() => void) | undefined;
     /** Shows a new player, once, that a thumb may slide anywhere. */
     function teach() {
+        // A person may still play after a bot.
+        if (taught || !teaches()) return;
         // Not under a menu, such as a map of places.
-        if (taught || document.querySelector('[data-menu]:not([hidden])'))
-            return;
+        if (document.querySelector('[data-menu]:not([hidden])')) return;
         taught = true;
-        if (!teaches() || sticks.some((stick) => stick.read())) return;
+        if (sticks.some((stick) => stick.read())) return;
         const panel = Array.from(sticksOnPanel());
         const hide = showHand(
             sticks.length > 1 ? 'thumbs' : 'stick',
@@ -180,16 +182,19 @@ export function showSticks(
                 taken = undefined;
             }
             const panel = sticksOnPanel();
-            for (const [which, one] of shown.entries()) {
-                const { stick, ring, knob } = one;
+            for (const [
+                which,
+                { stick, ring, knob, held },
+            ] of shown.entries()) {
                 leanStick(
                     panel[which] ?? null,
                     away ? undefined : stick.read(),
                 );
                 const finger = stick.finger();
-                if (!finger) one.held = undefined;
-                else one.held ??= onPanel(finger.from);
-                const seen = finger && !away && !one.held;
+                if (finger && finger.id !== held.id)
+                    held.onPanel = onPanel(finger.from);
+                held.id = finger?.id;
+                const seen = finger && !away && !held.onPanel;
                 ring.style.visibility = seen ? 'visible' : 'hidden';
                 if (!seen) continue;
                 const { from, to } = finger;

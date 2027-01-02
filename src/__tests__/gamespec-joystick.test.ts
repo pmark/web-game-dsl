@@ -181,6 +181,14 @@ describe('the joystick', () => {
         send('pointerup', 100);
         joystick.draw();
         expect(ring.style.visibility).toBe('hidden');
+        // A second thumb takes over from one that rests on the stick.
+        send('pointerdown', 75);
+        joystick.draw();
+        expect(ring.style.visibility).toBe('hidden');
+        send('pointerdown', 300, undefined, 2);
+        send('pointermove', 340, undefined, 2);
+        joystick.draw();
+        expect(ring.style.visibility).toBe('visible');
     });
 
     test('is slow for a small push, and speeds up on a curve to full speed', () => {
@@ -237,13 +245,20 @@ describe('the joystick', () => {
         document.body.replaceChildren();
         let playing = true;
         const area = document.createElement('main');
-        createJoystick({
+        let person = false;
+        const joystick = createJoystick({
             area,
             playing: () => playing,
-            teaches: () => false,
-        }).draw();
+            teaches: () => person,
+        });
+        joystick.draw();
         expect(document.querySelector('[data-hand]')).toBeNull();
+        // Whoever plays after the bot is still shown it.
+        person = true;
+        joystick.draw();
+        expect(document.querySelector('[data-hand]')).not.toBeNull();
         playing = false;
+        joystick.draw();
     });
 
     test('stays with the first thumb while another finger taps, and goes to one that slides', () => {

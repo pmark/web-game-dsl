@@ -188,7 +188,7 @@ const STYLE = `
 @supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } [data-how-to] li[data-timed] { --pic: 36px; } [data-how-to][data-steps="4"] li { --pic: 32px; } }
 [data-how-to] > [data-says] { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 99px; background: #000000b8; color: #fff; font: 800 17px/1.2 ui-rounded, system-ui, sans-serif; white-space: nowrap; text-shadow: none; }
 [data-how-to-read] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves], [data-how-to] [data-sweep] { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves], [data-how-to] [data-sweep] { animation: none !important; } }`;
 
 const fail = (what: string): never => {
     throw new Error(`howTo: ${what}`);

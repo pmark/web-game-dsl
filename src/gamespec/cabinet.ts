@@ -267,13 +267,16 @@ export function createCabinet(
             lit.getBoundingClientRect().bottom,
             score?.getBoundingClientRect().bottom ?? 0,
         );
+        const high = all.bottom - over;
+        // Under a tall score, it may fill what is left up to its usual size.
+        const low = Math.min(108, high - 16);
         const part = host.hasAttribute('data-alone')
             ? STICK_PART.alone
             : many
               ? STICK_PART.many
               : STICK_PART.tools;
         const most = beside
-            ? [lit.getBoundingClientRect().width, (all.bottom - over) * 0.6]
+            ? [lit.getBoundingClientRect().width, Math.max(high * 0.6, low)]
             : [all.width * part, all.height - safe - 8];
         set(
             '--stick',
