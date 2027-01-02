@@ -28,7 +28,7 @@ import { openRecord } from '../src/gamespec/record.js';
 import { createSavedGame } from '../src/gamespec/savedGame.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
-import { bestWindow, windowsOf } from '../src/gamespec/shapes.js';
+import { bestWindow, shadeSides, windowsOf } from '../src/gamespec/shapes.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
 import { createSounds } from '../src/gamespec/sound.js';
 import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
@@ -242,19 +242,6 @@ let sceneUnit = 0;
 const layersOf = (spec: GameDefinition['spec']) =>
     typeof game.layers === 'function' ? game.layers(spec) : game.layers ?? [];
 let layers = layersOf(game.spec);
-/** Shows where the arena ends, if there is scenery beside it. */
-function shadeSides(g: CanvasRenderingContext2D, more: number) {
-    const [side, down] = [more * sceneUnit, height * sceneUnit];
-    const right = width * sceneUnit;
-    g.globalAlpha = 1;
-    g.fillStyle = '#0b0b1473';
-    g.fillRect(-side, 0, side, down);
-    g.fillRect(right, 0, side, down);
-    g.fillStyle = '#ffffff59';
-    const line = Math.max(2, 0.08 * sceneUnit);
-    g.fillRect(-line, 0, line, down);
-    g.fillRect(right, 0, line, down);
-}
 /** Draws what stands still, on its own canvas so that no frame has to do it again. */
 function paintScene(spec: GameDefinition['spec']) {
     sceneSpec = spec;
@@ -267,7 +254,8 @@ function paintScene(spec: GameDefinition['spec']) {
     const more = ((view?.width ?? width) - width) / 2;
     g.translate(more * sceneUnit, 0);
     game.scene(g, sceneUnit, spec, { left: -more, right: width + more });
-    if (more > 0 && whole && !solid) shadeSides(g, more);
+    if (more > 0 && whole && !solid)
+        shadeSides(g, sceneUnit, { width, height }, more);
 }
 
 /** The most dots in the picture of the ground, which a phone has to keep. */
