@@ -304,8 +304,12 @@ export function paintSky(
     colors.forEach((color, i) =>
         sky.addColorStop(i / Math.max(1, colors.length - 1), color),
     );
+    g.save();
+    // All of it, also where the scene's own place is in the middle of a wider one.
+    g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = sky;
     g.fillRect(0, 0, width, height);
+    g.restore();
 }
 
 /**

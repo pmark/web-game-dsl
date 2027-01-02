@@ -408,7 +408,10 @@ export function play(first: GameSpec, options: PlayOptions) {
         wake();
     }
 
-    /** Matches the canvas to its size on screen, when that or the arena changed. */
+    /** How many arena units across the canvas was last fitted to. */
+    let fitted = 0;
+
+    /** Matches the canvas to its size on screen, when that, the view's shape or the arena changed. */
     function fit() {
         box = canvas.getBoundingClientRect();
         const shown = options.view ?? arena;
@@ -417,7 +420,9 @@ export function play(first: GameSpec, options: PlayOptions) {
         const affordable = Math.max(LEAST_SHARP, Math.sqrt(MOST_PIXELS / area));
         const ratio = Math.min(devicePixelRatio || 1, 2, affordable);
         const width = Math.round(across * ratio);
-        if (!width || (unit > 0 && width === canvas.width)) return;
+        const same = width === canvas.width && shown.width === fitted;
+        if (!width || (unit > 0 && same)) return;
+        fitted = shown.width;
         unit = width / shown.width;
         canvas.width = width;
         canvas.height = Math.round(shown.height * unit);

@@ -57,7 +57,8 @@ export const drawsGame =
             const under = contextOf(floor);
             under.fillStyle = game.floor ?? '#1c1830';
             under.fillRect(0, 0, floor.width, floor.height);
-            scene?.(under, unit, spec);
+            const right = game.view?.width ?? spec.arena.width;
+            scene?.(under, unit, spec, { left: 0, right });
         };
         return {
             load(next) {

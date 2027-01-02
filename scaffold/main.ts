@@ -8,6 +8,7 @@ import {
 } from '../src/gamespec/arcade.js';
 import { createAreaMap, markDots } from '../src/gamespec/areaMap.js';
 import { createBursts } from '../src/gamespec/bursts.js';
+import { drawArrow, warned } from '../src/gamespec/edgeArrows.js';
 import { createGauge } from '../src/gamespec/gauge.js';
 import { createHowTo, sayAloud, showHand } from '../src/gamespec/howTo.js';
 import { showSticks } from '../src/gamespec/joystick.js';
@@ -27,6 +28,7 @@ import { openRecord } from '../src/gamespec/record.js';
 import { createSavedGame } from '../src/gamespec/savedGame.js';
 import { createScanner } from '../src/gamespec/scanner.js';
 import { createScreen } from '../src/gamespec/screen.js';
+import { bestWindow, windowsOf } from '../src/gamespec/shapes.js';
 import type { GameSnapshot, Order } from '../src/gamespec/simulation.js';
 import { createSounds } from '../src/gamespec/sound.js';
 import { createSparks, forcesOn } from '../src/gamespec/sparks.js';
@@ -103,7 +105,14 @@ const sprites = createSprites(
 );
 const sounds = game.sound && createSounds(game.spec, game.sound);
 
-const view = game.view && createView(game.view, arena);
+/** Every shape that the picture can have. */
+const windows = windowsOf(game.view ?? arena, game.shapes);
+/** Whether the whole arena is always in sight, with only scenery beside it. */
+const whole = !game.view || (game.view.width >= arena.width && !arena.loops);
+const viewOptions =
+    game.view ??
+    (windows.length > 1 ? { width, height, follows: '' } : undefined);
+const view = viewOptions && createView(viewOptions, arena);
 /** How much larger pictures are made than the farthest view shows them, to stay sharp up close. */
 const closest = game.view?.closest ?? 1;
 /** The largest `size` that anything is drawn at. */
@@ -233,6 +242,19 @@ let sceneUnit = 0;
 const layersOf = (spec: GameDefinition['spec']) =>
     typeof game.layers === 'function' ? game.layers(spec) : game.layers ?? [];
 let layers = layersOf(game.spec);
+/** Shows where the arena ends, if there is scenery beside it. */
+function shadeSides(g: CanvasRenderingContext2D, more: number) {
+    const [side, down] = [more * sceneUnit, height * sceneUnit];
+    const right = width * sceneUnit;
+    g.globalAlpha = 1;
+    g.fillStyle = '#0b0b1473';
+    g.fillRect(-side, 0, side, down);
+    g.fillRect(right, 0, side, down);
+    g.fillStyle = '#ffffff59';
+    const line = Math.max(2, 0.08 * sceneUnit);
+    g.fillRect(-line, 0, line, down);
+    g.fillRect(right, 0, line, down);
+}
 /** Draws what stands still, on its own canvas so that no frame has to do it again. */
 function paintScene(spec: GameDefinition['spec']) {
     sceneSpec = spec;
@@ -240,7 +262,12 @@ function paintScene(spec: GameDefinition['spec']) {
     const scene = find<HTMLCanvasElement>('#scene');
     scene.width = canvas.width;
     scene.height = Math.round(height * sceneUnit);
-    game.scene(required(scene.getContext('2d')), sceneUnit, spec);
+    const g = required(scene.getContext('2d'));
+    // What is at 0 in the usual shape is as far from the middle in a wider one.
+    const more = ((view?.width ?? width) - width) / 2;
+    g.translate(more * sceneUnit, 0);
+    game.scene(g, sceneUnit, spec, { left: -more, right: width + more });
+    if (more > 0 && whole && !solid) shadeSides(g, more);
 }
 
 /** The most dots in the picture of the ground, which a phone has to keep. */
@@ -677,10 +704,39 @@ function drawSolid(frame: Frame) {
     return busy;
 }
 
+/** Points at what is out of sight but near enough to hurt. */
+function warn(frame: Frame) {
+    if (!view || !viewOptions || !game.warnings) return;
+    const { unit, entities } = frame;
+    const from = entities.find(({ kind }) => kind === viewOptions.follows)?.at;
+    if (!from) return;
+    const edge = 1.3 * unit;
+    const map = game.radar && radarBox(canvas.width, game.radar, unit);
+    const top = edge + (map ? map.edge + map.height : 0);
+    const within = (low: number, at: number, high: number) =>
+        Math.min(high, Math.max(low, at));
+    for (const { x, y, way, color } of warned(
+        game.warnings,
+        frame,
+        from,
+        view.sides(),
+    ))
+        drawArrow(
+            context,
+            {
+                x: within(edge, x * canvas.width, canvas.width - edge),
+                y: within(top, y * canvas.height, canvas.height - edge),
+            },
+            way,
+            unit * 0.9,
+            color,
+        );
+}
+
 /** Moves the view and draws what is behind the game. Returns whether sparks still glow. */
 function look(frame: Frame) {
-    if (!view || !game.view) return false;
-    const { follows } = game.view;
+    if (!view || !viewOptions) return false;
+    const { follows } = viewOptions;
     const { unit, seconds, entities, tick } = frame;
     const followed = entities.find(({ kind }) => kind === follows);
     const target = followed?.at;
@@ -692,7 +748,7 @@ function look(frame: Frame) {
         const dots = ground.width / arena.width;
         // As many pixels as the screen has, unless it is up close or had to be smaller.
         const same = Math.abs(dots - unit * zoom) < 0.01;
-        const across = same ? canvas.width : (width / zoom) * dots;
+        const across = same ? canvas.width : (view.width / zoom) * dots;
         const down = same ? canvas.height : (height / zoom) * dots;
         context.drawImage(
             ground,
@@ -706,7 +762,19 @@ function look(frame: Frame) {
             canvas.height,
         );
     }
-    for (const layer of layers) view.layer(context, layer, unit);
+    for (const layer of layers) {
+        if (game.view) {
+            view.layer(context, layer, unit);
+            continue;
+        }
+        // Nothing moves, so a layer stays where it is in the game's own shape.
+        const more = (view.width - width) / 2;
+        context.save();
+        context.scale(unit, unit);
+        context.translate(more, 0);
+        layer.draw(context, -more, width + more, height, 0);
+        context.restore();
+    }
     if (land && game.land) {
         const { left, right } = view.sides();
         const { colors, line } = game.land;
@@ -862,6 +930,7 @@ const run = play(game.spec, {
             bursts.shake(context, frame, () => {
                 busy = inside();
             });
+        if (phase !== 'ready') warn(frame);
         // A pull for a flick isn't the stick's.
         flying?.draw(frame.flick !== undefined);
         return busy || glows;
@@ -911,6 +980,9 @@ const run = play(game.spec, {
         // A demo has no menus, as nobody would press their buttons.
         if (watching) screen.hide();
         else screen.changed(phase);
+        // The browser's bars may have come or gone during the run.
+        if ((phase === 'over' || phase === 'ready') && windows.length > 1)
+            screen.fit();
         if (phase === 'over') finishLevel();
         // A lost level or a finished game would wait for a person.
         if (
@@ -1144,12 +1216,31 @@ function keysOf() {
     const does = [steers, presses].filter(Boolean).join(' and ');
     return does && `On a keyboard, ${does}.`;
 }
+/** How wide the page was when the shape was chosen. */
+let measured = 0;
+/** Until when it may still be chosen again, as a turned phone can report its width before its height. */
+let settles = 0;
+/**
+ * The shape that looks best here. A run keeps the one it began with, also when a phone's browser
+ * shows or hides its bars, until the page gets wider or narrower.
+ */
+function shapeFor(fits: Parameters<typeof bestWindow>[1]) {
+    const running = phase === 'playing' || phase === 'paused';
+    const now = performance.now();
+    if (measured !== innerWidth) settles = now + 500;
+    measured = innerWidth;
+    if (view && (!running || now < settles)) {
+        const best = bestWindow(windows, fits, whole && !solid);
+        view.widen(best.width, best.ahead);
+    }
+    return (view?.width ?? width) / height;
+}
 const screen = createScreen({
     title: game.title,
     cabinet: game.cabinet,
     sticks: thumbs ? 2 : stick || (steer && steer !== 'finger') ? 1 : 0,
     stage,
-    shape: width / height,
+    shape: windows.length > 1 ? shapeFor : width / height,
     status: find<HTMLElement>('#tally'),
     tools: tools.length > 0 ? find<HTMLElement>('#tools') : undefined,
     keys: keysOf(),

@@ -153,6 +153,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | cure poison | [ContactEffect: clear](#contacteffect-clear) |
 | curvy road | [CanyonOptions](#canyonoptions) |
 | damage on a steady beat | [Status](#status) |
+| danger from outside the picture | [Warnings](#warnings) |
 | debris | [SparkStyle](#sparkstyle) |
 | deep sea | [Look](#look) |
 | delivery cart | [Movement: path](#movement-path) |
@@ -211,6 +212,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | explosion of sparks | [Burst](#burst) |
 | explosion on a defeat | [Spray](#spray) |
 | explosion when something is defeated | [Cue: spawn, hurt, heal, defeat, expire and remove](#cue-spawn-hurt-heal-defeat-expire-and-remove) |
+| fair on a small screen | [Warnings](#warnings) |
 | fall damage | [Contact](#contact) |
 | falling leaves | [WeatherOptions](#weatheroptions) |
 | family arcade | [readPlayers](#readplayers) |
@@ -220,6 +222,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | faster every level | [ramp](#ramp) |
 | feel like a native app | [createScreen](#createscreen) |
 | feel like an app | [touchLikeApp](#touchlikeapp) |
+| fill the width | [Shapes](#shapes) |
 | find runs that never end | [runTrials](#runtrials) |
 | find the way home | [RadarOptions](#radaroptions) |
 | finishing off the weak | [TargetPolicy](#targetpolicy) |
@@ -247,6 +250,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | fuel gauge | [Gauge](#gauge) |
 | fuel tank | [Gauge](#gauge) |
 | full screen game | [createScreen](#createscreen) |
+| full screen on any device | [Shapes](#shapes) |
 | game over | [Outcome](#outcome) |
 | game over screen | [createMenu](#createmenu) |
 | game over sound | [Cue: won and lost](#cue-won-and-lost) |
@@ -320,6 +324,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | landing gear | [FlightOptions](#flightoptions) |
 | landing on a runway | [FlightOptions](#flightoptions) |
 | landing pad | [Flat](#flat) |
+| laptop and phone | [Shapes](#shapes) |
 | laser | [Tone](#tone) |
 | last one standing | [Condition: count](#condition-count) |
 | lava | [Water](#water) |
@@ -370,9 +375,11 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | new random level | [createDice](#createdice) |
 | next level button | [createMenu](#createmenu) |
 | next wave horn | [Cue: state](#cue-state) |
+| no black bars | [Shapes](#shapes) |
 | no scrolling | [createScreen](#createscreen) |
 | objective progress | [ContactEffect: add](#contacteffect-add) |
 | obstacles | [Push](#push) |
+| off-screen enemy warning | [Warnings](#warnings) |
 | onboarding for players who can't read | [HowTo](#howto) |
 | one hit per approach | [Proximity](#proximity) |
 | one rule for many enemies | [Selector](#selector) |
@@ -703,6 +710,7 @@ The [trigger recipes](gamespec-triggers.md) show rules to copy, and the
 | whirlpool | [RingPicture](#ringpicture) |
 | who is playing | [createPlayerButton](#createplayerbutton) |
 | whoosh on a swerve | [Cue: turn](#cue-turn) |
+| wide screen | [Shapes](#shapes) |
 | win | [Outcome](#outcome) |
 | wind or current that carries a steered hero | [Push](#push) |
 | wind that bends shots | [Launch](#launch) |
@@ -2258,6 +2266,59 @@ createDice(options: DiceOptions): Dice
 ```
 
 Lets a player choose the number that a random level or run is made from: type one that a friend gave them, or roll the die for a surprise. Any game that shows its seed should use this, so that nobody has to think of a number. Rolling only changes the number, so it never ends the game being played.
+
+## edgeArrows.ts
+
+Source: [`src/gamespec/edgeArrows.ts`](../src/gamespec/edgeArrows.ts)
+
+### Warning
+
+When something out of sight gets an arrow.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `color` | `string` | yes | The color of its arrow. |
+| `within` | `number` | yes | How near it must be to what the view follows, in arena units. |
+
+### Warnings
+
+Which kinds get an arrow while they are out of sight, and how near they must be to what the view follows, in arena units. For an enemy that shoots, give the `range` of its `aim`.
+
+```ts
+{ spitter: { color: '#ff7c56', within: 14 } }
+```
+
+```ts
+type Warnings = Readonly<Record<string, Warning>>
+```
+
+### EdgeArrow
+
+An arrow to draw at the edge.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `color` | `string` | yes | Its color. |
+| `x` | `number` | yes | Across the window, from 0 to 1. |
+| `y` | `number` | yes | Down the window, from 0 to 1. |
+| `way` | `number` | yes | Where it points, in radians. |
+
+### drawArrow
+
+```ts
+drawArrow(g: CanvasRenderingContext2D, { x, y }: Point, way: number, unit: number, color: string)
+```
+
+An arrow at a place on the canvas that points `way`, in radians.
+
+
+### warned
+
+```ts
+warned(warnings: Warnings, { entities }: Pick<Frame, 'entities'>, from: Point, sides: Readonly<{ left: number; right: number; top: number; bottom: number; }>): EdgeArrow[]
+```
+
+Where the arrows go, from 0 to 1 across and down the window, for everything in `warnings` that is near `from` but outside `sides`.
 
 ## examples.ts
 
@@ -4032,7 +4093,7 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 | `cabinet` | `Cabinet` | no | The colors of this game's cabinet. |
 | `sticks` | `number` | no | How many joysticks the panel has: 1 unless told otherwise, 0 for a game that is tapped, 2 for one that aims too. |
 | `stage` | `HTMLElement` | yes | Holds the game's canvases, which fill it. Its size is set here. |
-| `shape` | `number \| (() => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. |
+| `shape` | `number \| ((fits: (shape: number) => ScreenFit) => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. The function gets one that tells how large a shape would be on this screen, for a game that can choose, as `bestWindow` does. |
 | `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
 | `tools` | `HTMLElement` | no | Buttons that are needed while playing. They become arcade push buttons on the control panel. |
 | `keys` | `string` | no | What the keys do, such as `On a keyboard, the arrow keys steer.` The Pause menu, and one whose title is the game's, say it under their text on a device with a mouse. |
@@ -4143,6 +4204,59 @@ inCone(to: Point, heading: number, radius: number, within: number): boolean
 ```
 
 Whether any part of something `to` away, with a `radius`, is at most `within` degrees to either side of `heading`.
+
+## shapes.ts
+
+Source: [`src/gamespec/shapes.ts`](../src/gamespec/shapes.ts)
+
+- `SHAPES`: Width divided by height. `middle` suits a short phone or a tablet, and `wide` a laptop or a phone on its side. Few of them, so that each game can be tried in every shape it has.
+### WiderShape
+
+What is different in one of the wider shapes.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | no | Arena units across, if not as wide as the shape usually is. |
+| `ahead` | `number` | no | The view's `ahead` in this shape, which must be less where seeing more would make the game easier. In an arena that `loops`, half the width and the distance it looks ahead have to be less than half the arena. |
+
+### Shapes
+
+Wider shapes that a game also has, besides its own. `{ middle: {}, wide: {} }` gives it both. A game that shows a part of a larger world shows more of it. One that shows its whole arena keeps it in the middle, with its `scene` going on at both sides.
+
+```ts
+{ middle: {}, wide: { ahead: 0.3 } }
+```
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `middle` | `WiderShape` | no | For a short phone or a tablet: 38 across for 42 down. |
+| `wide` | `WiderShape` | no | For a laptop, or a phone on its side: 60 across for 42 down. |
+
+### Window
+
+One shape of a game's window, in arena units.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | yes | From side to side. |
+| `height` | `number` | yes | From top to bottom. |
+| `ahead` | `number` | no | How many seconds ahead a view looks in it. |
+
+### windowsOf
+
+```ts
+windowsOf(own: Window, shapes: Shapes = {}): Window[]
+```
+
+Every window that a game has, its own first, then the wider ones.
+
+### bestWindow
+
+```ts
+bestWindow(windows: readonly Window[], fit: (shape: number) => ScreenFit, whole = false): Window
+```
+
+The window that looks best in the room there is. `fit` tells how large a shape comes out. That is the largest picture, or with `whole`, for a game that shows its whole arena, the widest one that hardly makes the arena smaller.
 
 ## software.ts
 
@@ -4890,7 +5004,7 @@ Scenery behind the game that moves more slowly the farther away it is.
 ### createView
 
 ```ts
-createView({ width, height, closest = 1, within = 12, ahead = 0.5 }: ViewOptions, arena: GameSpec['arena'])
+createView(options: ViewOptions, arena: GameSpec['arena'])
 ```
 
 Follows one thing over an arena that doesn't fit on the screen. Call `move` once in each frame, then `enter` before drawing in arena units. It only looks, so it can't change the rules.
@@ -4898,6 +5012,7 @@ Follows one thing over an arena that doesn't fit on the screen. Call `move` once
 - `width: number` Arena units across when it is farthest away, for `play`.
 - `height: number` Arena units from top to bottom when it is farthest away, for `play`.
 - `now: () => { zoom: number; x: number; y: number; }` What the window shows now: its middle, and how close it is.
+- `widen: (across: number, seconds?: number) => void` Shows more or less of the arena from side to side, for a screen of another shape.
 - `reset: () => void` Goes to a new place at once, for a new level.
 - `move: (seconds: number, target?: Point, ground?: number) => void` Follows `target`. `ground` is the height of the ground under it, as a `y`.
 - `enter: (g: CanvasRenderingContext2D, unit: number) => void` Lets `g` draw in arena units, on top of the transform it has. `unit` is canvas pixels for one of them when farthest away.
