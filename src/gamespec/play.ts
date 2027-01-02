@@ -93,11 +93,16 @@ export type PlayOptions = Readonly<{
     /**
      * Steers the kind with `pointer` movement with the joystick that all games
      * share, by a thumb anywhere on the page or with the arrow keys and WASD.
-     * `gradual` goes faster the farther the thumb slides, and `steady` always goes
+     * `gradual` is slow for a small slide and faster and faster up to a full one, and `steady` always goes
      * at full speed. `play` draws it and lets go of it. Leave out `player`,
      * `surface` and `stick`.
      */
     joystick?: 'gradual' | 'steady';
+    /**
+     * Whether the joystick shows whoever plays now, once, that a thumb may slide anywhere.
+     * Not for a bot. Defaults to yes.
+     */
+    teaches?: () => boolean;
     /** Turns the way that the `joystick` points, for a camera that turns. */
     turn?: (way: Point) => Point;
     /**
@@ -239,6 +244,7 @@ export function play(first: GameSpec, options: PlayOptions) {
         createJoystick({
             steady: options.joystick === 'steady',
             playing: () => phase === 'playing',
+            teaches: options.teaches,
             keys: () => options.softKeys?.[current.state ?? ''] ?? 1,
         });
     const { turn } = options;

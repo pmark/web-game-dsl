@@ -8,7 +8,7 @@ import type { Picture } from './sprites.js';
  * @plain
  */
 export type Hand =
-    /** Pushes the joystick. For anything that is steered. */
+    /** Slides a thumb, anywhere, which is the joystick. For anything that is steered. */
     | 'stick'
     /** One touch on the game. */
     | 'tap'
@@ -42,14 +42,14 @@ export type HowToStep = Readonly<{
  * `instructions`, which stay behind a button for a grown-up.
  *
  * @ideas instructions without words; tutorial for small children; how to play in pictures; onboarding for players who can't read; icon instructions; accessible instructions
- * @example { hand: 'stick', hero: 'queen', do: 'Push the stick', get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' }, avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' }, say: 'Fly to the flowers. Then bring everyone home.' }
+ * @example { hand: 'stick', hero: 'queen', do: 'Slide anywhere', get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' }, avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' }, say: 'Fly to the flowers. Then bring everyone home.' }
  */
 export type HowTo = Readonly<{
     /** What the thumb does. */
     hand: Hand;
     /** The picture of what the player moves. */
     hero: string;
-    /** Three words or fewer for the first picture, such as `Push the stick`. */
+    /** Three words or fewer for the first picture, such as `Slide anywhere`. */
     do: string;
     /** What to reach or collect. Drawn after the hero, with arrows between and a green tick. */
     get: HowToStep;
@@ -88,12 +88,21 @@ const arrow = (x1: number, y1: number, x2: number, y2: number) => {
     const d = `M${x1} ${y1}L${x2} ${y2}M${barb(0.5)}L${x2} ${y2}L${barb(-0.5)}`;
     return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
-const STICK = `<ellipse cx="50" cy="74" rx="34" ry="12" fill="${INK}"/><ellipse cx="50" cy="71" rx="28" ry="9" fill="#4a4a52"/><path d="M50 71L60 42" stroke="#c9c9d1" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="38" r="14" fill="#e5281f" ${LINE}/>`;
+/** The ring that appears under a thumb, with a sign on each side for the ways to slide. */
+const RING = [
+    ['#1b1b1f', 9],
+    ['#fff', 4],
+]
+    .map(
+        ([color, width]) =>
+            `<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="44" r="27"/><path d="M44 9l6-5 6 5M44 79l6 5 6-5M15 38l-5 6 5 6M85 38l5 6-5 6"/></g>`,
+    )
+    .join('');
 const finger = (x: number, y: number, scale = 1) =>
     `<g data-moves><g transform="translate(${x} ${y}) scale(${scale})">${FINGER}</g></g>`;
 /** Each hand on a page of 100 by 100. What is in `data-moves` shows the gesture. */
 const HANDS: Readonly<Record<Hand, string>> = {
-    stick: `${STICK}${finger(66, 44, 0.8)}`,
+    stick: `${RING}${finger(50, 44, 0.7)}`,
     tap: `<g transform="translate(50 34)">${RIPPLE}</g>${finger(50, 36, 0.85)}`,
     slide: `${arrow(34, 22, 10, 22)}${arrow(66, 22, 90, 22)}${finger(
         50,
@@ -152,12 +161,15 @@ const STYLE = `
 [data-how-to] [data-mark] { position: absolute; top: 8px; right: 8px; width: calc(var(--pic) * .56); }
 [data-how-to] b { font-size: 1.3em; font-weight: 900; line-height: 1.1; text-wrap: balance; text-shadow: 0 1px 3px #000c, 0 0 10px #0009; }
 [data-how-to] [data-moves] { animation: how-to-hand 1.5s ease-in-out infinite alternate; }
+[data-how-to] [data-hand=stick] [data-moves] { --far: 24px; animation: how-to-stick 4s ease-in-out infinite; }
 [data-how-to] [data-hand=tap] [data-moves], [data-how-to] [data-hand=thumbs] [data-moves] { animation-name: how-to-tap; }
 [data-how-to] [data-hand=slide] [data-moves] { animation-name: how-to-slide; }
 [data-how-to] [data-hand=slideUp] [data-moves] { animation-name: how-to-up; }
 [data-how-to] [data-hand=flick] [data-moves] { animation-name: how-to-pull; }
 [data-how-to-more] { margin: 0; font-size: 1.05em; line-height: 1.4; text-wrap: pretty; }
 @keyframes how-to-hand { to { transform: translate(7px, -3px); } }
+/* The joystick on the panel leans the same way at the same time. */
+@keyframes how-to-stick { 0%, 12%, 100% { transform: none; } 30%, 45% { transform: translate(var(--far), 0); } 65%, 80% { transform: translate(calc(var(--far) * -.7), calc(var(--far) * -.7)); } }
 @keyframes how-to-tap { 0%, 55% { transform: none; } 100% { transform: translateY(-10px); } }
 @keyframes how-to-slide { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
 @keyframes how-to-up { from { transform: translateY(14px); } to { transform: translateY(-14px); } }
@@ -174,6 +186,7 @@ const STYLE = `
 }
 /* A browser without container units gets a size that fits a small phone. */
 @supports not (width: 1cqw) { [data-how-to] li { --pic: 44px; } [data-how-to] li[data-timed] { --pic: 36px; } [data-how-to][data-steps="4"] li { --pic: 32px; } }
+[data-how-to] > [data-says] { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 99px; background: #000000b8; color: #fff; font: 800 17px/1.2 ui-rounded, system-ui, sans-serif; white-space: nowrap; text-shadow: none; }
 [data-how-to-read] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { [data-how-to] [data-moves], [data-how-to] [data-sweep] { animation: none; } }`;
 
@@ -392,21 +405,32 @@ export function sayAloud(text: string): boolean {
 /**
  * Shows the hand over a control of the real game, until the player touches the
  * screen or presses a key. `over` is the control, such as the joystick or the
- * stage. Returns a function that takes the hand away.
+ * stage. A hand that slides or has two thumbs is low on it, where thumbs are. `words` go under the hand,
+ * and `gone` runs once when it is taken away. Returns a function that takes it away.
  *
  * @ideas show the gesture on the real control; first seconds tutorial; ghost hand; coach mark
  */
-export function showHand(hand: Hand, over: Element): () => void {
+export function showHand(
+    hand: Hand,
+    over: Element,
+    words = '',
+    gone: () => void = () => {},
+): () => void {
     const holder = document.createElement('div');
     holder.dataset.howTo = '';
     const style = document.createElement('style');
     style.textContent = STYLE;
-    // The stick is already there, so only the finger is drawn over it.
-    const drawn = hand === 'stick' ? finger(62, 40, 0.9) : HANDS[hand];
     const picture = markup(
-        `<svg viewBox="0 0 100 100" data-hand="${hand}" aria-hidden="true">${drawn}</svg>`,
+        `<svg viewBox="0 0 100 100" data-hand="${hand}" aria-hidden="true">${HANDS[hand]}</svg>`,
     );
     holder.append(style, picture);
+    if (words) {
+        const said = document.createElement('span');
+        said.dataset.says = '';
+        said.textContent = words;
+        holder.append(said);
+    }
+    const down = hand === 'stick' || hand === 'thumbs' ? 0.64 : 0.5;
     /** Puts it over the control, also after the phone is turned. */
     const place = () => {
         const box = over.getBoundingClientRect();
@@ -417,7 +441,7 @@ export function showHand(hand: Hand, over: Element): () => void {
         holder.style.cssText = `container-type: normal; position: fixed; z-index: 9; display: block; pointer-events: none; left: ${
             box.left + box.width / 2 - size / 2
         }px; top: ${
-            box.top + box.height / 2 - size / 2
+            box.top + box.height * down - size / 2
         }px; width: ${size}px; height: ${size}px;`;
         picture.setAttribute('width', String(size));
         picture.setAttribute('height', String(size));
@@ -425,7 +449,9 @@ export function showHand(hand: Hand, over: Element): () => void {
     place();
     document.body.append(holder);
     const done = () => {
+        if (!holder.isConnected) return;
         holder.remove();
+        gone();
         removeEventListener('pointerdown', done, true);
         removeEventListener('keydown', done, true);
         removeEventListener('resize', place);

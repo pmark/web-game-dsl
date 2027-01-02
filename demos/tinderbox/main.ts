@@ -157,6 +157,7 @@ const game = play(spec, {
     canvas,
     ticksPerSecond: TICKS_PER_SECOND,
     joystick: 'gradual',
+    teaches: () => !autoplay,
     bot: autoplay ? chooseTarget : undefined,
     resize: scene.resize,
     draw: (frame) => scene.draw(frame, boltLook()),

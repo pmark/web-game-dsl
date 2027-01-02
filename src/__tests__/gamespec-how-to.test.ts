@@ -17,7 +17,7 @@ const pictures: Record<string, Picture> = {
 const howTo: HowTo = {
     hand: 'stick',
     hero: 'bee',
-    do: 'Push the stick',
+    do: 'Slide anywhere',
     get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' },
     avoid: { pictures: ['thorn'], words: 'Watch out' },
     say: 'Fly to the flowers. Then bring everyone home.',
@@ -35,7 +35,7 @@ describe('how to play in three pictures', () => {
         const steps = [...element.querySelectorAll('li')];
         expect(
             steps.map((step) => step.querySelector('b')?.textContent),
-        ).toEqual(['Push the stick', 'Flowers, then home', 'Watch out']);
+        ).toEqual(['Slide anywhere', 'Flowers, then home', 'Watch out']);
         // The hand and the hero, then the hero and both things to get, then the danger alone.
         expect(steps[0].querySelectorAll('[data-hand=stick]')).toHaveLength(1);
         expect(
@@ -83,7 +83,7 @@ describe('how to play in three pictures', () => {
         expect(
             steps.map((step) => step.querySelector('b')?.textContent),
         ).toEqual([
-            'Push the stick',
+            'Slide anywhere',
             'Flowers, then home',
             'Buzz scares thorns',
             'Watch out',

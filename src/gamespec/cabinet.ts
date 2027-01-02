@@ -55,6 +55,11 @@ export const SLIM = {
  */
 const REACH = 280;
 
+/** The largest that a joystick gets, in CSS pixels. */
+const STICK_MOST = 168;
+/** The most of the panel's width that a joystick takes: alone, beside one or two buttons, and beside more. */
+const STICK_PART = { alone: 0.46, tools: 0.34, many: 0.28 };
+
 /** Signs for push buttons, each drawn on a page of 34 by 34 around its middle. */
 const ICONS = {
     play: '<path d="M-7-12 13 0-7 12Z" fill="#fff" stroke="#1b1b1f" stroke-width="3" stroke-linejoin="round"/>',
@@ -120,6 +125,9 @@ ${Object.entries(ICONS)
 /* A menu with many buttons needs the joystick's place too. */
 [data-cabinet][data-screen=above][data-crowded] [data-menu] > [data-actions][data-actions] { left: 0; width: 100%; }
 [data-cabinet][data-screen=above][data-crowded] > [data-part=joystick] { visibility: hidden; }
+/* A joystick without buttons beside it is in the middle, and makes way for a menu's. */
+[data-cabinet][data-screen=above][data-alone][data-alone] > [data-part=joystick] { grid-column: 1/-1; margin: 0; }
+[data-cabinet][data-screen=above][data-alone]:has(:is([data-menu], [data-overlay]):not([hidden])) > [data-part=joystick] { visibility: hidden; }
 /* On a phone on its side they stand in pairs. */
 [data-cabinet][data-cabinet][data-screen=beside][data-crowded] { --tall: 54px; }
 [data-cabinet][data-screen=beside][data-crowded] [data-menu] [data-actions][data-actions] button { width: calc(50% - 4px); max-width: 84px; --size: min(var(--tall), 50px); }
@@ -182,9 +190,9 @@ ${Object.entries(ICONS)
 [data-cabinet] [data-menu] [data-actions] button { width: calc(var(--least) + var(--spare, 0px)); }
 [data-cabinet][data-screen=above] [data-menu] > [data-actions][data-actions] { --spare: 10px; flex-wrap: nowrap; column-gap: 2px; padding-block: var(--drop) 0; }
 :is([data-cabinet][data-roomy], [data-cabinet] [data-overlay]) [data-menu] > [data-said] { left: var(--frame-x); top: var(--frame-y); width: var(--frame-w); height: var(--frame-h); padding: 8px 12px; background: #06080fe6; }
-@media (max-width: 359px) { [data-cabinet][data-cabinet][data-cabinet] { --tall: 62px; } [data-cabinet] > [data-part=joystick] { zoom: .8; } [data-cabinet] > [data-many] { --size: 42px; --least: 46px; --words: 11px; } [data-cabinet] > [data-part=tools]:not([data-many]) { --size: 56px; --least: 60px; --words: 12px; gap: 0; padding: 0; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 6px 2px; padding: 4px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:first-of-type { --least: 64px; --words: 12px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 46px; --least: 56px; --words: 11px; } }
+@media (max-width: 359px) { [data-cabinet][data-cabinet][data-cabinet] { --tall: 62px; } [data-cabinet] > [data-many] { --size: 42px; --least: 46px; --words: 11px; } [data-cabinet] > [data-part=tools]:not([data-many]) { --size: 56px; --least: 60px; --words: 12px; gap: 0; padding: 0; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 6px 2px; padding: 4px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:first-of-type { --least: 64px; --words: 12px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 46px; --least: 56px; --words: 11px; } }
 @media (max-height: 420px) { [data-cabinet] { --tall: 72px; } [data-cabinet][data-slim] { --tall: 70px; } }
-@media (max-height: 340px) { [data-cabinet][data-cabinet][data-cabinet] { --tall: 56px; } [data-cabinet] > [data-part=joystick] { zoom: .64; } [data-cabinet][data-screen=beside] > [data-part=status] { margin-block: 0; padding-block: 3px; } [data-cabinet] > [data-many] { --size: 40px; --least: 42px; --words: 11px; padding: 0 0 6px !important; gap: 4px 0 !important; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 4px; padding: 4px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:first-of-type { --least: 60px; --words: 13px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 44px; --least: 56px; --words: 11px; } [data-cabinet] [data-menu][data-menu] > [data-said][data-said] { padding-block: 2px; } }
+@media (max-height: 340px) { [data-cabinet][data-cabinet][data-cabinet] { --tall: 56px; } [data-cabinet][data-screen=beside] > [data-part=status] { margin-block: 0; padding-block: 3px; } [data-cabinet] > [data-many] { --size: 40px; --least: 42px; --words: 11px; padding: 0 0 6px !important; gap: 4px 0 !important; } [data-cabinet] [data-menu] > [data-actions][data-actions] { gap: 4px; padding: 4px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:first-of-type { --least: 60px; --words: 13px; } [data-cabinet] [data-menu] [data-actions][data-actions] button:not(:first-of-type) { --size: 44px; --least: 56px; --words: 11px; } [data-cabinet] [data-menu][data-menu] > [data-said][data-said] { padding-block: 2px; } }
 @media (prefers-reduced-motion: reduce) { [data-cabinet] [data-actions] button::before { animation: none !important; } }`;
 
 /**
@@ -246,15 +254,44 @@ export function createCabinet(
         button.dataset.push = '';
         button.style.setProperty('--push', colors[at % colors.length]);
     }
+    /**
+     * Makes the joysticks as large as the free part of the panel allows. The panel
+     * never grows for them, because that would take height from the game.
+     */
+    function size(beside: boolean, all: DOMRect) {
+        const safe =
+            Number.parseFloat(getComputedStyle(host).paddingBottom) || 0;
+        const many = host.querySelector('[data-part=tools][data-many]');
+        const score = host.querySelector('[data-part=status]');
+        const over = Math.max(
+            lit.getBoundingClientRect().bottom,
+            score?.getBoundingClientRect().bottom ?? 0,
+        );
+        const part = host.hasAttribute('data-alone')
+            ? STICK_PART.alone
+            : many
+              ? STICK_PART.many
+              : STICK_PART.tools;
+        const most = beside
+            ? [lit.getBoundingClientRect().width, (all.bottom - over) * 0.6]
+            : [all.width * part, all.height - safe - 8];
+        set(
+            '--stick',
+            `${Math.max(64, Math.floor(Math.min(STICK_MOST, ...most)))}px`,
+        );
+    }
     /** Tells the menus where the screen and the free part of the panel are. */
     function place(stage: HTMLElement) {
         const beside = host.dataset.screen === 'beside';
         const screen = stage.getBoundingClientRect();
         const frame = bezel.getBoundingClientRect();
         const all = board.getBoundingClientRect();
+        size(beside, all);
         const left = beside
             ? frame.right
-            : balls[0]?.getBoundingClientRect().right ?? all.left;
+            : host.hasAttribute('data-alone')
+              ? all.left
+              : balls[0]?.getBoundingClientRect().right ?? all.left;
         const places = {
             screen,
             // A menu with much to say takes the whole height, also where the frame doesn't.

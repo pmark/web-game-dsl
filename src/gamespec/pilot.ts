@@ -198,6 +198,11 @@ export function createPilot({
 
 /** How far a finger slides for full speed, in CSS pixels. */
 const SLIDE = 52;
+/**
+ * How every stick that sets a speed turns a push into one: the push, from 0 to 1, to
+ * this power. Half a push is a third of full speed, so a small one is slow and careful.
+ */
+export const CURVE = 1.6 satisfies number;
 /** How far a second finger slides before it has the stick. A tap slides less. */
 const TAKES_OVER = 10;
 const KEYS: Readonly<Record<string, Point>> = {
@@ -223,6 +228,12 @@ export type StickOptions = Readonly<{
     keys?: 'wasd' | 'arrows';
     /** The part of a full slide, from 0 to 1, that a thumb can move before it counts. Defaults to 0. */
     slack?: number;
+    /**
+     * How a slide becomes strength: its part of a full one, to this power. With 1, half a
+     * slide is half the strength. With `CURVE`, as the joystick has, a small slide is slow and the speed
+     * then rises faster and faster. Defaults to 1, for a stick that only points.
+     */
+    curve?: number;
     /** Always points at full strength, however far the finger slides. */
     steady?: boolean;
     /** Whether to take a finger that lands. Without it, the stick takes every one. */
@@ -244,6 +255,7 @@ export function createStick(
         slide = SLIDE,
         keys: reads,
         slack = 0,
+        curve = 1,
         steady,
         takes,
         playing,
@@ -336,7 +348,8 @@ export function createStick(
                 const long = Math.hypot(x, y);
                 if (long < slack || long === 0) return { x: 0, y: 0 };
                 // From nothing where it starts to count, so that it never jumps.
-                const hard = steady ? 1 : (long - slack) / (1 - slack);
+                const part = Math.min(1, (long - slack) / (1 - slack));
+                const hard = steady ? 1 : part ** curve;
                 return { x: (x / long) * hard, y: (y / long) * hard };
             }
             if (keys.size === 0) return undefined;
@@ -409,6 +422,7 @@ export function createSticks(
     /** The stick that moves. */
     const moves = createStick(area, {
         slide,
+        curve: CURVE,
         keys: 'wasd',
         takes(event) {
             if (presses(event) || moves.finger()) return false;
