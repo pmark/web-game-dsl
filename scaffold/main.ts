@@ -14,6 +14,7 @@ import { showSticks } from '../src/gamespec/joystick.js';
 import { createLevelGrid } from '../src/gamespec/levelGrid.js';
 import { type Menu, type MenuAction, clock } from '../src/gamespec/menu.js';
 import {
+    CURVE,
     createPilot,
     createStick,
     createSticks,
@@ -121,6 +122,9 @@ const steer = steersBy(game);
 /** How far a thumb slides for full speed with two sticks. */
 const TWIN = 64;
 const thumbs = game.gun && createSticks(document.body, TWIN);
+/** Whether a new player is shown that a thumb slides anywhere, and not a hand of the game's own. */
+const showsStick = () =>
+    !autoplay && (!game.howTo || game.howTo.hand === 'stick');
 /** A pilot's stick needs a shorter slide, for quick turns. */
 const FLIGHT = 52;
 /** The stick that flies the pilot. The joystick for walking is in `play`. */
@@ -129,6 +133,8 @@ const stick =
     (game.pilot &&
         createStick(document.body, {
             slide: FLIGHT,
+            // One that never stops has one speed, so only the way counts.
+            curve: game.pilot.turns || game.pilot.lanes ? 1 : CURVE,
             takes: ({ target }) => !isControl(target),
         }));
 const trigger = thumbs?.aims;
@@ -139,6 +145,7 @@ const flying =
         thumbs ? [thumbs.moves, thumbs.aims] : [stick],
         thumbs ? TWIN : FLIGHT,
         () => phase === 'playing',
+        showsStick,
     );
 let mind = game.mind?.();
 const pilot = game.pilot && createPilot(game.pilot);
@@ -768,6 +775,7 @@ const run = play(game.spec, {
     ticksPerSecond,
     view,
     joystick: steer === 'finger' ? undefined : steer,
+    teaches: showsStick,
     turn: solid && ((way) => solid.steer(way)),
     regrips: game.regrips,
     softKeys: game.softKeys,
@@ -1035,11 +1043,8 @@ function teach() {
     if (document.querySelector('[data-menu]:not([hidden])')) return;
     taught = true;
     const { hand } = game.howTo;
-    showHand(
-        hand,
-        (hand === 'stick' && document.querySelector('[data-part=joystick]')) ||
-            stage,
-    );
+    // The joystick shows that one itself.
+    if (hand !== 'stick') showHand(hand, stage);
 }
 /** The ways to start a game: go on where the last one was, start a new one or choose a level. */
 function starts(afresh = 'Play'): MenuAction[] {

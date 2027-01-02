@@ -2634,14 +2634,14 @@ One of the three pictures.
 How to play, told in three pictures made of the game's own art: what to do, what to get and what to keep away from. Keep each to one idea. Whatever else the game has can wait until the player meets it. The scaffold shows it on the title and Pause menus in place of the words of `instructions`, which stay behind a button for a grown-up.
 
 ```ts
-{ hand: 'stick', hero: 'queen', do: 'Push the stick', get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' }, avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' }, say: 'Fly to the flowers. Then bring everyone home.' }
+{ hand: 'stick', hero: 'queen', do: 'Slide anywhere', get: { pictures: ['flower', 'hive'], words: 'Flowers, then home' }, avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' }, say: 'Fly to the flowers. Then bring everyone home.' }
 ```
 
 | Option | Type | Needed | What it does |
 | --- | --- | --- | --- |
 | `hand` | `Hand` | yes | What the thumb does. |
 | `hero` | `string` | yes | The picture of what the player moves. |
-| `do` | `string` | yes | Three words or fewer for the first picture, such as `Push the stick`. |
+| `do` | `string` | yes | Three words or fewer for the first picture, such as `Slide anywhere`. |
 | `get` | `HowToStep` | yes | What to reach or collect. Drawn after the hero, with arrows between and a green tick. |
 | `seconds` | `number` | no | How many seconds there are, when the clock is what the game is about. Drawn as a stopwatch with the number, beside what to get. |
 | `press` | `HowToStep` | no | One button worth knowing from the start, and what pressing it does, such as a quack and the fox it scares. Drawn as a push button under a finger, then the pictures, with a green tick. The button has the color of the game's first one. Leave it out unless the game is unfair without it, because four pictures are harder than three. |
@@ -2679,10 +2679,10 @@ Reads a sentence aloud in the voice of the device, where it has one. Call it fro
 ### showHand
 
 ```ts
-showHand(hand: Hand, over: Element): () => void
+showHand(hand: Hand, over: Element, words = '', gone: () => void = () => {}): () => void
 ```
 
-Shows the hand over a control of the real game, until the player touches the screen or presses a key. `over` is the control, such as the joystick or the stage. Returns a function that takes the hand away.
+Shows the hand over a control of the real game, until the player touches the screen or presses a key. `over` is the control, such as the joystick or the stage. A hand that slides or has two thumbs is low on it, where thumbs are. `words` go under the hand, and `gone` runs once when it is taken away. Returns a function that takes it away.
 
 ## interpolate.ts
 
@@ -2720,20 +2720,20 @@ Leans a joystick on the cabinet's panel. `showSticks` does this for its own stic
 ### showSticks
 
 ```ts
-showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStick>, 'finger' | 'read'>[], slide: number, playing: () => boolean)
+showSticks(area: HTMLElement, sticks: readonly Pick<ReturnType<typeof createStick>, 'finger' | 'read'>[], slide: number, playing: () => boolean, teaches: () => boolean = () => true)
 ```
 
-Shows what the sticks do, and keeps the browser from using those touches itself. The joysticks of an arcade cabinet lean. On a page without one, the sticks appear under the thumbs that hold them, anywhere on `area`. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
+Shows what the sticks do, and keeps the browser from using those touches itself. The joysticks of an arcade cabinet lean. Under a thumb that lands anywhere else on `area`, a ring appears, so that the player sees that it steers from there too. Until the first touch, a hand over the game shows that a thumb may slide anywhere. `createJoystick` does this for its own stick. Use it for a stick from `createStick` or `createSticks`, such as one that flies a pilot.
 
 - `draw: (hidden?: boolean) => void` Moves the sticks to their thumbs, or hides them while nothing is played. Call it in every frame. `hidden` is for while a finger does something else.
 
 ### createJoystick
 
 ```ts
-createJoystick({ area = document.body, steady = false, playing, keys = () => 1, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; /** How hard a key pushes now, as a part of a full slide. A key can't be pushed gently by hand. Defaults to all of it. */ keys?: () => number; }>)
+createJoystick({ area = document.body, steady = false, playing, keys = () => 1, teaches, }: Readonly<{ /** Where thumbs may land. Defaults to the whole page. */ area?: HTMLElement; /** Always goes at full speed, however far the thumb slides. */ steady?: boolean; /** Whether touches are for the game now, and not for a menu. */ playing: () => boolean; /** How hard a key pushes now, as a part of a full slide. A key can't be pushed gently by hand. Defaults to all of it. */ keys?: () => number; /** Whether to show whoever plays now, once, that a thumb may slide anywhere. Not for a bot. Defaults to yes. */ teaches?: () => boolean; }>)
 ```
 
-The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, or one appears under the thumb on a page without a cabinet. Holding still moves nothing, and sliding moves the kind that way. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
+The joystick for a kind with `pointer` movement. A thumb may land anywhere on the page, so that it never covers the game. The stick on the cabinet's panel leans with it, and a ring appears under a thumb that is somewhere else. Holding still moves nothing, and sliding moves the kind that way: slowly for a small slide, and faster and faster up to a full one. The arrow keys and WASD work too. `play` makes one when it gets `joystick`, and the scaffold does so for every game that needs it. Only a page with a loop of its own has to call this.
 
 - `read: () => Point | undefined` The same way, but only as hard as keys push if no finger does it.
 - `draw: (hidden?: boolean) => void` Shows it under the thumb. Call it in every frame. `hidden` is for while a finger does something else.
@@ -3249,6 +3249,7 @@ Turns a stick into orders. The stick says how fast to go, and the pilot pushes a
 - `push: () => Readonly<{ x: number; y: number; }>` Which way it pushes now and how hard, at most 1 long.
 - `reset: () => void` Forgets the last run.
 
+- `CURVE`: How every stick that sets a speed turns a push into one: the push, from 0 to 1, to this power. Half a push is a third of full speed, so a small one is slow and careful.
 ### StickOptions
 
 What a stick listens to, for a page that shares its screen between several.
@@ -3258,6 +3259,7 @@ What a stick listens to, for a page that shares its screen between several.
 | `slide` | `number` | no | How far a finger slides for full speed, in CSS pixels. A longer slide is steadier for big thumbs. Defaults to 52. |
 | `keys` | `'wasd' \| 'arrows'` | no | Which keys it reads: `wasd` for W, A, S and D, or `arrows` for the arrow keys. Defaults to both. |
 | `slack` | `number` | no | The part of a full slide, from 0 to 1, that a thumb can move before it counts. Defaults to 0. |
+| `curve` | `number` | no | How a slide becomes strength: its part of a full one, to this power. With 1, half a slide is half the strength. With `CURVE`, as the joystick has, a small slide is slow and the speed then rises faster and faster. Defaults to 1, for a stick that only points. |
 | `steady` | `boolean` | no | Always points at full strength, however far the finger slides. |
 | `takes` | `(event: PointerEvent) => boolean` | no | Whether to take a finger that lands. Without it, the stick takes every one. |
 | `playing` | `() => boolean` | no | Whether the game is on, so that the arrow keys are its own and scroll no menu. Without it, they always are. |
@@ -3265,7 +3267,7 @@ What a stick listens to, for a page that shares its screen between several.
 ### createStick
 
 ```ts
-createStick(area: HTMLElement, { slide = SLIDE, keys: reads, slack = 0, steady, takes, playing, }: StickOptions = {})
+createStick(area: HTMLElement, { slide = SLIDE, keys: reads, slack = 0, curve = 1, steady, takes, playing, }: StickOptions = {})
 ```
 
 A stick for a thumb. It appears wherever a finger lands on `area`, and follows a finger that slides too far, so that turning back is quick. The arrow keys and WASD work too.
@@ -3351,7 +3353,8 @@ What a page tells `play` about its game.
 | `canvas` | `HTMLCanvasElement` | yes | Its CSS sets the size on screen. `play` sets its pixels to match. |
 | `surface` | `HTMLElement` | no | Where fingers steer and pull, if not only on the canvas, such as `document.body`. A thumb can then rest under the game and not cover it. Buttons in it still work, and a tap that gives an order must be on the canvas. |
 | `ticksPerSecond` | `number` | yes | How fast the rules run. Drawing runs at the display's own rate. |
-| `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` goes faster the farther the thumb slides, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
+| `joystick` | `'gradual' \| 'steady'` | no | Steers the kind with `pointer` movement with the joystick that all games share, by a thumb anywhere on the page or with the arrow keys and WASD. `gradual` is slow for a small slide and faster and faster up to a full one, and `steady` always goes at full speed. `play` draws it and lets go of it. Leave out `player`, `surface` and `stick`. |
+| `teaches` | `() => boolean` | no | Whether the joystick shows whoever plays now, once, that a thumb may slide anywhere. Not for a bot. Defaults to yes. |
 | `turn` | `(way: Point) => Point` | no | Turns the way that the `joystick` points, for a camera that turns. |
 | `regrips` | `string` | no | When this state begins, also with the run, the joystick lets go. A thumb or a key that is still down then does nothing until it presses again, so nobody walks off by accident after a miss. |
 | `softKeys` | `Readonly<Record<string, number>>` | no | How hard a key pushes the joystick in each of these states, from 0 to 1, where a thumb could be gentle and a key can't. In a state that isn't listed, a key pushes all the way. |

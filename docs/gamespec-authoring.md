@@ -763,8 +763,9 @@ the player does, and take the first row that fits:
 
 The scaffold reads the rules and picks the control, so leave `steer` out. The thumb may
 land anywhere on the page, also under the game, and the panel's joystick leans with it. Holding still moves nothing, and
-sliding moves the kind that way. The arrow keys and WASD do the same. It goes faster the
-farther the thumb slides, up to the movement's `speed`. For a game about where to go and not
+sliding moves the kind that way. The arrow keys and WASD do the same. A small slide is slow, and
+the speed rises on a curve up to the movement's `speed`: half a slide is a third of it. A `pilot`
+does the same, unless it `turns` or keeps to `lanes`, where only the way counts. For a game about where to go and not
 how fast, `steer: 'steady'` always goes at full speed. A `route` is only for something that is
 sent to a place, such as an enemy or a bot, so walls need a [`push`](gamespec-reference.md#push) to stop
 whoever has the joystick.
@@ -772,6 +773,12 @@ whoever has the joystick.
 A page of your own gets the same joystick from `joystick: 'gradual'` in
 [play](gamespec-reference.md#play). It is one file, [joystick.ts](../src/gamespec/joystick.ts), so a
 change there reaches every game.
+
+**Players are shown that a thumb works anywhere.** When play first begins, a hand slides over
+the game with the words "Slide anywhere" while the panel's joystick leans with it, until the
+first touch. From then on, a ring appears under a thumb that lands anywhere but on the
+joystick. All of it comes with the joystick. A page that plays itself turns the hand off with
+`teaches` in [play](gamespec-reference.md#play).
 
 ## Say how to play in pictures
 
@@ -783,7 +790,7 @@ and what to keep away from.
 howTo: {
     hand: 'stick',
     hero: 'queen',
-    do: 'Push the stick',
+    do: 'Slide anywhere',
     get: { pictures: ['flower', 'openHive'], words: 'Flowers, then home' },
     avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' },
     say: 'Fly to the flowers. Then bring everyone home.',
@@ -1308,7 +1315,8 @@ nothing more:
   and on both sides of the game on one on its side.
 - **The panel has what the hands need**: the joystick, if the game is steered with one, the
   buttons in `tools` and a small Pause button. The joystick leans with the thumb, which may
-  slide anywhere on the page.
+  slide anywhere on the page. It is as large as the panel's free space allows, and in the middle
+  when the game has no `tools`. The panel never grows for it, because the game needs the height.
 - **On a wide screen everything stays next to the game.** The score, the joystick and the buttons
   never go farther than 280 pixels from it, so nothing hides in a corner of a laptop.
 - **Keys work too.** Escape and P pause. The space bar presses the button of a game that has just

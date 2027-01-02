@@ -124,7 +124,7 @@ export const game: GameDefinition = {
     howTo: {
         hand: 'stick',
         hero: 'queen',
-        do: 'Push the stick',
+        do: 'Slide anywhere',
         get: { pictures: ['flower', 'openHive'], words: 'Flowers, then home' },
         avoid: { pictures: ['bramble', 'cloud'], words: 'Watch out' },
         say: 'Fly to the flowers. Then bring everyone home.',

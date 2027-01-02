@@ -196,7 +196,7 @@ export type GameDefinition = Readonly<{
      * the page. Holding still moves nothing, and sliding moves the kind that way.
      * The arrow keys and WASD work too.
      *
-     * - `gradual`, the joystick, goes faster the farther the thumb slides.
+     * - `gradual`, the joystick, is slow for a small slide and faster and faster up to a full one.
      * - `steady` is the joystick at full speed always.
      * - `finger` goes to the finger, which then hides the kind.
      *

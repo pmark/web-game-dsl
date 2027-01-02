@@ -193,6 +193,10 @@ export function createScreen(options: ScreenOptions) {
         for (const [at, button] of buttons.entries())
             if (!button.hasAttribute('data-push')) cabinet.push(button, at);
         tools?.toggleAttribute('data-many', buttons.length > 2);
+        host.toggleAttribute(
+            'data-alone',
+            sticks === 1 && buttons.length === 0,
+        );
     };
     dress();
     if (tools)
