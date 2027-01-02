@@ -62,10 +62,9 @@ const clamp = (value: number, low: number, high: number) =>
  * once in each frame, then `enter` before drawing in arena units. It only
  * looks, so it can't change the rules.
  */
-export function createView(
-    { width, height, closest = 1, within = 12, ahead = 0.5 }: ViewOptions,
-    arena: GameSpec['arena'],
-) {
+export function createView(options: ViewOptions, arena: GameSpec['arena']) {
+    const { height, closest = 1, within = 12 } = options;
+    let { width, ahead = 0.5 } = options;
     let at = { x: arena.width / 2, y: arena.height / 2 };
     let zoom = 1;
     let last: Point | undefined;
@@ -85,11 +84,19 @@ export function createView(
     };
     return {
         /** Arena units across when it is farthest away, for `play`. */
-        width: width,
+        get width() {
+            return width;
+        },
         /** Arena units from top to bottom when it is farthest away, for `play`. */
         height: height,
         /** What the window shows now: its middle, and how close it is. */
         now: () => ({ ...at, zoom }),
+        /** Shows more or less of the arena from side to side, for a screen of another shape. */
+        widen(across: number, seconds = 0.5) {
+            width = across;
+            ahead = seconds;
+            keep();
+        },
         /** Goes to a new place at once, for a new level. */
         reset() {
             last = undefined;

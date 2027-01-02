@@ -37,6 +37,7 @@ import {
     type Scene3D,
     createChase,
 } from './chase.js';
+import { drawArrow } from './edgeArrows.js';
 import { type FlightOptions, type Spot, createFlight } from './flight.js';
 import { type Cluster, type Part, moldParts } from './models.js';
 import { createPace } from './pace.js';
@@ -1301,22 +1302,7 @@ export function createScene3D(
                 x: wide + (x / out) * (wide - edge),
                 y: high + (y / out) * (high - edge),
             };
-            g.save();
-            g.setTransform(1, 0, 0, 1, place.x, place.y);
-            g.rotate(Math.atan2(y * high, x * wide));
-            g.beginPath();
-            g.moveTo(unit, 0);
-            g.lineTo(-0.7 * unit, -0.85 * unit);
-            g.lineTo(-0.25 * unit, 0);
-            g.lineTo(-0.7 * unit, 0.85 * unit);
-            g.closePath();
-            g.lineJoin = 'round';
-            g.lineWidth = 0.35 * unit;
-            g.strokeStyle = '#0b1530';
-            g.stroke();
-            g.fillStyle = color;
-            g.fill();
-            g.restore();
+            drawArrow(g, place, Math.atan2(y * high, x * wide), unit, color);
         }
     }
 

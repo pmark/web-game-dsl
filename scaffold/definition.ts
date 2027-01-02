@@ -3,11 +3,13 @@ import type { AreaMap, MapMarks } from '../src/gamespec/areaMap.js';
 import type { BurstTable } from '../src/gamespec/bursts.js';
 import type { Cabinet } from '../src/gamespec/cabinet.js';
 import type { Scene3D } from '../src/gamespec/chase.js';
+import type { Warnings } from '../src/gamespec/edgeArrows.js';
 import type { Gauge } from '../src/gamespec/gauge.js';
 import type { HowTo } from '../src/gamespec/howTo.js';
 import type { PilotOptions } from '../src/gamespec/pilot.js';
 import type { PlayOptions, Tap } from '../src/gamespec/play.js';
 import type { RadarOptions } from '../src/gamespec/radar.js';
+import type { Shapes } from '../src/gamespec/shapes.js';
 import type { SoundTable } from '../src/gamespec/sound.js';
 import type { SparkStyle, Spray } from '../src/gamespec/sparks.js';
 import type { GameSpec } from '../src/gamespec/spec.js';
@@ -142,7 +144,23 @@ export type GameDefinition = Readonly<{
      * `unit` is canvas pixels in an arena unit. `spec` has the level's rules, so
      * it can draw the walls of a maze from its `spawns`.
      */
-    scene?: (g: CanvasRenderingContext2D, unit: number, spec: GameSpec) => void;
+    scene?: (
+        g: CanvasRenderingContext2D,
+        unit: number,
+        spec: GameSpec,
+        /**
+         * From where to where to draw, in arena units: from 0 to the usual width, and
+         * farther on both sides in one of the wider `shapes`. `paintSky` fills it all by itself.
+         */
+        sides: Readonly<{ left: number; right: number }>,
+    ) => void;
+    /**
+     * Wider pictures for wider screens. The page takes whichever looks best, and keeps it
+     * until a run is over or the screen is turned. Without it, the game has one shape.
+     */
+    shapes?: Shapes;
+    /** An arrow at the edge for what is out of sight and near enough to hurt. Needs a `view`, and isn't for 3D, which has `arrows`. */
+    warnings?: Warnings;
     /**
      * Draws the game in 3D, usually with `(canvas, force) => createScene3D(canvas, options, force)`.
      * The rules, the sounds, the map and the controls stay the same. It needs a

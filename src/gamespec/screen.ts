@@ -38,8 +38,12 @@ export type ScreenOptions = Readonly<{
     sticks?: number;
     /** Holds the game's canvases, which fill it. Its size is set here. */
     stage: HTMLElement;
-    /** The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. */
-    shape: number | (() => number);
+    /**
+     * The width of the game divided by its height. If levels differ, give a function and call
+     * `fit` when it changes. The function gets one that tells how large a shape would
+     * be on this screen, for a game that can choose, as `bestWindow` does.
+     */
+    shape: number | ((fits: (shape: number) => ScreenFit) => number);
     /**
      * What to read while playing, such as the score. It goes above the game, or beside
      * it. Children of an element marked `data-row` go in a row, and under each
@@ -239,19 +243,24 @@ export function createScreen(options: ScreenOptions) {
         host.style.setProperty('--bar', '0px');
         bar = Math.max(bar, status?.offsetHeight ?? 0);
         host.style.setProperty('--bar', `${bar}px`);
-        const shape =
-            typeof options.shape === 'number' ? options.shape : options.shape();
         const room = { width: width - 2 * BEZEL, height };
-        const fitWith = ({ sign, under, side }: typeof ROOM) =>
-            fitScreen(room, shape, {
-                above: bar + sign,
-                under: under + BEZEL,
-                side,
-            });
-        const roomy = fitWith(ROOM);
-        // A tall game needs the height more than its cabinet does.
-        const slim = roomy.layout === 'beside' || roomy.width < room.width;
-        const fits = slim ? fitWith(SLIM) : roomy;
+        const place = (shape: number) => {
+            const fitWith = ({ sign, under, side }: typeof ROOM) =>
+                fitScreen(room, shape, {
+                    above: bar + sign,
+                    under: under + BEZEL,
+                    side,
+                });
+            const roomy = fitWith(ROOM);
+            // A tall game needs the height more than its cabinet does.
+            const slim = roomy.layout === 'beside' || roomy.width < room.width;
+            return { slim, fits: slim ? fitWith(SLIM) : roomy };
+        };
+        const { slim, fits } = place(
+            typeof options.shape === 'number'
+                ? options.shape
+                : options.shape((shape) => place(shape).fits),
+        );
         host.toggleAttribute('data-slim', slim);
         host.dataset.screen = fits.layout;
         stage.style.width = `${fits.width}px`;
