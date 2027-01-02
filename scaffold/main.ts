@@ -762,7 +762,19 @@ function look(frame: Frame) {
             canvas.height,
         );
     }
-    for (const layer of layers) view.layer(context, layer, unit);
+    for (const layer of layers) {
+        if (game.view) {
+            view.layer(context, layer, unit);
+            continue;
+        }
+        // Nothing moves, so a layer stays where it is in the game's own shape.
+        const more = (view.width - width) / 2;
+        context.save();
+        context.scale(unit, unit);
+        context.translate(more, 0);
+        layer.draw(context, -more, width + more, height, 0);
+        context.restore();
+    }
     if (land && game.land) {
         const { left, right } = view.sides();
         const { colors, line } = game.land;
@@ -969,7 +981,8 @@ const run = play(game.spec, {
         if (watching) screen.hide();
         else screen.changed(phase);
         // The browser's bars may have come or gone during the run.
-        if (phase === 'over' && windows.length > 1) screen.fit();
+        if ((phase === 'over' || phase === 'ready') && windows.length > 1)
+            screen.fit();
         if (phase === 'over') finishLevel();
         // A lost level or a finished game would wait for a person.
         if (
@@ -1205,14 +1218,18 @@ function keysOf() {
 }
 /** How wide the page was when the shape was chosen. */
 let measured = 0;
+/** Until when it may still be chosen again, as a turned phone can report its width before its height. */
+let settles = 0;
 /**
  * The shape that looks best here. A run keeps the one it began with, also when a phone's browser
  * shows or hides its bars, until the page gets wider or narrower.
  */
 function shapeFor(fits: Parameters<typeof bestWindow>[1]) {
     const running = phase === 'playing' || phase === 'paused';
-    if (view && !(running && measured === innerWidth)) {
-        measured = innerWidth;
+    const now = performance.now();
+    if (measured !== innerWidth) settles = now + 500;
+    measured = innerWidth;
+    if (view && (!running || now < settles)) {
         const best = bestWindow(windows, fits, whole && !solid);
         view.widen(best.width, best.ahead);
     }
