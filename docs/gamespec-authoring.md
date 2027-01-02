@@ -476,7 +476,8 @@ pilot: { kind: 'ship', command: 'fly', top: 0.38, thrust: 0.02, gravity: 0.006 }
   phone or tablet, and one for a laptop, and the page takes whichever looks best. Play
   each. Where seeing farther makes it easier, as in a game that drives by itself, give that
   shape a smaller `ahead`. A game that shows its whole arena can have them too: its `scene`
-  then draws on past the arena, from `sides.left` to `sides.right`.
+  then draws on past the arena, from `sides.left` to `sides.right`. A page that calls
+  `createScreen` itself gives it `beside`, which paints such scenery without changing the game.
 - **`warnings`** put an arrow at the edge for an enemy that can shoot from out of sight.
 - **`layers`** are scenery between the sky and the game. A low `depth` moves
   slowly, so it looks far away. [ridge](gamespec-reference.md#ridge) makes hills and

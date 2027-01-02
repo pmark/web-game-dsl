@@ -95,3 +95,27 @@ export function bestWindow(
     return sized.reduce((best, one) => (good(one) > good(best) ? one : best))
         .window;
 }
+
+/**
+ * Dims the scenery beside an arena and draws a line where the arena ends, so that
+ * nobody thinks that the sides can be played on. 0 is the arena's left edge.
+ */
+export function shadeSides(
+    g: CanvasRenderingContext2D,
+    /** Dots for each arena unit. */
+    unit: number,
+    arena: Readonly<{ width: number; height: number }>,
+    /** Arena units that the scenery goes on for, on each side. */
+    more: number,
+) {
+    const [side, down] = [more * unit, arena.height * unit];
+    const right = arena.width * unit;
+    g.globalAlpha = 1;
+    g.fillStyle = '#0b0b1473';
+    g.fillRect(-side, 0, side, down);
+    g.fillRect(right, 0, side, down);
+    g.fillStyle = '#ffffff59';
+    const line = Math.max(2, 0.08 * unit);
+    g.fillRect(-line, 0, line, down);
+    g.fillRect(right, 0, line, down);
+}

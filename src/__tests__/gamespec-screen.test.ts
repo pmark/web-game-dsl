@@ -53,6 +53,79 @@ describe('fitScreen', () => {
     });
 });
 
+describe('scenery beside a game', () => {
+    /** A page of this size with a game of 18 by 26, and what its scenery was painted with. */
+    function open(width: number, height: number) {
+        Object.assign(globalThis, {
+            ResizeObserver: class {
+                observe() {}
+            },
+        });
+        document.body.innerHTML = '<div><canvas></canvas></div>';
+        const stage = document.body.firstElementChild as HTMLElement;
+        for (const [name, value] of Object.entries({
+            clientWidth: width,
+            clientHeight: height,
+        }))
+            Object.defineProperty(document.body, name, {
+                value,
+                configurable: true,
+            });
+        const g = new Proxy(
+            {},
+            { get: () => () => undefined, set: () => true },
+        );
+        const painted: { unit: number; left: number; right: number }[] = [];
+        jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+            g as never,
+        );
+        const screen = createScreen({
+            title: 'Keep',
+            stage,
+            shape: 18 / 26,
+            beside: {
+                width: 18,
+                height: 26,
+                scene: (_, unit, sides) => painted.push({ unit, ...sides }),
+            },
+            togglePause() {},
+            startOver() {},
+        });
+        const sides = document.querySelector(
+            '[data-part=beside]',
+        ) as HTMLCanvasElement;
+        return { painted, screen, sides, stage };
+    }
+    afterEach(() => jest.restoreAllMocks());
+
+    test('on a laptop it fills both sides alike, and the game keeps its shape', () => {
+        const { painted, screen, sides, stage } = open(1440, 780);
+        const [wide, tall] = [stage.style.width, stage.style.height].map(
+            Number.parseFloat,
+        );
+        expect(wide / tall).toBeCloseTo(18 / 26, 1);
+        expect(sides.hidden).toBe(false);
+        expect(Number.parseFloat(sides.style.width)).toBeGreaterThan(
+            wide * 1.8,
+        );
+        expect(sides.style.height).toBe(stage.style.height);
+        expect(painted).toHaveLength(1);
+        expect(painted[0].left).toBeLessThan(-5);
+        expect(painted[0].right - 18).toBeCloseTo(-painted[0].left);
+        // Nothing is painted twice, unless a level looks different.
+        screen.fit();
+        expect(painted).toHaveLength(1);
+        screen.paintBeside();
+        expect(painted).toHaveLength(2);
+    });
+
+    test('a tall phone has none, as the game fills it', () => {
+        const { painted, sides, stage } = open(390, 844);
+        expect([sides.hidden, painted.length]).toEqual([true, 0]);
+        expect(Number.parseFloat(stage.style.width)).toBeGreaterThan(370);
+    });
+});
+
 describe('createScreen', () => {
     let phase: Phase;
     let runs: number;

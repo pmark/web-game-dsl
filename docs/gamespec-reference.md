@@ -4094,6 +4094,7 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 | `sticks` | `number` | no | How many joysticks the panel has: 1 unless told otherwise, 0 for a game that is tapped, 2 for one that aims too. |
 | `stage` | `HTMLElement` | yes | Holds the game's canvases, which fill it. Its size is set here. |
 | `shape` | `number \| ((fits: (shape: number) => ScreenFit) => number)` | yes | The width of the game divided by its height. If levels differ, give a function and call `fit` when it changes. The function gets one that tells how large a shape would be on this screen, for a game that can choose, as `bestWindow` does. |
+| `beside` | `Beside` | no | Scenery at both sides of a game that shows its whole arena, for a screen that is wider than it. It fills what would be an empty band, and costs no frame, as it is painted once. |
 | `status` | `HTMLElement` | no | What to read while playing, such as the score. It goes above the game, or beside it. Children of an element marked `data-row` go in a row, and under each other beside the game. |
 | `tools` | `HTMLElement` | no | Buttons that are needed while playing. They become arcade push buttons on the control panel. |
 | `keys` | `string` | no | What the keys do, such as `On a keyboard, the arrow keys steer.` The Pause menu, and one whose title is the game's, say it under their text on a device with a mouse. |
@@ -4103,6 +4104,25 @@ What `createScreen` puts on the screen, and what its Pause menu does.
 | `sounds.muted` | `() => boolean` | yes | Whether the sound is off. |
 | `sounds.mute` | `(off: boolean) => void` | yes | Turns the sound off or on. |
 | `paused` | `false \| (() => Partial<Menu>)` | no | What else the Pause menu holds, such as how to play. It is read each time. `false` is for a page that shows a Pause menu of its own, such as with React. |
+
+### Sides
+
+How far scenery reaches beside an arena, in arena units.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `left` | `number` | yes | Its left end: less than 0, as the arena starts at 0. |
+| `right` | `number` | yes | Its right end: more than the arena's width. |
+
+### Beside
+
+Scenery that goes on at both sides of the arena. The arena keeps its place in the middle, and its size, or nearly.
+
+| Option | Type | Needed | What it does |
+| --- | --- | --- | --- |
+| `width` | `number` | yes | How wide the arena is, in arena units. |
+| `height` | `number` | yes | How tall the arena is, in arena units. |
+| `scene` | `(g: CanvasRenderingContext2D, unit: number, sides: Sides) => void` | yes | Paints the scenery, with 0 at the arena's left edge and `unit` dots for each arena unit, from `sides.left`, which is less than 0, to `sides.right`. The game covers what is between its edges. |
 
 ### ScreenFit
 
@@ -4134,6 +4154,7 @@ Makes a page feel like an app that is an arcade cabinet: a lit sign with the gam
 - `hide: () => void` Hides the menu that is open.
 - `changed: (to: Phase) => void` Call it when the game's phase changes. Paused has its menu here, and the page shows the others.
 - `fit: () => void` Lays the screen out again, after `shape` changed.
+- `paintBeside: () => void` Paints the scenery beside the game, such as for another level.
 
 ## shape.ts
 
@@ -4257,6 +4278,15 @@ bestWindow(windows: readonly Window[], fit: (shape: number) => ScreenFit, whole 
 ```
 
 The window that looks best in the room there is. `fit` tells how large a shape comes out. That is the largest picture, or with `whole`, for a game that shows its whole arena, the widest one that hardly makes the arena smaller.
+
+### shadeSides
+
+```ts
+shadeSides(g: CanvasRenderingContext2D, unit: number, arena: Readonly<{ width: number; height: number }>, more: number)
+```
+
+Dims the scenery beside an arena and draws a line where the arena ends, so that nobody thinks that the sides can be played on. 0 is the arena's left edge.
+
 
 ## software.ts
 

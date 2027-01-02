@@ -3,6 +3,7 @@ import { BEZEL, type Cabinet, ROOM, SLIM, createCabinet } from './cabinet.js';
 import { type Menu, type MenuAction, createMenu } from './menu.js';
 import type { Phase } from './play.js';
 import { followPlayer } from './players.js';
+import { bestWindow, shadeSides, windowsOf } from './shapes.js';
 import { isTyping, tapWithAnyFinger } from './touch.js';
 
 /** Safari on an iPhone ignores `user-scalable`. There `touchLikeApp` stops a pinch. */
@@ -18,7 +19,8 @@ html { height: 100%; overflow: hidden; }
 [data-screen] > [data-part] { box-sizing: border-box; min-width: 0; margin: 0; }
 [data-screen] > [data-part=stage] { position: relative; overflow: hidden; justify-self: center; }
 [data-part=stage] > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-[data-part=pause][hidden] { display: none; }
+[data-part=beside] { display: block; justify-self: center; pointer-events: none; }
+:is([data-part=pause], [data-part=beside])[hidden] { display: none; }
 /* What is under a menu would only be in the way of its buttons. */
 [data-screen] > :is([data-part=tools], [data-part=pause])[inert] { visibility: hidden; }
 [data-row] { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; }
@@ -44,6 +46,11 @@ export type ScreenOptions = Readonly<{
      * be on this screen, for a game that can choose, as `bestWindow` does.
      */
     shape: number | ((fits: (shape: number) => ScreenFit) => number);
+    /**
+     * Scenery at both sides of a game that shows its whole arena, for a screen that is wider
+     * than it. It fills what would be an empty band, and costs no frame, as it is painted once.
+     */
+    beside?: Beside;
     /**
      * What to read while playing, such as the score. It goes above the game, or beside
      * it. Children of an element marked `data-row` go in a row, and under each
@@ -77,6 +84,36 @@ export type ScreenOptions = Readonly<{
      * `false` is for a page that shows a Pause menu of its own, such as with React.
      */
     paused?: false | (() => Partial<Menu>);
+}>;
+
+/**
+ * How far scenery reaches beside an arena, in arena units.
+ *
+ * @plain
+ */
+export type Sides = Readonly<{
+    /** Its left end: less than 0, as the arena starts at 0. */
+    left: number;
+    /** Its right end: more than the arena's width. */
+    right: number;
+}>;
+
+/**
+ * Scenery that goes on at both sides of the arena. The arena keeps its place in the middle,
+ * and its size, or nearly.
+ *
+ * @plain
+ */
+export type Beside = Readonly<{
+    /** How wide the arena is, in arena units. */
+    width: number;
+    /** How tall the arena is, in arena units. */
+    height: number;
+    /**
+     * Paints the scenery, with 0 at the arena's left edge and `unit` dots for each arena unit, from
+     * `sides.left`, which is less than 0, to `sides.right`. The game covers what is between its edges.
+     */
+    scene: (g: CanvasRenderingContext2D, unit: number, sides: Sides) => void;
 }>;
 
 /**
@@ -136,7 +173,7 @@ export function fitScreen(
  * @ideas full screen game; feel like a native app; no scrolling; fit the phone; safe area and notch; pause button; pause menu; restart button; start over; title screen; arcade cabinet
  */
 export function createScreen(options: ScreenOptions) {
-    const { stage, status, tools, sounds, sticks = 1 } = options;
+    const { stage, status, tools, sounds, beside, sticks = 1 } = options;
     const host = document.body;
     followPlayer();
     // In one place, so that no page can forget a part of it.
@@ -165,7 +202,19 @@ export function createScreen(options: ScreenOptions) {
         pause.blur();
         options.togglePause();
     });
-    for (const [name, part] of Object.entries({ stage, status, tools, pause }))
+    const sides = beside && document.createElement('canvas');
+    if (sides) {
+        sides.hidden = true;
+        sides.setAttribute('aria-hidden', 'true');
+        stage.before(sides);
+    }
+    for (const [name, part] of Object.entries({
+        stage,
+        status,
+        tools,
+        pause,
+        beside: sides,
+    }))
         if (part) part.dataset.part = name;
     host.append(pause);
     pause.dataset.key = 'Esc';
@@ -219,6 +268,42 @@ export function createScreen(options: ScreenOptions) {
     let bar = BAR;
     let measured = 0;
 
+    /** Paints the scenery beside the game, such as for another level. */
+    function paintBeside() {
+        if (!beside || !sides || sides.hidden) return;
+        const g = sides.getContext('2d');
+        if (!g) return;
+        const unit = sides.height / beside.height;
+        const more = (sides.width / unit - beside.width) / 2;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, sides.width, sides.height);
+        g.save();
+        g.translate(more * unit, 0);
+        beside.scene(g, unit, { left: -more, right: beside.width + more });
+        g.restore();
+        g.setTransform(1, 0, 0, 1, more * unit, 0);
+        shadeSides(g, unit, beside, more);
+    }
+    /** Puts the scenery behind a game of this height, if the picture is wider than the game. */
+    function spread(fits: ScreenFit) {
+        if (!beside || !sides) return fits.width;
+        const own = Math.floor((fits.height * beside.width) / beside.height);
+        const before = sides.hidden;
+        sides.hidden = fits.width <= own + 1;
+        if (sides.hidden) return fits.width;
+        sides.style.width = `${fits.width}px`;
+        sides.style.height = `${fits.height}px`;
+        const sharp = Math.min(devicePixelRatio || 1, 2);
+        const across = Math.round(fits.width * sharp);
+        const down = Math.round(fits.height * sharp);
+        if (before || sides.width !== across || sides.height !== down) {
+            sides.width = across;
+            sides.height = down;
+            paintBeside();
+        }
+        return own;
+    }
+
     /** Lays the screen out again, after `shape` changed. */
     function fit() {
         const pad = getComputedStyle(host);
@@ -256,17 +341,27 @@ export function createScreen(options: ScreenOptions) {
             const slim = roomy.layout === 'beside' || roomy.width < room.width;
             return { slim, fits: slim ? fitWith(SLIM) : roomy };
         };
+        const sized = (shape: number) => place(shape).fits;
+        const window =
+            beside &&
+            bestWindow(
+                windowsOf(beside, { middle: {}, wide: {} }),
+                sized,
+                true,
+            );
         const { slim, fits } = place(
-            typeof options.shape === 'number'
-                ? options.shape
-                : options.shape((shape) => place(shape).fits),
+            window
+                ? window.width / window.height
+                : typeof options.shape === 'number'
+                  ? options.shape
+                  : options.shape(sized),
         );
         host.toggleAttribute('data-slim', slim);
         host.dataset.screen = fits.layout;
-        stage.style.width = `${fits.width}px`;
+        stage.style.width = `${spread(fits)}px`;
         stage.style.height = `${fits.height}px`;
         host.style.setProperty('--stage-h', `${fits.height}px`);
-        cabinet.place(stage);
+        cabinet.place(sides && !sides.hidden ? sides : stage);
         menu.fit();
     }
 
@@ -352,5 +447,7 @@ export function createScreen(options: ScreenOptions) {
         },
         /** Lays the screen out again, after `shape` changed. */
         fit,
+        /** Paints the scenery `beside` the game again, such as for a level with other colors. */
+        paintBeside,
     };
 }
